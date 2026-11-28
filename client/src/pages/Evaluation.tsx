@@ -1,4 +1,5 @@
 import { scrollBehavior } from "@/lib/motion";
+import { evaluationLanguageLevelFromCv, evaluationPrefillFromRegistration } from "@shared/registrationProfilePrefill";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -175,6 +176,30 @@ export default function Evaluation() {
   }, [form, draftOwner]);
 
 
+  // Ce que le candidat a déjà donné à l'inscription (téléphone, nationalité, études, situation, type de projet) remplit le formulaire :
+  // jamais de ressaisie. Seuls les champs encore vides sont remplis, et un brouillon ou un projet choisi dans le lien priment.
+  const registrationProfile = trpc.candidate.getProfile.useQuery(undefined, { enabled: Boolean(candidate), staleTime: 5 * 60 * 1000, retry: false });
+  const profilePrefillApplied = useRef(false);
+  useEffect(() => {
+    const profile = registrationProfile.data;
+    if (!profile || profilePrefillApplied.current) return;
+    profilePrefillApplied.current = true;
+    const prefill = evaluationPrefillFromRegistration(profile as Parameters<typeof evaluationPrefillFromRegistration>[0]);
+    const current = formRef.current;
+    const next = { ...current };
+    if (prefill.phone && !current.phone.trim()) next.phone = prefill.phone;
+    if (prefill.nationality && !current.nationality.trim()) next.nationality = prefill.nationality;
+    if (prefill.educationLevel && !current.educationLevel) next.educationLevel = prefill.educationLevel;
+    if (prefill.employmentStatus && !current.employmentStatus) next.employmentStatus = prefill.employmentStatus;
+    const changed = (Object.keys(next) as Array<keyof FormState>).some((key) => next[key] !== current[key]);
+    if (changed) { formRef.current = next; setForm(next); }
+    // Type de projet : seulement si rien n'a encore été choisi (ni lien, ni brouillon, ni saisie).
+    if (prefill.projectType && !normalizedProjectFromUrl && !draftTouched.current && current.projectType === initialForm.projectType && !current.projectDetails.programId) {
+      selectProjectType(prefill.projectType);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registrationProfile.data]);
+
   const submitMutation = trpc.evaluation.submit.useMutation({
     onSuccess: clearDraft,
   });
@@ -336,7 +361,8 @@ export default function Evaluation() {
       const applied: Partial<FormState> = {};
       const next = { ...formRef.current };
       prefillKeys.forEach((key) => {
-        const value = extracted[key]?.trim();
+        const rawValue = extracted[key]?.trim();
+        const value = key === 'frenchLevel' || key === 'englishLevel' ? evaluationLanguageLevelFromCv(rawValue) : rawValue;
         const unchangedAiValue = autoFilledFields.has(key) && next[key] === autoFilledValues[key];
         if (value && (!next[key] || unchangedAiValue)) {
           originals[key] = unchangedAiValue ? (prefillOriginalValues[key] ?? '') : next[key];
@@ -419,23 +445,31 @@ export default function Evaluation() {
     setFormError('');
     clearCvTargeting();
     setCvFile(file);
-    if (getCvMimeType(file) === 'application/pdf') {
-      setIsPreparingCv(true);
-      setCvAnalysisNotice('Lecture du PDF en cours : choisissez les pages utiles avant l’analyse.');
-      try {
-        const inspected = await inspectPdfMutation.mutateAsync({ cvBase64: await fileToBase64(file) });
-        setPdfPageCount(inspected.totalPages);
-        setSelectedPdfPages([1]);
-        setCvAnalysisNotice(`CV de ${inspected.totalPages} page(s) : sélectionnez les pages utiles, puis lancez l’analyse.`);
-      } catch {
-        setCvAnalysisNotice('Impossible de lire les pages du PDF. Vous pouvez remplacer le fichier ou compléter le formulaire manuellement.');
-      } finally {
-        setIsPreparingCv(false);
-      }
-    } else {
-      setImagePreviewUrl(URL.createObjectURL(file));
-      setCvAnalysisNotice('Recadrez l’image sur les rubriques utiles de votre CV, puis lancez l’OCR.');
+    // Une seule étape : le CV est lu dès qu'il est choisi (toutes les pages d'un PDF, l'image entière) et le formulaire se remplit seul.
+    // Le choix des pages ou le recadrage ne sont proposés qu'à la demande, pour affiner.
+    void extractAndAutoFill(file);
+  };
+
+  const chooseCvPages = async () => {
+    if (!cvFile) return;
+    setIsPreparingCv(true);
+    setCvAnalysisNotice('Lecture du PDF en cours…');
+    try {
+      const inspected = await inspectPdfMutation.mutateAsync({ cvBase64: await fileToBase64(cvFile) });
+      setPdfPageCount(inspected.totalPages);
+      setSelectedPdfPages([1]);
+      setCvAnalysisNotice(`CV de ${inspected.totalPages} page(s) : sélectionnez les pages utiles, puis lancez l’analyse.`);
+    } catch {
+      setCvAnalysisNotice('Impossible de lire les pages du PDF. Vous pouvez compléter le formulaire manuellement.');
+    } finally {
+      setIsPreparingCv(false);
     }
+  };
+
+  const cropCvImage = () => {
+    if (!cvFile) return;
+    setImagePreviewUrl(URL.createObjectURL(cvFile));
+    setCvAnalysisNotice('Recadrez l’image sur les rubriques utiles de votre CV, puis lancez l’OCR.');
   };
 
   const removeCv = () => {
@@ -714,55 +748,13 @@ export default function Evaluation() {
             </div>}
             {form.destinationCountry && availableProcedures.length === 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><strong>Destination à comparer :</strong> aucun guide spécifique n’est encore associé à cette combinaison. Votre dossier est néanmoins enregistré pour vérification par un conseiller.</div>}
 
-            <SectionTitle>État civil & famille</SectionTitle>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div><Label htmlFor="evaluation-full-name">Nom complet *</Label><Input id="evaluation-full-name" value={form.fullName} onChange={(e) => update('fullName', e.target.value)} aria-invalid={Boolean(fieldErrors['evaluation-full-name'])} maxLength={255} className="mt-1" /></div>
-              <div><Label>Date de naissance</Label><Input type="date" value={form.dateOfBirth} onChange={(e) => update('dateOfBirth', e.target.value)} className="mt-1" /></div>
-              <div><Label htmlFor="evaluation-email">Email *</Label><Input id="evaluation-email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} aria-invalid={Boolean(fieldErrors['evaluation-email'])} maxLength={320} className="mt-1" /></div>
-              <div><Label htmlFor="evaluation-phone">Téléphone *</Label><Input id="evaluation-phone" value={form.phone} onChange={(e) => update('phone', e.target.value)} aria-invalid={Boolean(fieldErrors['evaluation-phone'])} placeholder="+237 6XX XXX XXX" maxLength={50} className="mt-1" /></div>
-              <div><Label>Nationalité</Label><Input value={form.nationality} onChange={(e) => update('nationality', e.target.value)} maxLength={100} className="mt-1" /></div>
-              <div><Label>Ville de résidence</Label><Input value={form.cityOfResidence} onChange={(e) => update('cityOfResidence', e.target.value)} maxLength={100} className="mt-1" /></div>
-              <div>
-                <Label>Situation matrimoniale</Label>
-                <select value={form.maritalStatus} onChange={(e) => update('maritalStatus', e.target.value)} className="mt-1 w-full h-10 px-3 border border-gray-300 rounded-md text-sm">
-                  <option value="">Sélectionner...</option>
-                  <option value="celibataire">Célibataire</option>
-                  <option value="marie">Marié(e)</option>
-                  <option value="divorce">Divorcé(e)</option>
-                  <option value="veuf">Veuf/Veuve</option>
-                </select>
-              </div>
-              <div><Label>Nombre d'enfants à charge</Label><Input type="number" min="0" value={form.numberOfDependents} onChange={(e) => update('numberOfDependents', e.target.value)} className="mt-1" /></div>
-            </div>
-
-            <DynamicFormSections sections={dynamicSections} values={dynamicValues} onChange={changeDynamicValue} autoFilled={autoFilledFields} invalid={new Set(Object.keys(fieldErrors))} />
-            <DynamicDocumentsHint form={dynamicForm} />
-
-            <SectionTitle>Historique & antécédents</SectionTitle>
-            <div className="space-y-3">
-              <label className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" checked={form.priorVisaRefusal} onChange={(e) => update('priorVisaRefusal', e.target.checked)} />
-                Refus de visa antérieur
-              </label>
-              {form.priorVisaRefusal && (
-                <Input value={form.priorVisaRefusalCountry} onChange={(e) => update('priorVisaRefusalCountry', e.target.value)} placeholder="Préciser le pays" maxLength={100} className="ml-6" />
-              )}
-              <label className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" checked={form.criminalRecord} onChange={(e) => update('criminalRecord', e.target.checked)} />
-                Antécédents judiciaires
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" checked={form.familyAbroad} onChange={(e) => update('familyAbroad', e.target.checked)} />
-                Présence de famille à l'étranger
-              </label>
-            </div>
-
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4" data-testid="evaluation-cv-first">
               <div className="flex items-start gap-3">
                 <div className="rounded-lg bg-white p-2 text-blue-700 shadow-sm" aria-hidden="true">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">Gagnez du temps</p>
                   <Label htmlFor="cv-upload" className="text-sm font-semibold text-blue-950">
                     {dynamicForm.cv === 'required'
                       ? 'CV (obligatoire — PDF, JPG ou PNG)'
@@ -803,6 +795,11 @@ export default function Evaluation() {
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
+                  )}
+                  {cvFile && !isExtractingCv && !isPreparingCv && pdfPageCount === 0 && !imagePreviewUrl && (
+                    <button type="button" onClick={() => (getCvMimeType(cvFile) === 'application/pdf' ? void chooseCvPages() : cropCvImage())} className="mt-2 text-xs font-semibold text-blue-800 underline underline-offset-2" data-testid="cv-refine">
+                      {getCvMimeType(cvFile) === 'application/pdf' ? 'Mon CV a plusieurs pages : choisir celles à analyser' : 'Recadrer sur une zone du CV'}
+                    </button>
                   )}
                   {cvFile && getCvMimeType(cvFile) === 'application/pdf' && pdfPageCount > 0 && (
                     <div className="mt-3 rounded-xl border border-blue-200 bg-white p-3" aria-label="Sélection des pages PDF à analyser">
@@ -867,6 +864,50 @@ export default function Evaluation() {
                   {!isExtractingCv && cvAnalysisNotice && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{cvAnalysisNotice}</p>}
                 </div>
               </div>
+            </div>
+
+
+            <SectionTitle>État civil & famille</SectionTitle>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><Label htmlFor="evaluation-full-name">Nom complet *</Label><Input id="evaluation-full-name" value={form.fullName} onChange={(e) => update('fullName', e.target.value)} aria-invalid={Boolean(fieldErrors['evaluation-full-name'])} maxLength={255} className="mt-1" /></div>
+              <div><Label>Date de naissance</Label><Input type="date" value={form.dateOfBirth} onChange={(e) => update('dateOfBirth', e.target.value)} className="mt-1" /></div>
+              <div><Label htmlFor="evaluation-email">Email *</Label><Input id="evaluation-email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} aria-invalid={Boolean(fieldErrors['evaluation-email'])} maxLength={320} className="mt-1" /></div>
+              <div><Label htmlFor="evaluation-phone">Téléphone *</Label><Input id="evaluation-phone" value={form.phone} onChange={(e) => update('phone', e.target.value)} aria-invalid={Boolean(fieldErrors['evaluation-phone'])} placeholder="+237 6XX XXX XXX" maxLength={50} className="mt-1" /></div>
+              <div><Label>Nationalité</Label><Input value={form.nationality} onChange={(e) => update('nationality', e.target.value)} maxLength={100} className="mt-1" /></div>
+              <div><Label>Ville de résidence</Label><Input value={form.cityOfResidence} onChange={(e) => update('cityOfResidence', e.target.value)} maxLength={100} className="mt-1" /></div>
+              <div>
+                <Label>Situation matrimoniale</Label>
+                <select value={form.maritalStatus} onChange={(e) => update('maritalStatus', e.target.value)} className="mt-1 w-full h-10 px-3 border border-gray-300 rounded-md text-sm">
+                  <option value="">Sélectionner...</option>
+                  <option value="celibataire">Célibataire</option>
+                  <option value="marie">Marié(e)</option>
+                  <option value="divorce">Divorcé(e)</option>
+                  <option value="veuf">Veuf/Veuve</option>
+                </select>
+              </div>
+              <div><Label>Nombre d'enfants à charge</Label><Input type="number" min="0" value={form.numberOfDependents} onChange={(e) => update('numberOfDependents', e.target.value)} className="mt-1" /></div>
+            </div>
+
+            <DynamicFormSections sections={dynamicSections} values={dynamicValues} onChange={changeDynamicValue} autoFilled={autoFilledFields} invalid={new Set(Object.keys(fieldErrors))} />
+            <DynamicDocumentsHint form={dynamicForm} />
+
+            <SectionTitle>Historique & antécédents</SectionTitle>
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={form.priorVisaRefusal} onChange={(e) => update('priorVisaRefusal', e.target.checked)} />
+                Refus de visa antérieur
+              </label>
+              {form.priorVisaRefusal && (
+                <Input value={form.priorVisaRefusalCountry} onChange={(e) => update('priorVisaRefusalCountry', e.target.value)} placeholder="Préciser le pays" maxLength={100} className="ml-6" />
+              )}
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={form.criminalRecord} onChange={(e) => update('criminalRecord', e.target.checked)} />
+                Antécédents judiciaires
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={form.familyAbroad} onChange={(e) => update('familyAbroad', e.target.checked)} />
+                Présence de famille à l'étranger
+              </label>
             </div>
 
             <div><Label>Message complémentaire</Label><Textarea value={form.message} onChange={(e) => update('message', e.target.value)} rows={3} maxLength={2000} className="mt-1" /></div>

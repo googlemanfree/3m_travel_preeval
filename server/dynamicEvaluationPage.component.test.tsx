@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 
 (globalThis as any).React = React;
 
-const state = vi.hoisted(() => ({ submit: vi.fn() }));
+const state = vi.hoisted(() => ({ submit: vi.fn(), profile: undefined as Record<string, unknown> | undefined }));
 
 vi.mock("framer-motion", () => {
   const strip = ({ layout, initial, animate, exit, transition, whileHover, whileTap, ...rest }: Record<string, unknown>) => rest;
@@ -27,6 +27,7 @@ vi.mock("@/components/DestinationAutocomplete", () => ({
 }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    candidate: { getProfile: { useQuery: () => ({ data: state.profile }) } },
     evaluation: {
       submit: { useMutation: () => ({ mutate: state.submit, isPending: false, data: undefined, error: null }) },
       extractFromCV: { useMutation: () => ({ mutateAsync: vi.fn() }) },
@@ -43,6 +44,7 @@ const sectionTitles = () => Array.from(document.querySelectorAll("[data-section]
 
 beforeEach(() => {
   state.submit.mockReset();
+  state.profile = undefined;
   try { localStorage.clear(); } catch { /* ignore */ }
 });
 afterEach(() => cleanup());
@@ -250,5 +252,12 @@ describe("évaluation — le formulaire se recompose à chaque choix", () => {
     fireEvent.click(radio(/Court séjour touristique/));
     const withVisit = within(screen.getByTestId("progress-steps")).getAllByText(/./).length;
     expect(withTraining).toBeGreaterThan(withVisit);
+  });
+
+  it("reprend le téléphone, la nationalité, les études et la situation déjà donnés à l'inscription", async () => {
+    state.profile = { phone: "+237679656668", nationality: "Camerounaise", educationLevel: "Master", employmentStatus: "Étudiant(e)", visaType: "Études" };
+    render(<Evaluation />);
+    await waitFor(() => expect((document.getElementById("evaluation-phone") as HTMLInputElement).value).toBe("+237679656668"));
+    expect(screen.getByDisplayValue("Camerounaise")).toBeTruthy();
   });
 });
