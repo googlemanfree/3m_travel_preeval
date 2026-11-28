@@ -675,10 +675,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
       const proposed = result.fields as Record<string, string | null>;
       setCvAiFields(proposed);
       if (result.prefilledCount === 0) {
-        toast.warning("Aucune information claire dans ce CV", { description: "Le CV a été lu, mais aucun champ n’est indiqué explicitement. Vérifiez-le à l’écran." });
+        const aiDown = (result as { aiAvailable?: boolean }).aiAvailable === false;
+        toast.warning("Aucune information reconnue dans ce CV", { description: aiDown
+          ? "L’analyse automatique est indisponible en ce moment et la lecture directe du texte n’a trouvé ni diplôme, ni langue, ni ancienneté. Complétez à partir du CV affiché."
+          : "Le texte du CV a été lu, mais aucun diplôme, niveau de langue ou ancienneté n’y est écrit clairement. Complétez à partir du CV affiché." });
         return;
       }
-      toast.success("Informations CV extraites", { description: `${result.prefilledCount} champ(s) proposé(s) pour vérification humaine.` });
+      toast.success("Informations CV extraites", { description: `${result.prefilledCount} champ(s) proposé(s) pour vérification humaine.${(result as { aiAvailable?: boolean }).aiAvailable === false ? " Analyse automatique indisponible : lecture directe du texte uniquement." : ""}` });
     },
     onError: (mutationError) => toast.error("Lecture du CV impossible", { description: mutationError.message }),
   });

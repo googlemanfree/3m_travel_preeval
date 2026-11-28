@@ -3,6 +3,7 @@
  * Extraction de texte PDF, analyse IA, génération de rapport personnalisé
  */
 
+import { canonicalEducationLevel, canonicalEmploymentStatus, canonicalExperience, canonicalLanguageLevel, extractCVFieldsHeuristic, mergeCvFields } from "./cvExtractionFallback";
 import { invokeLLM } from "./_core/llm";
 
 // Import dynamique pour éviter les dépendances manquantes
@@ -265,11 +266,12 @@ function asSafeText(value: unknown, maxLength: number): string | undefined {
 export function normalizeCVExtractedFields(raw: unknown): CVExtractedFields {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const source = raw as Record<string, unknown>;
-  const educationLevel = asSafeText(source.educationLevel, 20);
-  const employmentStatus = asSafeText(source.employmentStatus, 24);
-  const yearsOfExperience = asSafeText(source.yearsOfExperience, 8)?.replace(/[–—]/g, "-");
-  const frenchLevel = asSafeText(source.frenchLevel, 16);
-  const englishLevel = asSafeText(source.englishLevel, 16);
+  // Variantes d'écriture acceptées (« Licence », « C1 », « 5-10 ans ») : elles étaient jetées en silence, d'où « aucune information ».
+  const educationLevel = canonicalEducationLevel(source.educationLevel);
+  const employmentStatus = canonicalEmploymentStatus(source.employmentStatus);
+  const yearsOfExperience = canonicalExperience(source.yearsOfExperience);
+  const frenchLevel = canonicalLanguageLevel(source.frenchLevel);
+  const englishLevel = canonicalLanguageLevel(source.englishLevel);
 
   return {
     ...(educationLevel && EDUCATION_LEVELS.has(educationLevel) ? { educationLevel: educationLevel as CVExtractedFields["educationLevel"] } : {}),
@@ -293,8 +295,14 @@ export function normalizeCVExtractedFields(raw: unknown): CVExtractedFields {
  * deviné et aucune donnée n'est persistée pendant cette étape.
  */
 export async function extractCVFieldsForForm(cvText: string): Promise<CVExtractedFields> {
+  return (await extractCVFieldsWithStatus(cvText)).fields;
+}
+
+/** Comme extractCVFieldsForForm, en indiquant si l'analyse IA a répondu (sinon seule la lecture directe du texte est appliquée). */
+export async function extractCVFieldsWithStatus(cvText: string): Promise<{ fields: CVExtractedFields; aiAvailable: boolean }> {
   const excerpt = cvText.replace(/\0/g, "").trim().slice(0, 24_000);
-  if (!excerpt) return {};
+  if (!excerpt) return { fields: {}, aiAvailable: true };
+  const direct = extractCVFieldsHeuristic(excerpt);
 
   try {
     const response = await invokeLLM({
@@ -303,7 +311,7 @@ export async function extractCVFieldsForForm(cvText: string): Promise<CVExtracte
       messages: [
         {
           role: "system",
-          content: "Extrais seulement les informations explicitement indiquées dans ce CV. Ne déduis jamais de niveau de langue, d'expérience, de diplôme ou de statut. Retourne null pour tout champ absent. Ne renvoie aucune donnée personnelle, familiale, de contact, de visa ou de destination.",
+          content: "Extrais seulement les informations explicitement indiquées dans ce CV. Ne déduis jamais de niveau de langue, d'expérience, de diplôme ou de statut. Retourne null pour tout champ absent. Ne renvoie aucune donnée personnelle, familiale, de contact, de visa ou de destination. Valeurs autorisées : educationLevel = bac | bac2 | licence | master | doctorat ; employmentStatus = employe | independant | sans_emploi | etudiant ; yearsOfExperience = 0-1 | 1-3 | 3-5 | 5-10 | 10+ ; frenchLevel et englishLevel = natif | c1_c2 | b2 | b1 | debutant.",
         },
         { role: "user", content: excerpt },
       ],
@@ -326,10 +334,11 @@ export async function extractCVFieldsForForm(cvText: string): Promise<CVExtracte
       },
     });
     const content = response.choices[0]?.message?.content;
-    return normalizeCVExtractedFields(typeof content === "string" ? JSON.parse(content) : {});
+    const ai = normalizeCVExtractedFields(typeof content === "string" ? JSON.parse(content) : {});
+    return { fields: mergeCvFields(ai, direct), aiAvailable: true };
   } catch (error) {
-    console.error("[CV Prefill] Analyse structurée indisponible", error instanceof Error ? error.message : "erreur inconnue");
-    return {};
+    console.error("[CV Prefill] Analyse structurée indisponible, lecture directe du texte appliquée", error instanceof Error ? error.message : "erreur inconnue");
+    return { fields: direct, aiAvailable: false };
   }
 }
 
