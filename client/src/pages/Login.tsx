@@ -70,8 +70,9 @@ export default function Login() {
   const googleOAuthError = params.get("oauth_error") === "google" || params.get("oauth_error") === "google_unavailable";
   const googleOAuthConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 
-  const loginMutation = trpc.candidate.login.useMutation({
-    onSuccess: (data) => {
+  type LoginResult = { token: string; mustChangePassword?: boolean; candidate: { id: number; fullName: string; email: string; avatarVerificationStatus?: string; preferredDestinations?: unknown; requiresPortrait?: boolean } };
+  // Fin de connexion commune au mot de passe et au code : session enregistrée, puis portrait, changement de mot de passe ou espace.
+  const completeLogin = (data: LoginResult) => {
       sessionStorage.removeItem("3m_candidate_token");
       sessionStorage.removeItem("3m_candidate_info");
       sessionStorage.removeItem("3m_candidate_session_expires_at");
@@ -112,7 +113,10 @@ export default function Login() {
       }
       toast.success(`Bienvenue, ${data.candidate.fullName} !`);
       navigate(resolveCandidateReturnPath(from));
-    },
+  };
+
+  const loginMutation = trpc.candidate.login.useMutation({
+    onSuccess: completeLogin,
     onError: (err) => {
       if (err.message === "EMAIL_VERIFICATION_REQUIRED") {
         setResendEmail(email);
@@ -123,6 +127,25 @@ export default function Login() {
       }
     },
   });
+
+  // Connexion par code à 6 chiffres (e-mail ou WhatsApp), sans mot de passe.
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeRequestedFor, setCodeRequestedFor] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const requestCodeMutation = trpc.candidate.requestLoginCode.useMutation({
+    onSuccess: (_data, variables) => {
+      setCodeRequestedFor(variables && typeof variables === "object" ? variables.email : null);
+      setCode("");
+      toast.success(t("Si ce compte existe, un code vient d’être envoyé.", "If this account exists, a code has just been sent."), { description: t("Il est valable 10 minutes.", "It is valid for 10 minutes.") });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const codeLoginMutation = trpc.candidate.loginWithCode.useMutation({
+    onSuccess: completeLogin,
+    onError: (err) => toast.error(err.message),
+  });
+  const cleanEmail = email.trim().toLowerCase();
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
 
   const resendVerificationMutation = trpc.candidate.resendVerificationEmail.useMutation({
     onSuccess: (data) => {
@@ -370,6 +393,37 @@ export default function Login() {
               )}
             </Button>
           </form>
+
+          {/* Connexion sans mot de passe : un code reçu par e-mail ou WhatsApp */}
+          <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-3" data-testid="login-with-code">
+            {!codeOpen ? (
+              <button type="button" className="w-full text-sm font-semibold text-blue-800 hover:underline" onClick={() => setCodeOpen(true)} data-testid="login-code-open">
+                {t("Pas de mot de passe ? Recevoir un code de connexion", "No password? Get a sign-in code")}
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-700">{t("Saisissez votre e-mail ci-dessus, puis choisissez où recevoir votre code à 6 chiffres.", "Enter your email above, then choose where to receive your 6-digit code.")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={!emailLooksValid || requestCodeMutation.isPending} onClick={() => requestCodeMutation.mutate({ email: cleanEmail, channel: "email" })} data-testid="login-code-email">
+                    {t("Recevoir par e-mail", "Send by email")}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={!emailLooksValid || requestCodeMutation.isPending} onClick={() => requestCodeMutation.mutate({ email: cleanEmail, channel: "whatsapp" })} data-testid="login-code-whatsapp">
+                    {t("Recevoir par WhatsApp", "Send by WhatsApp")}
+                  </Button>
+                </div>
+                {codeRequestedFor === cleanEmail && emailLooksValid && (
+                  <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); if (/^\d{6}$/.test(code)) codeLoginMutation.mutate({ email: cleanEmail, code }); }}>
+                    <Label htmlFor="login-code-input" className="text-sm font-semibold text-gray-700">{t("Code reçu", "Code received")}</Label>
+                    <Input id="login-code-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="••••••" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="h-12 text-center text-xl tracking-[0.5em]" />
+                    <Button type="submit" className="h-11 w-full" disabled={code.length !== 6 || codeLoginMutation.isPending}>
+                      {codeLoginMutation.isPending ? t("Connexion…", "Signing in…") : t("Me connecter avec ce code", "Sign in with this code")}
+                    </Button>
+                    <p className="text-xs text-slate-500">{t("Rien reçu ? Vérifiez vos spams ou redemandez un code dans une minute.", "Nothing received? Check your spam or ask again in a minute.")}</p>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
 
           <Button
             type="button"

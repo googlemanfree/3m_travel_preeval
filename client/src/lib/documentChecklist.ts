@@ -1,4 +1,5 @@
 import { getCountryById, procedures107Complete, type CountryProcedureComplete } from "../data/procedures107Complete";
+import type { ProcedureKind } from "@shared/procedureKind";
 import { getEvaluationDocumentRequirements, type EvaluationProjectType } from "../data/evaluationDocumentCatalogue";
 import { MAX_CHECKLIST_DOCUMENTS, capDocumentList } from "@shared/documentLimits";
 import { normalizePublicEvaluationProject } from "@shared/evaluationFormRequirements";
@@ -261,10 +262,22 @@ export function dueInfo(dueAt: Date | string | null | undefined, now: Date = new
 export type WelcomeStep = { id: "evaluation" | "documents" | "payment"; title: string; detail: string; done: boolean };
 
 /** Parcours d'accueil en trois étapes, cochées d'après l'état réel du dossier. */
-export function buildWelcomeSteps(input: { evaluationRequired: boolean; checklistMissing: number; checklistTotal: number; paymentConfirmed: boolean; agreementSigned: boolean }): WelcomeStep[] {
+/** Pièces typiques à rassembler selon la procédure (indicatif : la liste exacte est celle de la checklist du dossier). */
+const DOCUMENT_HINT_BY_KIND: Partial<Record<ProcedureKind, string>> = {
+  travail: "CV, diplômes, preuves d’expérience",
+  etudes: "diplômes, relevés de notes, justificatifs de financement",
+  visiteur: "passeport, justificatifs de ressources et d’hébergement",
+  famille: "preuves du lien familial et du statut du proche",
+  residence: "état civil, résultats de langue, preuves d’expérience",
+  evisa: "passeport et pièces demandées par le portail",
+};
+
+/** Parcours d'accueil en trois étapes, cochées d'après l'état réel du dossier. */
+export function buildWelcomeSteps(input: { evaluationRequired: boolean; checklistMissing: number; checklistTotal: number; paymentConfirmed: boolean; agreementSigned: boolean; procedureKind?: ProcedureKind | null }): WelcomeStep[] {
+  const hint = input.procedureKind ? DOCUMENT_HINT_BY_KIND[input.procedureKind] : undefined;
   return [
     { id: "evaluation", title: "Faire votre évaluation", detail: "Elle précise votre destination et votre projet.", done: !input.evaluationRequired },
-    { id: "documents", title: "Envoyer vos pièces", detail: input.checklistTotal > 0 ? `${Math.max(0, input.checklistTotal - input.checklistMissing)} sur ${input.checklistTotal} déjà reçues, chacune en un geste.` : "Chaque pièce s’envoie en un geste, photo du téléphone comprise.", done: input.checklistTotal > 0 && input.checklistMissing === 0 },
+    { id: "documents", title: "Envoyer vos pièces", detail: `${input.checklistTotal > 0 ? `${Math.max(0, input.checklistTotal - input.checklistMissing)} sur ${input.checklistTotal} déjà reçues, chacune en un geste.` : "Chaque pièce s’envoie en un geste, photo du téléphone comprise."}${hint ? ` Typiquement : ${hint}.` : ""}`, done: input.checklistTotal > 0 && input.checklistMissing === 0 },
     { id: "payment", title: "Régler puis signer le protocole", detail: "Le reçu et le protocole d’accord vous arrivent ensemble après confirmation du paiement.", done: input.paymentConfirmed && input.agreementSigned },
   ];
 }
