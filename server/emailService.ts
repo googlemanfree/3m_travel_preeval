@@ -200,6 +200,25 @@ export async function sendVerificationLink(
   }
 }
 
+/** Code de connexion à 6 chiffres (valable 10 minutes) envoyé par e-mail. */
+export async function sendLoginCodeEmail(to: string, fullName: string, code: string): Promise<void> {
+  await sendGenericEmail({
+    to,
+    subject: "Votre code de connexion 3M TRAVEL AGENCY",
+    html: renderBrandedEmailHtml({
+      title: "Votre code de connexion",
+      preheader: "Code à 6 chiffres valable 10 minutes",
+      bodyHtml: `
+        <p>Bonjour <strong>${escapeEmailHtml(fullName)}</strong>,</p>
+        <p>Voici votre code de connexion à l’espace candidat :</p>
+        <div style="background:#f3f4f6;padding:20px;text-align:center;border-radius:8px;margin:0 0 20px;border:1px solid #e5e7eb">
+          <div style="font-size:32px;font-weight:bold;color:#17375e;letter-spacing:6px">${escapeEmailHtml(code)}</div>
+        </div>`,
+      noteHtml: "Ce code est valable <strong>10 minutes</strong> et ne sert qu’une fois. Ne le communiquez à personne, pas même à un conseiller. Vous n’avez rien demandé ? Ignorez ce message : votre compte reste protégé.",
+    }),
+  });
+}
+
 /** Rappel d'activation : même lien personnel que l'e-mail d'inscription (nouveau jeton, valable 24 h), avec un texte propre à chaque rappel. */
 export async function sendActivationReminderEmail(input: { to: string; fullName: string; title: string; body: string; verificationToken: string; redirect?: string }): Promise<void> {
   const baseUrl = (SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "");

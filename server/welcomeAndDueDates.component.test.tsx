@@ -2,7 +2,7 @@
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 (globalThis as any).React = React;
@@ -71,8 +71,24 @@ describe("parcours d'accueil en 3 étapes", () => {
     expect(steps[2].textContent).toContain("Le reçu et le protocole d’accord vous arrivent ensemble");
   });
 
+  it("dit combien d'étapes restent, propose un bouton vers l'étape en cours et adapte les pièces à la procédure", () => {
+    const go = vi.fn();
+    render(<WelcomeJourneyCard {...base} evaluationRequired={false} procedureKind="etudes" onGo={go} />);
+    expect(screen.getByTestId("welcome-remaining").textContent).toContain("Il vous reste 2 étapes");
+    expect(screen.getAllByTestId("welcome-step")[1].textContent).toContain("diplômes, relevés de notes");
+    expect(screen.getAllByTestId("welcome-step")[1].textContent).not.toMatch(/CV|employeur/i);
+    fireEvent.click(screen.getByTestId("welcome-cta"));
+    expect(go).toHaveBeenCalledWith("documents");
+    expect(buildWelcomeSteps({ ...base, procedureKind: "travail" })[1].detail).toContain("CV");
+  });
+
+  it("le guide reste visible 90 jours pour le candidat qui n'avance pas", () => {
+    render(<WelcomeJourneyCard {...base} accountAgeDays={60} />);
+    expect(screen.getByTestId("welcome-journey")).toBeTruthy();
+  });
+
   it("disparaît : compte ancien, trois étapes faites, ou fermée (mémorisé sur l'appareil)", () => {
-    const { unmount } = render(<WelcomeJourneyCard {...base} accountAgeDays={45} />);
+    const { unmount } = render(<WelcomeJourneyCard {...base} accountAgeDays={120} />);
     expect(screen.queryByTestId("welcome-journey")).toBeNull();
     unmount();
     const done = render(<WelcomeJourneyCard {...base} evaluationRequired={false} checklistMissing={0} paymentConfirmed agreementSigned />);

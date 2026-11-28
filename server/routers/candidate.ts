@@ -346,6 +346,10 @@ const passwordResetEmailLimiter = createFixedWindowLimiter({ limit: 3, windowMs:
 const passwordResetClientLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 60 * 60_000 });
 // Renvoi du lien de vérification d'e-mail : 3 par adresse saisie et 10 par adresse cliente et par heure.
 const verificationLinkEmailLimiter = createFixedWindowLimiter({ limit: 3, windowMs: 60 * 60_000 });
+// Code de connexion : 5 demandes par adresse et 20 par adresse cliente par quart d'heure ; 10 essais de saisie par adresse.
+const loginCodeEmailLimiter = createFixedWindowLimiter({ limit: 5, windowMs: 15 * 60_000 });
+const loginCodeClientLimiter = createFixedWindowLimiter({ limit: 20, windowMs: 15 * 60_000 });
+const loginCodeVerifyLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 15 * 60_000 });
 const verificationLinkClientLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 60 * 60_000 });
 
 // ─── ROUTER ──────────────────────────────────────────────────────────────────
@@ -682,6 +686,81 @@ export const candidateRouter = router({
       return {
         token,
         mustChangePassword: Boolean(passwordChange),
+        candidate: {
+          id: candidate.id,
+          fullName: candidate.fullName,
+          email: candidate.email,
+          destination: candidate.destination,
+          preferredDestinations: candidate.preferredDestinations,
+          dossierStatus: candidate.dossierStatus,
+          avatarUrl: candidate.avatarUrl,
+          avatarVerificationStatus: candidate.avatarVerificationStatus,
+          requiresPortrait: !hasUsableCandidatePortrait(candidate),
+        },
+      };
+    }),
+
+  // ── Connexion par code (e-mail ou WhatsApp), sans mot de passe ─────────────
+  requestLoginCode: publicProcedure
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320), channel: z.enum(["email", "whatsapp"]).default("email") }))
+    .mutation(async ({ input, ctx }) => {
+      const generic = { success: true, message: "Si ce compte existe, un code de connexion vient d’être envoyé (valable 10 minutes)." };
+      const perEmail = loginCodeEmailLimiter.check(input.email);
+      const client = clientKeyOf(ctx?.req as any);
+      const perClient = client ? loginCodeClientLimiter.check(client) : ({ allowed: true } as const);
+      if (!perEmail.allowed || !perClient.allowed) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de demandes de code. Réessayez dans quelques minutes." });
+      }
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      // Réponse identique pour un compte inconnu, archivé ou non confirmé : aucune information n'est révélée.
+      const [candidate] = await db.select().from(candidates).where(and(eq(candidates.email, input.email), isNull(candidates.deletedAt))).limit(1);
+      if (!candidate || !candidate.emailVerified) return generic;
+      const { issueLoginCode } = await import("../services/candidateLoginCode");
+      const { isWhatsAppConfigured, sendWhatsAppMessage } = await import("../whatsappService");
+      const { toE164WhatsApp } = await import("../../shared/whatsappPhone");
+      const viaWhatsApp = input.channel === "whatsapp" && isWhatsAppConfigured() && Boolean(toE164WhatsApp(candidate.phone));
+      const issued = await issueLoginCode(db, candidate.id, viaWhatsApp ? "whatsapp" : "email");
+      if ("skipped" in issued) return generic;
+      try {
+        if (viaWhatsApp) {
+          const result = await sendWhatsAppMessage(candidate.phone as string, `Votre code de connexion 3M TRAVEL AGENCY : ${issued.code}. Il est valable 10 minutes. Ne le communiquez à personne.`);
+          if (!result.success) throw new Error(result.error || "WhatsApp indisponible");
+        } else {
+          const { sendLoginCodeEmail } = await import("../emailService");
+          await sendLoginCodeEmail(candidate.email, candidate.fullName, issued.code);
+        }
+      } catch (error) {
+        console.warn("[CandidateLoginCode] envoi impossible :", error instanceof Error ? error.message : error);
+        // WhatsApp en échec : on retente par e-mail pour ne pas laisser le candidat sans code.
+        if (viaWhatsApp) {
+          try { const { sendLoginCodeEmail } = await import("../emailService"); await sendLoginCodeEmail(candidate.email, candidate.fullName, issued.code); } catch { /* rien de plus à tenter */ }
+        }
+      }
+      return generic;
+    }),
+
+  loginWithCode: publicProcedure
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320), code: z.string().trim().regex(/^\d{6}$/, "Le code comporte 6 chiffres.") }))
+    .mutation(async ({ input, ctx }) => {
+      const attempt = loginCodeVerifyLimiter.check(input.email);
+      if (!attempt.allowed) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop d’essais. Demandez un nouveau code dans quelques minutes." });
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const invalid = new TRPCError({ code: "UNAUTHORIZED", message: "Code incorrect ou expiré. Demandez un nouveau code." });
+      const [candidate] = await db.select().from(candidates).where(and(eq(candidates.email, input.email), isNull(candidates.deletedAt))).limit(1);
+      if (!candidate || !candidate.emailVerified) throw invalid;
+      const { checkLoginCode } = await import("../services/candidateLoginCode");
+      const check = await checkLoginCode(db, candidate.id, input.code);
+      if (check.ok === false) {
+        if (check.reason === "locked") throw new TRPCError({ code: "UNAUTHORIZED", message: "Trop d’essais incorrects : ce code est annulé. Demandez-en un nouveau." });
+        throw invalid;
+      }
+      await db.update(candidates).set({ lastLoginAt: new Date() }).where(eq(candidates.id, candidate.id));
+      try { await recordLoginEvent(db, candidate.id, (ctx as { req?: { headers?: Record<string, string | string[] | undefined> } }).req); } catch { /* jamais bloquant */ }
+      return {
+        token: signCandidateToken(candidate.id),
+        mustChangePassword: false,
         candidate: {
           id: candidate.id,
           fullName: candidate.fullName,
