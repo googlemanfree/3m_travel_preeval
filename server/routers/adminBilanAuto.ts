@@ -4,6 +4,7 @@ import { z } from "zod";
 import { evaluations } from "../../drizzle/schema";
 import { isGridApproved } from "../../shared/bilanAuto/grid";
 import { getDb } from "../db";
+import { tryIssueVerificationCode } from "../services/documentVerification";
 import { publicProcedure, router } from "../_core/trpc";
 import { configFromEnv, correctRun, eraseBilanData, processOutbox, publishRun, submitForAnalysis } from "../services/bilanAuto/pipeline";
 import { renderHtml, renderText } from "../services/bilanAuto/report";
@@ -346,7 +347,10 @@ export const adminBilanAutoRouter = router({
       const versions = await deps.store.listVersions(run.id);
       const version = input.versionNumber ? versions.find((entry) => entry.versionNumber === input.versionNumber) : [...versions].reverse().find((entry) => entry.status !== "remplacee");
       if (!version) throw new EditorialError("Version introuvable.");
-      const bytes = await renderPdf(version.report, { draft: version.status === "brouillon" });
+      // Version publiée : même code de vérification que celui du PDF envoyé ; brouillon : emplacement seulement.
+      const db = await getDb();
+      const verification = version.status === "brouillon" || !db ? null : await tryIssueVerificationCode(db, { kind: "bilan", dossierNumber: version.report.dossierRef ?? "—", holderName: version.report.candidateName, fingerprint: `auto:${version.report.referenceDate}` });
+      const bytes = await renderPdf(version.report, { draft: version.status === "brouillon", verification });
       return { fileName: `bilan-${run.dossierRef ?? run.evaluationId}-v${version.versionNumber}${version.status === "brouillon" ? "-brouillon" : ""}.pdf`, base64: bytes.toString("base64"), draft: version.status === "brouillon" };
     });
   }),

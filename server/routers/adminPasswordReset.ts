@@ -3,6 +3,7 @@
  * Système sécurisé de réinitialisation de mot de passe pour les administrateurs
  */
 
+import { revokeAllKeptSessions } from "../services/adminSessions";
 import { publicProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -95,6 +96,8 @@ export const adminPasswordResetRouter = router({
         sessionToken: null,
         sessionExpiresAt: null,
       }).where(eq(adminAccounts.id, admin.id));
+      // Mot de passe réinitialisé : toutes les sessions, y compris celles conservées d'autres fenêtres, sont fermées.
+      await revokeAllKeptSessions(db, admin.id);
 
       return { success: true, message: genericMessage };
     }),
@@ -270,6 +273,7 @@ export const adminPasswordResetRouter = router({
           sessionExpiresAt: null,
         })
         .where(eq(adminAccounts.id, admin.id));
+      await revokeAllKeptSessions(db, admin.id);
 
       // Envoyer un email de confirmation
       try {

@@ -5,6 +5,7 @@
  * compte candidat.
  */
 
+import { findKeptSession, keepPreviousPrimary, revokeAllKeptSessions, revokeKeptSession } from "../services/adminSessions";
 import { publicProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -44,15 +45,20 @@ export async function requireValidAdminSession(sessionToken: string, options: Ad
     .where(eq(adminAccounts.sessionToken, sessionToken))
     .limit(1);
 
-  if (rows.length === 0) {
-    throw new TRPCError({ code: "UNAUTHORIZED", message: "Session invalide" });
+  let admin = rows[0];
+  let expiresAt: Date | null = admin?.sessionExpiresAt ?? null;
+  if (!admin) {
+    // Jeton remplacé par une connexion plus récente (autre fenêtre, autre appareil) : il reste valable jusqu'à sa propre échéance.
+    const kept = await findKeptSession(db, sessionToken);
+    const [owner] = kept ? await db.select().from(adminAccounts).where(eq(adminAccounts.id, kept.adminId)).limit(1) : [];
+    if (!kept || !owner) throw new TRPCError({ code: "UNAUTHORIZED", message: "Session invalide" });
+    admin = owner;
+    expiresAt = kept.expiresAt;
   }
-
-  const admin = rows[0];
   if (admin.status !== "active") {
     throw new TRPCError({ code: "FORBIDDEN", message: "Compte administrateur désactivé" });
   }
-  if (!admin.sessionExpiresAt || new Date() > admin.sessionExpiresAt) {
+  if (!expiresAt || new Date() > expiresAt) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "Session expirée" });
   }
 
@@ -141,6 +147,7 @@ export const adminAuthRouter = router({
 
     const sessionToken = generateSessionToken();
     const sessionExpiresAt = new Date(Date.now() + ADMIN_SESSION_DURATION_MS);
+    await keepPreviousPrimary(db, admin);
     await db.update(adminAccounts).set({ sessionToken, sessionExpiresAt, lastLoginAt: new Date(), lastActivityAt: new Date() }).where(eq(adminAccounts.id, admin.id));
     await db.insert(adminSessionEvents).values({ adminId: admin.id, eventType: "login", expiresAt: sessionExpiresAt });
     ctx.res.cookie(ADMIN_SESSION_COOKIE, sessionToken, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: ADMIN_SESSION_DURATION_MS });
@@ -231,6 +238,8 @@ export const adminAuthRouter = router({
       const sessionToken = generateSessionToken();
       const sessionExpiresAt = new Date(Date.now() + ADMIN_SESSION_DURATION_MS);
 
+      // La session précédente (autre fenêtre ou appareil) reste valable : une connexion n'en déconnecte plus une autre.
+      await keepPreviousPrimary(db, admin);
       await db
         .update(adminAccounts)
         .set({
@@ -336,6 +345,7 @@ export const adminAuthRouter = router({
       const sessionExpiresAt = new Date(Date.now() + ADMIN_SESSION_DURATION_MS);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB non disponible" });
+      await keepPreviousPrimary(db, admin);
       await db.update(adminAccounts).set({ sessionToken, sessionExpiresAt, lastActivityAt: new Date() }).where(eq(adminAccounts.id, admin.id));
       await db.insert(adminSessionEvents).values({ adminId: admin.id, eventType: "renewed", expiresAt: sessionExpiresAt });
       ctx.res.cookie(ADMIN_SESSION_COOKIE, sessionToken, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: ADMIN_SESSION_DURATION_MS });
@@ -382,6 +392,7 @@ export const adminAuthRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB non disponible" });
       await db.insert(adminSessionEvents).values({ adminId: admin.id, eventType: "revoked_all", expiresAt: null });
       await db.update(adminAccounts).set({ sessionToken: null, sessionExpiresAt: null }).where(eq(adminAccounts.id, admin.id));
+      await revokeAllKeptSessions(db, admin.id);
       ctx.res.clearCookie(ADMIN_SESSION_COOKIE, { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
       return { success: true };
     }),
@@ -456,6 +467,8 @@ export const adminAuthRouter = router({
           .update(adminAccounts)
           .set({ sessionToken: null, sessionExpiresAt: null })
           .where(eq(adminAccounts.sessionToken, input.sessionToken));
+        // Déconnexion de CETTE session seulement : les autres fenêtres et appareils restent connectés.
+        await revokeKeptSession(db, input.sessionToken);
 
         ctx.res.clearCookie(ADMIN_SESSION_COOKIE, {
           httpOnly: true,
@@ -727,6 +740,7 @@ export const adminAuthRouter = router({
           sessionToken: null,
           sessionExpiresAt: null,
         }).where(eq(adminAccounts.id, admin.id));
+        await revokeAllKeptSessions(db, admin.id);
         resetCount += 1;
 
         try {

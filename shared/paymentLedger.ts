@@ -19,6 +19,11 @@ export type LedgerEntry = {
   recordedAt: string;
   /** Reçu complémentaire envoyé au candidat (ISO), sinon null. */
   receiptSentAt: string | null;
+  /**
+   * Objet du paiement quand il ne s'agit pas d'un complément des frais d'ouverture (traduction, honoraires, autre prestation…).
+   * Absent : complément des frais d'ouverture. Un paiement « autre objet » a son propre reçu et ne compte jamais dans le solde.
+   */
+  purpose?: string | null;
   /** Versement annulé (jamais effacé : l'historique est conservé). */
   voidedAt?: string | null;
   voidedBy?: string | null;
@@ -54,12 +59,15 @@ export function activeEntries(ledger: Ledger): LedgerEntry[] {
   return ledger.entries.filter((entry) => !entry.voidedAt);
 }
 
+/** Un versement compte dans le solde des frais d'ouverture seulement s'il n'a pas un autre objet. */
+export const countsTowardOpeningFees = (entry: LedgerEntry): boolean => !entry.purpose;
+
 /**
  * Situation du règlement. `initialAmount` = montant du premier reçu ; `draftTarget` = total déduit d'une avance indiquée sur le reçu
  * (montant + solde restant) quand l'administrateur n'a pas fixé de total dans le suivi.
  */
 export function summarizeLedger(input: { ledger: Ledger; initialAmount: number; currency: string; draftTarget?: number | null }): LedgerSummary {
-  const entries = activeEntries(input.ledger).filter((entry) => entry.currency === input.currency);
+  const entries = activeEntries(input.ledger).filter((entry) => entry.currency === input.currency && countsTowardOpeningFees(entry));
   const complementsTotal = entries.reduce((sum, entry) => sum + entry.amount, 0);
   const totalPaid = input.initialAmount + complementsTotal;
   const targetTotal = input.ledger.targetTotal ?? input.draftTarget ?? null;
@@ -69,7 +77,7 @@ export function summarizeLedger(input: { ledger: Ledger; initialAmount: number; 
   return { currency: input.currency, initialAmount: input.initialAmount, complementsTotal, totalPaid, targetTotal, balance, status, activeEntries: entries };
 }
 
-export type AddPaymentInput = { amount: number; currency: string; paymentDate: string; method: string; reference?: string | null; note?: string | null };
+export type AddPaymentInput = { amount: number; currency: string; paymentDate: string; method: string; reference?: string | null; note?: string | null; /** Autre objet que les frais d'ouverture (ex. « Frais de traduction »). */ purpose?: string | null };
 
 /** Contrôle d'un nouveau versement. Renvoie un message clair, ou null si tout est valide. */
 export function addPaymentError(input: AddPaymentInput, summary: LedgerSummary, now: Date = new Date()): string | null {
@@ -80,7 +88,9 @@ export function addPaymentError(input: AddPaymentInput, summary: LedgerSummary, 
   if (!Number.isFinite(time)) return "La date du versement est invalide.";
   if (time > now.getTime() + 24 * 60 * 60 * 1000) return "La date du versement ne peut pas être dans le futur.";
   if (!input.method.trim()) return "Indiquez le mode de paiement.";
-  if (summary.targetTotal != null && summary.totalPaid + input.amount > summary.targetTotal) {
+  if (input.purpose != null && input.purpose.trim().length > 0 && input.purpose.trim().length < 3) return "L'objet du paiement doit comporter au moins 3 caractères.";
+  // Un paiement d'un autre objet n'entre pas dans le total convenu des frais d'ouverture : pas de contrôle de dépassement.
+  if (!input.purpose?.trim() && summary.targetTotal != null && summary.totalPaid + input.amount > summary.targetTotal) {
     return `Ce versement dépasse le total convenu : il reste ${formatMoney(summary.balance, summary.currency)} à payer. Modifiez le total convenu si le tarif a changé.`;
   }
   return null;

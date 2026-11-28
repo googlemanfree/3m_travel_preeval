@@ -23,6 +23,7 @@ import {
 } from "../services/documentDrafts";
 import { buildProtocolVariables, loadDossier, type PaymentReference } from "../services/paymentPackage";
 import { buildPaymentReceiptPdf } from "../utils/paymentReceipt";
+import { PREVIEW_VERIFICATION } from "../utils/pdfVerification";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
 
 /**
@@ -218,6 +219,7 @@ export const adminDocumentDraftsRouter = router({
       visaType: dossier.visaType,
       paymentNature: dossier.paymentNature,
       balanceDue: dossier.balanceDue,
+      verification: PREVIEW_VERIFICATION,
     });
     return { fileName: `Apercu-recu-${dossier.dossierNumber}.pdf`, pdfBase64: asBase64(pdf) };
   }),
@@ -241,6 +243,7 @@ export const adminDocumentDraftsRouter = router({
       destination: dossier.destination,
       variables,
       visaType: dossier.visaType,
+      verification: PREVIEW_VERIFICATION,
       content,
       documentTitle: "APERÇU — Protocole d’accord N°01",
       skipStorage: true,

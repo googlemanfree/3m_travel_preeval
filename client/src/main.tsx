@@ -67,6 +67,38 @@ const getCurrentLanguage = (): "fr" | "en" => {
   return document.documentElement.lang === "en" ? "en" : "fr";
 };
 
+/**
+ * Reprise de session avant déconnexion : le cookie sécurisé de l'administrateur peut rester valide alors que le jeton gardé dans la page est
+ * périmé (autre onglet, autre appareil, rechargement). On demande alors au serveur un jeton neuf depuis le cookie ; ce n'est qu'en cas
+ * d'échec que l'on renvoie vers la connexion. Une seule tentative à la fois, et les échecs tardifs des requêtes parties avant la reprise (10 s) sont ignorés.
+ */
+let adminRecovery: Promise<boolean> | null = null;
+let adminLastRecoveredAt = 0;
+const tryRecoverAdminSession = (): Promise<boolean> => {
+  // Requêtes déjà parties avec l'ancien jeton juste avant la reprise : leur échec tardif ne doit pas déconnecter une session qui vient d'être reprise.
+  if (Date.now() - adminLastRecoveredAt < 10_000) return Promise.resolve(true);
+  if (!adminRecovery) {
+    adminRecovery = (async () => {
+      try {
+        const renewed = await trpcClient.adminAuth.renewSession.mutate({ sessionToken: getAdminSessionToken() || undefined });
+        if (!renewed?.sessionToken) return false;
+        try {
+          localStorage.setItem("adminSessionToken", renewed.sessionToken);
+          sessionStorage.setItem("adminSessionToken", renewed.sessionToken);
+        } catch { /* le stockage peut être indisponible : le cookie garde la session */ }
+        adminLastRecoveredAt = Date.now();
+        void queryClient.invalidateQueries();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        window.setTimeout(() => { adminRecovery = null; }, 3_000);
+      }
+    })();
+  }
+  return adminRecovery;
+};
+
 let adminSessionRedirecting = false;
 /**
  * Session administrateur perdue (expirée, ou remplacée par une connexion ailleurs) : toute l'administration le sait, pas seulement
@@ -77,10 +109,13 @@ const handleAdminSessionLost = (error: unknown) => {
   const path = window.location.pathname;
   if (!path.startsWith("/admin") || path.startsWith("/admin/login")) return;
   if (!isAdminSessionError(error)) return;
-  adminSessionRedirecting = true;
-  clearAdminSession();
-  toast.error("Session administrateur terminée", { description: "Reconnectez-vous : vous reviendrez sur cette page." });
-  window.setTimeout(() => window.location.assign(adminLoginUrl(`${path}${window.location.search}`)), 600);
+  void tryRecoverAdminSession().then((recovered) => {
+    if (recovered || adminSessionRedirecting) return;
+    adminSessionRedirecting = true;
+    clearAdminSession();
+    toast.error("Session administrateur terminée", { description: "Reconnectez-vous : vous reviendrez sur cette page." });
+    window.setTimeout(() => window.location.assign(adminLoginUrl(`${path}${window.location.search}`)), 600);
+  });
 };
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {

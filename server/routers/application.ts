@@ -1063,11 +1063,14 @@ export const applicationRouter = router({
           receiptSignatureLabel: approval.signatureLabel,
           receiptSignatureHash: approval.signatureHash,
         };
-        const receiptPdf = await buildPaymentReceiptPdf(receiptInput);
+        const { tryIssueVerificationCode } = await import("../services/documentVerification");
+        const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber: application.dossierNumber, holderName: application.fullName, amount: receiptInput.amount, currency: String(receiptInput.currency), fingerprint: `${receiptInput.amount}|${receiptInput.currency}` });
+        const receiptWithQr = { ...receiptInput, verification: receiptVerification };
+        const receiptPdf = await buildPaymentReceiptPdf(receiptWithQr);
         await sendGenericEmail({
           to: application.email,
           subject: `Reçu de confirmation de paiement — Dossier ${application.dossierNumber}`,
-          html: buildPaymentReceiptEmailHtml(receiptInput),
+          html: buildPaymentReceiptEmailHtml(receiptWithQr),
           attachments: [{ filename: `Recu-paiement-${application.dossierNumber}.pdf`, content: receiptPdf, contentType: "application/pdf" }],
         });
       } catch (error) {

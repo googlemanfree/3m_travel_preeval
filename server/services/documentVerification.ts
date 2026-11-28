@@ -46,12 +46,29 @@ export async function issueVerificationCode(
   throw new Error("Impossible de générer un code de vérification unique.");
 }
 
-/** Émission tolérante : une panne de ce service ne doit jamais empêcher l'envoi du reçu (le document part sans QR code). */
-export async function tryIssueVerificationCode(db: Db, input: Parameters<typeof issueVerificationCode>[1]): Promise<IssuedVerification | null> {
+/**
+ * Code de vérification d'un document, réutilisé tant que le document reste le même (même dossier, même type, même empreinte :
+ * montant pour un reçu). Ainsi le PDF téléchargé, imprimé, envoyé par e-mail ou renvoyé porte TOUJOURS le même code, et la page publique
+ * ne s'encombre pas d'un code par ouverture.
+ */
+export async function ensureVerificationCode(db: Db, input: Parameters<typeof issueVerificationCode>[1] & { fingerprint?: string }): Promise<IssuedVerification> {
+  const refKey = `doc_verify_ref:${crypto.createHash("sha1").update(`${input.kind}|${input.dossierNumber}|${input.fingerprint ?? ""}`).digest("hex")}`;
+  const [existing] = await db.select({ value: agencySettings.settingValue }).from(agencySettings).where(eq(agencySettings.settingKey, refKey)).limit(1);
+  if (existing?.value && isVerificationCode(existing.value)) {
+    const url = verificationUrl(siteUrl(), existing.value);
+    return { code: existing.value, url, qrDataUri: await QRCode.toDataURL(url, { margin: 1, width: 240, errorCorrectionLevel: "M" }) };
+  }
+  const issued = await issueVerificationCode(db, input);
+  await db.insert(agencySettings).values({ settingKey: refKey, settingValue: issued.code }).catch(() => undefined);
+  return issued;
+}
+
+/** Émission tolérante : une panne de ce service ne doit jamais empêcher l'envoi du reçu (le document part alors sans QR code, et l'erreur est journalisée). */
+export async function tryIssueVerificationCode(db: Db, input: Parameters<typeof issueVerificationCode>[1] & { fingerprint?: string }): Promise<IssuedVerification | null> {
   try {
-    return await issueVerificationCode(db, input);
+    return await ensureVerificationCode(db, input);
   } catch (error) {
-    console.warn("[documentVerification] code non émis", error instanceof Error ? error.message : error);
+    console.error("[documentVerification] code non émis : le document part SANS QR code —", error instanceof Error ? error.message : error);
     return null;
   }
 }

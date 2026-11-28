@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { applyLetterhead, letterheadLayout, serviceFocusLabel, type LetterheadOptions } from "../shared/brandLetterhead";
 import { loadBrandLogo } from "./utils/brandLogo";
 import { storagePut } from "./storage";
-import { drawVerificationBlock, type PdfVerification } from "./utils/pdfVerification";
+import { drawVerificationCorner, type PdfVerification } from "./utils/pdfVerification";
 import { buildProtocolOneRichText, type ProtocolOneVariables } from "../shared/agreementProtocolCountryTemplates";
 
 function safeText(value: unknown): string {
@@ -56,7 +56,7 @@ export async function createAgreementProtocolOnePdf(input: {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const defaultTitle = signed
     ? "Protocole d’accord N°01 — exemplaire signé"
-    : "Protocole d’accord N°01 — accompagnement administratif";
+    : "Protocole d’accord N°01";
   const logo = await loadBrandLogo();
   const letterhead: LetterheadOptions = {
     logoDataUri: logo?.dataUri,
@@ -72,7 +72,10 @@ export async function createAgreementProtocolOnePdf(input: {
   doc.setFontSize(10);
   let y = layout.firstPageTop + 2;
   doc.text(`Destination : ${safeText(destination)}`, 18, y); y += 6;
-  doc.text(`Généré le : ${new Date().toLocaleString("fr-FR", { timeZone: "Africa/Douala" })}`, 18, y); y += 12;
+  doc.text(`Généré le : ${new Date().toLocaleString("fr-FR", { timeZone: "Africa/Douala" })}`, 18, y);
+  // QR code de vérification : en première page, à droite des références (jamais relégué à la dernière page).
+  const qrHeight = input.verification ? drawVerificationCorner(doc, 192, layout.firstPageTop - 1, input.verification, 22) : 0;
+  y = Math.max(y + 12, layout.firstPageTop - 1 + qrHeight + 3);
   doc.setDrawColor(201, 151, 43);
   doc.line(18, y - 5, 192, y - 5);
   doc.setFont("helvetica", "normal");
@@ -157,14 +160,6 @@ export async function createAgreementProtocolOnePdf(input: {
       174,
       4.5,
     );
-  }
-
-  if (input.verification) {
-    if (y > 245) {
-      doc.addPage();
-      y = layout.nextPageTop;
-    }
-    y = drawVerificationBlock(doc, 18, y + 4, input.verification);
   }
 
   applyLetterhead(doc, letterhead);

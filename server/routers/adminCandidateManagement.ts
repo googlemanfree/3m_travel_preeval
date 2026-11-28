@@ -41,6 +41,8 @@ import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/p
 import { AGREEMENT_PROTOCOL_VERSION } from "../../shared/agreementProtocolContent";
 import { loadBalancesFor } from "../services/paymentLedger";
 import { readTariffs } from "../services/openingFeeTariffs";
+import { assertCompleteForSubmission } from "../services/submissionGate";
+import { tryIssueVerificationCode } from "../services/documentVerification";
 import { resolveOpeningFee } from "../../shared/openingFeeTariff";
 import { loadPackageDeliveries } from "../services/dossierTimeline";
 import { needsProcedureRefresh, resolveProcedureKind, type ProcedureKind } from "../../shared/procedureKind";
@@ -2280,6 +2282,8 @@ export const adminCandidateManagementRouter = router({
     .input(z.object({
       candidateId: z.string().regex(/^(online|agency)_\d+$/),
       status: z.string().min(1).max(50),
+      /** Dérogation motivée pour transmettre un dossier dont des pièces exigées manquent (journalisée). */
+      overrideReason: z.string().trim().max(300).optional(),
       adminNotes: z.string().max(5000).optional(),
       fullName: z.string().trim().min(2).max(255).optional(),
       email: z.string().email().max(320).optional(),
@@ -2322,6 +2326,10 @@ export const adminCandidateManagementRouter = router({
         dossierNumberForMessage = input.dossierNumber || record.dossierNumber;
         previousStatus = record.dossierStatus;
         progressContext = { destination: record.destination, visaType: record.visaType };
+        // Transmission : les pièces exigées pour CETTE procédure (pays + type de visa) doivent être reçues, sinon dérogation motivée.
+        if (input.status === "soumis_agences" && previousStatus !== "soumis_agences") {
+          await assertCompleteForSubmission(db, { candidateId: record.candidateId ?? null, email: record.email, destination: input.destination ?? record.destination, visaType: input.visaType ?? record.visaType, resourceId: `online_${id}`, admin: { id: admin.id, email: admin.email }, overrideReason: input.overrideReason });
+        }
         if (!candidateIdForMessage) {
           const [linkedCandidate] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, record.email)).limit(1);
           candidateIdForMessage = linkedCandidate?.id ?? null;
@@ -2685,7 +2693,9 @@ export const adminCandidateManagementRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Validez d’abord le paiement avant d’imprimer le reçu A5." });
       }
 
+      const a5Verification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber, holderName: fullName, amount: Number(String(amount).replace(/[^0-9]/g, "")) || undefined, currency: "XAF", fingerprint: `${String(amount).replace(/[^0-9]/g, "")}|XAF` });
       const html = generateReceiptA5HTML({
+        verification: a5Verification,
         receiptNumber: `REC-A5-${dossierNumber.replace(/[^A-Z0-9-]/gi, "")}`,
         date: paidAt,
         time: paidAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }),
@@ -2913,11 +2923,13 @@ export const adminCandidateManagementRouter = router({
 
       const receiptInput = { dossierNumber, fullName, email, amount, currency, paymentDate, paymentMethod, paymentReference, validatedBy: admin.email || "Administrateur", destination, visaType, receiptApprovedAt: approval.approvedAt, receiptSignatureLabel: approval.signatureLabel, receiptSignatureHash: approval.signatureHash };
       try {
-        const receiptPdf = await buildPaymentReceiptPdf(receiptInput);
+        const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber, holderName: fullName, amount: Number(receiptInput.amount), currency: String(receiptInput.currency), fingerprint: `${receiptInput.amount}|${receiptInput.currency}` });
+        const receiptWithQr = { ...receiptInput, verification: receiptVerification };
+        const receiptPdf = await buildPaymentReceiptPdf(receiptWithQr);
         await sendGenericEmail({
           to: email,
           subject: `Reçu de confirmation de paiement — Dossier ${dossierNumber}`,
-          html: buildPaymentReceiptEmailHtml(receiptInput),
+          html: buildPaymentReceiptEmailHtml(receiptWithQr),
           attachments: [{ filename: `Recu-paiement-${dossierNumber}.pdf`, content: receiptPdf, contentType: "application/pdf" }],
         });
       } catch (error) {
@@ -2999,12 +3011,14 @@ export const adminCandidateManagementRouter = router({
       };
       const autoProtocolText = buildProtocolOneRichText(protocolVariables, destination, visaType);
       const protocolText = input.content.trim().length >= 50 ? input.content : autoProtocolText;
+      const protocolVerification = await tryIssueVerificationCode(db, { kind: "protocol", dossierNumber, holderName: fullName });
       const protocolPdf = await createAgreementProtocolOnePdf({
         dossierNumber,
         fullName,
         destination,
         visaType,
         variables: protocolVariables,
+        verification: protocolVerification,
         content: protocolText,
       });
       const paragraphs = protocolText.split(/\n\s*\n/).map((paragraph) => `<p>${escapeAgreementHtml(paragraph).replace(/\n/g, "<br>")}</p>`).join("");
