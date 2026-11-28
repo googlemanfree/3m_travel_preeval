@@ -1,6 +1,6 @@
 import { HelpCircle } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { CLIENT_DOSSIER_PHASE_GUIDE, type ClientDossierPhase } from "@shared/clientDossierPhases";
+import { CLIENT_DOSSIER_PHASE_GUIDE, processingDetailFor, type ClientDossierPhase } from "@shared/clientDossierPhases";
 
 const toneByPhase: Record<Exclude<ClientDossierPhase, "follow_up">, string> = {
   created: "border-slate-200 bg-slate-50 text-slate-800",
@@ -12,7 +12,7 @@ const toneByPhase: Record<Exclude<ClientDossierPhase, "follow_up">, string> = {
   refused: "border-rose-200 bg-rose-50 text-rose-900",
 };
 
-export default function ClientPhaseGuide() {
+export default function ClientPhaseGuide({ procedure = null }: { /** Procédure du candidat : la phase « traitement » parle d'employeurs, d'établissements ou d'autorité selon elle. */ procedure?: string | null }) {
   return (
     <section className="rounded-2xl border border-blue-100 bg-white/90 p-4 shadow-sm" aria-labelledby="client-phase-guide-title" data-testid="client-phase-guide">
       <div className="flex items-start gap-3">
@@ -34,7 +34,7 @@ export default function ClientPhaseGuide() {
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
                 <p className="font-bold">{item.label}</p>
-                <p className="mt-1">{item.detail}</p>
+                <p className="mt-1">{item.phase === "processing" && procedure ? processingDetailFor(procedure) : item.detail}</p>
               </TooltipContent>
             </Tooltip>
           ))}

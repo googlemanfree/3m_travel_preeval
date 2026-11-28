@@ -49,7 +49,7 @@ export type DossierProgressInput = {
 
 export function describeDossierProgress(input: DossierProgressInput): DossierProgress {
   const journey = getEnrichedCandidateJourney(input.destination, input.visaType, input.procedureLabel ?? input.visaType, input.programId, input.domainId);
-  const phaseInfo = describeClientDossierPhase(input.dossierStatus);
+  const phaseInfo = describeClientDossierPhase(input.dossierStatus, [input.destination, input.visaType].filter(Boolean).join(" · "));
   const statusLabel = phaseInfo.label;
   const stepCount = journey.steps.length;
   // Seul le statut métier « refuse » coupe la jauge ; les synonymes de phase

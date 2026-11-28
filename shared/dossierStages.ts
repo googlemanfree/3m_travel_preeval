@@ -8,6 +8,8 @@
  * Les filtres et les compteurs de l'administration raisonnent en étapes ; le statut brut reste disponible
  * pour les actions qui en ont besoin.
  */
+import { procedureStatusVariant } from "./procedureVocabulary";
+
 export const DOSSIER_STAGE_IDS = ["nouveau", "evaluation", "paiement", "documents", "traitement", "approuve", "refuse"] as const;
 export type DossierStage = (typeof DOSSIER_STAGE_IDS)[number];
 
@@ -97,11 +99,14 @@ export function dossierStageMeta(stage: DossierStage) {
   return DOSSIER_STAGES.find((item) => item.id === stage) ?? DOSSIER_STAGES[0];
 }
 
-/** Libellé français d'un statut brut (jamais de snake_case à l'écran). */
-export function dossierStatusLabel(status: string | null | undefined): string {
+/**
+ * Libellé français d'un statut brut (jamais de snake_case à l'écran). Avec la procédure du dossier (« Luxembourg · Études »), les statuts
+ * du circuit travail prennent le sens de la procédure : jamais « recrutement » ou « contrat » pour un dossier d'études ou de visite.
+ */
+export function dossierStatusLabel(status: string | null | undefined, procedureLabel?: string | null): string {
   const key = String(status ?? "").trim();
   if (!key) return "Non renseigné";
-  return LABEL_BY_STATUS[key] ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return procedureStatusVariant(key, procedureLabel) ?? LABEL_BY_STATUS[key] ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
 /** « canada » → « Canada », « non spécifiée » reste lisible. */

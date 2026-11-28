@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { BellRing, CheckCircle2, Circle, Clock, XCircle } from "lucide-react";
 import { isEvaluationDeclarationComplete, type EvaluationDeclarationStatus } from "@shared/evaluationDeclaration";
+import { procedureClientMessage, procedureTimelineLabels } from "@shared/procedureVocabulary";
 
 /**
  * Timeline de progression du dossier — reflète le vrai statut fixé par
@@ -57,13 +58,19 @@ const STAGE_MESSAGES: Record<string, string> = {
   refuse: "Votre dossier n'a pas abouti cette fois. Notre équipe reste à votre disposition pour étudier les prochaines options.",
 };
 
-function getStageIndex(status: string): number {
-  const idx = STAGE_GROUPS.findIndex((g) => g.statuses.includes(status));
+function getStageIndex(status: string, groups = STAGE_GROUPS): number {
+  const idx = groups.findIndex((g) => g.statuses.includes(status));
   return idx === -1 ? 0 : idx;
 }
 
-function getStageLabel(status: string): string {
-  return STAGE_GROUPS.find((stage) => stage.statuses.includes(status))?.label || "Nouvelle étape";
+/** Groupes de la frise : « Soumission » et « Décision » prennent le nom de la procédure (candidatures, dépôt, réponse du portail…). */
+function groupsFor(procedure?: string | null) {
+  const labels = procedureTimelineLabels(procedure);
+  return STAGE_GROUPS.map((group) => (group.key === "soumission" ? { ...group, label: labels.submission } : group.key === "decision" ? { ...group, label: labels.decision } : group));
+}
+
+function getStageLabel(status: string, groups = STAGE_GROUPS): string {
+  return groups.find((stage) => stage.statuses.includes(status))?.label || "Nouvelle étape";
 }
 
 function getSeenStatusKey(dossierKey: string): string {
@@ -74,22 +81,26 @@ export default function DossierProgressTimeline({
   dossierStatus,
   dossierKey = "default",
   evaluationDeclarationStatus = "not_declared",
+  procedure = null,
 }: {
+  /** Procédure du dossier (« Luxembourg · Études ») : étapes et messages adaptés (admission, candidatures, dépôt…). */
+  procedure?: string | null;
   dossierStatus: string;
   dossierKey?: string;
   evaluationDeclarationStatus?: EvaluationDeclarationStatus | null;
 }) {
   const isRefused = dossierStatus === "refuse";
   const evaluationValidated = isEvaluationDeclarationComplete(evaluationDeclarationStatus);
-  const currentStageIndex = getStageIndex(dossierStatus);
-  const currentStageLabel = getStageLabel(dossierStatus);
+  const groups = groupsFor(procedure);
+  const currentStageIndex = getStageIndex(dossierStatus, groups);
+  const currentStageLabel = getStageLabel(dossierStatus, groups);
   const message = evaluationDeclarationStatus === "pending_validation" && currentStageIndex === 0
     ? "Votre évaluation déclarée est en cours de vérification par notre équipe avant la suite du dossier."
     : evaluationDeclarationStatus === "refused" && currentStageIndex === 0
       ? "Un complément est nécessaire pour vérifier l’évaluation déclarée. Consultez la prochaine action indiquée par notre équipe."
     : evaluationValidated && currentStageIndex === 0
     ? "Votre évaluation a été vérifiée par notre équipe. Votre dossier peut poursuivre son traitement selon les étapes confirmées."
-    : STAGE_MESSAGES[dossierStatus] || "Votre dossier progresse — nous vous tiendrons informé à chaque étape.";
+      : procedureClientMessage(dossierStatus, procedure) ?? (STAGE_MESSAGES[dossierStatus] || "Votre dossier progresse — nous vous tiendrons informé à chaque étape.");
   const [hasNewStage, setHasNewStage] = useState(false);
 
   useEffect(() => {
@@ -158,9 +169,9 @@ export default function DossierProgressTimeline({
         <div className="absolute top-5 left-0 right-0 h-0.5 bg-gray-200" style={{ zIndex: 0 }} />
         <div
           className="absolute top-5 left-0 h-0.5 bg-blue-600 transition-all duration-500"
-          style={{ width: `${(currentStageIndex / (STAGE_GROUPS.length - 1)) * 100}%`, zIndex: 0 }}
+          style={{ width: `${(currentStageIndex / (groups.length - 1)) * 100}%`, zIndex: 0 }}
         />
-        {STAGE_GROUPS.map((stage, i) => {
+        {groups.map((stage, i) => {
           const isDone = i < currentStageIndex || (stage.key === "evaluation" && evaluationValidated);
           const isCurrent = i === currentStageIndex && !isDone;
           return (

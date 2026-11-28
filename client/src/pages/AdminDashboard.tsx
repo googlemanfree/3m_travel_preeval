@@ -183,12 +183,14 @@ import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
 import {
   ADMIN_STAGE_CATALOG,
+  adminStageDefinitionFor,
   ADMIN_STAGE_SEQUENCE,
   getNextAdminStage,
   getPreviousAdminStage,
   resolveGuidedNextAdminAction,
   type GuidedNextAction,
 } from "@shared/adminStageCatalog";
+import type { AdminProcedureKind } from "@shared/adminDynamicPilotage";
 import {
   preDossierReadinessBadge,
   type AdminRelanceStage,
@@ -1543,11 +1545,12 @@ export function CandidateDetailModal({
                         <SelectContent>
                           {ADMIN_STATUS_SEQUENCE.map((key) => {
                             const cfg = STATUS_CONFIG[key];
-                            const catalog = ADMIN_STAGE_CATALOG[key];
+                            // Étape décrite pour la procédure du dossier (employeur pour le travail, admission pour les études, autorité pour une visite…).
+                            const catalog = adminStageDefinitionFor(key, (stageCoherence?.procedureKind as AdminProcedureKind | undefined) ?? null);
                             return (
-                              <SelectItem key={key} value={key} textValue={cfg.label}>
+                              <SelectItem key={key} value={key} textValue={catalog.label}>
                                 <div className="flex flex-col gap-0.5 py-0.5">
-                                  <span className="font-semibold">{cfg.label}</span>
+                                  <span className="font-semibold">{catalog.label}</span>
                                   <span className="text-[11px] leading-snug text-slate-500">{catalog.detail}</span>
                                   <span className="text-[10px] text-indigo-700">Client : {catalog.clientLabel}</span>
                                 </div>
@@ -1558,7 +1561,7 @@ export function CandidateDetailModal({
                       </Select>
                       {selectedStatus && (
                         <ul className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600" data-testid="admin-status-prerequisites">
-                          {ADMIN_STAGE_CATALOG[selectedStatus].prerequisites.map((item) => (
+                          {adminStageDefinitionFor(selectedStatus, (stageCoherence?.procedureKind as AdminProcedureKind | undefined) ?? null).prerequisites.map((item) => (
                             <li key={item}>• {item}</li>
                           ))}
                         </ul>

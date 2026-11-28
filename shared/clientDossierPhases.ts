@@ -4,6 +4,8 @@
  * pour éviter la saturation et les contradictions.
  */
 
+import { resolveProcedureKind } from "./procedureKind";
+
 export type ClientDossierPhase =
   | "created"
   | "evaluation"
@@ -117,9 +119,26 @@ export function resolveClientDossierPhase(status: string | null | undefined): Cl
   return STATUS_TO_PHASE[key] ?? "follow_up";
 }
 
-export function describeClientDossierPhase(status: string | null | undefined): ClientPhaseInfo {
+/**
+ * Explication de la phase « traitement » pour CETTE procédure : employeurs et partenaires pour le travail, établissements pour les
+ * études, autorité pour une visite, un regroupement familial, une résidence ou un e-Visa.
+ */
+export function processingDetailFor(procedureLabel: string | null | undefined): string {
+  switch (resolveProcedureKind(procedureLabel)) {
+    case "travail": return "Votre profil est suivi avec les employeurs et agences partenaires, puis les autorités concernées.";
+    case "etudes": return "Vos candidatures sont suivies avec les établissements, puis votre demande de visa d’études auprès des autorités.";
+    case "visiteur": return "Votre demande de séjour est suivie auprès de l’autorité compétente.";
+    case "famille": return "Votre dossier de regroupement familial est suivi auprès de l’autorité compétente.";
+    case "residence": return "Votre profil et votre demande sont suivis auprès de l’autorité compétente, jusqu’à l’invitation et la décision.";
+    case "evisa": return "Votre demande d’e-Visa est suivie sur le portail officiel.";
+    default: return PHASE_INFO.processing.detail;
+  }
+}
+
+export function describeClientDossierPhase(status: string | null | undefined, procedureLabel?: string | null): ClientPhaseInfo {
   const phase = resolveClientDossierPhase(status);
-  return { phase, ...PHASE_INFO[phase] };
+  const info = { phase, ...PHASE_INFO[phase] };
+  return phase === "processing" && procedureLabel ? { ...info, detail: processingDetailFor(procedureLabel) } : info;
 }
 
 /** Libellé court — source unique pour espace client, e-mails et notifications. */

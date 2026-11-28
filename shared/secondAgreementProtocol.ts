@@ -3,6 +3,7 @@
  * Prérequis : Protocole N°01 signé + paiement confirmé + employeur/partenaire renseigné.
  */
 
+import { resolveProcedureKind } from "./procedureKind";
 import { getCountryProtocolProfile, type CountryProtocolFormula } from "./agreementProtocolCountryTemplates";
 
 export const SECOND_AGREEMENT_PROTOCOL_VERSION = "2026-10-09-v1";
@@ -29,13 +30,20 @@ export type SecondProtocolState = {
   blockers: string[];
 };
 
-export function resolveSecondProtocolFormulas(destination?: string | null): CountryProtocolFormula[] | null {
-  const profile = getCountryProtocolProfile(destination);
+/**
+ * Barème du Protocole N°02. Les formules chiffrées (placement salarié, ex. Luxembourg) ne concernent que la procédure TRAVAIL :
+ * jamais proposées pour des études, une visite, un regroupement familial, une résidence ou un e-Visa.
+ */
+export function resolveSecondProtocolFormulas(destination?: string | null, visaType?: string | null): CountryProtocolFormula[] | null {
+  if (visaType && resolveProcedureKind(visaType) !== "travail") return null;
+  const profile = getCountryProtocolProfile(destination, visaType);
   return profile.secondProtocolFormulas ? [...profile.secondProtocolFormulas] : null;
 }
 
 export function describeSecondProtocolState(input: {
   destination?: string | null;
+  /** Type de visa : adapte les mots (employeur / établissement / partenaire) et réserve le barème de placement au travail. */
+  visaType?: string | null;
   paymentConfirmed?: boolean;
   protocolOneSigned?: boolean;
   secondProtocolReady?: boolean;
@@ -44,14 +52,17 @@ export function describeSecondProtocolState(input: {
   positionTitle?: string | null;
   formulaChosen?: SecondProtocolFormulaKey | null;
 }): SecondProtocolState {
-  const formulas = resolveSecondProtocolFormulas(input.destination);
-  const profile = getCountryProtocolProfile(input.destination);
+  const formulas = resolveSecondProtocolFormulas(input.destination, input.visaType);
+  const profile = getCountryProtocolProfile(input.destination, input.visaType);
+  const kind = resolveProcedureKind(input.visaType);
+  const hostLabel = kind === "etudes" ? "Établissement d’accueil" : kind === "travail" || kind === "autre" ? "Employeur / partenaire d’accueil" : "Organisme ou partenaire concerné";
+  const projectLabel = kind === "etudes" ? "Programme ou cycle retenu" : kind === "travail" || kind === "autre" ? "Poste ou projet retenu" : "Projet retenu";
   const blockers: string[] = [];
   if (!input.paymentConfirmed) blockers.push("Paiement d’ouverture non confirmé");
   if (!input.protocolOneSigned) blockers.push("Protocole N°01 non signé");
   if (!input.secondProtocolReady) blockers.push("Sélection candidat non validée par l’administration");
-  if (!input.employerName?.trim()) blockers.push("Employeur / partenaire d’accueil manquant");
-  if (!input.positionTitle?.trim()) blockers.push("Poste ou projet retenu manquant");
+  if (!input.employerName?.trim()) blockers.push(`${hostLabel} manquant`);
+  if (!input.positionTitle?.trim()) blockers.push(`${projectLabel} manquant`);
   if (formulas && input.formulaChosen == null && input.secondProtocolReady) {
     blockers.push("Formule tarifaire à choisir avant signature");
   }

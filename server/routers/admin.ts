@@ -68,7 +68,7 @@ import { assessAccountPurge, purgeCandidateAccount } from "../services/purgeCand
 import { deactivateCandidateDossier, revertToPreAccountAfterDossierRemoval } from "../services/deactivateDossier";
 import { recordPrivacyEvent } from "../services/privacyAudit";
 import { describeSecondProtocolState, dualOpportunityHandoffMessage } from "../../shared/secondAgreementProtocol";
-import { ADMIN_STAGE_CATALOG, ADMIN_STAGE_SEQUENCE, resolveGuidedNextAdminAction } from "../../shared/adminStageCatalog";
+import { ADMIN_STAGE_CATALOG, ADMIN_STAGE_SEQUENCE, adminStageDefinitionFor, resolveGuidedNextAdminAction } from "../../shared/adminStageCatalog";
 import {
   employerSelectionSettingKey,
   isEmployerSelected,
@@ -4937,6 +4937,7 @@ export const adminRouter = router({
       const protocolOneSigned = Boolean(onlineApp?.agreementSigned) || Boolean(agencyAgreementSignature);
       const secondProtocol = describeSecondProtocolState({
         destination: destination ?? onlineApp?.destination,
+        visaType: onlineApp?.visaType,
         paymentConfirmed: paymentSnapshot?.status === "SUCCESS",
         protocolOneSigned,
         secondProtocolReady: Boolean(onlineApp?.secondAgreementReadyAt),
@@ -5198,10 +5199,10 @@ export const adminRouter = router({
             guided,
             stages: ADMIN_STAGE_SEQUENCE.map((stage) => ({
               stage,
-              label: ADMIN_STAGE_CATALOG[stage].label,
-              detail: ADMIN_STAGE_CATALOG[stage].detail,
-              clientLabel: ADMIN_STAGE_CATALOG[stage].clientLabel,
-              prerequisites: ADMIN_STAGE_CATALOG[stage].prerequisites,
+              label: adminStageDefinitionFor(stage, procedureKind).label,
+              detail: adminStageDefinitionFor(stage, procedureKind).detail,
+              clientLabel: adminStageDefinitionFor(stage, procedureKind).clientLabel,
+              prerequisites: adminStageDefinitionFor(stage, procedureKind).prerequisites,
               current: stage === adminStatus,
             })),
           };
