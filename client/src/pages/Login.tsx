@@ -93,6 +93,16 @@ export default function Login() {
         emailVerified: candidateData.emailVerified ?? true,
         preferredDestinations: parsePreferredDestinations((candidateData as any).preferredDestinations),
       });
+      // Mot de passe provisoire donné par l'agence : le candidat en choisit un nouveau avant d'entrer dans son espace.
+      try {
+        if ((data as { mustChangePassword?: boolean }).mustChangePassword) localStorage.setItem("3m_candidate_must_change_password", "1");
+        else localStorage.removeItem("3m_candidate_must_change_password");
+      } catch { /* stockage indisponible : le serveur reste la référence */ }
+      if ((data as { mustChangePassword?: boolean }).mustChangePassword) {
+        toast.info("Choisissez maintenant votre propre mot de passe.");
+        navigate(`/changer-mot-de-passe${from ? `?from=${encodeURIComponent(from)}` : ""}`);
+        return;
+      }
       const candidateWithPortrait = data.candidate as typeof data.candidate & { avatarVerificationStatus?: string };
       if (candidateWithPortrait.avatarVerificationStatus !== "verified") {
         localStorage.setItem("candidateId", String(candidateData.id));

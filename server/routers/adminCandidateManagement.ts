@@ -537,6 +537,32 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
 }
 
 export const adminCandidateManagementRouter = router({
+  /** Réinitialise le mot de passe du candidat : mot de passe provisoire (généré ou saisi) affiché une seule fois, changement exigé à la connexion. */
+  resetCandidatePassword: publicProcedure
+    .input(z.object({
+      sessionToken: z.string().min(1).max(512),
+      candidateId: z.number().int().positive(),
+      customPassword: z.string().max(128).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const admin = await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const { resetCandidatePassword } = await import("../services/candidatePasswordReset");
+      const result = await resetCandidatePassword(db, input.candidateId, admin.email, { customPassword: input.customPassword });
+      const { recordAdminAuditFromContext } = await import("../services/adminAudit");
+      // Jamais le mot de passe lui-même : seulement qui, quand, pour quel compte et sous quelle forme.
+      await recordAdminAuditFromContext(ctx as any, {
+        adminAccountId: admin.id ?? null,
+        adminEmail: admin.email,
+        action: "candidate_password_reset",
+        category: "security",
+        resourceType: "candidate",
+        resourceId: String(input.candidateId),
+        details: { mode: result.generated ? "genere" : "saisi", expiresAt: result.expiresAt },
+      });
+      return result;
+    }),
   /** File de pilotage prioritaire : dossiers prêts à activer, pièces à contrôler, dossiers sans mouvement (lecture seule). */
   getPilotageQueue: publicProcedure
     .input(z.object({ sessionToken: z.string().min(1).max(512) }))

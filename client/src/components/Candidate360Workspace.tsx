@@ -1,4 +1,5 @@
 import { isWorkProcedure } from "@shared/procedureVocabulary";
+import AdminCandidatePasswordReset from "@/components/AdminCandidatePasswordReset";
 import { scrollBehavior } from "@/lib/motion";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
@@ -1399,6 +1400,15 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               <div className="mt-3 flex items-center justify-between text-xs text-slate-500"><span>{dossierProgress.documentsLabel}</span><span>{data.metrics.openTasks} action(s) ouverte(s)</span></div>
             </div>
           </section>
+          {(data as { clientAccountId?: number | null }).clientAccountId ? (
+            <AdminCandidatePasswordReset
+              sessionToken={sessionToken}
+              candidateAccountId={(data as { clientAccountId: number }).clientAccountId}
+              fullName={candidate.fullName}
+              email={candidate.email}
+              phone={(candidate as { phone?: string | null }).phone ?? null}
+            />
+          ) : null}
           <AdminDeclaredAnswersPanel projectType={data.evaluationContext?.projectType} country={data.evaluationContext?.destinationCountry} details={data.evaluationContext?.details as Record<string, unknown> | undefined} columns={(data.evaluationContext as { declaredColumns?: Record<string, string> } | undefined)?.declaredColumns} onContact={() => {
             // Visiteur : ouvre les Échanges avec le modèle « Proposer un rendez-vous » prêt à relire et envoyer.
             const filled = fillAdminTemplate(templateForStage("appointment_followup", data.evaluationContext?.projectType || candidate.projectType), { name: candidate.fullName, reference: candidate.folderCode, destination: candidate.destinationCountry, visaType: candidate.projectType });

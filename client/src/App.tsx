@@ -27,6 +27,7 @@ const AccessRecoveryRequest = lazyWithTimeout(() => import("./pages/AccessRecove
 const CompleteProfile = lazyWithTimeout(() => import("./pages/CompleteProfile"));
 const ForgotPassword = lazyWithTimeout(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazyWithTimeout(() => import("./pages/ResetPassword"));
+const CandidateChangePassword = lazyWithTimeout(() => import("./pages/CandidateChangePassword"));
 const OpenDossier = lazyWithTimeout(() => import("./pages/OpenDossier"));
 const PaymentSuccess = lazyWithTimeout(() => import("./pages/PaymentSuccess"));
 const PaymentFailed = lazyWithTimeout(() => import("./pages/PaymentFailed"));
@@ -215,6 +216,7 @@ function Router() {
       <Route path={"/complete-profile"} component={CompleteProfile} />
       <Route path={"/forgot-password"} component={ForgotPassword} />
       <Route path={"/reset-password"} component={ResetPassword} />
+      <Route path={"/changer-mot-de-passe"} component={CandidateChangePassword} />
       <Route path={"/payment/method-selection"} component={PaymentMethodSelection} />
       <Route path={"/payment/agency-confirmation"} component={PaymentAgencyConfirmation} />
       <Route path={"/payment/success"}>{() => <Redirect to="/payment-success" />}</Route>

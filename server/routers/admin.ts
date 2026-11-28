@@ -5005,6 +5005,8 @@ export const adminRouter = router({
         dynamicPilotage,
         /** Procédure qui commande tous les écrans de la fiche (employeurs et partenaires : travail seulement). */
         procedureKind: resolvedProcedureKind,
+        /** Compte client (table candidates) lié au dossier : sert à réinitialiser son mot de passe. */
+        clientAccountId: candidateRecord?.id ?? null,
         cockpit: buildCandidateCockpit({
           emailVerified: candidateRecord?.emailVerified ?? true,
           evaluationStatus: reference.source === "agency"
