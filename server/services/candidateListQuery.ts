@@ -290,7 +290,7 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
       return {
         id: `${ID_PREFIX[source]}_${row.id}`,
         applicationNumber: String(row.number), fullName: String(row.name), email, phone: String(row.phone ?? ""), destination: String(row.destination), visaType: String(row.visa),
-        scoringTotal: Number(row.score), scoringBadge: row.band as ListedCandidate["scoringBadge"], status: status as string, stage: dossierStageOf(status), statusLabel: dossierStatusLabel(status),
+        scoringTotal: Number(row.score), scoringBadge: row.band as ListedCandidate["scoringBadge"], status: status as string, stage: dossierStageOf(status), statusLabel: dossierStatusLabel(status, `${String(row.destination)} · ${String(row.visa)}`),
         paymentStatus: row.pay as ListedCandidate["paymentStatus"], createdAt: new Date(row.createdAt as string), documentsCount: documentCounts.get(email.toLowerCase()) ?? 0, source,
         avatarUrl: (avatar?.avatarUrl as string | null | undefined) ?? null, avatarVerificationStatus: (avatar?.st as string | null | undefined) ?? "missing",
         avatarVerificationReason: (avatar?.reason as string | null | undefined) ?? null, avatarFaceCount: Number(avatar?.faces ?? 0),

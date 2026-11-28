@@ -721,7 +721,8 @@ export function buildProtocolTwoRichText(
   const profile = getCountryProtocolProfile(destinationSlugOrLabel, visaType);
   const kind = detectProtocolVisaKind(visaType);
   const program = profile.procedureProgramLabel ?? `Procédure ${profile.destinationLabel}`;
-  const formulas = profile.secondProtocolFormulas;
+  // Barème chiffré de placement : seulement pour la procédure travail (jamais pour des études, une visite, etc.).
+  const formulas = kind === "travail" || kind === "autre" ? profile.secondProtocolFormulas : undefined;
   const formulasBlock = formulas
     ? formulas.map((formula, index) => {
         const marker = vars.formuleChoisie === index ? "[x]" : "[ ]";

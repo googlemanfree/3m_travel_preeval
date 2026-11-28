@@ -2075,6 +2075,7 @@ export const candidateRouter = router({
 
       const state = describeSecondProtocolState({
         destination: application.destination,
+        visaType: application.visaType,
         paymentConfirmed: application.paymentStatus === "SUCCESS",
         protocolOneSigned: true,
         secondProtocolReady: true,

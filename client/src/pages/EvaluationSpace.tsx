@@ -1,3 +1,4 @@
+import { isWorkProcedure } from "@shared/procedureVocabulary";
 import { scrollBehavior } from "@/lib/motion";
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
@@ -579,6 +580,9 @@ export default function EvaluationSpace() {
       ?? latestEvaluation?.visaType
       ?? "",
   );
+  // Procédure du candidat (pays + type de visa) : tout ce qui est propre au travail (employeurs, partenaires, placement) ne s'affiche que pour elle.
+  const procedureForUi = [primaryDestination, journeyVisaType || journeyProcedureLabel].filter(Boolean).join(" · ");
+  const workProcedure = isWorkProcedure(journeyVisaType || journeyProcedureLabel);
   // Visa ou programme et domaine choisis dans l'évaluation : étapes, pièces et prochaines actions s'y adaptent partout de la même façon.
   const journeyProgramId: string | null = typeof latestEvaluation?.projectDetails?.programId === "string" && latestEvaluation.projectDetails.programId ? latestEvaluation.projectDetails.programId : null;
   const journeyDomainId: string | null = typeof latestEvaluation?.projectDetails?.domainId === "string" && latestEvaluation.projectDetails.domainId ? latestEvaluation.projectDetails.domainId : null;
@@ -895,7 +899,7 @@ export default function EvaluationSpace() {
             </p>
           )}
           {stepAdvanceAlert && <div className="mt-3"><ClientDossierStepAlert change={stepAdvanceAlert} onDismiss={() => setStepAdvanceAlert(null)} /></div>}
-          <div className="mt-4"><ClientPhaseGuide /></div>
+          <div className="mt-4"><ClientPhaseGuide procedure={procedureForUi} /></div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {onlineDossiers.map((dossier) => {
               const status = clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned);
@@ -1092,10 +1096,15 @@ export default function EvaluationSpace() {
                 </div>
               ) : null}
               <Card className="border-blue-100 bg-white p-5 shadow-sm"><SubmitReview embedded initialFullName={cProfile.fullName} initialEmail={cProfile.email} /></Card>
-              <SelectableProfileCard />
-              <PlacementConsentCard />
-              <CvthequePresenceCard />
-              <CandidateOpportunitiesCard />
+              {/* Profil sélectionnable, consentement de placement, CVthèque et offres : outils du placement, réservés à la procédure travail. */}
+              {workProcedure && (
+                <>
+                  <SelectableProfileCard />
+                  <PlacementConsentCard />
+                  <CvthequePresenceCard />
+                  <CandidateOpportunitiesCard />
+                </>
+              )}
               {passportPhotoRequired ? (
                 <Card className="border-amber-300 bg-amber-50 p-5" data-testid="passport-photo-required-overview" role="region" aria-labelledby="passport-photo-required-title">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1395,7 +1404,7 @@ export default function EvaluationSpace() {
               {agreementAfterPaymentRequired ? agreementProtocolCard : null}
               <Card className="p-6 border-blue-100 bg-white shadow-sm">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Dossier d'immigration actif ({displayReference})</h3>
-                <DossierProgressTimeline dossierStatus={cProfile.dossierStatus} dossierKey={cProfile.dossierNumber} evaluationDeclarationStatus={cProfile.evaluationDeclarationStatus} />
+                <DossierProgressTimeline procedure={procedureForUi} dossierStatus={cProfile.dossierStatus} dossierKey={cProfile.dossierNumber} evaluationDeclarationStatus={cProfile.evaluationDeclarationStatus} />
               </Card>
               <ClientProgramPlan projectType={latestEvaluation?.projectType} country={latestEvaluation?.destinationCountry ?? primaryDestination} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} uploadedDocuments={checklistDocuments} documentLines={planDocumentLines} onOpenDocuments={() => switchToSection("documents")} onEditEvaluation={openEvaluation} />
               <CandidateCountryJourney
