@@ -7,6 +7,9 @@ import { loadBrandLogo } from "./utils/brandLogo";
 import { drawBilanBlocks, parsePdfBlocks } from "./services/bilanPdfRichText";
 import { bilanVariablesFrom, draftExtras, resolveBilanVariables } from "../shared/bilanVariables";
 import { storagePut } from "./storage";
+import { getDb } from "./db";
+import { tryIssueVerificationCode } from "./services/documentVerification";
+import { PREVIEW_VERIFICATION, drawVerificationCorner } from "./utils/pdfVerification";
 
 type BilanDraft = {
   /** Bilan libre collé par l'administrateur (HTML déjà nettoyé) : remplace la structure verdict / points forts / recommandations. */
@@ -86,10 +89,16 @@ export async function createFinalEvaluationPdf(application: Application, version
   const layout = letterheadLayout(letterhead);
   doc.setTextColor(31, 41, 55);
   let y = layout.firstPageTop + 2;
+  // QR code de vérification d'authenticité en première page : un code par version finalisée ; l'aperçu interne montre seulement l'emplacement.
+  const verification = options.preview
+    ? PREVIEW_VERIFICATION
+    : await getDb().then((db) => (db ? tryIssueVerificationCode(db, { kind: "bilan", dossierNumber: evaluationDisplayReference(application) ?? String(application.id), holderName: application.fullName, fingerprint: `v${versionNumber}` }) : null)).catch(() => null);
+  const qrHeight = verification ? drawVerificationCorner(doc, 192, layout.firstPageTop - 1, verification, 22) : 0;
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
   doc.text(`Destination : ${safeText(application.destination || "À définir")}`, 18, y); y += 7;
   doc.text(`Version : ${versionNumber} — ${options.preview ? "Aperçu du" : "Finalisée le"} ${new Date().toLocaleString("fr-FR")}`, 18, y); y += 12;
+  y = Math.max(y, layout.firstPageTop - 1 + qrHeight + 3);
   const freeBilan = typeof draft.bilanHtml === "string" && draft.bilanHtml.trim().length > 0;
   if (freeBilan) {
     // Bilan libre : le contenu rédigé par l'administrateur est repris tel quel (titres, listes, tableaux), sans structure imposée.

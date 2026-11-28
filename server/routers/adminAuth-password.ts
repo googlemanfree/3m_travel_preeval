@@ -5,6 +5,7 @@
  * compte candidat.
  */
 
+import { keepPreviousPrimary, revokeKeptSession } from "../services/adminSessions";
 import { publicProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -100,6 +101,7 @@ export const adminAuthRouter = router({
       const sessionToken = generateSessionToken();
       const sessionExpiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000); // 12h
 
+      await keepPreviousPrimary(db, admin);
       await db
         .update(adminAccounts)
         .set({
@@ -190,6 +192,7 @@ export const adminAuthRouter = router({
           .update(adminAccounts)
           .set({ sessionToken: null, sessionExpiresAt: null })
           .where(eq(adminAccounts.sessionToken, input.sessionToken));
+        await revokeKeptSession(db, input.sessionToken);
 
         return { success: true, message: "Déconnexion réussie" };
       } catch (err) {

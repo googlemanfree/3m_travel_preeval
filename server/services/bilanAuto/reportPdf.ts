@@ -1,3 +1,4 @@
+import { PREVIEW_VERIFICATION, drawVerificationCorner, type PdfVerification } from "../../utils/pdfVerification";
 import { jsPDF } from "jspdf";
 import { applyLetterhead, letterheadLayout, type LetterheadOptions } from "../../../shared/brandLetterhead";
 import { loadBrandLogo } from "../../utils/brandLogo";
@@ -27,7 +28,7 @@ function writeJustified(doc: jsPDF, text: string, x: number, y: number, width: n
   return y;
 }
 
-export async function renderPdf(report: BilanReport, options: { draft?: boolean } = {}): Promise<Buffer> {
+export async function renderPdf(report: BilanReport, options: { draft?: boolean; /** Code et QR code de vérification (aperçu : emplacement seulement). */ verification?: PdfVerification | null } = {}): Promise<Buffer> {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const logo = await loadBrandLogo();
   const letterhead: LetterheadOptions = {
@@ -42,6 +43,9 @@ export async function renderPdf(report: BilanReport, options: { draft?: boolean 
   const layout = letterheadLayout(letterhead);
   doc.setTextColor(31, 41, 55);
   let y = layout.firstPageTop + 2;
+  // QR code de vérification en première page, à droite : le verdict démarre sous lui.
+  const verification = options.verification ?? (options.draft ? PREVIEW_VERIFICATION : null);
+  if (verification) y = Math.max(y, layout.firstPageTop - 1 + drawVerificationCorner(doc, 192, layout.firstPageTop - 1, verification, 22) + 3);
 
   doc.setFont("helvetica", "bold"); doc.setFontSize(13);
   y = writeJustified(doc, report.verdictLabel, LEFT, y, TEXT_WIDTH, 6.5) + 2;

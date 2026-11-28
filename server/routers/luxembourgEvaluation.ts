@@ -8,6 +8,7 @@ import { z } from "zod";
 import { publicProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
+import { tryIssueVerificationCode } from "../services/documentVerification";
 import { luxembourgEvaluations } from "../../drizzle/schema";
 import { eq, desc, count, sql, gte, like, or, and, inArray } from "drizzle-orm";
 import { sendEmail } from "../_core/email";
@@ -146,6 +147,8 @@ export const luxembourgEvaluationRouter = router({
 
       // Email au candidat avec PDF
       try {
+        const verificationDb = await getDb().catch(() => null);
+        const bilanVerification = verificationDb ? await tryIssueVerificationCode(verificationDb, { kind: "bilan", dossierNumber: `LUX-${String(evaluationId).padStart(5, "0")}`, holderName: input.fullName, fingerprint: `lux:${evaluationId}` }) : null;
         const pdfBuffer = generateLuxembourgPDF({
           fullName: input.fullName,
           email: input.email,
@@ -161,7 +164,7 @@ export const luxembourgEvaluationRouter = router({
           scoreTotal: result.scoreTotal,
           statusLabel: result.statusLabel,
           recommendationText: result.recommendationText,
-        });
+        }, bilanVerification);
 
         const emailWithPdf = emailHtml + `
           <p style="margin-top:24px;font-size:12px;color:#666;">

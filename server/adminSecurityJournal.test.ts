@@ -168,8 +168,12 @@ describe("connexion admin : journal des échecs", () => {
   it("connexion réussie : toujours seulement « login », comme avant", async () => {
     const result = await caller().login({ email: "agent@3mtravelagency.com", password: "correct" });
     expect(result.success).toBe(true);
-    expect(state.inserts).toHaveLength(1);
-    expect(state.inserts[0]).toMatchObject({ eventType: "login" });
+    // Journal de sécurité : seulement « login », comme avant. L'ancienne session du compte, si elle existait, est conservée (autre ligne,
+    // hors journal) : une connexion n'en déconnecte plus une autre.
+    const journal = state.inserts.filter((row: Record<string, unknown>) => "eventType" in row);
+    expect(journal).toHaveLength(1);
+    expect(journal[0]).toMatchObject({ eventType: "login" });
+    for (const row of state.inserts.filter((entry: Record<string, unknown>) => !("eventType" in entry))) expect(String((row as { settingKey?: string }).settingKey ?? "")).toMatch(/^admin_session/);
   });
 });
 

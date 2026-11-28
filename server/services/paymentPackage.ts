@@ -168,7 +168,7 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
     if (lastSent && draft && new Date(draft.updatedAt) > lastSent) rectification = { number: previousSends.length, replacesSentAt: lastSent };
   }
   // Un code de vérification par document émis : le QR code renvoie vers la page publique « Vérifier un document ».
-  const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: dossier.amount, currency: dossier.currency });
+  const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: dossier.amount, currency: dossier.currency, fingerprint: `${dossier.amount}|${dossier.currency}` });
   const receiptPdf = await buildPaymentReceiptPdf({
     dossierNumber: dossier.dossierNumber,
     fullName: dossier.fullName,

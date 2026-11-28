@@ -21,6 +21,8 @@ export function generateReceiptA5HTML(receipt: {
   agentName?: string;
   agencyLocation?: string;
   description?: string;
+  /** Code et QR code de vérification d'authenticité (page publique « Vérifier un document »). */
+  verification?: { code: string; url: string; qrDataUri: string } | null;
 }): string {
   const formattedDate = new Date(receipt.date).toLocaleDateString("fr-FR", {
     year: "numeric",
@@ -217,6 +219,7 @@ export function generateReceiptA5HTML(receipt: {
         <!-- Pied de page -->
         <div class="footer">
           <div class="barcode">${esc(receipt.receiptNumber)}</div>
+          ${receipt.verification ? `<div style="margin:3mm 0;text-align:center"><img src="${receipt.verification.qrDataUri}" alt="QR code de vérification" width="70" height="70" style="display:inline-block"><p style="font-size:9px;margin-top:1mm">Vérifier l'authenticité : <strong>${esc(receipt.verification.code)}</strong><br>www.3mtravelagency.com/verifier-document</p></div>` : ""}
           <p>Merci de votre confiance !</p>
           <p>Conservez ce reçu à titre de preuve de paiement</p>
           <p style="font-size: 9px; margin-top: 3mm;">© 2026 3M TRAVEL AGENCY</p>

@@ -15,6 +15,7 @@ export function AdminWorkQueueBar({ sessionToken, onGo }: Props) {
   const queue = trpc.adminOps.adminWorkQueue.useQuery({ sessionToken }, { enabled, retry: false, refetchInterval: 60_000, refetchIntervalInBackground: false });
   const desk = trpc.adminCandidateManagement.contractsReceiptsDesk.useQuery({ sessionToken }, { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000, refetchIntervalInBackground: false });
 
+  const myTasks = trpc.adminProcedureWorkflow.myTasks.useQuery({ sessionToken }, { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000, refetchIntervalInBackground: false });
   const comm = trpc.adminOps.adminCommunicationDesk.useQuery({ sessionToken }, { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000, refetchIntervalInBackground: false });
 
   const items = [
@@ -23,6 +24,7 @@ export function AdminWorkQueueBar({ sessionToken, onGo }: Props) {
     { id: "payments", label: "Paiements à confirmer", count: queue.data?.paymentsToConfirm, tab: "payments" },
     { id: "receipts", label: "Reçus à préparer", count: desk.data?.counts.receiptPending, tab: "payments" },
     { id: "protocols", label: "Protocoles à signer", count: desk.data?.counts.protocolPending, tab: "payments" },
+    { id: "overdue-tasks", label: "Tâches en retard", count: myTasks.data?.counts.overdue, tab: "tasks" },
     { id: "late-messages", label: "Messages clients sans réponse (24 h+)", count: comm.data?.counts.lateMessages, tab: "communication" },
     { id: "silent-dossiers", label: "Dossiers sans nouvelle de l'agence", count: comm.data?.counts.silent, tab: "communication" },
     { id: "overdue-requests", label: "Demandes de pièces en retard", count: comm.data?.counts.overdueRequests, tab: "communication" },

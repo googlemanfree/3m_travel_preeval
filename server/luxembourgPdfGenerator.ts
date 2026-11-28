@@ -3,6 +3,7 @@
  * Génère un PDF (Buffer) pour l'envoi par e-mail, sur le papier à en-tête officiel de l'agence.
  */
 
+import { drawVerificationCorner, type PdfVerification } from "./utils/pdfVerification";
 import jsPDF from "jspdf";
 import { applyLetterhead, letterheadLayout, type LetterheadOptions } from "../shared/brandLetterhead";
 import { loadBrandLogoSync } from "./utils/brandLogo";
@@ -28,7 +29,7 @@ const NAVY: [number, number, number] = [23, 55, 94];
 const BLUE: [number, number, number] = [43, 108, 184];
 const INK: [number, number, number] = [31, 41, 55];
 
-export function generateLuxembourgPDF(data: LuxembourgEvaluationData): Buffer {
+export function generateLuxembourgPDF(data: LuxembourgEvaluationData, verification?: PdfVerification | null): Buffer {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const logo = loadBrandLogoSync();
   const letterhead: LetterheadOptions = {
@@ -44,6 +45,8 @@ export function generateLuxembourgPDF(data: LuxembourgEvaluationData): Buffer {
   const width = layout.contentWidth;
   const right = layout.marginRight;
   let y = layout.firstPageTop + 2;
+  // QR code de vérification d'authenticité en première page, à droite ; le contenu démarre sous lui.
+  if (verification) y = Math.max(y, layout.firstPageTop - 1 + drawVerificationCorner(doc, right, layout.firstPageTop - 1, verification, 22) + 3);
 
   const ensure = (needed: number) => {
     if (y + needed <= layout.contentBottom) return;

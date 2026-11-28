@@ -68,13 +68,13 @@ export type PassportExpiryStatus = {
  * Compare la date d'expiration à la date de voyage prévue (ou à aujourd'hui si elle n'est pas connue)
  * augmentée de la validité exigée. Information d'aide : la règle exacte dépend de la destination.
  */
-export function passportExpiryStatus(expiryDate: string | null | undefined, today: Date, plannedTravelDate?: string | null): PassportExpiryStatus {
+export function passportExpiryStatus(expiryDate: string | null | undefined, today: Date, plannedTravelDate?: string | null, requiredMonths: number = REQUIRED_VALIDITY_MONTHS): PassportExpiryStatus {
   const expiry = parseIsoDate(expiryDate);
   if (!expiry) return { status: "unknown", daysLeft: null, mustBeValidUntil: null, message: "Date d'expiration du passeport non renseignée." };
   const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   const daysLeft = Math.round((expiry.getTime() - todayUtc.getTime()) / DAY_MS);
   const travel = parseIsoDate(plannedTravelDate) ?? todayUtc;
-  const needed = addMonthsUtc(travel, REQUIRED_VALIDITY_MONTHS);
+  const needed = addMonthsUtc(travel, requiredMonths);
   const neededIso = needed.toISOString().slice(0, 10);
   if (daysLeft < 0) {
     return { status: "expired", daysLeft, mustBeValidUntil: neededIso, message: `Passeport expiré depuis ${Math.abs(daysLeft)} jour(s) : un nouveau passeport est à prévoir.` };
@@ -84,10 +84,10 @@ export function passportExpiryStatus(expiryDate: string | null | undefined, toda
       status: "too_short",
       daysLeft,
       mustBeValidUntil: neededIso,
-      message: `Passeport valable ${daysLeft} jour(s) : moins de ${REQUIRED_VALIDITY_MONTHS} mois après ${parseIsoDate(plannedTravelDate) ? "le voyage prévu" : "aujourd'hui"}. De nombreuses destinations exigent cette durée : à vérifier pour la destination concernée, renouvellement à anticiper.`,
+      message: `Passeport valable ${daysLeft} jour(s) : moins de ${requiredMonths} mois après ${parseIsoDate(plannedTravelDate) ? "le voyage prévu" : "aujourd'hui"}. De nombreuses destinations exigent cette durée : à vérifier pour la destination concernée, renouvellement à anticiper.`,
     };
   }
-  return { status: "ok", daysLeft, mustBeValidUntil: neededIso, message: `Passeport valable jusqu'au ${expiry.toISOString().slice(0, 10)} (au moins ${REQUIRED_VALIDITY_MONTHS} mois après la date retenue).` };
+  return { status: "ok", daysLeft, mustBeValidUntil: neededIso, message: `Passeport valable jusqu'au ${expiry.toISOString().slice(0, 10)} (au moins ${requiredMonths} mois après la date retenue).` };
 }
 
 /** Minuscules, sans accents, tirets et apostrophes traités comme des espaces. */

@@ -4,13 +4,14 @@
  * date — sans révéler de coordonnées : nom masqué, numéro de dossier masqué, aucun e-mail ni téléphone.
  */
 
-export type VerifiableKind = "receipt" | "receipt_complement" | "protocol" | "protocol_signed";
+export type VerifiableKind = "receipt" | "receipt_complement" | "protocol" | "protocol_signed" | "bilan";
 
 export const VERIFIABLE_LABELS: Record<VerifiableKind, string> = {
   receipt: "Reçu de confirmation de paiement",
   receipt_complement: "Reçu complémentaire",
   protocol: "Protocole d'accord N°01",
   protocol_signed: "Protocole d'accord N°01 — exemplaire signé",
+  bilan: "Bilan d'évaluation préliminaire",
 };
 
 /** Alphabet sans caractères ambigus (ni 0/O, ni 1/I/L). */

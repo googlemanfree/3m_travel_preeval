@@ -6,7 +6,7 @@ import { readTariffs, saveTariffs } from "../services/openingFeeTariffs";
 import { TARIFF_KINDS, validateTariffs } from "../../shared/openingFeeTariff";
 import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
-import { addPayment, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
+import { addPayment, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
 
@@ -87,16 +87,25 @@ export const adminPaymentLedgerRouter = router({
     method: z.string().trim().min(1).max(120),
     reference: z.string().trim().max(120).nullable().optional(),
     note: z.string().trim().max(300).nullable().optional(),
+    /** Autre objet que les frais d'ouverture : reçu à part, hors solde. */
+    purpose: z.string().trim().max(140).nullable().optional(),
     sendReceipt: z.boolean().default(true),
   })).mutation(async ({ input, ctx }) => {
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
-    const result = await addPayment(db, reference, { amount: input.amount, currency: input.currency, paymentDate: input.paymentDate, method: input.method, reference: input.reference, note: input.note, sendReceipt: input.sendReceipt }, actor);
+    const result = await addPayment(db, reference, { amount: input.amount, currency: input.currency, paymentDate: input.paymentDate, method: input.method, reference: input.reference, note: input.note, purpose: input.purpose, sendReceipt: input.sendReceipt }, actor);
     return { entry: result.entry, summary: { ...result.summary, activeEntries: undefined }, emailSent: result.emailSent, emailError: result.emailError };
   }),
 
   resendReceipt: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64) })).mutation(async ({ input, ctx }) => {
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
     return sendComplementReceipt(db, reference, input.entryId, actor);
+  }),
+
+  /** Génère le PDF d'un reçu à la demande (téléchargement ou impression), sans l'envoyer. */
+  receiptPdf: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64) })).mutation(async ({ input, ctx }) => {
+    const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
+    const { fileName, pdf } = await generateEntryReceiptPdf(db, reference, input.entryId, actor);
+    return { fileName, pdfBase64: pdf.toString("base64") };
   }),
 
   voidPayment: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64), reason: z.string().trim().min(1).max(300) })).mutation(async ({ input, ctx }) => {

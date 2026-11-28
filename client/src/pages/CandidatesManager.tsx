@@ -231,7 +231,16 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
       toast.success("Modifications enregistrées dans le dossier.");
       onClose();
     },
-    onError: (error) => toast.error(error.message || "Impossible d’enregistrer les modifications."),
+    onError: (error, variables) => {
+      // Pièces exigées pour la procédure manquantes : on propose une dérogation motivée plutôt que de bloquer sans issue.
+      if (error.message.startsWith("PIECES_INCOMPLETES:")) {
+        const reason = window.prompt(`${error.message.replace("PIECES_INCOMPLETES:", "Transmission refusée —")}\n\nPour transmettre malgré tout, indiquez le motif de la dérogation (10 caractères minimum, il sera journalisé) :`);
+        if (reason && reason.trim().length >= 10 && variables) updateCandidateMutation.mutate({ ...(variables as NonNullable<typeof variables>), overrideReason: reason.trim() } as never);
+        else toast.error("Dossier non transmis", { description: "Complétez d'abord les pièces demandées, ou indiquez un motif de dérogation." });
+        return;
+      }
+      toast.error(error.message || "Impossible d’enregistrer les modifications.");
+    },
   });
 
   if (!candidate) return null;

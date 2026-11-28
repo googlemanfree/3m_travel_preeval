@@ -86,6 +86,7 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
     paymentDate: new Date(input.paymentDate).toISOString(), method: input.method.trim().slice(0, 120),
     reference: input.reference?.trim() ? input.reference.trim().slice(0, 120) : null,
     note: input.note?.trim() ? input.note.trim().slice(0, 300) : null,
+    purpose: input.purpose?.trim() ? input.purpose.trim().slice(0, 140) : null,
     recordedBy: actor, recordedAt: now, receiptSentAt: null,
   };
   const next: Ledger = { ...ledger, entries: [...ledger.entries, entry] };
@@ -94,7 +95,7 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
   await db.insert(paymentAuditLogs).values({
     adminName: actor, adminEmail: actor, action: "ledger_payment_added", paymentId: reference.id, candidateEmail: dossier.email,
     amount: `${entry.amount} ${entry.currency}`,
-    details: `Dossier ${dossier.dossierNumber} : versement complémentaire n°${number} de ${formatMoney(entry.amount, entry.currency)} (${entry.method}). ${ledgerSentence(after)}`,
+    details: `Dossier ${dossier.dossierNumber} : ${entry.purpose ? `paiement n°${number} (${entry.purpose})` : `versement complémentaire n°${number}`} de ${formatMoney(entry.amount, entry.currency)} (${entry.method}). ${entry.purpose ? "Hors solde des frais d'ouverture." : ledgerSentence(after)}`,
   });
 
   let emailSent = false;
@@ -108,42 +109,62 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
   return { entry: final.ledger.entries.find((item) => item.id === entry.id) ?? entry, summary: final.summary, emailSent, emailError };
 }
 
-/** Reçu complémentaire (PDF + e-mail) d'un versement déjà enregistré. Renvoyable : la date d'envoi est mise à jour. */
-export async function sendComplementReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ sent: boolean; error: string | null }> {
+/**
+ * Reçu d'un versement enregistré : PDF d'une page avec QR code, généré à la demande (téléchargement, impression ou envoi).
+ * Le code de vérification est réutilisé : le même reçu porte toujours le même code, quel que soit le nombre de générations.
+ */
+async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string) {
   const { dossier, ledger, summary } = await loadLedgerState(db, reference);
   const entry = ledger.entries.find((item) => item.id === entryId);
   if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou annulé." });
-  if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
-  // Situation à la date de ce versement : premier reçu + compléments jusqu'à celui-ci.
+  const purpose = entry.purpose?.trim() || null;
+  // Situation à la date de ce versement : premier reçu + compléments des frais d'ouverture jusqu'à celui-ci (jamais les autres objets).
   const upTo: Ledger = { ...ledger, entries: ledger.entries.filter((item) => item.number <= entry.number) };
   const atThatTime = summarizeLedger({ ledger: upTo, initialAmount: dossier.amount, currency: dossier.currency, draftTarget: dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null });
-  const verification = await tryIssueVerificationCode(db, { kind: "receipt_complement", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: entry.amount, currency: entry.currency });
+  const verification = await tryIssueVerificationCode(db, { kind: "receipt_complement", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: entry.amount, currency: entry.currency, fingerprint: `${entry.id}` });
   const input = {
     verification,
     dossierNumber: dossier.dossierNumber, fullName: dossier.fullName, email: dossier.email, amount: entry.amount, currency: entry.currency,
     paymentDate: new Date(entry.paymentDate), paymentMethod: entry.method, paymentReference: entry.reference, validatedBy: actor,
     destination: dossier.destination, visaType: dossier.visaType,
-    complement: { number: entry.number, situation: ledgerSentence(atThatTime) },
+    complement: { number: entry.number, situation: purpose ? `Montant reçu : ${formatMoney(entry.amount, entry.currency)}.` : ledgerSentence(atThatTime), purpose },
   };
+  const label = purpose ? "Recu-paiement" : "Recu-complementaire";
+  return { dossier, ledger, summary, entry, purpose, input, fileName: `${label}-${entry.number}-${dossier.dossierNumber}.pdf`, pdf: await buildPaymentReceiptPdf(input) };
+}
+
+/** Génère le PDF d'un reçu pour téléchargement ou impression, sans rien envoyer. */
+export async function generateEntryReceiptPdf(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ fileName: string; pdf: Buffer }> {
+  const built = await buildEntryReceipt(db, reference, entryId, actor);
+  return { fileName: built.fileName, pdf: built.pdf };
+}
+
+/** Reçu (PDF + e-mail) d'un versement déjà enregistré. Renvoyable : la date d'envoi est mise à jour. */
+export async function sendComplementReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ sent: boolean; error: string | null }> {
+  const built = await buildEntryReceipt(db, reference, entryId, actor);
+  const { dossier, ledger, summary, entry, purpose, input } = built;
+  if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
+  const title = purpose ? `Reçu de paiement n°${entry.number}` : `Reçu complémentaire n°${entry.number}`;
   try {
-    const pdf = await buildPaymentReceiptPdf(input);
     await sendEmail({
       to: dossier.email,
-      subject: `Reçu complémentaire n°${entry.number} — Dossier ${dossier.dossierNumber}`,
+      subject: `${title} — Dossier ${dossier.dossierNumber}`,
       html: buildPaymentReceiptEmailHtml(input),
-      attachments: [{ filename: `Recu-complementaire-${entry.number}-${dossier.dossierNumber}.pdf`, content: pdf, contentType: "application/pdf" }],
+      attachments: [{ filename: built.fileName, content: built.pdf, contentType: "application/pdf" }],
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Envoi impossible.";
-    console.error("[PaymentLedger] reçu complémentaire non envoyé", { reference, entryId, error });
+    console.error("[PaymentLedger] reçu non envoyé", { reference, entryId, error });
     return { sent: false, error: message };
   }
   const next: Ledger = { ...ledger, entries: ledger.entries.map((item) => (item.id === entryId ? { ...item, receiptSentAt: new Date().toISOString() } : item)) };
   await saveLedger(db, reference, next);
   if (dossier.candidateId) {
     await db.insert(clientNotifications).values({
-      candidateId: dossier.candidateId, type: "payment_validated", title: `Reçu complémentaire n°${entry.number}`,
-      body: `Votre versement de ${formatMoney(entry.amount, entry.currency)} est enregistré. ${ledgerSentence(summary)} Le reçu complémentaire vous a été envoyé par e-mail.`,
+      candidateId: dossier.candidateId, type: "payment_validated", title,
+      body: purpose
+        ? `Votre paiement de ${formatMoney(entry.amount, entry.currency)} pour « ${purpose} » est enregistré. Le reçu vous a été envoyé par e-mail.`
+        : `Votre versement de ${formatMoney(entry.amount, entry.currency)} est enregistré. ${ledgerSentence(summary)} Le reçu complémentaire vous a été envoyé par e-mail.`,
       actionUrl: "/mon-espace?section=dossier",
     }).catch(() => undefined);
   }

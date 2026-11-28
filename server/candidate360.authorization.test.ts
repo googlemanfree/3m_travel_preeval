@@ -21,7 +21,8 @@ describe("autorisation des actions sensibles de la fiche dossier 360°", () => {
 
   it.each([
     ["absente", "", "BAD_REQUEST", 0],
-    ["invalide", "session-invalide", "UNAUTHORIZED", 2],
+    // Un jeton inconnu est cherché deux fois par appel (session principale, puis sessions conservées d'autres fenêtres) : 2 appels × 2 lectures.
+    ["invalide", "session-invalide", "UNAUTHORIZED", 4],
   ])("refuse une session %s avant toute action sensible", async (_kind, sessionToken, expectedCode, expectedDbChecks) => {
     const caller = adminRouter.createCaller({} as any);
 
