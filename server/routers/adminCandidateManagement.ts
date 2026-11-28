@@ -40,6 +40,7 @@ import { storagePut } from "../storage";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { AGREEMENT_PROTOCOL_VERSION } from "../../shared/agreementProtocolContent";
 import { loadBalancesFor } from "../services/paymentLedger";
+import { loadPackageDeliveries } from "../services/dossierTimeline";
 import { needsProcedureRefresh, resolveProcedureKind, type ProcedureKind } from "../../shared/procedureKind";
 import { buildProtocolOneRichText, buildProtocolTwoRichText } from "../../shared/agreementProtocolCountryTemplates";
 import { createAgreementProtocolOnePdf } from "../agreementProtocolPdfService";
@@ -1336,6 +1337,7 @@ export const adminCandidateManagementRouter = router({
           email: app.email,
           procedureKind: resolveProcedureKind(app.visaType),
           procedureLabel: [app.destination, app.visaType].filter(Boolean).join(" · ") || null,
+          accountId: app.candidateId ?? null,
           openingAmount: Number(app.paymentConfirmedAmount ?? app.paymentAmount ?? proposedOpeningFee(app.visaType)),
           openingCurrency: app.paymentCurrency ?? "XAF",
           paymentConfirmed: true,
@@ -1385,6 +1387,7 @@ export const adminCandidateManagementRouter = router({
           email: dossier.email,
           procedureKind: resolveProcedureKind(dossier.visaType),
           procedureLabel: [dossier.destination, dossier.visaType].filter(Boolean).join(" · ") || null,
+          accountId: null as number | null,
           openingAmount: proposedOpeningFee(dossier.visaType),
           openingCurrency: "XAF",
           paymentConfirmed: true,
@@ -1419,8 +1422,10 @@ export const adminCandidateManagementRouter = router({
         const match = /^(online|agency)_(\d+)$/.exec(row.candidateId);
         return match ? [{ source: match[1] as "online" | "agency", id: Number(match[2]), amount: row.openingAmount, currency: row.openingCurrency }] : [];
       })).catch(() => new Map());
+      // Accusé de réception du lot reçu + protocole (envoyé, vu, non vu après 24 h, en échec, signé).
+      const deliveries = await loadPackageDeliveries(db, [...onlinePipeline, ...agencyPipeline].map((row) => ({ key: row.candidateId, email: row.email, candidateId: row.accountId, signed: row.protocolSigned }))).catch(() => new Map());
       const pipeline = [...onlinePipeline, ...agencyPipeline].map(withPackageDate)
-        .map((row) => ({ ...row, ledger: balances.get(row.candidateId.replace("_", ":")) ?? null }))
+        .map((row) => ({ ...row, ledger: balances.get(row.candidateId.replace("_", ":")) ?? null, delivery: deliveries.get(row.candidateId) ?? null }))
         .sort((a, b) => Number(a.receiptAvailable) - Number(b.receiptAvailable) || a.fullName.localeCompare(b.fullName, "fr"));
 
       return {

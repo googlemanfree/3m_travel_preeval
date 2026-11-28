@@ -241,6 +241,12 @@ export default function AdminContractsReceiptsDesk({ sessionToken, onOpenCandida
                             <span className="text-blue-700">Signature attendue</span>
                           )}
                           {(() => {
+                            const delivery = (row as { delivery?: { state: string; label: string; tone: string } | null }).delivery;
+                            if (!delivery || delivery.state === "signed" || delivery.state === "not_sent") return null;
+                            const tone = delivery.tone === "error" ? "bg-rose-100 text-rose-900" : delivery.tone === "warn" ? "bg-amber-100 text-amber-950" : delivery.tone === "ok" ? "bg-emerald-100 text-emerald-900" : "bg-sky-100 text-sky-900";
+                            return <p className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${tone}`} data-testid={`row-delivery-${row.candidateId}`}>{delivery.label}</p>;
+                          })()}
+                          {(() => {
                             const days = daysSince((row as { packageSentAt?: string | null }).packageSentAt);
                             if (days === null) return row.protocolSigned ? null : <p className="mt-0.5 text-[11px] text-slate-500" data-testid={`protocol-not-sent-${row.candidateId}`}>Pas encore envoyé</p>;
                             return <p className={`mt-0.5 text-[11px] ${!row.protocolSigned && days >= 3 ? "font-semibold text-amber-800" : "text-slate-500"}`} data-testid={`protocol-sent-${row.candidateId}`}>{`Envoyé il y a ${days} j`}{!row.protocolSigned && days >= 3 ? " — non signé" : ""}</p>;
