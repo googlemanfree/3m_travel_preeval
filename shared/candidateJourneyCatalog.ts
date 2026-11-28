@@ -71,12 +71,36 @@ const GERMANY = "https://www.make-it-in-germany.com/";
 const UK = "https://www.gov.uk/browse/visas-immigration";
 const USA = "https://travel.state.gov/content/travel/en/us-visas.html";
 
-const step = (id: string, label: string, description: string, requiredInputs: string[], sourceUrl: string): JourneyStep => ({ id, label, description, requiredInputs, documents: requiredInputs.map((input, index) => ({ id: `${id}-document-${index + 1}`, label: input, kind: "to_prepare", sourceUrl })), sourceUrl });
+/**
+ * Étapes menées par l'agence : leurs « éléments requis » (bilan, confirmation, paiement, profil contrôlé, dossier de candidature…) ne sont pas des
+ * pièces que le candidat dépose. Ils restent affichés comme éléments de l'étape, mais n'entrent plus dans la liste des pièces à fournir
+ * (qui affichait « 0 % — 16 pièces manquantes » dont « Bilan d'évaluation » et « Preuve de paiement »).
+ */
+const AGENCY_MANAGED_STEP_IDS = new Set(["cv_review", "profile_treatment", "evaluation_delivery", "candidate_confirmation", "opening_payment", "supporting_documents", "profile_processing", "partner_submission", "admin_processing"]);
+const step = (id: string, label: string, description: string, requiredInputs: string[], sourceUrl: string): JourneyStep => ({ id, label, description, requiredInputs, documents: requiredInputs.map((input, index) => ({ id: `${id}-document-${index + 1}`, label: input, kind: AGENCY_MANAGED_STEP_IDS.has(id) ? "generated_by_agency" : "to_prepare", sourceUrl })), sourceUrl });
 
 /** 13 étapes internes — mêmes IDs pour journeyStepIndex, libellés adaptés au type de visa. */
-const coreStages = (sourceUrl: string, kind: EvaluationProjectKind = "travail"): JourneyStep[] => {
+/** Type de procédure des étapes de base : les trois historiques, plus résidence, regroupement familial et e-Visa (qui n'ont ni employeur ni agence partenaire). */
+type CoreStageKind = EvaluationProjectKind | "residence" | "famille" | "evisa";
+
+const coreStages = (sourceUrl: string, kind: CoreStageKind = "travail"): JourneyStep[] => {
   const opening =
-    kind === "etudes"
+    kind === "residence"
+      ? [
+          step("cv_submission", "Soumission du profil de résidence", "Le candidat transmet son profil (études, expérience, langues) et celui de son époux ou conjoint de fait s’il l’accompagne, pour établir le profil de sélection.", ["CV exploitable", "Résultats de langue si disponibles", "Preuve de l’union (mariage ou vie commune) si le conjoint accompagne"], ""),
+          step("cv_review", "Traitement du profil de sélection", "Un conseiller vérifie la cohérence du profil (âge, études, expérience, langues, situation familiale) avec le programme visé.", ["Profil de sélection contrôlé"], ""),
+        ]
+      : kind === "famille"
+        ? [
+            step("cv_submission", "Déclaration du lien familial", "Le candidat précise le lien avec la personne qui l’accueille ou le parraine (époux, conjoint de fait, enfant, parent) et sa situation.", ["Lien familial déclaré", "Situation du demandeur"], ""),
+            step("cv_review", "Traitement du dossier familial", "Un conseiller vérifie la cohérence du lien déclaré, de la situation et des preuves disponibles.", ["Dossier familial contrôlé"], ""),
+          ]
+        : kind === "evisa"
+          ? [
+              step("cv_submission", "Déclaration des informations de voyage", "Le candidat indique l’objet et les dates du voyage et les données du passeport utiles à la demande en ligne.", ["Objet et dates du voyage", "Passeport valide"], ""),
+              step("cv_review", "Contrôle d’éligibilité e-Visa", "Un conseiller vérifie l’éligibilité et les pièces demandées par le portail officiel.", ["Éligibilité contrôlée"], ""),
+            ]
+          : kind === "etudes"
       ? [
           step("cv_submission", "Soumission du parcours scolaire", "Le candidat dépose diplômes, relevés de notes et précise le cycle d’études visé pour ouvrir l’analyse.", ["Diplômes", "Relevés de notes", "Cycle d’études visé"], ""),
           step("cv_review", "Traitement du dossier scolaire", "Un conseiller vérifie la cohérence du parcours, des diplômes et du cycle visé.", ["Dossier scolaire contrôlé"], ""),
@@ -92,7 +116,22 @@ const coreStages = (sourceUrl: string, kind: EvaluationProjectKind = "travail"):
           ];
 
   const partnerSteps =
-    kind === "etudes"
+    kind === "residence"
+      ? [
+          step("partner_submission", "Préparation de la candidature de résidence", "Le dossier est structuré selon le programme visé (sélection fédérale ou provinciale, nomination) et la situation familiale déclarée.", ["Dossier de candidature"], ""),
+          step("contract_wait", "Attente d’invitation ou de nomination", "Une invitation à présenter une demande ou une nomination n’est jamais garantie et doit être enregistrée lorsqu’elle existe.", ["Invitation ou nomination si disponible"], ""),
+        ]
+      : kind === "famille"
+        ? [
+            step("partner_submission", "Préparation du dossier de regroupement", "Le dossier est structuré selon le lien familial et les exigences du pays (preuves de la relation, ressources, logement).", ["Dossier de regroupement"], ""),
+            step("contract_wait", "Attente des preuves complémentaires", "Toute preuve de la relation (mariage, vie commune ou union de fait), de ressources ou de logement demandée est enregistrée dès réception.", ["Preuves complémentaires si demandées"], ""),
+          ]
+        : kind === "evisa"
+          ? [
+              step("partner_submission", "Préparation de la demande en ligne", "La demande est préparée selon le portail officiel et les pièces demandées.", ["Demande en ligne préparée"], ""),
+              step("contract_wait", "Attente de l’autorisation électronique", "L’autorisation n’est jamais garantie ; elle est enregistrée dès réception.", ["Autorisation si reçue"], ""),
+            ]
+          : kind === "etudes"
       ? [
           step("partner_submission", "Soumission aux établissements / partenaires", "Lorsque le mandat le prévoit, le dossier est transmis aux établissements ou partenaires éducatifs avec traçabilité.", ["Dossier de candidature"], ""),
           step("contract_wait", "Attente d’admission ou de réponse", "Une admission ou une lettre d’acceptation n’est jamais garantie et doit être enregistrée lorsqu’elle existe.", ["Admission ou lettre si disponible"], ""),
@@ -124,6 +163,9 @@ const coreStages = (sourceUrl: string, kind: EvaluationProjectKind = "travail"):
 
 const common = (country: string, visaType: string, sourceUrl: string, steps: JourneyStep[]): CandidateJourney => {
   const kind = resolveEvaluationProjectKind(visaType);
+  // Résidence, regroupement familial et e-Visa ont leurs propres étapes de base : ni CV, ni employeur, ni agence partenaire.
+  const procedureKind = resolveProcedureKind(visaType);
+  const coreKind: CoreStageKind = procedureKind === "residence" || procedureKind === "famille" || procedureKind === "evisa" ? procedureKind : kind;
   return {
     country,
     visaType,
@@ -131,7 +173,7 @@ const common = (country: string, visaType: string, sourceUrl: string, steps: Jou
     disclaimer: sourceUrl
       ? "Les étapes sont un guide de préparation fondé sur une source institutionnelle à vérifier avant dépôt. L’autorité compétente, l’employeur ou l’établissement décide de l’issue ; aucune obtention n’est garantie par 3M TRAVEL AGENCY."
       : "Aucune source institutionnelle fiable n’est encore enregistrée pour cette destination et cette procédure. Vérifiez le portail officiel avant toute démarche ; 3M TRAVEL AGENCY ne présente pas ces étapes comme une règle consulaire établie.",
-    steps: [...coreStages(sourceUrl, kind), ...steps],
+    steps: [...coreStages(sourceUrl, coreKind), ...steps],
     officialSources: sourceUrl ? [sourceUrl] : [],
   };
 };
@@ -1331,7 +1373,7 @@ function computeEnrichedCandidateJourney(destination?: string | null, visaType?:
   const core = journey.steps.slice(0, 13);
   const adapted = adaptCoreStages(core, resolvedProgramId, domainId, (step, texts) => {
     const requiredInputs = texts.requiredInputs ?? step.requiredInputs;
-    return { ...step, label: texts.label ?? step.label, description: texts.description ?? step.description, requiredInputs, documents: requiredInputs.map((input, index) => ({ id: `${step.id}-document-${index + 1}`, label: input, kind: "to_prepare" as const, sourceUrl: step.sourceUrl })) };
+    return { ...step, label: texts.label ?? step.label, description: texts.description ?? step.description, requiredInputs, documents: requiredInputs.map((input, index) => ({ id: `${step.id}-document-${index + 1}`, label: input, kind: (AGENCY_MANAGED_STEP_IDS.has(step.id) ? "generated_by_agency" : "to_prepare") as "to_prepare" | "generated_by_agency", sourceUrl: step.sourceUrl })) };
   });
   if (!adapted) return journey;
   const rest = journey.steps.slice(13);

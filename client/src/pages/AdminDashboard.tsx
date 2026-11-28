@@ -2,6 +2,8 @@
  * Dashboard Administrateur — 3M TRAVEL AGENCY
  * Gestion unifiée des candidats (dossiers en ligne + dossiers agence)
  */
+import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
+import { cvBadgeLabel, dossierCvNote, passportPhotoForEmployersApplies } from "@shared/procedureVocabulary";
 import AdminBilansBanner from "@/components/AdminBilansBanner";
 import { scrollBehavior } from "@/lib/motion";
 import { isPreDossierStatus } from "@shared/candidateStatus";
@@ -597,6 +599,13 @@ export function CandidateDetailModal({
   const preDossierCvName = (data as { cvDocument?: { fileName?: string | null } } | undefined)?.cvDocument?.fileName
     || (data as { evaluationContext?: { cvFileName?: string | null } } | undefined)?.evaluationContext?.cvFileName
     || "CV préévaluation";
+  // Procédure du dossier : le CV est exigé pour le travail seulement ; la photo « pour les employeurs » aussi.
+  const headerProcedureKind: ProcedureKind = [
+    (data as { evaluationContext?: { projectType?: string | null } } | undefined)?.evaluationContext?.projectType,
+    (candidate as { procedureLabel?: string | null } | undefined)?.procedureLabel,
+    candidate?.projectType,
+  ].map((value) => resolveProcedureKind(value)).find((kind) => kind !== "autre") ?? "autre";
+  const cvBadge = cvBadgeLabel(headerProcedureKind);
   const [relancePendingKey, setRelancePendingKey] = useState<string | null>(null);
   const [relanceSentKeys, setRelanceSentKeys] = useState<Record<string, true>>({});
   const sendDynamicRelanceMutation = trpc.adminCandidateManagement.sendDynamicRelance.useMutation({
@@ -965,10 +974,13 @@ export function CandidateDetailModal({
                         </a>
                       </>
                     ) : (
-                      <Badge className="border-amber-300 bg-amber-50 text-amber-950" data-testid="candidate-cv-missing">
-                        CV non reçu
-                      </Badge>
+                      cvBadge ? (
+                        <Badge className={cvBadge.alert ? "border-amber-300 bg-amber-50 text-amber-950" : "border-slate-200 bg-slate-50 text-slate-700"} data-testid="candidate-cv-missing">
+                          {cvBadge.text}
+                        </Badge>
+                      ) : null
                     )}
+                    {passportPhotoForEmployersApplies(headerProcedureKind) && (
                     <Button
                       type="button"
                       size="sm"
@@ -987,11 +999,10 @@ export function CandidateDetailModal({
                       <ImagePlus className="mr-1 h-3.5 w-3.5" />
                       {requestPassportPhotoMutation.isPending ? "Envoi…" : "Demander photo passeport"}
                     </Button>
+                    )}
                   </div>
                   <p className="mt-1.5 max-w-xl text-[11px] leading-4 text-slate-600">
-                    {preDossierCvUrl
-                      ? `CV préévaluation : ${preDossierCvName}. Après activation visa travail : photo type passeport obligatoire pour employeurs.`
-                      : "Aucun CV rattaché à ce précompte — relancez le candidat avant le bilan. Après activation visa travail : photo type passeport obligatoire pour employeurs."}
+                    {dossierCvNote(headerProcedureKind, preDossierCvUrl ? preDossierCvName : null)}
                   </p>
                 </div>
               </div>
