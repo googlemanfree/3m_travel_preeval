@@ -11,6 +11,8 @@ import {
   clearProtocolDraft,
   clearReceiptDraft,
   readProtocolDraft,
+  readProtocolHistory,
+  readReceiptHistory,
   readReceiptDraft,
   saveProtocolDraft,
   saveReceiptDraft,
@@ -108,6 +110,13 @@ export const adminDocumentDraftsRouter = router({
         updatedBy: protocolDraft?.updatedBy ?? null,
       },
     };
+  }),
+
+  /** Versions précédentes du reçu et du protocole (la version en cours est dans `get`). */
+  history: publicProcedure.input(base).query(async ({ input, ctx }) => {
+    const { db, reference } = await context(input, ctx.req.headers.cookie);
+    const [receipts, protocols] = await Promise.all([readReceiptHistory(db, reference), readProtocolHistory(db, reference)]);
+    return { receipts, protocols };
   }),
 
   saveReceipt: publicProcedure.input(base.extend({ receipt: receiptInput })).mutation(async ({ input, ctx }) => {

@@ -109,6 +109,7 @@ import { evaluationDecisionRouter } from "./routers/evaluationDecision";
 import { bilanFollowUpRouter } from "./routers/bilanFollowUp";
 import { adminDocumentDraftsRouter } from "./routers/adminDocumentDrafts";
 import { adminPaymentLedgerRouter } from "./routers/adminPaymentLedger";
+import { documentVerificationRouter } from "./routers/documentVerification";
 import { profileUndoRouter } from "./routers/profileUndo";
 import { consistencyRouter } from "./routers/consistency";
 import { bilanAiRouter } from "./routers/bilanAi";
@@ -262,6 +263,7 @@ export const appRouter = router({
   bilanFollowUp: bilanFollowUpRouter,
   adminDocumentDrafts: adminDocumentDraftsRouter,
   adminPaymentLedger: adminPaymentLedgerRouter,
+  documentVerification: documentVerificationRouter,
   profileUndo: profileUndoRouter,
   consistency: consistencyRouter,
   bilanAi: bilanAiRouter,

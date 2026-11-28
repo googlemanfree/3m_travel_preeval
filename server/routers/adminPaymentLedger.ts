@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
 import { addPayment, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
@@ -20,6 +21,14 @@ async function context(input: z.infer<typeof base>, cookie: string | undefined) 
 }
 
 export const adminPaymentLedgerRouter = router({
+  /** Rapprochement des paiements : écarts entre payé, validé, reçu, envoyé, numéroté, transactions. Lecture seule. */
+  reconciliation: publicProcedure.input(z.object({ sessionToken: z.string().min(1) })).query(async ({ input, ctx }) => {
+    await requireAdminTreatmentSession(ctx.req.headers.cookie, input.sessionToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+    return loadPaymentReconciliation(db);
+  }),
+
   get: publicProcedure.input(base).query(async ({ input, ctx }) => {
     const { db, reference } = await context(input, ctx.req.headers.cookie);
     const { dossier, ledger, summary } = await loadLedgerState(db, reference);

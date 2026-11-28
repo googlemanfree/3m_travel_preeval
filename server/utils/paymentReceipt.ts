@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import { paymentReceiptCopyForVisa } from "../../shared/agreementProtocolCountryTemplates";
 import { applyLetterhead, BRAND, letterheadLayout, renderBrandedEmailHtml, serviceFocusLabel, type LetterheadOptions } from "../../shared/brandLetterhead";
 import { loadBrandLogo } from "./brandLogo";
+import { drawVerificationBlock, type PdfVerification } from "./pdfVerification";
 import { PAYMENT_NATURE_LABELS, paymentNatureSentence, type PaymentNature } from "../../shared/paymentNature";
 
 const AGENCY = {
@@ -33,6 +34,10 @@ export interface PaymentReceiptInput {
   balanceDue?: number | null;
   /** Reçu complémentaire : versement n°N après le premier reçu, avec la situation du règlement (total versé, reste à payer). */
   complement?: { number: number; situation: string };
+  /** Code et QR code de vérification d'authenticité (page publique « Vérifier un document »). */
+  verification?: PdfVerification | null;
+  /** Reçu rectificatif : annule et remplace le reçu déjà envoyé (n° de la rectification, date du reçu remplacé). */
+  rectification?: { number: number; replacesSentAt: Date } | null;
 }
 
 function escapeHtml(value: unknown) {
@@ -54,7 +59,7 @@ export async function buildPaymentReceiptPdf(input: PaymentReceiptInput) {
   const letterhead: LetterheadOptions = {
     logoDataUri: logo?.dataUri,
     logoFormat: logo?.format,
-    documentKind: input.complement ? `Reçu complémentaire n°${input.complement.number}` : "Reçu de confirmation de paiement",
+    documentKind: input.complement ? `Reçu complémentaire n°${input.complement.number}` : input.rectification ? `Reçu rectificatif n°${input.rectification.number}` : "Reçu de confirmation de paiement",
     reference: input.dossierNumber,
     dateLabel: input.paymentDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala" }),
     recipient: input.fullName,
@@ -109,6 +114,15 @@ export async function buildPaymentReceiptPdf(input: PaymentReceiptInput) {
     y += 6;
     (pdf.splitTextToSize(input.complement.situation, contentWidth) as string[]).forEach((line) => { y = ensureRoom(4.5, y); pdf.text(line, margin, y); y += 4.5; });
     y += 4;
+  }
+
+  if (input.rectification) {
+    pdf.setTextColor(120, 53, 15);
+    pdf.setFontSize(9.5);
+    pdf.setFont("helvetica", "bold");
+    y = ensureRoom(16, y);
+    (pdf.splitTextToSize(`Ce reçu rectificatif n°${input.rectification.number} annule et remplace le reçu envoyé le ${input.rectification.replacesSentAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}. Seul le présent reçu fait foi.`, contentWidth) as string[]).forEach((line) => { pdf.text(line, margin, y); y += 4.8; });
+    y += 3;
   }
 
   const natureText = paymentNatureSentence({ nature: input.paymentNature, amount: input.amount, currency: input.currency, balanceDue: input.balanceDue });
@@ -181,6 +195,11 @@ export async function buildPaymentReceiptPdf(input: PaymentReceiptInput) {
     y += 19;
   }
 
+  if (input.verification) {
+    y = ensureRoom(26, y + 2);
+    y = drawVerificationBlock(pdf, margin, y, input.verification);
+  }
+
   y = ensureRoom(11, y + 2);
   pdf.setTextColor(71, 85, 105);
   pdf.setFontSize(7.5);
@@ -199,8 +218,14 @@ export function buildPaymentReceiptEmailHtml(input: PaymentReceiptInput) {
   const natureHtml = !input.complement && input.paymentNature && natureText
     ? `<p style="padding:12px;background:#eff6ff;border-left:4px solid #2563eb;font-size:13px"><strong>${escapeHtml(PAYMENT_NATURE_LABELS[input.paymentNature])}.</strong> ${escapeHtml(natureText)}</p>`
     : "";
+  const rectificationHtml = input.rectification
+    ? `<p style="padding:12px;background:#fff7ed;border-left:4px solid #c2410c;font-size:13px"><strong>Reçu rectificatif n°${input.rectification.number}.</strong> Il annule et remplace le reçu envoyé le ${escapeHtml(input.rectification.replacesSentAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }))}. Seul le présent reçu fait foi.</p>`
+    : "";
   const complementHtml = input.complement
     ? `<p style="padding:12px;background:#ecfdf5;border-left:4px solid #059669;font-size:13px"><strong>Versement complémentaire n°${input.complement.number}.</strong> ${escapeHtml(input.complement.situation)}</p>`
+    : "";
+  const verificationHtml = input.verification
+    ? `<p style="font-size:12px;color:#475569">Authenticité : code <strong>${escapeHtml(input.verification.code)}</strong> — vérifiable sur <a href="${escapeHtml(input.verification.url)}">www.3mtravelagency.com/verifier-document</a>.</p>`
     : "";
   const stepsHtml = copy.steps.length
     ? `<p style="font-size:13px;margin-bottom:4px"><strong>Étapes de votre procédure :</strong></p><ol style="font-size:13px;margin-top:0">${copy.steps.map((label) => `<li>${escapeHtml(label)}</li>`).join("")}</ol>`
@@ -208,9 +233,9 @@ export function buildPaymentReceiptEmailHtml(input: PaymentReceiptInput) {
   const approvalHtml = input.receiptApprovedAt && input.receiptSignatureLabel && input.receiptSignatureHash
     ? `<div style="margin:18px 0;padding:14px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;color:#1e3a8a"><strong>Reçu validé électroniquement par l’agence</strong><br/><span style="font-size:12px">${escapeHtml(input.receiptSignatureLabel)} · ${escapeHtml(input.receiptApprovedAt.toLocaleString("fr-FR"))}</span><br/><span style="font-size:11px">Empreinte : ${escapeHtml(input.receiptSignatureHash.slice(0, 24))}…</span></div>`
     : "";
-  const body = `<p>Bonjour ${escapeHtml(input.fullName)},</p><p>Nous vous confirmons l’enregistrement de votre paiement de <strong>${formattedAmount}</strong> pour le dossier <strong>${escapeHtml(input.dossierNumber)}</strong>.</p><div style="margin:20px 0;padding:16px;border:1px solid #bbf7d0;border-radius:10px;background:#ecfdf5;color:#065f46"><strong>Frais concernés :</strong><br/>${escapeHtml(copy.emailFeesLine)}<br/><span style="font-size:13px">Paiement confirmé le ${paymentDate} · ${escapeHtml(input.paymentMethod)}</span></div>${complementHtml}${natureHtml}${stepsHtml}<p>Les diligences peuvent aboutir ou ne pas aboutir. Des démarches complémentaires ou une réorientation peuvent être envisagées avec vous jusqu’à l’aboutissement ou la clôture convenue du mandat, selon votre éligibilité et les conditions applicables.</p><p style="padding:14px;background:#fff7ed;border-left:4px solid #d97706;font-size:13px"><strong>Information importante :</strong> ${escapeHtml(copy.emailImportant)}</p><p>Les frais d’ouverture et de traitement sont non remboursables après le début des diligences administratives et de préparation, sauf disposition impérative contraire applicable au dossier. Un protocole d’accord distinct pourra être signé pour lancer la procédure complète selon votre type de visa.</p>${approvalHtml}<p>Votre dossier reste suivi par un conseiller 3M TRAVEL AGENCY. Consultez votre espace candidat pour les prochaines étapes et les documents disponibles.</p>`;
+  const body = `<p>Bonjour ${escapeHtml(input.fullName)},</p><p>Nous vous confirmons l’enregistrement de votre paiement de <strong>${formattedAmount}</strong> pour le dossier <strong>${escapeHtml(input.dossierNumber)}</strong>.</p><div style="margin:20px 0;padding:16px;border:1px solid #bbf7d0;border-radius:10px;background:#ecfdf5;color:#065f46"><strong>Frais concernés :</strong><br/>${escapeHtml(copy.emailFeesLine)}<br/><span style="font-size:13px">Paiement confirmé le ${paymentDate} · ${escapeHtml(input.paymentMethod)}</span></div>${rectificationHtml}${complementHtml}${natureHtml}${stepsHtml}${verificationHtml}<p>Les diligences peuvent aboutir ou ne pas aboutir. Des démarches complémentaires ou une réorientation peuvent être envisagées avec vous jusqu’à l’aboutissement ou la clôture convenue du mandat, selon votre éligibilité et les conditions applicables.</p><p style="padding:14px;background:#fff7ed;border-left:4px solid #d97706;font-size:13px"><strong>Information importante :</strong> ${escapeHtml(copy.emailImportant)}</p><p>Les frais d’ouverture et de traitement sont non remboursables après le début des diligences administratives et de préparation, sauf disposition impérative contraire applicable au dossier. Un protocole d’accord distinct pourra être signé pour lancer la procédure complète selon votre type de visa.</p>${approvalHtml}<p>Votre dossier reste suivi par un conseiller 3M TRAVEL AGENCY. Consultez votre espace candidat pour les prochaines étapes et les documents disponibles.</p>`;
   return renderBrandedEmailHtml({
-    title: input.complement ? `Reçu complémentaire n°${input.complement.number}` : "Reçu de confirmation de paiement",
+    title: input.complement ? `Reçu complémentaire n°${input.complement.number}` : input.rectification ? `Reçu rectificatif n°${input.rectification.number}` : "Reçu de confirmation de paiement",
     preheader: `Paiement de ${formattedAmount} confirmé pour le dossier ${input.dossierNumber}`,
     reference: input.dossierNumber,
     serviceFocus: serviceFocusLabel(input.visaType, input.destination),

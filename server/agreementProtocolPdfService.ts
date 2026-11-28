@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import { applyLetterhead, letterheadLayout, serviceFocusLabel, type LetterheadOptions } from "../shared/brandLetterhead";
 import { loadBrandLogo } from "./utils/brandLogo";
 import { storagePut } from "./storage";
+import { drawVerificationBlock, type PdfVerification } from "./utils/pdfVerification";
 import { buildProtocolOneRichText, type ProtocolOneVariables } from "../shared/agreementProtocolCountryTemplates";
 
 function safeText(value: unknown): string {
@@ -44,6 +45,8 @@ export async function createAgreementProtocolOnePdf(input: {
   signature?: AgreementProtocolSignature | null;
   /** Aperçu : le PDF n'est pas déposé dans le stockage (rien n'est conservé). */
   skipStorage?: boolean;
+  /** Code et QR code de vérification d'authenticité. */
+  verification?: PdfVerification | null;
 }): Promise<{ key: string; url: string; bytes: Buffer }> {
   const destination = input.destination || "Non spécifiée";
   const richText = input.content?.trim() && input.content.trim().length >= 50
@@ -154,6 +157,14 @@ export async function createAgreementProtocolOnePdf(input: {
       174,
       4.5,
     );
+  }
+
+  if (input.verification) {
+    if (y > 245) {
+      doc.addPage();
+      y = layout.nextPageTop;
+    }
+    y = drawVerificationBlock(doc, 18, y + 4, input.verification);
   }
 
   applyLetterhead(doc, letterhead);

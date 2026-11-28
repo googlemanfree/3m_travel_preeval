@@ -16,6 +16,9 @@ vi.mock("@/lib/trpc", () => ({
       },
       adminDocumentDrafts: { get: { invalidate: vi.fn() } },
     }),
+    adminPaymentLedger: {
+      reconciliation: { useQuery: () => ({ data: { anomalies: [], summary: { total: 0, high: 0, medium: 0, low: 0 }, scanned: { dossiers: 0, transactions: 0 } }, isLoading: false, isError: false }) },
+    },
     adminDocumentDrafts: {
       get: { useQuery: () => ({ data: undefined, isLoading: false, isError: false }) },
       saveReceipt: { useMutation: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }) },
