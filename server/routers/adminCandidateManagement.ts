@@ -40,6 +40,8 @@ import { storagePut } from "../storage";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { AGREEMENT_PROTOCOL_VERSION } from "../../shared/agreementProtocolContent";
 import { loadBalancesFor } from "../services/paymentLedger";
+import { readTariffs } from "../services/openingFeeTariffs";
+import { resolveOpeningFee } from "../../shared/openingFeeTariff";
 import { loadPackageDeliveries } from "../services/dossierTimeline";
 import { needsProcedureRefresh, resolveProcedureKind, type ProcedureKind } from "../../shared/procedureKind";
 import { buildProtocolOneRichText, buildProtocolTwoRichText } from "../../shared/agreementProtocolCountryTemplates";
@@ -1373,6 +1375,9 @@ export const adminCandidateManagementRouter = router({
         loadAgencyAgreementSignaturesByIds(db, agencyIds),
         loadAgencyProtocolSignedDocIds(db, agencyIds),
       ]);
+      // Frais proposés par pays et procédure (grille de l'agence), lus une fois pour toute la liste.
+      const tariffs = await readTariffs(db);
+      const agencyOpeningFees = new Map(agencyOnly.map((dossier) => [dossier.id, resolveOpeningFee({ visaType: dossier.visaType, destination: dossier.destination, tariffs }).amount] as const));
       const agencyPipeline = agencyOnly.map((dossier) => {
         const dossierNumber = `3M-AGN-${String(dossier.id).padStart(4, "0")}`;
         const receiptAvailable = receiptByDossier.has(dossierNumber.trim().toUpperCase())
@@ -1388,7 +1393,7 @@ export const adminCandidateManagementRouter = router({
           procedureKind: resolveProcedureKind(dossier.visaType),
           procedureLabel: [dossier.destination, dossier.visaType].filter(Boolean).join(" · ") || null,
           accountId: null as number | null,
-          openingAmount: proposedOpeningFee(dossier.visaType),
+          openingAmount: agencyOpeningFees.get(dossier.id) ?? proposedOpeningFee(dossier.visaType),
           openingCurrency: "XAF",
           paymentConfirmed: true,
           receiptAvailable,

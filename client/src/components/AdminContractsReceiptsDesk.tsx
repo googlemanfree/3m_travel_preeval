@@ -1,5 +1,6 @@
 import React from "react";
 import { AdminPaymentReconciliationPanel } from "@/components/AdminPaymentReconciliationPanel";
+import { AdminOpeningFeeTariffs } from "@/components/AdminOpeningFeeTariffs";
 import { Bell, Copy, FilePenLine, FileText, KeyRound, Loader2, Printer, RefreshCw, Send, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -336,6 +337,11 @@ export default function AdminContractsReceiptsDesk({ sessionToken, onOpenCandida
             </div>
 
             <AdminPaymentReconciliationPanel sessionToken={sessionToken} onOpenCandidate={onOpenCandidate} />
+
+            <details className="rounded-xl border border-slate-200 bg-white p-4" data-testid="tariffs-section">
+              <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-slate-500">Frais d'ouverture par pays et par procédure</summary>
+              <div className="mt-3"><AdminOpeningFeeTariffs sessionToken={sessionToken} /></div>
+            </details>
 
             {Boolean(data?.recentAudit?.length) && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">

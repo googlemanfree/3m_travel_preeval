@@ -51,12 +51,12 @@ export function AdminCommunicationDesk({ sessionToken, onOpenCandidate }: Props)
 
       <section className="rounded-xl border border-slate-200 bg-white p-4" aria-label="Silence de l'agence">
         <h2 className="flex items-center gap-2 font-black text-slate-950"><VolumeX className="h-5 w-5 text-violet-700" />Dossiers sans nouvelle de l'agence <span className="text-sm font-semibold text-slate-500">({data.counts.silent})</span></h2>
-        <p className="text-xs text-slate-600">Le délai dépend de l'étape : nouveau 3 j, évaluation 4 j, pièces 7 j, traitement 10 j, soumis 14 j.</p>
+        <p className="text-xs text-slate-600">Le délai dépend de l'étape et de la procédure du dossier (par exemple : e-Visa 2 à 3 jours, attente chez des employeurs ou une autorité de résidence 21 jours).</p>
         {data.silent.length === 0 ? <p className="mt-2 text-sm text-emerald-800">Aucun dossier actif ne manque de nouvelles.</p> : (
           <ul className="mt-3 space-y-2" data-testid="silent-list">
             {data.silent.map((item) => (
               <li key={item.candidateId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-2 text-sm" data-testid={`silent-${item.candidateId}`}>
-                <span><strong>{item.fullName}</strong> <span className="font-mono text-xs text-slate-600">{item.dossierRef}</span> · {STATUS_LABEL[item.status] ?? item.status} · <span className="font-semibold text-violet-800">{item.days} j sans nouvelle (cible {item.target} j)</span></span>
+                <span><strong>{item.fullName}</strong> <span className="font-mono text-xs text-slate-600">{item.dossierRef}</span> · {item.procedure ? `${item.procedure} · ` : ""}{STATUS_LABEL[item.status] ?? item.status} · <span className="font-semibold text-violet-800">{item.days} j sans nouvelle (cible {item.target} j)</span></span>
                 <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => open(item.candidateId)}>Écrire au client</Button>
               </li>
             ))}

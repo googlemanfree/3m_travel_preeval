@@ -6,7 +6,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { sendDossierConfirmationEmail } from '../emailService';
 import { assertApplicationCanEnterStatus } from '../utils/applicationGates';
 import { randomBytes } from 'node:crypto';
-import { proposedOpeningFee } from '../../shared/openingFee';
+import { openingFeeFor } from '../services/openingFeeTariffs';
 
 // Générer un numéro de dossier unique au format #3M-AAAA-XXXX
 async function generateDossierNumber(): Promise<string> {
@@ -113,7 +113,7 @@ export const adminDossierRouter = router({
               input.fullName,
               existingApplication.dossierNumber,
               input.destinationCountry,
-              existingApplication.paymentAmount ?? proposedOpeningFee(input.visaType),
+              existingApplication.paymentAmount ?? await openingFeeFor(db, input.visaType, input.destinationCountry),
             );
           } catch (emailError) {
             console.warn('Erreur envoi email:', emailError);
@@ -180,7 +180,7 @@ export const adminDossierRouter = router({
             input.fullName,
             dossierNumber,
             input.destinationCountry,
-            proposedOpeningFee(input.visaType)
+            await openingFeeFor(db, input.visaType, input.destinationCountry)
           );
         } catch (emailError) {
           console.warn('Erreur envoi email:', emailError);

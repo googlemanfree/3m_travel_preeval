@@ -2,6 +2,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { readTariffs, saveTariffs } from "../services/openingFeeTariffs";
+import { TARIFF_KINDS, validateTariffs } from "../../shared/openingFeeTariff";
 import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
 import { addPayment, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
@@ -20,7 +22,33 @@ async function context(input: z.infer<typeof base>, cookie: string | undefined) 
   return { db, reference, actor: admin.email || "Administrateur" };
 }
 
+const tariffEntry = z.object({
+  country: z.string().trim().max(80).nullable(),
+  kind: z.enum(TARIFF_KINDS as [string, ...string[]]).nullable(),
+  amount: z.number().int().min(1000).max(5_000_000),
+});
+
 export const adminPaymentLedgerRouter = router({
+  /** Grille des frais d'ouverture par pays et par procédure (définie par l'agence). */
+  tariffs: publicProcedure.input(z.object({ sessionToken: z.string().min(1) })).query(async ({ input, ctx }) => {
+    await requireAdminTreatmentSession(ctx.req.headers.cookie, input.sessionToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+    return { entries: await readTariffs(db, { fresh: true }) };
+  }),
+
+  saveTariffs: publicProcedure.input(z.object({ sessionToken: z.string().min(1), entries: z.array(tariffEntry).max(200) })).mutation(async ({ input, ctx }) => {
+    const admin = await requireAdminTreatmentSession(ctx.req.headers.cookie, input.sessionToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+    const entries = input.entries.map((entry) => ({ country: entry.country?.trim() ? entry.country.trim() : null, kind: entry.kind as never, amount: entry.amount }));
+    const error = validateTariffs(entries);
+    if (error) throw new TRPCError({ code: "BAD_REQUEST", message: error });
+    await saveTariffs(db, entries);
+    console.log(`[tarifs] grille des frais d'ouverture mise à jour par ${admin.email || "administrateur"} (${entries.length} ligne(s))`);
+    return { saved: entries.length };
+  }),
+
   /** Rapprochement des paiements : écarts entre payé, validé, reçu, envoyé, numéroté, transactions. Lecture seule. */
   reconciliation: publicProcedure.input(z.object({ sessionToken: z.string().min(1) })).query(async ({ input, ctx }) => {
     await requireAdminTreatmentSession(ctx.req.headers.cookie, input.sessionToken);
