@@ -38,6 +38,7 @@ import { getDb } from "../db";
 import { applications, evaluationEmails } from "../../drizzle/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { verifyEvaluationEmailTrackingToken } from "../services/evaluationEmailCommunication";
+import { startProgressUpdateAuto } from "../services/clientCommunication";
 import { startProtocolRelanceAuto } from "../services/protocolRelance";
 import { backgroundJobsEnabled } from "../services/backgroundJobsSwitch";
 import { startActivationGuard } from "../services/activationGuard";
@@ -227,6 +228,7 @@ async function startServer() {
     startActivationGuard();
     startBilanAutoRelance();
     startProtocolRelanceAuto();
+    startProgressUpdateAuto();
     startBilanAutoWorker();
   });
 }

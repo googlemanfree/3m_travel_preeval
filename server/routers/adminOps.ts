@@ -25,6 +25,7 @@ import { sendClientNotificationEmail } from "../emailService";
 import { adminLabel } from "../services/partnerProfiles";
 import { emailAllowed } from "../services/candidateSecurity";
 import { isAutoRelanceEnabled } from "../services/bilanFollowUpActions";
+import { isProgressUpdateEnabled, loadCommunicationDesk, runProgressUpdates, setProgressUpdateEnabled } from "../services/clientCommunication";
 import { isWhatsAppConfigured } from "../whatsappService";
 import { recordPrivacyEvent } from "../services/privacyAudit";
 import { requireValidAdminSession } from "./adminAuth";
@@ -286,6 +287,30 @@ export const adminOpsRouter = router({
     const first = Array.isArray(result) ? result[0] : result;
     const row = (Array.isArray(first) ? first[0] : undefined) as Record<string, unknown> | undefined;
     return { lateBilans: Number(row?.lateBilans ?? 0), unseenBilans: Number(row?.unseenBilans ?? 0), paymentsToConfirm: Number(row?.paymentsToConfirm ?? 0) };
+  })),
+
+  /** Bureau « Communication » : messages clients sans réponse, silence de l'agence par étape, demandes de pièces en retard. Lecture seule. */
+  communicationDesk: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
+    await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    const desk = await loadCommunicationDesk(db);
+    return { ...desk, progressUpdateEnabled: await isProgressUpdateEnabled(db) };
+  })),
+
+  /** Point d'étape automatique : activation (désactivé par défaut) et aperçu du nombre de clients qui en recevraient un maintenant. */
+  setProgressUpdateAuto: publicProcedure.input(z.object({ sessionToken: session, enabled: z.boolean() })).mutation(({ input }) => guarded(async () => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    await setProgressUpdateEnabled(db, input.enabled);
+    await audit(db, admin, "progress_update.toggle", "progress_update_auto", input.enabled ? "Point d'étape automatique activé" : "Point d'étape automatique désactivé");
+    return { enabled: input.enabled };
+  })),
+
+  previewProgressUpdates: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
+    await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    const report = await runProgressUpdates(db, { dryRun: true });
+    return { due: report.due, deferred: report.deferred };
   })),
 
   adminSystemHealth: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {

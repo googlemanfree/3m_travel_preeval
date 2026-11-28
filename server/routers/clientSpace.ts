@@ -1,13 +1,15 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, gte, inArray, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, notInArray } from "drizzle-orm";
 import { z } from "zod";
-import { candidateFiles, candidateMessages, candidates } from "../../drizzle/schema";
+import { applications, candidateFiles, candidateMessages, candidates, paymentAuditLogs } from "../../drizzle/schema";
 import { clientNotifications, unifiedClientRequests } from "../../drizzle/caseTrackingSchema";
 import { candidateNotificationPrefs, caseNextActions, paymentScheduleItems, remoteAcknowledgements, remoteSlots } from "../../drizzle/remoteSupportSchema";
 import { dossierClientLabel, workflowClientLabel, type ClientLanguage } from "../../shared/clientCase";
 import { router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recentLogins, revokeAllSessions } from "../services/candidateSecurity";
+import { loadLedgerState } from "../services/paymentLedger";
+import { formatMoney } from "../../shared/paymentLedger";
 import { candidateProcedure } from "./candidate";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -31,7 +33,7 @@ const iso = (value: Date | string | null | undefined) => (value ? new Date(value
 const DAY = 24 * 60 * 60 * 1000;
 const languageOf = (value: string | null | undefined): ClientLanguage => (value === "en" ? "en" : "fr");
 
-type Turn = { kind: "step" | "acknowledgement" | "payment" | "documents" | "messages"; text: string };
+type Turn = { kind: "step" | "acknowledgement" | "payment" | "documents" | "messages" | "protocol" | "balance"; text: string };
 
 let replyCache: { at: number; median: number | null; answered: number } | null = null;
 
@@ -76,6 +78,23 @@ export const clientSpaceRouter = router({
     if (due[0]) turns.push({ kind: "payment", text: language === "en" ? `Pay “${due[0].label}” before ${due[0].dueOn}.` : `Régler « ${due[0].label} » avant le ${new Date(due[0].dueOn).toLocaleDateString("fr-FR")}.` });
     const unread = await safe(() => db.select({ id: candidateMessages.id }).from(candidateMessages).where(and(eq(candidateMessages.candidateId, ctx.candidate.id), eq(candidateMessages.senderRole, "advisor"), eq(candidateMessages.isRead, false))).limit(20), []);
     if (unread.length) turns.push({ kind: "messages", text: language === "en" ? `Read ${unread.length} new message(s) from your advisor.` : `Lire ${unread.length} nouveau(x) message(s) de votre conseiller.` });
+    // Protocole d'accord à signer et solde d'une avance : ce qui reste à faire côté client après le paiement des frais d'ouverture.
+    const paidDossier = await safe(async () => {
+      const [app] = await db.select({ id: applications.id, email: applications.email, signed: applications.agreementSigned }).from(applications)
+        .where(and(eq(applications.candidateId, ctx.candidate.id), eq(applications.paymentStatus, "SUCCESS"), isNull(applications.deletedAt))).orderBy(desc(applications.id)).limit(1);
+      return app ?? null;
+    }, null);
+    if (paidDossier) {
+      if (!paidDossier.signed) {
+        const sent = await safe(async () => (await db.select({ id: paymentAuditLogs.id }).from(paymentAuditLogs).where(and(eq(paymentAuditLogs.paymentId, paidDossier.id), eq(paymentAuditLogs.candidateEmail, paidDossier.email), inArray(paymentAuditLogs.action, ["receipt_protocol_sent", "receipt_protocol_resent"]))).limit(1)).length > 0, false);
+        if (sent) turns.push({ kind: "protocol", text: language === "en" ? "Read and sign your agreement protocol (section “Signatures”)." : "Lire et signer votre protocole d'accord (rubrique « Signatures »)." });
+      }
+      const ledger = await safe(async () => (await loadLedgerState(db, { source: "online", id: paidDossier.id })).summary, null);
+      if (ledger && ledger.status === "advance" && ledger.balance > 0) {
+        const left = formatMoney(ledger.balance, ledger.currency);
+        turns.push({ kind: "balance", text: language === "en" ? `Settle the remaining balance of your opening fees (${left}) with your adviser.` : `Régler le solde de vos frais d'ouverture (${left}) avec votre conseiller.` });
+      }
+    }
     const nextSlot = await safe(async () => (await db.select({ startsAt: remoteSlots.startsAt, channel: remoteSlots.channel }).from(remoteSlots).where(and(eq(remoteSlots.candidateId, ctx.candidate.id), eq(remoteSlots.status, "booked"), gte(remoteSlots.startsAt, now))).orderBy(asc(remoteSlots.startsAt)).limit(1))[0] ?? null, null as { startsAt: Date; channel: string } | null);
     const times = [requests[0]?.last, lastAdvisor].filter((value): value is Date => Boolean(value)).map((value) => new Date(value).getTime());
     return {
@@ -109,6 +128,21 @@ export const clientSpaceRouter = router({
     for (const row of await safe(() => db.select({ title: remoteAcknowledgements.title, at: remoteAcknowledgements.answeredAt }).from(remoteAcknowledgements).where(and(eq(remoteAcknowledgements.candidateId, ctx.candidate.id), eq(remoteAcknowledgements.status, "accepted"))).limit(20), [])) {
       if (row.at) events.push({ at: iso(row.at)!, kind: "acknowledgement", title: `${en ? "Confirmed" : "Confirmé"} : ${row.title}`, detail: null });
     }
+    // Paiement, reçu et protocole : libellés fixes (jamais le détail interne du journal des paiements).
+    const dossierEvents = await safe(async () => {
+      const [app] = await db.select({ id: applications.id, email: applications.email, signed: applications.agreementSigned, signedAt: applications.agreementSignedAt }).from(applications)
+        .where(and(eq(applications.candidateId, ctx.candidate.id), eq(applications.paymentStatus, "SUCCESS"), isNull(applications.deletedAt))).orderBy(desc(applications.id)).limit(1);
+      if (!app) return [] as Array<{ at: string; kind: string; title: string; detail: string | null }>;
+      const labels: Record<string, string> = en
+        ? { confirmed: "Opening fees payment confirmed", receipt_protocol_sent: "Receipt and agreement protocol sent", receipt_protocol_resent: "Receipt and agreement protocol sent again", ledger_payment_added: "Additional payment recorded" }
+        : { confirmed: "Paiement des frais d'ouverture confirmé", receipt_protocol_sent: "Reçu et protocole d'accord envoyés", receipt_protocol_resent: "Reçu et protocole d'accord renvoyés", ledger_payment_added: "Versement complémentaire enregistré" };
+      const rows = await db.select({ action: paymentAuditLogs.action, at: paymentAuditLogs.createdAt }).from(paymentAuditLogs)
+        .where(and(eq(paymentAuditLogs.paymentId, app.id), eq(paymentAuditLogs.candidateEmail, app.email), inArray(paymentAuditLogs.action, Object.keys(labels)))).orderBy(desc(paymentAuditLogs.createdAt)).limit(30);
+      const out = rows.map((row) => ({ at: new Date(row.at as unknown as string).toISOString(), kind: "payment", title: labels[row.action], detail: null as string | null }));
+      if (app.signed && app.signedAt) out.push({ at: new Date(app.signedAt * 1000).toISOString(), kind: "protocol", title: en ? "Agreement protocol signed" : "Protocole d'accord signé", detail: null });
+      return out;
+    }, [] as Array<{ at: string; kind: string; title: string; detail: string | null }>);
+    events.push(...dossierEvents);
     if (ctx.candidate.activeDossierSetAt) events.push({ at: iso(ctx.candidate.activeDossierSetAt)!, kind: "dossier", title: en ? "File opened" : "Dossier ouvert", detail: ctx.candidate.activeDossierNumber ?? null });
     events.sort((a, b) => b.at.localeCompare(a.at));
     return { language, fullName: ctx.candidate.fullName, reference: ctx.candidate.activeDossierNumber ?? `COMPTE-${String(ctx.candidate.id).padStart(5, "0")}`, events: events.slice(0, 100) };
