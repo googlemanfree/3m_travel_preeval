@@ -201,8 +201,6 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
   const [checklistCountry, setChecklistCountry] = useState(candidate.destinationCountry || "");
   const [destinationDraft, setDestinationDraft] = useState(candidate.destinationCountry || "");
   const [visaTypeDraft, setVisaTypeDraft] = useState(candidate.projectType || "");
-  // Procédure du dossier : les outils d'employeurs, de partenaires et d'offres ne concernent que le travail.
-  const workProcedure = isWorkProcedure(visaTypeDraft || candidate.projectType || (candidate as { visaType?: string }).visaType);
   const [forceStepDialog, setForceStepDialog] = useState<{ stepIndex: number; checked: boolean; label: string; confirmOnBehalf?: boolean } | null>(null);
   const [forceStepReason, setForceStepReason] = useState("");
   const [bilanConfirmDialogOpen, setBilanConfirmDialogOpen] = useState(false);
@@ -253,6 +251,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
       ...adminDossierPolling(DOSSIER_360_POLL_MS),
     },
   );
+  // Procédure du dossier : les outils d'employeurs, de partenaires et d'offres ne concernent que le travail.
+  // Tant que la fiche n'est pas chargée, rien de spécifique au travail ne s'affiche ; ensuite c'est la procédure calculée côté serveur qui décide
+  // (évaluation, choix à l'inscription, dossier), pas un type de dossier hérité.
+  const serverProcedureKind = (data as { procedureKind?: string } | undefined)?.procedureKind;
+  const workProcedure = serverProcedureKind
+    ? serverProcedureKind === "travail"
+    : data ? isWorkProcedure(visaTypeDraft || candidate.projectType || (candidate as { visaType?: string }).visaType) : false;
   const canonicalizeDossierMutation = trpc.admin.canonicalizeActiveDossier.useMutation({
     onSuccess: (result) => {
       toast.success(result.message);
@@ -1832,13 +1837,16 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               </div>
             </div>
           )}
+          {/* Sélection d'employeur et Protocole N°02 : procédure TRAVAIL uniquement (ou dossier qui en contient déjà un). */}
+          {(workProcedure || (data as any)?.employerSelection || (data as any)?.secondProtocol?.ready) && (
           <AdminEmployerSelectionPanel
             sessionToken={sessionToken}
             candidateId={candidate.id}
             existing={(data as any)?.employerSelection || (data as any)?.secondProtocol}
             onSaved={() => void refresh()}
           />
-          {candidate.id.startsWith("online_") && (
+          )}
+          {candidate.id.startsWith("online_") && (workProcedure || (data as any)?.secondProtocol?.ready) && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4" data-testid="candidate360-protocol-two">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
