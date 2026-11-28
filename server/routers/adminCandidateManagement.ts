@@ -537,6 +537,21 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
 }
 
 export const adminCandidateManagementRouter = router({
+  /** Entonnoir inscription → activation → évaluation → bilan → dossier ouvert → protocole signé, par période, pays et procédure. */
+  registrationFunnel: publicProcedure
+    .input(z.object({
+      sessionToken: z.string().min(1).max(512),
+      days: z.number().int().min(1).max(365).default(30),
+      country: z.string().trim().max(100).optional(),
+      kind: z.enum(["all", "travail", "etudes", "visiteur", "famille", "residence", "evisa", "autre"]).default("all"),
+    }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const { loadRegistrationFunnel } = await import("../services/registrationFunnel");
+      return loadRegistrationFunnel(db, { days: input.days, country: input.country || null, kind: input.kind });
+    }),
   /** Réinitialise le mot de passe du candidat : mot de passe provisoire (généré ou saisi) affiché une seule fois, changement exigé à la connexion. */
   resetCandidatePassword: publicProcedure
     .input(z.object({
