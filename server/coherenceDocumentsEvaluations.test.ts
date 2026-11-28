@@ -184,7 +184,7 @@ describe("remise de l'évaluation dans l'espace candidat", () => {
     await expect(setDeliverableStatus(db, { source: "online", id: 9 }, "diploma_equivalence", "not_applicable", { id: 1, email: "a@b.c" }, { reason: "court" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(read("server/routers.ts")).toContain("adminAgencyDeliverables: adminAgencyDeliverablesRouter");
     expect(read("server/routers.ts")).toContain("candidateAgencyDeliverables: candidateAgencyDeliverablesRouter");
-    expect((read("server/routers/adminAgencyDeliverables.ts").match(/requireValidAdminSession\(input\.sessionToken\)/g) ?? []).length).toBe(3);
+    expect((read("server/routers/adminAgencyDeliverables.ts").match(/requireValidAdminSession\(input\.sessionToken\)/g) ?? []).length).toBe(6);
     expect(read("client/src/components/Candidate360Workspace.tsx")).toContain("<AdminAgencyEvaluationsPanel");
     expect(read("client/src/pages/EvaluationSpace.tsx")).toContain("<ClientAgencyEvaluationsCard />");
   });

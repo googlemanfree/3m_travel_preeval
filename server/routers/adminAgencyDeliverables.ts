@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
-import { deliverEvaluation, loadDeliverableState, setDeliverableStatus } from "../services/agencyDeliverables";
+import { deliverEvaluation, loadDeliverableState, loadEvaluationsBoard, readReminderDays, saveReminderDays, setDeliverableStatus } from "../services/agencyDeliverables";
 import { parseCircuitRef } from "../services/procedureCircuit";
 import { requireValidAdminSession } from "./adminAuth";
 
@@ -23,6 +23,24 @@ const refOf = (value: string) => {
 };
 
 export const adminAgencyDeliverablesRouter = router({
+  /** Toutes les évaluations de l'agence à remettre : ancienneté, retard (selon le seuil réglé), pièces manquantes du candidat. */
+  board: publicProcedure.input(z.object({ sessionToken: session })).query(async ({ input }) => {
+    await requireValidAdminSession(input.sessionToken);
+    return loadEvaluationsBoard(await requireDb());
+  }),
+
+  reminderDays: publicProcedure.input(z.object({ sessionToken: session })).query(async ({ input }) => {
+    await requireValidAdminSession(input.sessionToken);
+    return { days: await readReminderDays(await requireDb()) };
+  }),
+
+  /** Seuil de rappel en jours (vide = aucun rappel automatique). */
+  setReminderDays: publicProcedure.input(z.object({ sessionToken: session, days: z.number().int().min(1).max(365).nullable() })).mutation(async ({ input }) => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    await saveReminderDays(await requireDb(), input.days, { id: admin.id ?? 0, email: admin.email });
+    return { days: input.days };
+  }),
+
   list: publicProcedure.input(z.object({ sessionToken: session, dossier })).query(async ({ input }) => {
     await requireValidAdminSession(input.sessionToken);
     return loadDeliverableState(await requireDb(), refOf(input.dossier));

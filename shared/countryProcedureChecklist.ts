@@ -5,6 +5,7 @@
  */
 
 import { agencyEvaluationsFor } from "./agencyEvaluations";
+import { gridBaseLines, gridLinesFor } from "./countryDocumentGrids";
 import { getEnrichedCandidateJourney } from "./candidateJourneyCatalog";
 import { keywordGroupIndex, programChecklistLines } from "./dynamicForm/clientPlan";
 import { MAX_CHECKLIST_DOCUMENTS, capDocumentList } from "./documentLimits";
@@ -188,6 +189,9 @@ function countryLines(destination?: string | null): ChecklistDocumentLine[] {
   if (key.includes("australie") || key.includes("australia")) return COUNTRY_BASE.australie;
   if (key.includes("allemagne") || key.includes("germany")) return COUNTRY_BASE.allemagne;
   if (key.includes("belgique") || key.includes("belgium")) return COUNTRY_BASE.belgique;
+  // Pays avec grille propre (Royaume-Uni, États-Unis, Irlande, Émirats…) : sa base remplace la liste par défaut.
+  const gridBase = gridBaseLines(destination);
+  if (gridBase) return gridBase.map((line): ChecklistDocumentLine => ({ ...line, source: "country" }));
   return COUNTRY_BASE.default;
 }
 
@@ -225,6 +229,9 @@ export function buildCountryProcedureDocumentChecklist(input: {
   const merged = new Map<string, ChecklistDocumentLine>();
   for (const line of [
     ...countryLines(input.destination),
+    ...gridLinesFor(input.destination, input.procedureType)
+      .filter((line) => !countryLines(input.destination).some((existing) => fold(existing.documentType).includes(fold(line.documentType)) || fold(line.documentType).includes(fold(existing.documentType))))
+      .map((line): ChecklistDocumentLine => ({ ...line, source: "country" })),
     ...(procedure?.documents ?? []),
     ...((procedureKey && COUNTRY_PROCEDURE_EXTRA[countryKeyOfDestination(input.destination) ?? ""]?.[procedureKey]) || []),
     ...evaluationInputLines(input.destination, input.procedureType),
