@@ -215,6 +215,9 @@ export async function sendLoginCodeEmail(to: string, fullName: string, code: str
           <div style="font-size:32px;font-weight:bold;color:#17375e;letter-spacing:6px">${escapeEmailHtml(code)}</div>
         </div>`,
       noteHtml: "Ce code est valable <strong>10 minutes</strong> et ne sert qu’une fois. Ne le communiquez à personne, pas même à un conseiller. Vous n’avez rien demandé ? Ignorez ce message : votre compte reste protégé.",
+    }),
+  });
+}
 
 /** Rappel d'activation : même lien personnel que l'e-mail d'inscription (nouveau jeton, valable 24 h), avec un texte propre à chaque rappel. */
 export async function sendActivationReminderEmail(input: { to: string; fullName: string; title: string; body: string; verificationToken: string; redirect?: string }): Promise<void> {
