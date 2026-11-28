@@ -4,6 +4,7 @@
  * et le moteur de création de checklist.
  */
 
+import { agencyEvaluationsFor } from "./agencyEvaluations";
 import { getEnrichedCandidateJourney } from "./candidateJourneyCatalog";
 import { keywordGroupIndex, programChecklistLines } from "./dynamicForm/clientPlan";
 import { MAX_CHECKLIST_DOCUMENTS, capDocumentList } from "./documentLimits";
@@ -98,16 +99,14 @@ const PROCEDURE_EXTRA: Record<string, { label: string; documents: ChecklistDocum
       { documentType: "CV actualisé", comment: "CV lisible, daté et cohérent avec le projet.", source: "procedure" },
       { documentType: "Diplômes et attestations", comment: "Diplômes et preuves d’expérience utiles au métier visé.", source: "procedure" },
       { documentType: "Offre ou projet d’emploi", comment: "Offre, lettre d’intention ou projet professionnel documenté.", source: "procedure" },
-      { documentType: "Référence EIMT / LMIA ou exemption", comment: "Pour le Canada : volet employeur (EIMT) ou exemption selon IRCC / EDSC.", source: "procedure" },
     ],
   },
   study_permit: {
     label: "Études / permis d’études",
     documents: [
-      { documentType: "Lettre d’admission", comment: "Admission ou pré-admission de l’établissement (DLI au Canada).", source: "procedure" },
+      { documentType: "Lettre d’admission", comment: "Admission ou pré-admission de l’établissement.", source: "procedure" },
       { documentType: "Relevés de notes", comment: "Parcours scolaire ou universitaire à jour.", source: "procedure" },
       { documentType: "Plan de financement études", comment: "Preuves de ressources pour scolarité et séjour.", source: "procedure" },
-      { documentType: "CAQ si Québec", comment: "Certificat d’acceptation du Québec lorsque le programme d’études est au Québec.", source: "procedure" },
     ],
   },
   visitor_visa: {
@@ -139,6 +138,33 @@ const PROCEDURE_EXTRA: Record<string, { label: string; documents: ChecklistDocum
     ],
   },
 };
+
+/**
+ * Pièces propres à UN pays et à UNE procédure. Elles n'apparaissent jamais ailleurs : l'EIMT, le CAQ et le DLI sont des notions canadiennes
+ * (elles étaient demandées à tout candidat « travail » ou « études », pour la France comme pour l'Allemagne).
+ */
+const COUNTRY_PROCEDURE_EXTRA: Record<string, Partial<Record<keyof typeof PROCEDURE_EXTRA, ChecklistDocumentLine[]>>> = {
+  canada: {
+    work_permit: [{ documentType: "Référence EIMT / LMIA ou exemption", comment: "Volet employeur (EIMT) ou exemption selon IRCC / EDSC.", source: "procedure" }],
+    study_permit: [
+      { documentType: "Lettre d’admission d’un établissement désigné (DLI)", comment: "Admission ou pré-admission d’un établissement d’enseignement désigné (DLI).", source: "procedure" },
+      { documentType: "CAQ si Québec", comment: "Certificat d’acceptation du Québec lorsque le programme d’études est au Québec.", source: "procedure" },
+    ],
+  },
+};
+
+function countryKeyOfDestination(destination?: string | null): string | null {
+  const key = fold(String(destination || ""));
+  if (key.includes("canada") || key.includes("quebec")) return "canada";
+  return null;
+}
+
+/** Pièces que le candidat doit fournir pour que l'AGENCE puisse réaliser une évaluation (diplômes, relevés…), selon le pays et la procédure. */
+function evaluationInputLines(destination?: string | null, procedureType?: string | null): ChecklistDocumentLine[] {
+  return agencyEvaluationsFor(destination, procedureType)
+    .filter((evaluation) => evaluation.level !== "optional")
+    .flatMap((evaluation) => evaluation.inputs.map((input): ChecklistDocumentLine => ({ documentType: input, comment: `Nécessaire à l’agence pour réaliser : ${evaluation.label}.`, source: "procedure" })));
+}
 
 export function resolveProcedureChecklistKey(procedureType?: string | null): keyof typeof PROCEDURE_EXTRA | undefined {
   const normalized = fold(String(procedureType || ""));
@@ -200,6 +226,8 @@ export function buildCountryProcedureDocumentChecklist(input: {
   for (const line of [
     ...countryLines(input.destination),
     ...(procedure?.documents ?? []),
+    ...((procedureKey && COUNTRY_PROCEDURE_EXTRA[countryKeyOfDestination(input.destination) ?? ""]?.[procedureKey]) || []),
+    ...evaluationInputLines(input.destination, input.procedureType),
     ...journeyLines(input.destination, input.procedureType),
     ...(input.customDocuments ?? []).map((documentType) => ({
       documentType,
