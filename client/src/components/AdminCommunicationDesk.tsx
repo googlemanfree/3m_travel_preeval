@@ -18,10 +18,10 @@ const STATUS_LABEL: Record<string, string> = { nouveau: "Nouveau", evaluation: "
  */
 export function AdminCommunicationDesk({ sessionToken, onOpenCandidate }: Props) {
   const utils = trpc.useUtils();
-  const query = trpc.adminOps.communicationDesk.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), refetchInterval: 60_000, refetchIntervalInBackground: false, retry: false });
-  const preview = trpc.adminOps.previewProgressUpdates.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), retry: false, staleTime: 5 * 60_000 });
-  const toggle = trpc.adminOps.setProgressUpdateAuto.useMutation({
-    onSuccess: (result) => { toast.success(result.enabled ? "Point d'étape automatique activé" : "Point d'étape automatique désactivé"); void utils.adminOps.communicationDesk.invalidate(); },
+  const query = trpc.adminOps.adminCommunicationDesk.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), refetchInterval: 60_000, refetchIntervalInBackground: false, retry: false });
+  const preview = trpc.adminOps.adminPreviewProgressUpdates.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), retry: false, staleTime: 5 * 60_000 });
+  const toggle = trpc.adminOps.adminSetProgressUpdateAuto.useMutation({
+    onSuccess: (result) => { toast.success(result.enabled ? "Point d'étape automatique activé" : "Point d'étape automatique désactivé"); void utils.adminOps.adminCommunicationDesk.invalidate(); },
     onError: (error) => toast.error("Réglage non enregistré", { description: error.message }),
   });
   const data = query.data;

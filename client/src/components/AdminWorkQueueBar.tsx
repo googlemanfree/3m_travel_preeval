@@ -15,7 +15,7 @@ export function AdminWorkQueueBar({ sessionToken, onGo }: Props) {
   const queue = trpc.adminOps.adminWorkQueue.useQuery({ sessionToken }, { enabled, retry: false, refetchInterval: 60_000, refetchIntervalInBackground: false });
   const desk = trpc.adminCandidateManagement.contractsReceiptsDesk.useQuery({ sessionToken }, { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000, refetchIntervalInBackground: false });
 
-  const comm = trpc.adminOps.communicationDesk.useQuery({ sessionToken }, { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000, refetchIntervalInBackground: false });
+  const comm = trpc.adminOps.adminCommunicationDesk.useQuery({ sessionToken }, { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000, refetchIntervalInBackground: false });
 
   const items = [
     { id: "late-bilans", label: "Bilans à faire depuis plus de 24 h", count: queue.data?.lateBilans, tab: "evaluation-review" },

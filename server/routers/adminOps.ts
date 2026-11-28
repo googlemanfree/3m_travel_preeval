@@ -290,7 +290,7 @@ export const adminOpsRouter = router({
   })),
 
   /** Bureau « Communication » : messages clients sans réponse, silence de l'agence par étape, demandes de pièces en retard. Lecture seule. */
-  communicationDesk: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
+  adminCommunicationDesk: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
     await requireValidAdminSession(input.sessionToken);
     const db = await requireDb();
     const desk = await loadCommunicationDesk(db);
@@ -298,7 +298,7 @@ export const adminOpsRouter = router({
   })),
 
   /** Point d'étape automatique : activation (désactivé par défaut) et aperçu du nombre de clients qui en recevraient un maintenant. */
-  setProgressUpdateAuto: publicProcedure.input(z.object({ sessionToken: session, enabled: z.boolean() })).mutation(({ input }) => guarded(async () => {
+  adminSetProgressUpdateAuto: publicProcedure.input(z.object({ sessionToken: session, enabled: z.boolean() })).mutation(({ input }) => guarded(async () => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await requireDb();
     await setProgressUpdateEnabled(db, input.enabled);
@@ -306,7 +306,7 @@ export const adminOpsRouter = router({
     return { enabled: input.enabled };
   })),
 
-  previewProgressUpdates: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
+  adminPreviewProgressUpdates: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
     await requireValidAdminSession(input.sessionToken);
     const db = await requireDb();
     const report = await runProgressUpdates(db, { dryRun: true });

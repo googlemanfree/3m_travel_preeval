@@ -77,7 +77,7 @@ describe("branchements", () => {
     const bar = read("../client/src/components/AdminWorkQueueBar.tsx");
     for (const id of ["late-messages", "silent-dossiers", "overdue-requests"]) expect(bar).toContain(id);
     const router = read("./routers/adminOps.ts");
-    for (const name of ["communicationDesk", "setProgressUpdateAuto", "previewProgressUpdates"]) expect(router).toContain(name);
+    for (const name of ["adminCommunicationDesk", "adminSetProgressUpdateAuto", "adminPreviewProgressUpdates"]) expect(router).toContain(name);
   });
   it("le bureau est en lecture seule (hors réglage du point d'étape)", () => {
     const loader = read("./services/clientCommunication.ts").split("// ── Point d'étape automatique")[0];
