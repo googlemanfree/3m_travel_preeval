@@ -260,6 +260,13 @@ export default function EvaluationSpace() {
   const sessionConfirmedInvalid = isError && /non authentifi|expir|invalid/i.test(error instanceof Error ? error.message : "");
   const [loadingTimeoutReached, setLoadingTimeoutReached] = useState(false);
 
+  // Mot de passe provisoire donné par l'agence : le candidat choisit le sien avant d'utiliser son espace.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("3m_candidate_must_change_password") === "1") setLocation("/changer-mot-de-passe");
+    } catch { /* stockage indisponible */ }
+  }, [setLocation]);
+
   useEffect(() => {
     const answered = documentClarifications.filter((item) => item.status === "answered" && typeof item.id === "number" && item.documentLabel?.trim());
     const currentIds = new Set(answered.map((item) => item.id as number));

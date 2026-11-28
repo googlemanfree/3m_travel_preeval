@@ -662,6 +662,13 @@ export const candidateRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "EMAIL_VERIFICATION_REQUIRED" });
       }
 
+      // Mot de passe provisoire donné par l'agence : valable 7 jours, puis remplacé par le candidat dès la première connexion.
+      const { readPasswordChangeRequirement, isTemporaryPasswordExpired } = await import("../services/candidatePasswordReset");
+      const passwordChange = await readPasswordChangeRequirement(db, candidate.id).catch(() => null);
+      if (passwordChange && isTemporaryPasswordExpired(passwordChange)) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Ce mot de passe provisoire a expiré. Utilisez « Mot de passe oublié » ou demandez-en un nouveau à l'agence." });
+      }
+
       resetLoginAttempts(input.email);
       await db.update(candidates).set({ lastLoginAt: new Date() }).where(eq(candidates.id, candidate.id));
       // Connexions récentes et alerte « nouvel appareil » : jamais bloquant pour la connexion elle-même.
@@ -670,6 +677,7 @@ export const candidateRouter = router({
       const token = signCandidateToken(candidate.id);
       return {
         token,
+        mustChangePassword: Boolean(passwordChange),
         candidate: {
           id: candidate.id,
           fullName: candidate.fullName,
@@ -1564,6 +1572,29 @@ export const candidateRouter = router({
       return { success: true, message: "Si cet email existe, un lien a été envoyé." };
     }),
 
+  /** Le candidat choisit son propre mot de passe (obligatoire après un mot de passe provisoire donné par l'agence). */
+  changePassword: candidateProcedure
+    .input(z.object({ currentPassword: z.string().min(1).max(128), newPassword: z.string().min(8).max(128) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const { candidatePasswordError } = await import("../../shared/candidatePasswordPolicy");
+      const policyError = candidatePasswordError(input.newPassword);
+      if (policyError) throw new TRPCError({ code: "BAD_REQUEST", message: policyError });
+      const candidate = ctx.candidate;
+      if (!candidate.passwordHash || !(await bcrypt.compare(input.currentPassword, candidate.passwordHash))) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Le mot de passe actuel est incorrect." });
+      }
+      if (input.currentPassword === input.newPassword) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Choisissez un mot de passe différent du mot de passe actuel." });
+      }
+      const passwordHash = await bcrypt.hash(input.newPassword, 12);
+      await db.update(candidates).set({ passwordHash, passwordResetToken: null, passwordResetExpiresAt: null }).where(eq(candidates.id, candidate.id));
+      const { clearPasswordChangeRequirement } = await import("../services/candidatePasswordReset");
+      await clearPasswordChangeRequirement(db, candidate.id).catch(() => undefined);
+      return { success: true };
+    }),
+
   resetPassword: publicProcedure
     .input(z.object({ token: z.string().min(10), newPassword: z.string().min(8) }))
     .mutation(async ({ input }) => {
@@ -1586,6 +1617,8 @@ export const candidateRouter = router({
       }
       const passwordHash = await bcrypt.hash(input.newPassword, 12);
       await db.update(candidates).set({ passwordHash, passwordResetToken: null, passwordResetExpiresAt: null }).where(eq(candidates.id, candidate.id));
+      const { clearPasswordChangeRequirement } = await import("../services/candidatePasswordReset");
+      await clearPasswordChangeRequirement(db, candidate.id).catch(() => undefined);
       return { success: true, message: "Mot de passe réinitialisé avec succès." };
     }),
 

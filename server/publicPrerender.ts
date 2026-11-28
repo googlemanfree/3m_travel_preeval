@@ -376,6 +376,7 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/partenaires/activation": privateShell("Activer mon accès partenaire", "Activation d’un accès partenaire à partir d’un lien d’invitation personnel, à usage unique et de durée limitée."),
   "/forgot-password": privateShell("Mot de passe oublié", "Demandez un lien sécurisé pour réinitialiser le mot de passe de votre espace client 3M TRAVEL AGENCY."),
   "/reset-password": privateShell("Nouveau mot de passe", "Définissez un nouveau mot de passe grâce au lien sécurisé reçu par e-mail pour retrouver l’accès à votre espace client."),
+  "/changer-mot-de-passe": privateShell("Choisir votre mot de passe", "Choisissez votre propre mot de passe après la connexion avec le mot de passe provisoire donné par l’agence."),
   "/payment/method-selection": privateShell("Choisir un mode de paiement", "Sélectionnez le mode de règlement d’un dossier 3M TRAVEL AGENCY depuis votre espace client."),
   "/payment/agency-confirmation": privateShell("Paiement en agence", "Confirmation d’une demande de paiement en agence pour un dossier 3M TRAVEL AGENCY."),
   "/payment-success": privateShell("Retour de paiement", "Page de retour après un paiement en ligne ; le statut définitif du règlement est confirmé par l’agence."),
