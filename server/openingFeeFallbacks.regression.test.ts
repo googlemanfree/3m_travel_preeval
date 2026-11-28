@@ -27,7 +27,7 @@ describe("frais d'ouverture : aucun montant de repli écrit en dur dans les écr
   it("le serveur renvoie le montant proposé selon le visa quand le dossier n'en a pas encore", () => {
     expect(read("server/routers/payment.ts")).toContain("paymentAmount: application.paymentAmount ?? proposedOpeningFee(application.visaType)");
     expect(read("server/routers/application.ts")).toContain("paymentAmount: app.paymentAmount ?? proposedOpeningFee(visaType)");
-    expect(read("server/services/paymentPackage.ts")).toContain("audited || proposedOpeningFee(dossier.visaType)");
+    expect(read("server/services/paymentPackage.ts")).toContain("audited || (await openingFeeFor(db, dossier.visaType, dossier.destination))");
   });
 
   it("les écrans réutilisent la constante partagée plutôt qu'un nombre", () => {
