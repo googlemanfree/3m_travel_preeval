@@ -39,7 +39,17 @@ export default function CompleteProfile() {
 
   // Récupérer l'email depuis les paramètres d'URL
   const params = new URLSearchParams(location.split("?")[1] ?? "");
-  const email = params.get("email") ?? "";
+  // E-mail : lien de connexion, sinon compte connecté, sinon e-mail saisi à l'inscription. Sans lui le portrait ne pouvait pas être enregistré.
+  const email = (() => {
+    const fromUrl = params.get("email")?.trim();
+    if (fromUrl) return fromUrl;
+    try {
+      const info = JSON.parse(localStorage.getItem("3m_candidate_info") ?? "{}") as { email?: string };
+      return info.email || localStorage.getItem("registrationEmail") || "";
+    } catch {
+      return "";
+    }
+  })();
   const from = params.get("from");
   // Un candidat déjà connecté qui arrive ici finalise son espace : ce n'est pas une inscription.
   const isSignedIn = Boolean(getCandidateToken());
@@ -124,7 +134,8 @@ export default function CompleteProfile() {
         uploadForm.append("fileType", "photo_identite");
         uploadForm.append("email", email.trim().toLowerCase());
         uploadForm.append("captureMethod", avatarCaptureMethod);
-        const response = await fetch("/api/candidate/upload-public", { method: "POST", body: uploadForm });
+        const token = getCandidateToken();
+        const response = await fetch("/api/candidate/upload-public", { method: "POST", body: uploadForm, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || typeof result.fileUrl !== "string" || typeof result.portraitVerificationToken !== "string") {
           throw new Error(result.error || "Échec de l’upload sécurisé de la photo de profil.");

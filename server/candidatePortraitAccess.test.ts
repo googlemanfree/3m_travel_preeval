@@ -26,7 +26,7 @@ describe("hasUsableCandidatePortrait", () => {
     const router = readFileSync(new URL("./routers/candidate.ts", import.meta.url), "utf8");
     const page = readFileSync(new URL("../client/src/pages/Register.tsx", import.meta.url), "utf8");
     expect(router).toContain("portraitVerificationToken: portraitVerificationTokenSchema,");
-    expect(router).toContain("verifyPortraitProof(input.portraitVerificationToken, input.email.toLowerCase())");
+    expect(router).toContain("verifyPortraitProof(input.portraitVerificationToken, normalizedEmail)");
     expect(page).toContain("Un portrait humain vérifié est obligatoire pour finaliser l’inscription.");
   });
 

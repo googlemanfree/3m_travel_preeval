@@ -165,6 +165,20 @@ function isExpectedFileContent(file: Express.Multer.File): boolean {
   return false;
 }
 
+/** Dépôt d'un fichier : un fichier trop lourd ou mal formé renvoie un message lisible (JSON) et non une page d'erreur du serveur. */
+function singleFileUpload(req: Request, res: Response, next: (error?: unknown) => void): void {
+  upload.single("file")(req, res, (error: unknown) => {
+    if (!error) return next();
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "LIMIT_FILE_SIZE") {
+      res.status(413).json({ error: `Ce fichier est trop lourd (${Math.round(MAX_FILE_SIZE / 1024 / 1024)} Mo maximum). Réduisez-le ou prenez une photo plus légère.` });
+      return;
+    }
+    console.error("[Upload] lecture du fichier impossible", error instanceof Error ? error.message : error);
+    res.status(400).json({ error: "Le fichier n'a pas pu être lu. Réessayez avec un autre fichier." });
+  });
+}
+
 function validatePortrait(file: Express.Multer.File): { width: number; height: number } {
   if (!("image/jpeg" === file.mimetype || "image/png" === file.mimetype || "image/webp" === file.mimetype)) {
     throw new Error("Le portrait doit être au format JPG, PNG ou WebP");
@@ -213,26 +227,51 @@ export function parseClarificationRequestId(value: unknown): number | null {
   return clarificationRequestId;
 }
 
-function checkPublicUploadRate(req: Request): boolean {
-  const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+/**
+ * Plafonds de dépôt public. L'adresse retenue est celle du client (en-tête x-forwarded-for posé par le reverse proxy), jamais celle du proxy :
+ * avec `req.ip` seul, tous les visiteurs du site partageaient les mêmes 8 dépôts par quart d'heure et l'inscription échouait au portrait.
+ * Les réseaux mobiles partagent souvent une même adresse entre des dizaines d'abonnés : le plafond par adresse reste large, et le portrait
+ * est en plus limité par adresse e-mail (le vrai garde-fou contre l'abus).
+ */
+const PUBLIC_UPLOAD_PER_CLIENT = 60;
+const PUBLIC_UPLOAD_PER_EMAIL = 12;
+const PUBLIC_UPLOAD_WINDOW_MS = 15 * 60 * 1000;
+
+function consumeUploadAllowance(key: string, limit: number): boolean {
   const now = Date.now();
-  const current = publicUploadAttempts.get(clientIp);
+  const current = publicUploadAttempts.get(key);
   if (!current || now > current.resetAt) {
-    publicUploadAttempts.set(clientIp, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    publicUploadAttempts.set(key, { count: 1, resetAt: now + PUBLIC_UPLOAD_WINDOW_MS });
     return true;
   }
-  if (current.count >= 8) return false;
+  if (current.count >= limit) return false;
   current.count += 1;
   return true;
+}
+
+export function publicUploadClientKey(req: Pick<Request, "headers" | "ip" | "socket">): string {
+  const forwarded = req.headers?.["x-forwarded-for"];
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
+  return `ip:${first || req.ip || req.socket?.remoteAddress || "unknown"}`;
+}
+
+function checkPublicUploadRate(req: Request): boolean {
+  return consumeUploadAllowance(publicUploadClientKey(req), PUBLIC_UPLOAD_PER_CLIENT);
+}
+
+function checkPortraitEmailRate(email: string): boolean {
+  return consumeUploadAllowance(`portrait:${email}`, PUBLIC_UPLOAD_PER_EMAIL);
 }
 
 async function verifyTurnstileIfConfigured(req: MulterRequest): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) return true;
   const token = typeof req.body["cf-turnstile-response"] === "string" ? req.body["cf-turnstile-response"] : "";
-  if (!token) return false;
+  // Aucun formulaire du site n'affiche encore le widget Turnstile : exiger un jeton ferait échouer tous les dépôts (portrait compris).
+  // Sans jeton, les plafonds par adresse et par e-mail restent seuls en garde ; avec un jeton, il est vérifié.
+  if (!token) return true;
   try {
-    const body = new URLSearchParams({ secret, response: token, remoteip: req.ip || "" });
+    const body = new URLSearchParams({ secret, response: token, remoteip: publicUploadClientKey(req).replace(/^ip:/, "") });
     const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
     return Boolean((await response.json() as { success?: boolean }).success);
   } catch {
@@ -242,12 +281,12 @@ async function verifyTurnstileIfConfigured(req: MulterRequest): Promise<boolean>
 
 function uploadErrorResponse(res: Response, error: unknown): void {
   const message = error instanceof Error ? error.message : "Erreur lors du dépôt de document";
-  const status = /non autorisé|invalide|correspond|taille/i.test(message) ? 400 : 500;
+  const status = /non autorisé|invalide|correspond|taille|adresse e-mail|portrait/i.test(message) ? 400 : 500;
   res.status(status).json({ error: message });
 }
 
 export function registerPublicUploadRoute(app: import("express").Express) {
-  app.post("/api/candidate/upload-public", upload.single("file"), async (req: MulterRequest, res: Response) => {
+  app.post("/api/candidate/upload-public", singleFileUpload, async (req: MulterRequest, res: Response) => {
     if (!checkPublicUploadRate(req)) {
       res.status(429).json({ error: "Trop de dépôts. Veuillez réessayer dans quelques minutes." });
       return;
@@ -258,11 +297,27 @@ export function registerPublicUploadRoute(app: import("express").Express) {
     }
     try {
       const { file, documentType, safeName } = validateIncomingDocument(req);
-      const portraitEmail = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+      const rawEmail = Array.isArray(req.body.email) ? req.body.email[0] : req.body.email;
+      let portraitEmail = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
       const captureMethod = req.body.captureMethod === "camera" ? "camera" : "gallery";
       if (documentType === "photo_identite") {
+        // Un candidat déjà connecté n'a pas à ressaisir son e-mail : on le lit sur son compte.
+        if (!portraitEmail && req.headers.authorization?.startsWith("Bearer ")) {
+          try {
+            const signedInId = verifyCandidateToken(req.headers.authorization.slice(7));
+            const db = signedInId ? await getDb() : null;
+            if (db && signedInId) {
+              const [account] = await db.select({ email: candidates.email }).from(candidates).where(eq(candidates.id, signedInId)).limit(1);
+              portraitEmail = account?.email?.trim().toLowerCase() ?? "";
+            }
+          } catch { /* jeton invalide : on retombe sur le message ci-dessous */ }
+        }
         if (!portraitEmail || !/^\S+@\S+\.\S+$/.test(portraitEmail)) {
-          throw new Error("Adresse e-mail requise pour sécuriser le portrait");
+          throw new Error("Votre adresse e-mail n'a pas été transmise avec la photo. Revenez au formulaire, vérifiez votre adresse e-mail puis renvoyez la photo.");
+        }
+        if (!checkPortraitEmailRate(portraitEmail)) {
+          res.status(429).json({ error: "Trop d'essais d'envoi de photo pour cette adresse e-mail. Patientez quelques minutes puis réessayez." });
+          return;
         }
         validatePortrait(file);
       }
@@ -284,7 +339,7 @@ export function registerPublicUploadRoute(app: import("express").Express) {
 }
 
 export function registerCandidateUploadRoute(app: import("express").Express) {
-  app.post("/api/candidate/upload", upload.single("file"), async (req: MulterRequest, res: Response) => {
+  app.post("/api/candidate/upload", singleFileUpload, async (req: MulterRequest, res: Response) => {
     try {
       const authorization = req.headers.authorization;
       if (!authorization?.startsWith("Bearer ")) {

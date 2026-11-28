@@ -389,7 +389,7 @@ export const candidateRouter = router({
 
   // ── Renvoyer l'email de vérification ────────────────────────────────────────
   resendVerificationEmail: publicProcedure
-    .input(z.object({ email: z.string().email().max(320) }))
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320) }))
     .mutation(async ({ input, ctx }) => {
       // Chaque appel remplace le jeton de vérification en base : sans plafond, un tiers pouvait invalider en boucle
       // le lien reçu par le candidat et inonder sa boîte. Clé = adresse saisie, donc aucune énumération.
@@ -430,7 +430,7 @@ export const candidateRouter = router({
 
   // ── Pré-vérification d’inscription (lecture seule) ─────────────────────────
   checkRegistrationDuplicate: publicProcedure
-    .input(z.object({ fullName: z.string().min(2, "Nom requis"), email: z.string().email("Email invalide").max(320) }))
+    .input(z.object({ fullName: z.string().trim().min(2, "Nom requis"), email: z.string().trim().email("Adresse e-mail invalide : vérifiez qu’elle ne contient ni espace ni faute de frappe.").max(320) }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
@@ -443,7 +443,7 @@ export const candidateRouter = router({
     .input(
       z.object({
         fullName: z.string().min(2, "Nom requis").max(255),
-        email: z.string().email("Email invalide").max(320),
+        email: z.string().trim().email("Adresse e-mail invalide : vérifiez qu’elle ne contient ni espace ni faute de frappe.").max(320),
         password: z.string().min(8, "Mot de passe : 8 caractères minimum").max(128),
         phone: z.string().trim().min(8, "Téléphone / WhatsApp requis").max(50),
         // Jusqu'à 3 pays précis parmi tous les pays du monde (shared/worldCountries.ts) : le pays
@@ -530,7 +530,7 @@ export const candidateRouter = router({
             }
         : resolveEvaluationDeclaration(false);
 
-      const portraitProof = verifyPortraitProof(input.portraitVerificationToken, input.email.toLowerCase());
+      const portraitProof = verifyPortraitProof(input.portraitVerificationToken, normalizedEmail);
       const passwordHash = await bcrypt.hash(input.password, 12);
 
       // Générer un token de vérification unique
@@ -629,7 +629,7 @@ export const candidateRouter = router({
   login: publicProcedure
     .input(
       z.object({
-        email: z.string().email().max(320),
+        email: z.string().trim().toLowerCase().email().max(320),
         password: z.string().min(1).max(128),
       })
     )
@@ -1460,7 +1460,7 @@ export const candidateRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       const rows = await db.select().from(candidates).where(eq(candidates.verificationToken, hashVerificationToken(input.token))).limit(1);
       if (!rows.length) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Lien de vérification invalide ou expiré." });
+        throw new TRPCError({ code: "NOT_FOUND", message: "Ce lien n’est plus valable : un lien plus récent a peut-être été envoyé. Ouvrez le dernier e-mail reçu, ou saisissez votre adresse ci-dessous pour recevoir un nouveau lien." });
       }
       const candidate = rows[0];
       if (candidate.emailVerified) {
@@ -1468,7 +1468,7 @@ export const candidateRouter = router({
         return { success: true, token, candidate: activationCandidatePayload(candidate), message: "Email déjà vérifié." };
       }
       if (!candidate.verificationExpiresAt || new Date() > candidate.verificationExpiresAt) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Ce lien a expiré. Veuillez créer un nouveau compte." });
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Ce lien a expiré (24 heures). Votre compte existe déjà : saisissez votre adresse ci-dessous pour recevoir un nouveau lien d’activation." });
       }
       await db.update(candidates).set({ emailVerified: true, verificationToken: null, verificationExpiresAt: null }).where(eq(candidates.id, candidate.id));
       await db.insert(candidateMessages).values({
@@ -1544,7 +1544,7 @@ export const candidateRouter = router({
     }),
 
   requestPasswordReset: publicProcedure
-    .input(z.object({ email: z.string().email().max(320) }))
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320) }))
     .mutation(async ({ input, ctx }) => {
       // Plafond indépendant de l'existence du compte (clé = adresse saisie) : pas d'énumération, mais plus
       // d'envois en rafale vers la boîte d'un tiers.
