@@ -4,9 +4,9 @@
  * rejoint les documents du candidat (candidate_files) et reste téléchargeable depuis son espace.
  */
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
-import { adminAuditLogs, candidateFiles, candidates } from "../../drizzle/schema";
-import { clientNotifications } from "../../drizzle/caseTrackingSchema";
+import { and, desc, eq, inArray, isNull, like, notInArray } from "drizzle-orm";
+import { adminAuditLogs, agencyDossiers, agencySettings, applications, candidateFiles, candidates } from "../../drizzle/schema";
+import { caseTasks, cases, clientNotifications } from "../../drizzle/caseTrackingSchema";
 import {
   EMPTY_DELIVERABLES, agencyEvaluationsFor, buildDeliverableViews, pendingRequiredEvaluations, type DeliverableRecord, type DeliverablesState,
 } from "../../shared/agencyEvaluations";
@@ -136,4 +136,135 @@ export async function loadCandidateDeliverables(db: Db, ref: CircuitRef) {
       inputs: item.inputs, waitingFor: item.status === "delivered" ? null : item.inputs,
     };
   }));
+}
+
+// ── Suivi : tableau des évaluations en cours, seuil de rappel, rappels internes et au candidat ───────────────────────────────────
+export const REMINDER_DAYS_SETTING = "deliverable_reminder_days";
+export const DELIVERABLE_REMINDER_PREFIX = "agency_deliverable_reminder:";
+const MAX_CANDIDATE_REMINDERS = 3;
+
+/** Seuil (en jours) au-delà duquel une évaluation « traîne » ; absent = aucun rappel automatique (aucune durée n'est supposée). */
+export async function readReminderDays(db: Db): Promise<number | null> {
+  const raw = await readDraftSetting(db, REMINDER_DAYS_SETTING);
+  const value = Number(raw);
+  return raw && Number.isFinite(value) && value >= 1 && value <= 365 ? Math.round(value) : null;
+}
+export async function saveReminderDays(db: Db, days: number | null, admin: { id: number; email: string }) {
+  await writeDraftSetting(db, REMINDER_DAYS_SETTING, days === null ? "" : String(days));
+  await db.insert(adminAuditLogs).values({ adminAccountId: admin.id, adminEmail: admin.email, action: "deliverable_reminder_days_set", category: "settings", resourceType: "agency_settings", resourceId: REMINDER_DAYS_SETTING, outcome: "success", details: days === null ? "Rappels automatiques désactivés" : `Seuil : ${days} jour(s)` }).catch(() => undefined);
+}
+
+export type EvaluationBoardRow = {
+  key: string; ref: CircuitRef; fullName: string; dossierNumber: string; country: string | null; procedure: string;
+  evaluationKey: string; evaluation: string; level: "required" | "conditional" | "optional";
+  status: "pending" | "in_progress"; since: string | null; days: number; late: boolean;
+  /** Pièces du candidat encore absentes (diplômes, relevés…) : null quand elles ne peuvent pas être vérifiées (pas de compte client). */
+  missingInputs: string[] | null; candidateId: number | null; caseId: number | null;
+};
+
+const FILE_TYPE_FOR_INPUT: Record<string, string[]> = { "Diplômes": ["diplome"], "Relevés de notes": ["releve_notes"] };
+
+/** Toutes les évaluations de l'agence encore à remettre (obligatoires non remises, ou en cours), avec ancienneté et pièces manquantes. */
+export async function loadEvaluationsBoard(db: Db, now: Date = new Date()) {
+  const thresholdDays = await readReminderDays(db);
+  const apps = await db.select({ id: applications.id, fullName: applications.fullName, dossierNumber: applications.dossierNumber, destination: applications.destination, visaType: applications.visaType, candidateId: applications.candidateId, createdAt: applications.createdAt })
+    .from(applications).where(and(isNull(applications.deletedAt), notInArray(applications.dossierStatus, ["refuse"]))).orderBy(desc(applications.id)).limit(800);
+  const agencyRows = await db.select({ id: agencyDossiers.id, fullName: agencyDossiers.fullName, email: agencyDossiers.email, destination: agencyDossiers.destination, visaType: agencyDossiers.visaType, createdAt: agencyDossiers.createdAt })
+    .from(agencyDossiers).where(and(isNull(agencyDossiers.deletedAt), notInArray(agencyDossiers.status, ["refuse"]))).orderBy(desc(agencyDossiers.id)).limit(500);
+  const onlineEmails = new Set((await db.select({ email: applications.email }).from(applications).where(isNull(applications.deletedAt)).limit(2000)).map((row) => row.email.trim().toLowerCase()));
+  const agencyOnly = agencyRows.filter((row) => !onlineEmails.has(row.email.trim().toLowerCase()));
+
+  const settingRows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "agency_deliverables:%")).limit(5000);
+  const states = new Map(settingRows.map((row) => {
+    let items: DeliverablesState["items"] = {};
+    try { items = (JSON.parse(String(row.value)) as Partial<DeliverablesState>).items ?? {}; } catch { /* état illisible */ }
+    return [String(row.key).slice("agency_deliverables:".length), items] as const;
+  }));
+  const candidateIds = Array.from(new Set(apps.map((row) => row.candidateId).filter((id): id is number => Boolean(id))));
+  const fileRows = candidateIds.length ? await db.select({ candidateId: candidateFiles.candidateId, fileType: candidateFiles.fileType }).from(candidateFiles).where(and(inArray(candidateFiles.candidateId, candidateIds), inArray(candidateFiles.fileType, ["diplome", "releve_notes"]))).limit(10000) : [];
+  const filesByCandidate = new Map<number, Set<string>>();
+  for (const row of fileRows) filesByCandidate.set(row.candidateId, (filesByCandidate.get(row.candidateId) ?? new Set()).add(row.fileType));
+  const caseRows = await db.select({ id: cases.id, appId: cases.legacyApplicationId, agencyId: cases.legacyAgencyDossierId }).from(cases).limit(5000);
+  const caseByApp = new Map(caseRows.filter((row) => row.appId).map((row) => [row.appId as number, row.id] as const));
+  const caseByAgency = new Map(caseRows.filter((row) => row.agencyId).map((row) => [row.agencyId as number, row.id] as const));
+
+  const rows: EvaluationBoardRow[] = [];
+  const push = (source: "online" | "agency", id: number, info: { fullName: string; dossierNumber: string; destination: string | null; visaType: string | null; candidateId: number | null; createdAt: Date | null }) => {
+    const key = `${source}:${id}`;
+    const items = states.get(key) ?? {};
+    for (const def of agencyEvaluationsFor(info.destination, info.visaType)) {
+      const record = items[def.key] ?? { status: "pending" as const };
+      if (record.status === "delivered" || record.status === "not_applicable") continue;
+      if (def.level !== "required" && record.status !== "in_progress") continue;
+      const since = record.startedAt ?? (info.createdAt ? new Date(info.createdAt).toISOString() : null);
+      const days = since ? Math.max(0, Math.floor((now.getTime() - new Date(since).getTime()) / 86_400_000)) : 0;
+      const have = info.candidateId ? filesByCandidate.get(info.candidateId) ?? new Set<string>() : null;
+      const missingInputs = have ? def.inputs.filter((input) => (FILE_TYPE_FOR_INPUT[input] ?? []).length > 0 && !(FILE_TYPE_FOR_INPUT[input] ?? []).some((type) => have.has(type))) : null;
+      rows.push({
+        key: `${key}:${def.key}`, ref: { source, id }, fullName: info.fullName, dossierNumber: info.dossierNumber, country: info.destination, procedure: [info.destination, info.visaType].filter(Boolean).join(" · "),
+        evaluationKey: def.key, evaluation: def.label, level: def.level, status: record.status as "pending" | "in_progress", since, days,
+        late: thresholdDays !== null && days >= thresholdDays, missingInputs, candidateId: info.candidateId,
+        caseId: (source === "online" ? caseByApp.get(id) : caseByAgency.get(id)) ?? null,
+      });
+    }
+  };
+  for (const app of apps) push("online", app.id, { fullName: app.fullName, dossierNumber: app.dossierNumber, destination: app.destination, visaType: app.visaType, candidateId: app.candidateId ?? null, createdAt: app.createdAt as Date | null });
+  for (const row of agencyOnly) push("agency", row.id, { fullName: row.fullName, dossierNumber: `3M-AGN-${String(row.id).padStart(4, "0")}`, destination: row.destination, visaType: row.visaType, candidateId: null, createdAt: row.createdAt as Date | null });
+  rows.sort((a, b) => b.days - a.days);
+  return { rows, thresholdDays, counts: { total: rows.length, inProgress: rows.filter((row) => row.status === "in_progress").length, late: rows.filter((row) => row.late).length, missingInputs: rows.filter((row) => (row.missingInputs?.length ?? 0) > 0).length } };
+}
+
+/** Rappels : tâche interne quand une évaluation traîne, message au candidat (3 au plus) quand il manque encore ses diplômes ou relevés. Inactif tant qu'aucun seuil n'est réglé. */
+export async function runDeliverableFollowUp(db: Db, options: { now?: Date; dryRun?: boolean } = {}) {
+  const now = options.now ?? new Date();
+  const board = await loadEvaluationsBoard(db, now);
+  const report = { enabled: board.thresholdDays !== null, tasks: 0, candidateReminders: 0 };
+  if (board.thresholdDays === null) return report;
+  const days = board.thresholdDays;
+  for (const row of board.rows.filter((item) => item.late)) {
+    // Tâche interne (une seule par dossier et évaluation).
+    if (row.caseId) {
+      const tag = `[auto:eval-late:${row.evaluationKey}]`;
+      const existing = await db.select({ id: caseTasks.id }).from(caseTasks).where(and(eq(caseTasks.caseId, row.caseId), like(caseTasks.description, `${tag}%`))).limit(1);
+      if (existing.length === 0 && !options.dryRun) {
+        await db.insert(caseTasks).values({ caseId: row.caseId, title: `Évaluation en retard : ${row.evaluation}`, description: `${tag} L'évaluation « ${row.evaluation} » est en attente depuis ${row.days} jour(s) (seuil réglé : ${days} j). Relancer l'organisme ou le candidat.`, dueAt: new Date(now.getTime() + 2 * 86_400_000) });
+        report.tasks += 1;
+      }
+    }
+    // Message au candidat : seulement s'il lui manque des pièces, 3 fois au plus, au rythme du seuil.
+    if (row.candidateId && (row.missingInputs?.length ?? 0) > 0) {
+      const stateKey = `${DELIVERABLE_REMINDER_PREFIX}${row.ref.source}:${row.ref.id}:${row.evaluationKey}`;
+      let previous: { count: number; at: string } = { count: 0, at: "" };
+      try { previous = JSON.parse((await readDraftSetting(db, stateKey)) || "{}") as typeof previous; } catch { /* aucun rappel encore */ }
+      const due = (previous.count ?? 0) < MAX_CANDIDATE_REMINDERS && (!previous.at || (now.getTime() - new Date(previous.at).getTime()) / 86_400_000 >= days);
+      if (due && !options.dryRun) {
+        await db.insert(clientNotifications).values({ candidateId: row.candidateId, type: "agency_deliverable_missing", title: "Il nous manque des pièces pour votre évaluation", body: `Pour réaliser « ${row.evaluation} », l'agence a besoin de : ${row.missingInputs!.join(", ")}. Déposez-les dans votre espace, rubrique Documents.`, actionUrl: "/mon-espace?section=documents" }).catch(() => undefined);
+        await writeDraftSetting(db, stateKey, JSON.stringify({ count: (previous.count ?? 0) + 1, at: now.toISOString() }));
+        report.candidateReminders += 1;
+      }
+    }
+  }
+  return report;
+}
+
+let followUpTimer: ReturnType<typeof setInterval> | null = null;
+/** Suivi automatique des évaluations (toutes les heures, heures de bureau). Coupure : DELIVERABLES_FOLLOWUP_AUTO=off ; inactif tant que le seuil n'est pas réglé. */
+export function startDeliverablesFollowUpAuto(): void {
+  if (followUpTimer || (process.env.DELIVERABLES_FOLLOWUP_AUTO || "").toLowerCase() === "off") return;
+  const run = async () => {
+    try {
+      const { isWithinSendWindow } = await import("../../shared/bilanRelanceAuto");
+      if (!isWithinSendWindow(new Date())) return;
+      const { getDb } = await import("../db");
+      const db = await getDb();
+      if (!db) return;
+      const report = await runDeliverableFollowUp(db);
+      if (report.tasks + report.candidateReminders > 0) console.log(`[evaluations-suivi-auto] ${report.tasks} tâche(s), ${report.candidateReminders} rappel(s) candidat`);
+    } catch (error) {
+      console.warn("[evaluations-suivi-auto] passage impossible :", error instanceof Error ? error.message : error);
+    }
+  };
+  setTimeout(() => void run(), 360_000).unref?.();
+  followUpTimer = setInterval(() => void run(), 60 * 60 * 1000);
+  followUpTimer.unref?.();
 }
