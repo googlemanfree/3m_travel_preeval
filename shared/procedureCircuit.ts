@@ -11,7 +11,7 @@ import { resolveProcedureKind, type ProcedureKind } from "./procedureKind";
 import { coarseStage, type CoarseStage } from "./procedureWorkflow";
 
 export type CircuitStage = CoarseStage | "after";
-export type GateKey = "payment" | "protocol" | "documents" | "admission" | "accommodation" | `marker:${string}`;
+export type GateKey = "payment" | "protocol" | "documents" | "admission" | "accommodation" | "evaluations" | `marker:${string}`;
 
 export type CircuitStep = {
   key: string;
@@ -123,6 +123,10 @@ export type DossierFacts = {
   /** Pièces déposées dont le nom ou le type évoque une admission / un hébergement (détection prudente par mots-clés). */
   hasAdmissionDocument: boolean;
   hasAccommodationDocument: boolean;
+  /** Évaluations obligatoires de l'agence (équivalence du diplôme, évaluation WES…) pas encore remises au candidat. */
+  pendingRequiredEvaluations?: string[];
+  /** Anomalies relevées sur les fichiers du candidat (doublons, mauvais type, pièce refusée non remplacée). */
+  fileIssues?: string[];
 };
 
 const ADMISSION_WORDS = /admission|acceptation|accept(?:ance)?\b|offre d.?(?:admission|inscription)|inscription d|\bcas\b|i-?20|\bcaq\b|lettre d.?(?:admission|acceptation)/i;
@@ -133,6 +137,15 @@ export const looksLikeAccommodationDocument = (name: string): boolean => ACCOMMO
 export type GateResult = { gate: GateKey; label: string; ok: boolean };
 
 export function gatesForStep(step: CircuitStep, facts: DossierFacts, record: CircuitRecord): GateResult[] {
+  const results = gatesFromRequirements(step, facts, record);
+  // Entrer dans la préparation du dossier (profil, établissements…) exige que les évaluations obligatoires de l'agence aient été remises au candidat.
+  if (step.stage === "traitement" && (facts.pendingRequiredEvaluations?.length ?? 0) > 0) {
+    results.push({ gate: "evaluations", label: `Évaluation à remettre au candidat : ${facts.pendingRequiredEvaluations!.join(" ; ")}`, ok: false });
+  }
+  return results;
+}
+
+function gatesFromRequirements(step: CircuitStep, facts: DossierFacts, record: CircuitRecord): GateResult[] {
   return (step.requires ?? []).map((requirement) => {
     const gate = requirement.gate;
     const ok = gate === "payment" ? facts.paymentConfirmed
@@ -195,7 +208,7 @@ export function validateDeadline(input: { label: string; dueOn: string }): strin
 }
 
 // ── Cohérence statut ↔ circuit ↔ dossier ────────────────────────────────────
-export type CoherenceFinding = { code: "placement_status_on_other_procedure" | "submitted_without_protocol" | "documents_without_payment" | "decided_without_decision_step" | "step_ahead_of_status" | "step_behind_status" | "unknown_procedure"; severity: "high" | "medium" | "low"; message: string };
+export type CoherenceFinding = { code: "file_coherence" | "required_evaluation_not_delivered" | "placement_status_on_other_procedure" | "submitted_without_protocol" | "documents_without_payment" | "decided_without_decision_step" | "step_ahead_of_status" | "step_behind_status" | "unknown_procedure"; severity: "high" | "medium" | "low"; message: string };
 
 const PLACEMENT_ONLY_STATUSES = new Set(["en_cours_recrutement", "contrat_obtenu", "recherche_employeur", "validation_adem"]);
 
@@ -211,6 +224,10 @@ export function checkWorkflowCoherence(input: { procedureLabel: string | null | 
   if (kind !== "travail" && PLACEMENT_ONLY_STATUSES.has(status)) findings.push({ code: "placement_status_on_other_procedure", severity: "high", message: `Statut « ${status} » propre au placement sur une procédure ${kind} : le passer à l'étape correspondante.` });
   if ((stage === "soumis" || stage === "decided") && !input.facts.protocolSigned && status !== "refuse") findings.push({ code: "submitted_without_protocol", severity: "high", message: "Dossier transmis ou décidé sans protocole d'accord N°01 signé." });
   if ((stage === "documents" || stage === "traitement" || stage === "soumis" || stage === "decided") && !input.facts.paymentConfirmed && status !== "refuse") findings.push({ code: "documents_without_payment", severity: "high", message: "Dossier au-delà de l'ouverture sans paiement d'ouverture confirmé." });
+  if ((stage === "soumis" || stage === "decided") && (input.facts.pendingRequiredEvaluations?.length ?? 0) > 0 && status !== "refuse") {
+    findings.push({ code: "required_evaluation_not_delivered", severity: "high", message: `Dossier transmis ou décidé alors que l'évaluation obligatoire n'a pas été remise au candidat : ${input.facts.pendingRequiredEvaluations!.join(" ; ")}.` });
+  }
+  for (const issue of input.facts.fileIssues ?? []) findings.push({ code: "file_coherence", severity: "low", message: issue });
   const view = buildCircuitView({ procedureLabel: input.procedureLabel, facts: input.facts, record: input.record });
   if (view && input.record.currentStep) {
     const expectedStage = view.expectedStage;

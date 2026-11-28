@@ -14,6 +14,8 @@ import {
   EMPTY_CIRCUIT, OVERRIDE_MIN_LENGTH, afterDecisionTasksFor, buildCircuitView, checkWorkflowCoherence, deadlineState, deriveStepFromStatus, gatesForStep, looksLikeAccommodationDocument,
   looksLikeAdmissionDocument, stepsForProcedure, validateDeadline, type CircuitRecord, type CoherenceFinding, type DossierFacts,
 } from "../../shared/procedureCircuit";
+import { agencyEvaluationsFor, pendingRequiredEvaluations, type DeliverablesState } from "../../shared/agencyEvaluations";
+import { checkFileCoherence } from "../../shared/fileCoherence";
 import { resolveProcedureKind, type ProcedureKind } from "../../shared/procedureKind";
 import { completenessFromChecklist } from "../../shared/procedureWorkflow";
 import type { getDb } from "../db";
@@ -52,6 +54,18 @@ export type CircuitContext = {
   destination: string | null; visaType: string | null; procedureLabel: string; kind: ProcedureKind; facts: DossierFacts; changedAt: Date | null;
 };
 
+/** Évaluations obligatoires de l'agence encore à remettre (lecture directe de l'état, sans dépendre du service des livrables). */
+async function pendingEvaluationLabels(db: Db, ref: CircuitRef, destination: string | null, visaType: string | null): Promise<string[]> {
+  const defs = agencyEvaluationsFor(destination, visaType);
+  if (defs.length === 0) return [];
+  let state: DeliverablesState = { items: {} };
+  try {
+    const raw = await readDraftSetting(db, `agency_deliverables:${ref.source}:${ref.id}`);
+    if (raw) state = { items: (JSON.parse(raw) as Partial<DeliverablesState>).items ?? {} };
+  } catch { /* état illisible : tout est considéré à remettre */ }
+  return pendingRequiredEvaluations(defs, state).map((def) => def.label);
+}
+
 export async function loadCircuitContext(db: Db, ref: CircuitRef): Promise<CircuitContext> {
   let fullName = ""; let email = ""; let candidateId: number | null = null; let dossierNumber = "";
   let destination: string | null = null; let visaType: string | null = null; let status: string | null = null;
@@ -77,13 +91,15 @@ export async function loadCircuitContext(db: Db, ref: CircuitRef): Promise<Circu
     candidateId = account?.id ?? null;
   }
   const procedureLabel = [destination, visaType].filter(Boolean).join(" · ");
-  const files = candidateId ? await db.select({ fileType: candidateFiles.fileType, fileName: candidateFiles.fileName, status: candidateFiles.status }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)).limit(2000) : [];
+  const files = candidateId ? await db.select({ id: candidateFiles.id, fileType: candidateFiles.fileType, fileName: candidateFiles.fileName, status: candidateFiles.status, fileSizeBytes: candidateFiles.fileSizeBytes, uploadedAt: candidateFiles.uploadedAt }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)).limit(2000) : [];
   const snapshot = summarizeCountryProcedureChecklist({ destination, procedureType: visaType, documents: files.map((file) => ({ documentType: file.fileType, documentName: file.fileName, status: file.status })) });
   const facts: DossierFacts = {
     status, paymentConfirmed, protocolSigned,
     documentsComplete: candidateId ? completenessFromChecklist(snapshot).complete : false,
     hasAdmissionDocument: files.some((file) => looksLikeAdmissionDocument(`${file.fileName} ${file.fileType}`)),
     hasAccommodationDocument: files.some((file) => looksLikeAccommodationDocument(`${file.fileName} ${file.fileType}`)),
+    pendingRequiredEvaluations: await pendingEvaluationLabels(db, ref, destination, visaType),
+    fileIssues: checkFileCoherence(files.map((file) => ({ ...file, uploadedAt: file.uploadedAt as Date | null }))),
   };
   return { ref, fullName, email, candidateId, dossierNumber, destination, visaType, procedureLabel, kind: resolveProcedureKind(visaType), facts, changedAt };
 }
@@ -218,6 +234,12 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
   const [signatures, signedDocs] = await Promise.all([loadAgencyAgreementSignaturesByIds(db, agencyIds), loadAgencyProtocolSignedDocIds(db, agencyIds)]);
   const settings = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, `${CIRCUIT_PREFIX}%`)).limit(5000);
   const records = new Map(settings.map((row) => [String(row.key).slice(CIRCUIT_PREFIX.length), parseRecord(row.value)] as const));
+  const deliverableRows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "agency_deliverables:%")).limit(5000);
+  const deliverables = new Map(deliverableRows.map((row) => {
+    let items: DeliverablesState["items"] = {};
+    try { items = (JSON.parse(String(row.value)) as Partial<DeliverablesState>).items ?? {}; } catch { /* état illisible */ }
+    return [String(row.key).slice("agency_deliverables:".length), { items }] as const;
+  }));
 
   const rows: BoardRow[] = [];
   const deadlines: Array<{ key: string; fullName: string; dossierNumber: string; label: string; dueOn: string; state: "overdue" | "soon" }> = [];
@@ -228,7 +250,10 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
     const kind = resolveProcedureKind(row.visaType);
     const steps = stepsForProcedure(procedure);
     // Dossiers décidés et clos : hors tableau (le circuit « après décision » reste suivi par les tâches).
-    const facts: DossierFacts = { status: row.status, paymentConfirmed: row.paid, protocolSigned: row.signed, documentsComplete: false, hasAdmissionDocument: false, hasAccommodationDocument: false };
+    const facts: DossierFacts = {
+      status: row.status, paymentConfirmed: row.paid, protocolSigned: row.signed, documentsComplete: false, hasAdmissionDocument: false, hasAccommodationDocument: false,
+      pendingRequiredEvaluations: pendingRequiredEvaluations(agencyEvaluationsFor(row.destination, row.visaType), deliverables.get(key) ?? { items: {} }).map((def) => def.label),
+    };
     const step = steps ? (steps.find((item) => item.key === record.currentStep) ?? deriveStepFromStatus(steps, row.status)) : null;
     const entered = record.enteredAt ? new Date(record.enteredAt) : row.changed;
     const findings = checkWorkflowCoherence({ procedureLabel: procedure, facts, record });
