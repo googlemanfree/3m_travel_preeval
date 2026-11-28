@@ -5007,6 +5007,9 @@ export const adminRouter = router({
         procedureKind: resolvedProcedureKind,
         /** Compte client (table candidates) lié au dossier : sert à réinitialiser son mot de passe. */
         clientAccountId: candidateRecord?.id ?? null,
+        /** État de l'e-mail du compte client : sert à proposer l'aide à l'activation. */
+        clientAccountEmailVerified: candidateRecord ? Boolean(candidateRecord.emailVerified) : null,
+        clientAccountEmail: candidateRecord?.email ?? null,
         cockpit: buildCandidateCockpit({
           emailVerified: candidateRecord?.emailVerified ?? true,
           evaluationStatus: reference.source === "agency"

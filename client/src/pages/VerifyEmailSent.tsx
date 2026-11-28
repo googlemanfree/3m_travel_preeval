@@ -2,7 +2,9 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Mail, ArrowRight } from "lucide-react";
+import { Mail, ArrowRight, MessageCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -13,7 +15,7 @@ import { readCooldownEnd } from "@/lib/emailDeliveryHelp";
 export default function VerifyEmailSent() {
   const [, setLocation] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
-  const email = searchParams.get("email") || localStorage.getItem("registrationEmail") || "";
+  const [email, setEmail] = React.useState(searchParams.get("email") || localStorage.getItem("registrationEmail") || "");
   const from = searchParams.get("from");
   const requiresEvaluation = localStorage.getItem("registrationEvaluationDeclaration") !== "yes";
   const loginPath = `/login${from ? `?redirect=1&from=${encodeURIComponent(from)}` : ""}`;
@@ -50,6 +52,51 @@ export default function VerifyEmailSent() {
       );
     },
   });
+
+  const { login } = useCandidateAuth();
+  const options = trpc.candidate.activationOptions.useQuery(undefined, { staleTime: 5 * 60_000, retry: false });
+
+  // Adresse mal saisie : corrigée avec le mot de passe du compte, nouveau lien envoyé à la bonne adresse.
+  const [showCorrect, setShowCorrect] = React.useState(false);
+  const [correctPassword, setCorrectPassword] = React.useState("");
+  const [newEmail, setNewEmail] = React.useState("");
+  const correctMutation = trpc.candidate.correctUnverifiedEmail.useMutation({
+    onSuccess: (result) => {
+      setEmail(result.email);
+      try { localStorage.setItem("registrationEmail", result.email); } catch { /* stockage indisponible */ }
+      window.history.replaceState(null, "", `/verify-email-sent?email=${encodeURIComponent(result.email)}`);
+      setShowCorrect(false);
+      setCorrectPassword("");
+      setNewEmail("");
+      setSentAt(result.emailSent ? Date.now() : null);
+      setErrorMessage(result.emailSent ? null : "Adresse corrigée, mais le message n’a pas pu partir. Utilisez le code WhatsApp ci-dessous ou écrivez-nous.");
+      toast[result.emailSent ? "success" : "warning"](result.emailSent ? `Adresse corrigée : un nouveau lien part vers ${result.email}.` : "Adresse corrigée.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  // Code d'activation par WhatsApp (numéro donné à l'inscription) : repli quand l'e-mail n'arrive pas.
+  const [codeRequested, setCodeRequested] = React.useState(false);
+  const [code, setCode] = React.useState("");
+  const requestCode = trpc.candidate.requestActivationCode.useMutation({
+    onSuccess: () => { setCodeRequested(true); setCode(""); toast.success("Si votre numéro WhatsApp est enregistré, un code vient d’être envoyé (valable 10 minutes)."); },
+    onError: (error) => toast.error(error.message),
+  });
+  const activate = trpc.candidate.activateWithCode.useMutation({
+    onSuccess: (data) => {
+      const candidate = data.candidate;
+      try {
+        localStorage.setItem("3m_candidate_token", data.token);
+        localStorage.setItem("3m_candidate_session_expires_at", String(Date.now() + 24 * 60 * 60 * 1000));
+        localStorage.setItem("3m_candidate_info", JSON.stringify({ id: candidate.id, fullName: candidate.fullName, email: candidate.email, destination: candidate.destination, dossierStatus: candidate.dossierStatus, emailVerified: true }));
+      } catch { /* stockage indisponible */ }
+      login(data.token, { id: candidate.id, fullName: candidate.fullName, email: candidate.email, destination: candidate.destination, dossierStatus: candidate.dossierStatus, emailVerified: true });
+      toast.success("Compte activé. Bienvenue !");
+      setLocation(candidate.evaluationDeclarationStatus === "not_declared" ? "/evaluation?onboarding=registration" : "/mon-espace");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   const handleResendEmail = () => {
     if (!email) {
@@ -140,9 +187,38 @@ export default function VerifyEmailSent() {
               secondsLeft={cooldown.secondsLeft}
               sentAt={sentAt}
               errorMessage={errorMessage}
-              onChangeEmail={() => setLocation(registerPath)}
+              onChangeEmail={() => setShowCorrect(true)}
             />
           </div>
+
+          {showCorrect && (
+            <form className="mb-6 space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4" data-testid="correct-email-form" onSubmit={(event) => { event.preventDefault(); correctMutation.mutate({ email: email.trim().toLowerCase(), password: correctPassword, newEmail: newEmail.trim().toLowerCase() }); }}>
+              <p className="text-sm font-semibold text-gray-900">Corriger mon adresse e-mail</p>
+              <p className="text-xs text-gray-600">Adresse actuelle : <strong>{email}</strong>. Saisissez la bonne adresse et votre mot de passe : un nouveau lien partira vers la nouvelle adresse.</p>
+              <Input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="Votre bonne adresse e-mail" autoComplete="email" required aria-label="Nouvelle adresse e-mail" />
+              <Input type="password" value={correctPassword} onChange={(event) => setCorrectPassword(event.target.value)} placeholder="Votre mot de passe" autoComplete="current-password" required aria-label="Mot de passe" />
+              <div className="flex gap-2">
+                <Button type="submit" disabled={correctMutation.isPending || !newEmail.trim() || !correctPassword}>{correctMutation.isPending ? "Envoi…" : "Corriger et renvoyer le lien"}</Button>
+                <Button type="button" variant="ghost" onClick={() => setShowCorrect(false)}>Annuler</Button>
+              </div>
+            </form>
+          )}
+
+          {options.data?.whatsapp && (
+            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4" data-testid="whatsapp-activation">
+              <p className="flex items-center gap-2 text-sm font-semibold text-gray-900"><MessageCircle className="h-4 w-4 text-emerald-700" aria-hidden="true" />Toujours rien ? Activez votre compte par WhatsApp</p>
+              <p className="mt-1 text-xs text-gray-600">Nous envoyons un code à 6 chiffres au numéro WhatsApp donné à l’inscription.</p>
+              <Button type="button" variant="outline" className="mt-3" disabled={!emailLooksValid || requestCode.isPending} onClick={() => requestCode.mutate({ email: email.trim().toLowerCase() })} data-testid="whatsapp-code-request">
+                {requestCode.isPending ? "Envoi…" : "Recevoir un code par WhatsApp"}
+              </Button>
+              {codeRequested && (
+                <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); if (/^\d{6}$/.test(code)) activate.mutate({ email: email.trim().toLowerCase(), code }); }}>
+                  <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Code à 6 chiffres" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="text-center text-xl tracking-[0.4em]" aria-label="Code reçu par WhatsApp" />
+                  <Button type="submit" className="w-full" disabled={code.length !== 6 || activate.isPending}>{activate.isPending ? "Activation…" : "Activer mon compte"}</Button>
+                </form>
+              )}
+            </div>
+          )}
 
           {/* Buttons */}
           <div className="space-y-3">

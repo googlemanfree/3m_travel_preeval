@@ -537,6 +537,54 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
 }
 
 export const adminCandidateManagementRouter = router({
+  /** Compte dont l'e-mail d'activation n'arrive pas : l'agence renvoie un lien, corrige l'adresse ou confirme l'e-mail après vérification de l'identité. */
+  accountEmailAssist: publicProcedure
+    .input(z.object({
+      sessionToken: z.string().min(1).max(512),
+      candidateId: z.number().int().positive(),
+      action: z.enum(["resend", "correct", "confirm"]),
+      newEmail: z.string().trim().toLowerCase().email().max(320).optional(),
+      reason: z.string().trim().max(300).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const admin = await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const [account] = await db.select().from(candidates).where(and(eq(candidates.id, input.candidateId), isNull(candidates.deletedAt))).limit(1);
+      if (!account) throw new TRPCError({ code: "NOT_FOUND", message: "Compte client introuvable." });
+      if (account.emailVerified) throw new TRPCError({ code: "BAD_REQUEST", message: "L'e-mail de ce compte est déjà confirmé." });
+      const { recordAdminAuditFromContext } = await import("../services/adminAudit");
+      const audit = (action: string, details: Record<string, unknown>) => recordAdminAuditFromContext(ctx as any, { adminAccountId: admin.id ?? null, adminEmail: admin.email, action, category: "security", resourceType: "candidate", resourceId: String(account.id), details });
+      if (input.action === "confirm") {
+        const reason = (input.reason ?? "").trim();
+        if (reason.length < 10) throw new TRPCError({ code: "BAD_REQUEST", message: "Indiquez comment l'identité a été vérifiée (10 caractères minimum) : cette confirmation remplace la preuve par e-mail." });
+        const { finalizeEmailVerification } = await import("./candidate");
+        await finalizeEmailVerification(db, account);
+        await audit("candidate_email_confirmed_by_admin", { reason: reason.slice(0, 300) });
+        return { success: true, message: "E-mail confirmé : le compte est activé." };
+      }
+      const { issueVerificationToken } = await import("./candidate");
+      const { sendVerificationLink } = await import("../emailService");
+      let target = account.email;
+      if (input.action === "correct") {
+        if (!input.newEmail) throw new TRPCError({ code: "BAD_REQUEST", message: "Indiquez la nouvelle adresse e-mail." });
+        const [taken] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, input.newEmail)).limit(1);
+        if (taken && taken.id !== account.id) throw new TRPCError({ code: "CONFLICT", message: "Cette adresse est déjà utilisée par un autre compte." });
+        target = input.newEmail;
+      }
+      const { rawToken, tokenHash } = issueVerificationToken();
+      await db.update(candidates).set({ email: target, verificationToken: tokenHash, verificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }).where(eq(candidates.id, account.id));
+      let emailSent = true;
+      try {
+        await sendVerificationLink(target, account.fullName, rawToken, { redirect: account.evaluationDeclarationStatus === "not_declared" ? "/evaluation?onboarding=registration" : "/mon-espace" });
+      } catch (error) {
+        emailSent = false;
+        console.warn("[accountEmailAssist] envoi impossible :", error instanceof Error ? error.message : error);
+      }
+      await audit(input.action === "correct" ? "candidate_email_corrected_by_admin" : "candidate_activation_link_resent_by_admin", { emailSent, changed: input.action === "correct" });
+      return { success: true, emailSent, email: target, message: emailSent ? `Nouveau lien envoyé à ${target}.` : "Le lien n'a pas pu partir : le serveur d'e-mail refuse l'envoi. Utilisez la confirmation manuelle après vérification de l'identité." };
+    }),
+
   /** Entonnoir inscription → activation → évaluation → bilan → dossier ouvert → protocole signé, par période, pays et procédure. */
   registrationFunnel: publicProcedure
     .input(z.object({

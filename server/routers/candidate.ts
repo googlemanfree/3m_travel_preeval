@@ -353,6 +353,20 @@ const loginCodeVerifyLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 1
 const verificationLinkClientLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 60 * 60_000 });
 
 // ─── ROUTER ──────────────────────────────────────────────────────────────────
+/** Activation du compte (e-mail confirmé) : message d'accueil, e-mail de bienvenue, formulaires du pays. Commune au lien, au code WhatsApp et à l'agence. */
+export async function finalizeEmailVerification(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, candidate: Candidate): Promise<void> {
+  await db.update(candidates).set({ emailVerified: true, verificationToken: null, verificationExpiresAt: null }).where(eq(candidates.id, candidate.id));
+  await db.insert(candidateMessages).values({
+    candidateId: candidate.id,
+    senderRole: "advisor",
+    content: `Bienvenue ${candidate.fullName} ! 🎉 Votre compte 3M TRAVEL AGENCY est activé. Notre équipe vous contactera prochainement.`,
+    isRead: false,
+  });
+  try { await sendWelcomeEmail(candidate.email, candidate.fullName, primaryDestinationOf(candidate)); } catch {}
+  // Formulaire d’évaluation de chaque pays choisi : e-mail (PDF) + coffre, sans bloquer l’activation.
+  void deliverCountryFormsForCandidateSafely(db, candidate);
+}
+
 export const candidateRouter = router({
   // ── Finaliser la session courte créée par le callback Google ────────────────
   consumeGoogleOAuth: publicProcedure.mutation(async ({ ctx }) => {
@@ -431,6 +445,90 @@ export const candidateRouter = router({
       return { success: true, message: "Si un compte existe avec cet email, un lien de vérification a été envoyé." };
     }),
 
+
+  // ── Activation sans e-mail : repli quand le message n'arrive pas ───────────
+  /** Indique quels replis sont réellement disponibles (jamais propre à un compte). */
+  activationOptions: publicProcedure.query(async () => {
+    const { isWhatsAppConfigured } = await import("../whatsappService");
+    return { whatsapp: isWhatsAppConfigured() };
+  }),
+
+  /** Code à 6 chiffres envoyé par WhatsApp au numéro donné à l'inscription : active le compte quand l'e-mail n'arrive pas. */
+  requestActivationCode: publicProcedure
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320) }))
+    .mutation(async ({ input, ctx }) => {
+      const generic = { success: true, message: "Si ce compte existe et n'est pas encore activé, un code vient d'être envoyé par WhatsApp (valable 10 minutes)." };
+      const perEmail = loginCodeEmailLimiter.check(`activation:${input.email}`);
+      const client = clientKeyOf(ctx?.req as any);
+      const perClient = client ? loginCodeClientLimiter.check(`activation:${client}`) : ({ allowed: true } as const);
+      if (!perEmail.allowed || !perClient.allowed) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de demandes de code. Réessayez dans quelques minutes." });
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const [candidate] = await db.select().from(candidates).where(and(eq(candidates.email, input.email), isNull(candidates.deletedAt))).limit(1);
+      if (!candidate || candidate.emailVerified) return generic;
+      const { isWhatsAppConfigured, sendWhatsAppMessage } = await import("../whatsappService");
+      const { toE164WhatsApp } = await import("../../shared/whatsappPhone");
+      if (!isWhatsAppConfigured() || !toE164WhatsApp(candidate.phone)) return generic;
+      const { issueLoginCode } = await import("../services/candidateLoginCode");
+      const issued = await issueLoginCode(db, candidate.id, "whatsapp", new Date(), "activation");
+      if ("skipped" in issued) return generic;
+      try {
+        await sendWhatsAppMessage(candidate.phone as string, `Votre code d'activation 3M TRAVEL AGENCY : ${issued.code}. Il est valable 10 minutes. Ne le communiquez à personne.`);
+      } catch (error) {
+        console.warn("[ActivationCode] envoi WhatsApp impossible :", error instanceof Error ? error.message : error);
+      }
+      return generic;
+    }),
+
+  activateWithCode: publicProcedure
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320), code: z.string().trim().regex(/^\d{6}$/, "Le code comporte 6 chiffres.") }))
+    .mutation(async ({ input }) => {
+      const attempt = loginCodeVerifyLimiter.check(`activation:${input.email}`);
+      if (!attempt.allowed) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop d’essais. Demandez un nouveau code dans quelques minutes." });
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const invalid = new TRPCError({ code: "UNAUTHORIZED", message: "Code incorrect ou expiré. Demandez un nouveau code." });
+      const [candidate] = await db.select().from(candidates).where(and(eq(candidates.email, input.email), isNull(candidates.deletedAt))).limit(1);
+      if (!candidate || candidate.emailVerified) throw invalid;
+      const { checkLoginCode } = await import("../services/candidateLoginCode");
+      const check = await checkLoginCode(db, candidate.id, input.code, new Date(), "activation");
+      if (check.ok === false) {
+        if (check.reason === "locked") throw new TRPCError({ code: "UNAUTHORIZED", message: "Trop d’essais incorrects : ce code est annulé. Demandez-en un nouveau." });
+        throw invalid;
+      }
+      await finalizeEmailVerification(db, candidate);
+      return { success: true, token: signCandidateToken(candidate.id), candidate: activationCandidatePayload(candidate), message: "Compte activé. Bienvenue !" };
+    }),
+
+  /** Adresse e-mail mal saisie à l'inscription : le candidat la corrige avec son mot de passe, et reçoit un nouveau lien à la bonne adresse. */
+  correctUnverifiedEmail: publicProcedure
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320), password: z.string().min(1).max(128), newEmail: z.string().trim().toLowerCase().email("Adresse e-mail invalide : vérifiez qu’elle ne contient ni espace ni faute de frappe.").max(320) }))
+    .mutation(async ({ input, ctx }) => {
+      const perEmail = loginCodeVerifyLimiter.check(`correct:${input.email}`);
+      const client = clientKeyOf(ctx?.req as any);
+      const perClient = client ? loginCodeClientLimiter.check(`correct:${client}`) : ({ allowed: true } as const);
+      if (!perEmail.allowed || !perClient.allowed) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop d’essais. Réessayez dans quelques minutes." });
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const [candidate] = await db.select().from(candidates).where(and(eq(candidates.email, input.email), isNull(candidates.deletedAt))).limit(1);
+      const wrong = new TRPCError({ code: "UNAUTHORIZED", message: "Adresse actuelle ou mot de passe incorrect." });
+      if (!candidate || candidate.emailVerified) throw wrong;
+      if (!(await bcrypt.compare(input.password, candidate.passwordHash))) throw wrong;
+      if (input.newEmail === candidate.email) throw new TRPCError({ code: "BAD_REQUEST", message: "C'est la même adresse que celle déjà enregistrée : utilisez « Renvoyer l'e-mail »." });
+      // Archivés compris : l'adresse est unique dans toute la base.
+      const [taken] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, input.newEmail)).limit(1);
+      if (taken) throw new TRPCError({ code: "CONFLICT", message: "Cette adresse est déjà utilisée par un autre compte. Utilisez « Mot de passe oublié » ou contactez l'agence." });
+      const { rawToken, tokenHash } = issueVerificationToken();
+      await db.update(candidates).set({ email: input.newEmail, verificationToken: tokenHash, verificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }).where(eq(candidates.id, candidate.id));
+      let emailSent = true;
+      try {
+        await sendVerificationLink(input.newEmail, candidate.fullName, rawToken, { redirect: candidate.evaluationDeclarationStatus === "not_declared" ? "/evaluation?onboarding=registration" : "/mon-espace" });
+      } catch (error) {
+        emailSent = false;
+        console.error("[CorrectEmail] envoi impossible :", error instanceof Error ? error.message : error);
+      }
+      return { success: true, email: input.newEmail, emailSent };
+    }),
 
   // ── Pré-vérification d’inscription (lecture seule) ─────────────────────────
   checkRegistrationDuplicate: publicProcedure
@@ -611,7 +709,16 @@ export const candidateRouter = router({
             ? "/mon-espace"
             : "/evaluation?onboarding=registration",
       });
-      sending.catch((err) => console.error("[Register] Email verification link send error (late):", err));
+      // Un échec (même tardif) est retenté une fois après 20 s : un incident SMTP bref ne doit pas laisser le candidat sans lien.
+      sending.catch(async (err) => {
+        console.error("[Register] Email verification link send error (late), nouvel essai dans 20 s :", err instanceof Error ? err.message : err);
+        await new Promise((resolve) => setTimeout(resolve, 20_000));
+        // Pas de nouvel essai si le compte est activé ou si un renvoi a déjà remplacé ce lien (il serait périmé).
+        const [current] = await db.select({ emailVerified: candidates.emailVerified, verificationToken: candidates.verificationToken }).from(candidates).where(eq(candidates.email, normalizedEmail)).limit(1);
+        if (!current || current.emailVerified || current.verificationToken !== tokenHash) return;
+        await sendVerificationLink(normalizedEmail, input.fullName, rawToken, { redirect: input.evaluationAlreadyCompleted ? "/mon-espace" : "/evaluation?onboarding=registration" })
+          .catch((retryError) => console.error("[Register] Nouvel essai du lien d'activation en échec :", retryError instanceof Error ? retryError.message : retryError));
+      });
       try {
         await Promise.race([sending, new Promise<void>((resolve) => setTimeout(resolve, 4000))]);
       } catch (err) {
@@ -1553,16 +1660,7 @@ export const candidateRouter = router({
       if (!candidate.verificationExpiresAt || new Date() > candidate.verificationExpiresAt) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Ce lien a expiré (24 heures). Votre compte existe déjà : saisissez votre adresse ci-dessous pour recevoir un nouveau lien d’activation." });
       }
-      await db.update(candidates).set({ emailVerified: true, verificationToken: null, verificationExpiresAt: null }).where(eq(candidates.id, candidate.id));
-      await db.insert(candidateMessages).values({
-        candidateId: candidate.id,
-        senderRole: "advisor",
-        content: `Bienvenue ${candidate.fullName} ! 🎉 Votre compte 3M TRAVEL AGENCY est activé. Notre équipe vous contactera prochainement.`,
-        isRead: false,
-      });
-      try { await sendWelcomeEmail(candidate.email, candidate.fullName, primaryDestinationOf(candidate)); } catch {}
-      // Formulaire d’évaluation de chaque pays choisi : e-mail (PDF) + coffre, sans bloquer l’activation.
-      void deliverCountryFormsForCandidateSafely(db, candidate);
+      await finalizeEmailVerification(db, candidate);
       const token = signCandidateToken(candidate.id);
       return { success: true, token, candidate: activationCandidatePayload(candidate), message: "Email vérifié avec succès. Bienvenue !" };
     }),
