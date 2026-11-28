@@ -3,6 +3,7 @@
  * Permet de gérer les 3 types d'admins : Évaluation, Accompagnement, Procédures
  */
 
+import { resolveProcedureKind } from "../../shared/procedureKind";
 import { isActivatedStatus } from "../../shared/candidateStatus";
 import { publicProcedure, router } from "../_core/trpc";
 import { requireAdminSessionFromCookie, requireSuperAdminSession, requireValidAdminSession } from "./adminAuth";
@@ -4871,9 +4872,12 @@ export const adminRouter = router({
       const visaTypeForJourney = pickVisaContextForJourney(
         latestEvaluation?.projectType,
         latestEvaluation?.visaType,
+        // Choix fait à l'inscription (profil du candidat) : passe avant un type de dossier hérité d'une autre procédure.
+        candidateRecord?.visaType,
         (sourceRecord as any).visaType,
         procedureLabel,
       );
+      const resolvedProcedureKind = resolveProcedureKind(visaTypeForJourney) !== "autre" ? resolveProcedureKind(visaTypeForJourney) : resolveProcedureKind(procedureLabel);
       const detailProgramId = typeof projectDetails.programId === "string" ? projectDetails.programId : null;
       const detailDomainId = typeof projectDetails.domainId === "string" ? projectDetails.domainId : null;
       const candidateJourney = getEnrichedCandidateJourney(destination, visaTypeForJourney, procedureLabel, detailProgramId, detailDomainId);
@@ -4999,6 +5003,8 @@ export const adminRouter = router({
           : (candidateRecord?.evaluationReviewedBy ?? null),
         nextAction,
         dynamicPilotage,
+        /** Procédure qui commande tous les écrans de la fiche (employeurs et partenaires : travail seulement). */
+        procedureKind: resolvedProcedureKind,
         cockpit: buildCandidateCockpit({
           emailVerified: candidateRecord?.emailVerified ?? true,
           evaluationStatus: reference.source === "agency"
