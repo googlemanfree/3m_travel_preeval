@@ -1,4 +1,5 @@
 import { isWorkProcedure } from "@shared/procedureVocabulary";
+import { resolveProcedureKind } from "@shared/procedureKind";
 import { scrollBehavior } from "@/lib/motion";
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
@@ -1012,7 +1013,7 @@ export default function EvaluationSpace() {
                 </Card>
               ) : null}
               <ClientAdvisorWhatsApp dossierNumber={paymentDossierNumber || displayReference} fullName={cProfile.fullName} />
-              <WelcomeJourneyCard evaluationRequired={evaluationRequired} checklistMissing={checklistSummary.missing + checklistSummary.replace} checklistTotal={checklistSummary.total} paymentConfirmed={procedurePaymentConfirmed} agreementSigned={Boolean(workflow?.agreementSigned)} accountAgeDays={cProfile.createdAt ? Math.floor((Date.now() - new Date(cProfile.createdAt as any).getTime()) / 86_400_000) : 0} />
+              <WelcomeJourneyCard evaluationRequired={evaluationRequired} checklistMissing={checklistSummary.missing + checklistSummary.replace} checklistTotal={checklistSummary.total} paymentConfirmed={procedurePaymentConfirmed} agreementSigned={Boolean(workflow?.agreementSigned)} accountAgeDays={cProfile.createdAt ? Math.floor((Date.now() - new Date(cProfile.createdAt as any).getTime()) / 86_400_000) : 0}  procedureKind={resolveProcedureKind(journeyVisaType || journeyProcedureLabel)} onGo={(step) => { if (step === "evaluation") setLocation("/evaluation?source=client-space"); else if (step === "documents") setLocation("/mon-espace?section=documents"); else if (step === "signature") setLocation("/mon-espace?section=signatures"); else setLocation("/mon-espace?section=overview"); }} />
               <DossierPaymentCard
                 dossierNumber={paymentDossierNumber}
                 amount={(activeDossier as any)?.paymentAmount}
