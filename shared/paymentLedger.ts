@@ -1,0 +1,108 @@
+/**
+ * Suivi des versements d'un dossier : le premier versement (reçu du dossier) puis les versements complémentaires.
+ * Quand les frais déposés sont une AVANCE, on sait ce qui est déjà payé, ce qui reste dû, et chaque versement a son reçu complémentaire.
+ * Calculs purs (sans base de données) : le service lit et écrit, ce module décide.
+ */
+
+export type LedgerEntry = {
+  id: string;
+  /** Rang du versement complémentaire (1, 2, 3…). */
+  number: number;
+  amount: number;
+  currency: string;
+  /** ISO 8601. */
+  paymentDate: string;
+  method: string;
+  reference: string | null;
+  note: string | null;
+  recordedBy: string;
+  recordedAt: string;
+  /** Reçu complémentaire envoyé au candidat (ISO), sinon null. */
+  receiptSentAt: string | null;
+  /** Versement annulé (jamais effacé : l'historique est conservé). */
+  voidedAt?: string | null;
+  voidedBy?: string | null;
+  voidReason?: string | null;
+};
+
+export type Ledger = {
+  /** Total convenu des frais d'ouverture (premier versement + compléments). Absent : non fixé. */
+  targetTotal: number | null;
+  entries: LedgerEntry[];
+  updatedAt?: string;
+};
+
+export const EMPTY_LEDGER: Ledger = { targetTotal: null, entries: [] };
+export const LEDGER_MAX_AMOUNT = 1_000_000_000;
+export const VOID_REASON_MIN_LENGTH = 5;
+
+export type LedgerStatus = "no_target" | "advance" | "settled" | "overpaid";
+
+export type LedgerSummary = {
+  currency: string;
+  initialAmount: number;
+  complementsTotal: number;
+  totalPaid: number;
+  targetTotal: number | null;
+  /** Reste à payer (0 si soldé ou sans total convenu). */
+  balance: number;
+  status: LedgerStatus;
+  activeEntries: LedgerEntry[];
+};
+
+export function activeEntries(ledger: Ledger): LedgerEntry[] {
+  return ledger.entries.filter((entry) => !entry.voidedAt);
+}
+
+/**
+ * Situation du règlement. `initialAmount` = montant du premier reçu ; `draftTarget` = total déduit d'une avance indiquée sur le reçu
+ * (montant + solde restant) quand l'administrateur n'a pas fixé de total dans le suivi.
+ */
+export function summarizeLedger(input: { ledger: Ledger; initialAmount: number; currency: string; draftTarget?: number | null }): LedgerSummary {
+  const entries = activeEntries(input.ledger).filter((entry) => entry.currency === input.currency);
+  const complementsTotal = entries.reduce((sum, entry) => sum + entry.amount, 0);
+  const totalPaid = input.initialAmount + complementsTotal;
+  const targetTotal = input.ledger.targetTotal ?? input.draftTarget ?? null;
+  const balance = targetTotal == null ? 0 : Math.max(targetTotal - totalPaid, 0);
+  let status: LedgerStatus = "no_target";
+  if (targetTotal != null) status = totalPaid > targetTotal ? "overpaid" : balance === 0 ? "settled" : "advance";
+  return { currency: input.currency, initialAmount: input.initialAmount, complementsTotal, totalPaid, targetTotal, balance, status, activeEntries: entries };
+}
+
+export type AddPaymentInput = { amount: number; currency: string; paymentDate: string; method: string; reference?: string | null; note?: string | null };
+
+/** Contrôle d'un nouveau versement. Renvoie un message clair, ou null si tout est valide. */
+export function addPaymentError(input: AddPaymentInput, summary: LedgerSummary, now: Date = new Date()): string | null {
+  if (!Number.isFinite(input.amount) || input.amount <= 0) return "Le montant du versement doit être supérieur à zéro.";
+  if (input.amount > LEDGER_MAX_AMOUNT) return "Le montant est trop élevé : vérifiez qu'il ne contient pas une erreur de saisie.";
+  if (input.currency !== summary.currency) return `Le versement doit être en ${summary.currency}, la devise du premier reçu (aucune conversion).`;
+  const time = new Date(input.paymentDate).getTime();
+  if (!Number.isFinite(time)) return "La date du versement est invalide.";
+  if (time > now.getTime() + 24 * 60 * 60 * 1000) return "La date du versement ne peut pas être dans le futur.";
+  if (!input.method.trim()) return "Indiquez le mode de paiement.";
+  if (summary.targetTotal != null && summary.totalPaid + input.amount > summary.targetTotal) {
+    return `Ce versement dépasse le total convenu : il reste ${formatMoney(summary.balance, summary.currency)} à payer. Modifiez le total convenu si le tarif a changé.`;
+  }
+  return null;
+}
+
+export function targetTotalError(target: number | null, summary: LedgerSummary): string | null {
+  if (target == null) return null;
+  if (!Number.isFinite(target) || target <= 0 || target > LEDGER_MAX_AMOUNT) return "Le total convenu doit être un montant positif.";
+  if (target < summary.totalPaid) return `Le total convenu ne peut pas être inférieur à ce qui est déjà payé (${formatMoney(summary.totalPaid, summary.currency)}).`;
+  return null;
+}
+
+export function formatMoney(amount: number, currency: string): string {
+  return `${Math.round(amount).toLocaleString("fr-FR").replace(/[  ]/g, " ")} ${currency}`;
+}
+
+/** Phrase de situation du règlement (reçu complémentaire, e-mail, écrans). */
+export function ledgerSentence(summary: LedgerSummary): string {
+  const paid = formatMoney(summary.totalPaid, summary.currency);
+  if (summary.targetTotal == null) return `Total déjà versé : ${paid}.`;
+  const target = formatMoney(summary.targetTotal, summary.currency);
+  if (summary.status === "settled") return `Total versé : ${paid} sur ${target} — le dossier est soldé.`;
+  if (summary.status === "overpaid") return `Total versé : ${paid} sur ${target} — un trop-perçu est à régulariser avec le conseiller.`;
+  return `Total versé : ${paid} sur ${target} — reste à payer : ${formatMoney(summary.balance, summary.currency)}.`;
+}

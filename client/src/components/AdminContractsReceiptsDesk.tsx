@@ -201,6 +201,16 @@ export default function AdminContractsReceiptsDesk({ sessionToken, onOpenCandida
                           {(row as { procedureLabel?: string | null }).procedureLabel && (
                             <p className="mt-1 text-[11px] text-slate-600" data-testid={`row-procedure-${row.candidateId}`}>Procédure : {(row as { procedureLabel?: string | null }).procedureLabel}</p>
                           )}
+                          {(() => {
+                            const ledger = (row as { ledger?: { totalPaid: number; targetTotal: number | null; balance: number; status: string } | null }).ledger;
+                            if (!ledger || ledger.targetTotal == null) return null;
+                            const money = (value: number) => `${Math.round(value).toLocaleString("fr-FR")} XAF`;
+                            return ledger.status === "advance" ? (
+                              <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-950" data-testid={`row-balance-${row.candidateId}`}>Avance : reste {money(ledger.balance)} sur {money(ledger.targetTotal)}</p>
+                            ) : ledger.status === "settled" ? (
+                              <p className="mt-1 text-[11px] font-semibold text-emerald-800" data-testid={`row-balance-${row.candidateId}`}>Soldé · {money(ledger.targetTotal)}</p>
+                            ) : null;
+                          })()}
                           {(row as { procedureRefreshNeeded?: boolean }).procedureRefreshNeeded && (
                             <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900" data-testid={`row-procedure-refresh-${row.candidateId}`}>
                               Envoyé avant l'adaptation à la procédure : ouvrez « Modifier reçu &amp; protocole », vérifiez puis renvoyez.

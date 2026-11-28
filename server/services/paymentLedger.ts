@@ -1,0 +1,216 @@
+/**
+ * Suivi des versements d'un dossier (stockage : agency_settings, une ligne « payment_ledger:<source>:<id> », comme les brouillons du reçu).
+ * Chaque versement complémentaire a son reçu complémentaire (PDF + e-mail) ; les versements annulés restent dans l'historique.
+ */
+
+import crypto from "node:crypto";
+import { TRPCError } from "@trpc/server";
+import { desc, like } from "drizzle-orm";
+import { agencySettings, paymentAuditLogs } from "../../drizzle/schema";
+import { clientNotifications } from "../../drizzle/caseTrackingSchema";
+import { sendEmail } from "../_core/email";
+import type { getDb } from "../db";
+import {
+  EMPTY_LEDGER,
+  VOID_REASON_MIN_LENGTH,
+  addPaymentError,
+  formatMoney,
+  ledgerSentence,
+  summarizeLedger,
+  targetTotalError,
+  type AddPaymentInput,
+  type Ledger,
+  type LedgerEntry,
+  type LedgerSummary,
+} from "../../shared/paymentLedger";
+import { applyReceiptDraft, readDraftSetting, readReceiptDraft, writeDraftSetting } from "./documentDrafts";
+import { loadDossier, type Loaded, type PaymentReference } from "./paymentPackage";
+import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
+
+type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+
+export const ledgerKey = (reference: PaymentReference) => `payment_ledger:${reference.source}:${reference.id}`;
+
+export async function readLedger(db: Db, reference: PaymentReference): Promise<Ledger> {
+  try {
+    const raw = await readDraftSetting(db, ledgerKey(reference));
+    const parsed = raw ? (JSON.parse(raw) as Ledger) : null;
+    return parsed && Array.isArray(parsed.entries) ? { targetTotal: parsed.targetTotal ?? null, entries: parsed.entries, updatedAt: parsed.updatedAt } : { ...EMPTY_LEDGER, entries: [] };
+  } catch {
+    return { ...EMPTY_LEDGER, entries: [] };
+  }
+}
+
+async function saveLedger(db: Db, reference: PaymentReference, ledger: Ledger): Promise<void> {
+  await writeDraftSetting(db, ledgerKey(reference), JSON.stringify({ ...ledger, updatedAt: new Date().toISOString() }));
+}
+
+/** Dossier tel qu'envoyé au candidat (brouillon du reçu appliqué) + situation du règlement. */
+export async function loadLedgerState(db: Db, reference: PaymentReference): Promise<{ dossier: Loaded; ledger: Ledger; summary: LedgerSummary }> {
+  const dossier = await loadDossier(db, reference);
+  const draft = await readReceiptDraft(db, reference);
+  applyReceiptDraft(dossier, draft);
+  const ledger = await readLedger(db, reference);
+  const draftTarget = dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null;
+  return { dossier, ledger, summary: summarizeLedger({ ledger, initialAmount: dossier.amount, currency: dossier.currency, draftTarget }) };
+}
+
+function requireConfirmed(dossier: Loaded) {
+  if (!dossier.paymentConfirmed) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le premier paiement n'est pas encore confirmé : confirmez-le avant d'enregistrer un versement complémentaire." });
+}
+
+export async function setTargetTotal(db: Db, reference: PaymentReference, target: number | null, actor: string): Promise<LedgerSummary> {
+  const { dossier, ledger, summary } = await loadLedgerState(db, reference);
+  const error = targetTotalError(target, summary);
+  if (error) throw new TRPCError({ code: "BAD_REQUEST", message: error });
+  const next: Ledger = { ...ledger, targetTotal: target == null ? null : Math.round(target) };
+  await saveLedger(db, reference, next);
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_target_set", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: target == null ? "0" : `${Math.round(target)} ${dossier.currency}`,
+    details: `Dossier ${dossier.dossierNumber} : total convenu ${target == null ? "retiré" : formatMoney(target, dossier.currency)}.`,
+  });
+  return (await loadLedgerState(db, reference)).summary;
+}
+
+export async function addPayment(db: Db, reference: PaymentReference, input: AddPaymentInput & { sendReceipt: boolean }, actor: string): Promise<{ entry: LedgerEntry; summary: LedgerSummary; emailSent: boolean; emailError: string | null }> {
+  const { dossier, ledger, summary } = await loadLedgerState(db, reference);
+  requireConfirmed(dossier);
+  const error = addPaymentError(input, summary);
+  if (error) throw new TRPCError({ code: "BAD_REQUEST", message: error });
+  const number = ledger.entries.reduce((max, entry) => Math.max(max, entry.number), 0) + 1;
+  const now = new Date().toISOString();
+  const entry: LedgerEntry = {
+    id: crypto.randomUUID(), number, amount: Math.round(input.amount), currency: input.currency,
+    paymentDate: new Date(input.paymentDate).toISOString(), method: input.method.trim().slice(0, 120),
+    reference: input.reference?.trim() ? input.reference.trim().slice(0, 120) : null,
+    note: input.note?.trim() ? input.note.trim().slice(0, 300) : null,
+    recordedBy: actor, recordedAt: now, receiptSentAt: null,
+  };
+  const next: Ledger = { ...ledger, entries: [...ledger.entries, entry] };
+  await saveLedger(db, reference, next);
+  const after = summarizeLedger({ ledger: next, initialAmount: dossier.amount, currency: dossier.currency, draftTarget: dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null });
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_payment_added", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: `${entry.amount} ${entry.currency}`,
+    details: `Dossier ${dossier.dossierNumber} : versement complémentaire n°${number} de ${formatMoney(entry.amount, entry.currency)} (${entry.method}). ${ledgerSentence(after)}`,
+  });
+
+  let emailSent = false;
+  let emailError: string | null = null;
+  if (input.sendReceipt) {
+    const result = await sendComplementReceipt(db, reference, entry.id, actor);
+    emailSent = result.sent;
+    emailError = result.error;
+  }
+  const final = await loadLedgerState(db, reference);
+  return { entry: final.ledger.entries.find((item) => item.id === entry.id) ?? entry, summary: final.summary, emailSent, emailError };
+}
+
+/** Reçu complémentaire (PDF + e-mail) d'un versement déjà enregistré. Renvoyable : la date d'envoi est mise à jour. */
+export async function sendComplementReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ sent: boolean; error: string | null }> {
+  const { dossier, ledger, summary } = await loadLedgerState(db, reference);
+  const entry = ledger.entries.find((item) => item.id === entryId);
+  if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou annulé." });
+  if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
+  // Situation à la date de ce versement : premier reçu + compléments jusqu'à celui-ci.
+  const upTo: Ledger = { ...ledger, entries: ledger.entries.filter((item) => item.number <= entry.number) };
+  const atThatTime = summarizeLedger({ ledger: upTo, initialAmount: dossier.amount, currency: dossier.currency, draftTarget: dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null });
+  const input = {
+    dossierNumber: dossier.dossierNumber, fullName: dossier.fullName, email: dossier.email, amount: entry.amount, currency: entry.currency,
+    paymentDate: new Date(entry.paymentDate), paymentMethod: entry.method, paymentReference: entry.reference, validatedBy: actor,
+    destination: dossier.destination, visaType: dossier.visaType,
+    complement: { number: entry.number, situation: ledgerSentence(atThatTime) },
+  };
+  try {
+    const pdf = await buildPaymentReceiptPdf(input);
+    await sendEmail({
+      to: dossier.email,
+      subject: `Reçu complémentaire n°${entry.number} — Dossier ${dossier.dossierNumber}`,
+      html: buildPaymentReceiptEmailHtml(input),
+      attachments: [{ filename: `Recu-complementaire-${entry.number}-${dossier.dossierNumber}.pdf`, content: pdf, contentType: "application/pdf" }],
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Envoi impossible.";
+    console.error("[PaymentLedger] reçu complémentaire non envoyé", { reference, entryId, error });
+    return { sent: false, error: message };
+  }
+  const next: Ledger = { ...ledger, entries: ledger.entries.map((item) => (item.id === entryId ? { ...item, receiptSentAt: new Date().toISOString() } : item)) };
+  await saveLedger(db, reference, next);
+  if (dossier.candidateId) {
+    await db.insert(clientNotifications).values({
+      candidateId: dossier.candidateId, type: "payment_validated", title: `Reçu complémentaire n°${entry.number}`,
+      body: `Votre versement de ${formatMoney(entry.amount, entry.currency)} est enregistré. ${ledgerSentence(summary)} Le reçu complémentaire vous a été envoyé par e-mail.`,
+      actionUrl: "/mon-espace?section=dossier",
+    }).catch(() => undefined);
+  }
+  return { sent: true, error: null };
+}
+
+export async function voidPayment(db: Db, reference: PaymentReference, entryId: string, reason: string, actor: string): Promise<LedgerSummary> {
+  if (reason.trim().length < VOID_REASON_MIN_LENGTH) throw new TRPCError({ code: "BAD_REQUEST", message: `Indiquez le motif de l'annulation (${VOID_REASON_MIN_LENGTH} caractères au minimum).` });
+  const { dossier, ledger } = await loadLedgerState(db, reference);
+  const entry = ledger.entries.find((item) => item.id === entryId);
+  if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou déjà annulé." });
+  const next: Ledger = { ...ledger, entries: ledger.entries.map((item) => (item.id === entryId ? { ...item, voidedAt: new Date().toISOString(), voidedBy: actor, voidReason: reason.trim().slice(0, 300) } : item)) };
+  await saveLedger(db, reference, next);
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_payment_voided", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: `${entry.amount} ${entry.currency}`,
+    details: `Dossier ${dossier.dossierNumber} : versement n°${entry.number} annulé. Motif : ${reason.trim()}`,
+  });
+  return (await loadLedgerState(db, reference)).summary;
+}
+
+/** Rappel de solde au candidat (e-mail + message dans son espace). Refusé si rien n'est dû. */
+export async function sendBalanceReminder(db: Db, reference: PaymentReference, actor: string): Promise<{ sent: boolean; balance: number }> {
+  const { dossier, summary } = await loadLedgerState(db, reference);
+  if (summary.status !== "advance" || summary.balance <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucun solde n'est dû sur ce dossier." });
+  if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
+  const sentence = ledgerSentence(summary);
+  const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  await sendEmail({
+    to: dossier.email,
+    subject: `Solde de vos frais d'ouverture — Dossier ${dossier.dossierNumber}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:22px;color:#172554"><p>Bonjour <strong>${esc(dossier.fullName)}</strong>,</p><p>Point sur le règlement des frais d'ouverture de votre dossier <strong>${esc(dossier.dossierNumber)}</strong> :</p><p style="padding:12px;background:#fffbeb;border-left:4px solid #d97706">${esc(sentence)}</p><p>Le solde se règle selon les modalités convenues avec votre conseiller. Répondez à ce message ou écrivez-nous sur WhatsApp au +237 6 98 10 48 32 pour convenir du règlement. Un reçu complémentaire vous est remis à chaque versement.</p><p style="font-size:12px;color:#64748b">3M TRAVEL AGENCY — Yaoundé, Cameroun</p></div>`,
+  });
+  if (dossier.candidateId) {
+    await db.insert(clientNotifications).values({
+      candidateId: dossier.candidateId, type: "payment_reminder", title: "Solde de vos frais d'ouverture", body: sentence, actionUrl: "/mon-espace?section=dossier",
+    }).catch(() => undefined);
+  }
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_balance_reminder", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: `${summary.balance} ${summary.currency}`, details: `Dossier ${dossier.dossierNumber} : rappel de solde envoyé. ${sentence}`,
+  });
+  return { sent: true, balance: summary.balance };
+}
+
+/** Soldes de plusieurs dossiers d'un coup (liste « Contrats & reçus ») : lit toutes les lignes de suivi et de brouillon en deux requêtes. */
+export async function loadBalancesFor(db: Db, rows: Array<{ source: "online" | "agency"; id: number; amount: number; currency: string }>): Promise<Map<string, { totalPaid: number; targetTotal: number | null; balance: number; status: LedgerSummary["status"] }>> {
+  const result = new Map<string, { totalPaid: number; targetTotal: number | null; balance: number; status: LedgerSummary["status"] }>();
+  if (rows.length === 0) return result;
+  const settings = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "receipt_draft:%")).orderBy(desc(agencySettings.id)).limit(5000);
+  const ledgers = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "payment_ledger:%")).limit(5000);
+  const drafts = new Map(settings.map((row) => [row.key, row.value] as const));
+  const books = new Map(ledgers.map((row) => [row.key, row.value] as const));
+  for (const row of rows) {
+    const id = `${row.source}:${row.id}`;
+    const draft = safeParse<{ amount?: number; currency?: string; paymentNature?: string; balanceDue?: number }>(drafts.get(`receipt_draft:${id}`));
+    const ledger = safeParse<Ledger>(books.get(`payment_ledger:${id}`));
+    const initial = draft?.amount && draft.amount > 0 ? draft.amount : row.amount;
+    const currency = draft?.currency || row.currency;
+    const draftTarget = draft?.paymentNature === "avance" && draft.balanceDue ? initial + draft.balanceDue : null;
+    const summary = summarizeLedger({ ledger: ledger && Array.isArray(ledger.entries) ? { targetTotal: ledger.targetTotal ?? null, entries: ledger.entries } : { ...EMPTY_LEDGER, entries: [] }, initialAmount: initial, currency, draftTarget });
+    if (summary.targetTotal != null) result.set(id, { totalPaid: summary.totalPaid, targetTotal: summary.targetTotal, balance: summary.balance, status: summary.status });
+  }
+  return result;
+}
+
+function safeParse<T>(value: string | null | undefined): T | null {
+  try {
+    return value ? (JSON.parse(value) as T) : null;
+  } catch {
+    return null;
+  }
+}
