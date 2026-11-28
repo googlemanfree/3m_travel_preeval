@@ -46,6 +46,7 @@ const preview = {
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    candidate: { getProfile: { useQuery: () => ({ data: undefined }) } },
     useUtils: () => ({ evaluationForms: { activeOverrides: { invalidate: vi.fn() } } }),
     evaluation: {
       submit: { useMutation: () => ({ mutate: state.submit, isPending: false, data: undefined, error: null }) },

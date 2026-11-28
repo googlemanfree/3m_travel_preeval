@@ -597,15 +597,19 @@ export const candidateRouter = router({
             // Le compte est déjà persisté : une panne SMTP ne doit pas transformer
       // l’inscription en page de maintenance. L’écran suivant permet un renvoi.
       let activationEmailSent = true;
+      // L'envoi SMTP peut prendre plusieurs secondes : on l'attend au plus 4 s pour savoir s'il a échoué vite, puis l'inscription se termine
+      // sans le candidat qui patiente. Un échec plus tardif est journalisé ; l'écran suivant permet de renvoyer le lien.
+      const sending = sendVerificationLink(normalizedEmail, input.fullName, rawToken, {
+        priorEvaluationRecognized: Boolean(priorDeliveredEvaluation),
+        redirect: priorDeliveredEvaluation
+          ? "/mon-espace?section=documents"
+          : input.evaluationAlreadyCompleted
+            ? "/mon-espace"
+            : "/evaluation?onboarding=registration",
+      });
+      sending.catch((err) => console.error("[Register] Email verification link send error (late):", err));
       try {
-        await sendVerificationLink(normalizedEmail, input.fullName, rawToken, {
-          priorEvaluationRecognized: Boolean(priorDeliveredEvaluation),
-          redirect: priorDeliveredEvaluation
-            ? "/mon-espace?section=documents"
-            : input.evaluationAlreadyCompleted
-              ? "/mon-espace"
-              : "/evaluation?onboarding=registration",
-        });
+        await Promise.race([sending, new Promise<void>((resolve) => setTimeout(resolve, 4000))]);
       } catch (err) {
         activationEmailSent = false;
         console.error("[Register] Email verification link send error:", err);

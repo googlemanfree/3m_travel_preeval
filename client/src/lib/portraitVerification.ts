@@ -33,6 +33,14 @@ async function loadFaceModel() {
   return modelPromise;
 }
 
+/**
+ * Charge le modèle de détection de visage en arrière-plan, pendant que le candidat remplit le formulaire : au moment du portrait, la
+ * vérification est alors immédiate au lieu d'attendre le téléchargement du modèle (et de tomber dans le délai de 3,5 s). Sans effet sur les erreurs.
+ */
+export function preloadFaceModel(): void {
+  void loadFaceModel().catch(() => undefined);
+}
+
 function readImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);

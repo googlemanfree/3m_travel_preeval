@@ -609,6 +609,9 @@ export const evaluationRouter = router({
         autre: "Autre pays",
       };
 
+      // Les envois qui suivent l'enregistrement (notification interne, e-mail de réception, formulaire du pays) partent en parallèle :
+      // le candidat voit sa confirmation dès que le dossier est enregistré, sans attendre le serveur de messagerie ni la génération du PDF.
+      const notifyTask = (async () => {
       try {
         await notifyOwner({
           title: `Nouvelle pré-évaluation : ${input.fullName}`,
@@ -628,17 +631,27 @@ export const evaluationRouter = router({
       } catch (notifErr) {
         console.warn("[Evaluation] Notification failed:", notifErr);
       }
+      })();
 
-      const emailSent = await sendEvaluationReceptionEmail({
-        to: input.email,
-        fullName: input.fullName,
-        referenceCode: dossierCode,
-        destinationCountry: input.destinationCountry,
-      });
-      if (emailSent && evaluationId) {
-        await db.update(evaluations).set({ receiptSentAt: new Date() }).where(eq(evaluations.id, evaluationId));
-      }
+      const receptionEmailTask = (async () => {
+        try {
+          const sent = await sendEvaluationReceptionEmail({
+            to: input.email,
+            fullName: input.fullName,
+            referenceCode: dossierCode,
+            destinationCountry: input.destinationCountry,
+          });
+          if (sent && evaluationId) {
+            await db.update(evaluations).set({ receiptSentAt: new Date() }).where(eq(evaluations.id, evaluationId));
+          }
+          return Boolean(sent);
+        } catch (emailError) {
+          console.warn("[Evaluation] E-mail de réception non envoyé:", emailError);
+          return false;
+        }
+      })();
 
+      const countryFormTask = (async () => {
       try {
         const { deliverCountryEvaluationForm } = await import("../services/deliverCountryEvaluationForm");
         await deliverCountryEvaluationForm(db, {
@@ -651,6 +664,11 @@ export const evaluationRouter = router({
       } catch (formErr) {
         console.warn("[Evaluation] Livraison formulaire pays non effectuée:", formErr);
       }
+      })();
+      void notifyTask;
+      void countryFormTask;
+      // On attend l'e-mail de réception au plus 4 s (pour savoir s'il a échoué vite) ; au-delà, il continue en arrière-plan.
+      const emailSent = await Promise.race([receptionEmailTask, new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 4000))]);
 
       return { success: true, message: "Votre évaluation est reçue et placée en revue humaine.", emailSent, dossierCode, reviewDeadline, cvStored: Boolean(cvFileUrl) };
     }),

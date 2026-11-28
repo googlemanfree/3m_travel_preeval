@@ -13,6 +13,7 @@ import { MAX_PREFERRED_DESTINATIONS, REGISTRATION_PROJECT_TYPES, getCandidateDes
 import { CV_ACCEPT_ATTRIBUTE, CV_REQUIRED_AT_REGISTRATION, cvProblemForFile } from "@shared/evaluationCv";
 import { evaluationRequiresCv } from "@shared/evaluationVisaCv";
 import { DestinationPicker } from "@/components/CountryPicker";
+import { preloadFaceModel } from "@/lib/portraitVerification";
 
 const LOGO_URL = "/logo-3m.webp";
 const REGISTER_DRAFT_KEY = "3m_register_draft";
@@ -153,6 +154,13 @@ export default function Register() {
     const isValid = form.fullName && form.email && emailValid && form.password && passwordValid && passwordMatch && form.preferredDestinations.length > 0;
     setIsFormValid(isValid as boolean);
   }, [form, portrait]);
+
+  // Le modèle de vérification du portrait se télécharge pendant la saisie : la photo est ensuite contrôlée instantanément.
+  useEffect(() => {
+    const idle = (window as unknown as { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    const handle = idle ? idle(() => preloadFaceModel(), { timeout: 4000 }) : window.setTimeout(preloadFaceModel, 2500);
+    return () => { if (!idle) window.clearTimeout(handle); };
+  }, []);
 
   const duplicatePreflightMutation = trpc.candidate.checkRegistrationDuplicate.useMutation();
 
