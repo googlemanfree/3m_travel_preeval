@@ -9,7 +9,7 @@ import { sendEmail } from "../_core/email";
 import { createAgreementProtocolOnePdf } from "../agreementProtocolPdfService";
 import type { getDb } from "../db";
 import { buildPaymentReceiptPdf, formatPaymentAmount } from "../utils/paymentReceipt";
-import { proposedOpeningFee } from "../../shared/openingFee";
+import { openingFeeFor } from "./openingFeeTariffs";
 import { buildPaymentPackageEmail } from "./paymentPackageEmail";
 import { promoteOnlineApplicationToActiveNumber } from "./promotePaidReference";
 import { tryIssueVerificationCode } from "./documentVerification";
@@ -57,7 +57,7 @@ export async function loadDossier(db: Db, reference: PaymentReference): Promise<
       email: dossier.email,
       fullName: dossier.fullName,
       dossierNumber: `3M-AGN-${String(dossier.id).padStart(4, "0")}`,
-      amount: audited || proposedOpeningFee(dossier.visaType),
+      amount: audited || (await openingFeeFor(db, dossier.visaType, dossier.destination)),
       currency: "XAF",
       paymentDate: dossier.lastStatusChangeAt ?? dossier.updatedAt ?? dossier.createdAt ?? new Date(),
       paymentMethod: "Paiement en agence / validation administrative",
@@ -77,7 +77,7 @@ export async function loadDossier(db: Db, reference: PaymentReference): Promise<
     email: application.email,
     fullName: application.fullName,
     dossierNumber: application.dossierNumber,
-    amount: Number(application.paymentConfirmedAmount ?? application.paymentAmount ?? proposedOpeningFee(application.visaType)),
+    amount: Number(application.paymentConfirmedAmount ?? application.paymentAmount ?? (await openingFeeFor(db, application.visaType, application.destination))),
     currency: application.paymentCurrency ?? "XAF",
     paymentDate: application.paymentDate ?? application.paymentValidatedAt ?? new Date(),
     paymentMethod: application.paymentMethod || "Validation administrative",

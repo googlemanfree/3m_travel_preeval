@@ -9,6 +9,8 @@ import { router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recentLogins, revokeAllSessions } from "../services/candidateSecurity";
 import { loadLedgerState } from "../services/paymentLedger";
+import { loadCandidateProcedures } from "../services/candidateProcedure";
+import { procedureStageLabel } from "../../shared/procedureStages";
 import { formatMoney } from "../../shared/paymentLedger";
 import { candidateProcedure } from "./candidate";
 
@@ -96,10 +98,13 @@ export const clientSpaceRouter = router({
       }
     }
     const nextSlot = await safe(async () => (await db.select({ startsAt: remoteSlots.startsAt, channel: remoteSlots.channel }).from(remoteSlots).where(and(eq(remoteSlots.candidateId, ctx.candidate.id), eq(remoteSlots.status, "booked"), gte(remoteSlots.startsAt, now))).orderBy(asc(remoteSlots.startsAt)).limit(1))[0] ?? null, null as { startsAt: Date; channel: string } | null);
+    const procedure = (await safe(() => loadCandidateProcedures(db, [{ id: ctx.candidate.id, email: ctx.candidate.email }]), new Map())).get(ctx.candidate.id) ?? null;
     const times = [requests[0]?.last, lastAdvisor].filter((value): value is Date => Boolean(value)).map((value) => new Date(value).getTime());
     return {
       language,
-      dossierLabel: dossierClientLabel(ctx.candidate.dossierStatus, language),
+      // Étape propre à la procédure du dossier (pays + type de visa), jamais le même texte pour un e-Visa, des études ou une résidence.
+      dossierLabel: procedureStageLabel(procedure?.label ?? null, ctx.candidate.dossierStatus, language),
+      procedureLabel: procedure?.label ?? null,
       teamDoing: workflowClientLabel(requests[0]?.status, language),
       lastTeamActivityAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
       myTurn: turns,

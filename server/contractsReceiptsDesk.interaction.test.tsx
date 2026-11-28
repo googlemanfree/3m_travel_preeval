@@ -15,8 +15,11 @@ vi.mock("@/lib/trpc", () => ({
         getPaymentReceiptA5Html: { fetch: vi.fn() },
       },
       adminDocumentDrafts: { get: { invalidate: vi.fn() } },
+      adminPaymentLedger: { tariffs: { invalidate: vi.fn() } },
     }),
     adminPaymentLedger: {
+      tariffs: { useQuery: () => ({ data: { entries: [] }, isLoading: false, isError: false }) },
+      saveTariffs: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       reconciliation: { useQuery: () => ({ data: { anomalies: [], summary: { total: 0, high: 0, medium: 0, low: 0 }, scanned: { dossiers: 0, transactions: 0 } }, isLoading: false, isError: false }) },
     },
     adminDocumentDrafts: {

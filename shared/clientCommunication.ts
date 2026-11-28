@@ -28,8 +28,8 @@ export function formatWait(hours: number): string {
 /** Délai (en jours) après lequel un client sans nouvelle de l'agence doit en recevoir, selon l'étape de son dossier. */
 export const SILENCE_TARGET_DAYS: Record<string, number> = { nouveau: 3, evaluation: 4, documents: 7, traitement: 10, soumis: 14 };
 
-export function silenceState(input: { status: string | null | undefined; lastContactAt: Date | string | null; since: Date | string; now?: Date }): { days: number; target: number; over: number; overdue: boolean } | null {
-  const target = SILENCE_TARGET_DAYS[input.status ?? ""];
+export function silenceState(input: { status: string | null | undefined; lastContactAt: Date | string | null; since: Date | string; now?: Date; /** Délai propre à la procédure (voir procedureStages) ; sinon celui de l'étape. */ targetDays?: number | null }): { days: number; target: number; over: number; overdue: boolean } | null {
+  const target = input.targetDays ?? SILENCE_TARGET_DAYS[input.status ?? ""];
   if (!target) return null;
   const now = input.now ?? new Date();
   const reference = input.lastContactAt ?? input.since;

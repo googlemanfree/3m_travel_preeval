@@ -15,7 +15,11 @@ describe("frais d'ouverture proposés selon le visa", () => {
 
   it("la création de dossier et le webhook de paiement utilisent le montant proposé, plus un 65 000 codé en dur", () => {
     const application = read("server/routers/application.ts");
-    expect(application).toContain("paymentAmount: proposedOpeningFee(input.visaType)");
+    // Le montant proposé vient de la grille de l'agence (pays + procédure), qui retombe sur proposedOpeningFee(visa) sans ligne correspondante.
+    expect(application).toContain("paymentAmount: openingFee");
+    expect(application).toContain("openingFeeFor(db, input.visaType, input.destination)");
+    expect(read("server/services/openingFeeTariffs.ts")).toContain("resolveOpeningFee");
+    expect(read("shared/openingFeeTariff.ts")).toContain("proposedOpeningFee(input.visaType)");
     expect(application).not.toMatch(/DEFAULT_OPENING_FEE_XAF/);
     const webhook = read("server/routers/cinetpayWebhook.ts");
     expect(webhook).not.toMatch(/\?\? 65000/);

@@ -211,6 +211,11 @@ export function checkRecordCoherence(record: CoherenceRecord, now: Date = new Da
     if (birth && graduation - birth.getUTCFullYear() < 15) add("DIPLOME_AVANT_AGE", "erreur", "graduationYear", `Diplôme en ${graduation} pour une naissance en ${birth.getUTCFullYear()}.`);
   }
 
+  // Informations attendues selon la PROCÉDURE choisie (jamais une règle d'éligibilité : seulement ce qui manque pour traiter ce type de dossier).
+  const procedureKind = projectKindOf(record.projectType, record.visaType);
+  if (procedureKind === "travail" && !(record.yearsOfExperience ?? "").trim()) add("PROCEDURE_TRAVAIL_EXPERIENCE", "info", "yearsOfExperience", "Projet travail : l'expérience professionnelle n'est pas renseignée (elle sert à la recherche d'un employeur).");
+  if (procedureKind === "etudes" && !graduation) add("PROCEDURE_ETUDES_DIPLOME", "info", "graduationYear", "Projet d'études : l'année du dernier diplôme n'est pas renseignée (elle sert au choix du cycle et des établissements).");
+
   if (record.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(record.email.trim())) add("EMAIL_INVALIDE", "erreur", "email", "Adresse e-mail invalide.");
   if (record.phone) {
     const digits = record.phone.replace(/[^\d]/g, "");
@@ -220,6 +225,7 @@ export function checkRecordCoherence(record: CoherenceRecord, now: Date = new Da
 }
 
 export const ISSUE_LABELS: Record<string, string> = {
+  PROCEDURE_TRAVAIL_EXPERIENCE: "Expérience à renseigner (projet travail)", PROCEDURE_ETUDES_DIPLOME: "Année du diplôme à renseigner (projet d'études)",
   PAYS_NON_RECONNU: "Pays non reconnu", PAYS_ORTHOGRAPHE: "Orthographe du pays à normaliser", ZONE_INCOHERENTE: "Zone en contradiction avec le pays", PAYS_MANQUANT: "Pays manquant",
   VISA_PAYS_INCOHERENT: "Visa en contradiction avec le pays", VISA_PROJET_INCOHERENT: "Visa en contradiction avec le projet", VISA_INCONNU: "Code de visa inconnu",
   NAISSANCE_ILLISIBLE: "Date de naissance illisible", NAISSANCE_FUTURE: "Naissance dans le futur", AGE_INVRAISEMBLABLE: "Âge peu plausible", AGE_DIVERGENT: "Âge divergent de la date de naissance",

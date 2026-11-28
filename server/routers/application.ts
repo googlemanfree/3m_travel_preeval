@@ -31,6 +31,7 @@ import { sanitizeClientCommunicationHtml } from "../clientCommunication";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { sendReceiptAndProtocol } from "../services/paymentPackage";
 import { normalizeAfterOpeningPayment } from "../services/normalizeAfterOpeningPayment";
+import { openingFeeFor } from "../services/openingFeeTariffs";
 import { MAX_CLIENT_DOSSIERS, MAX_CLIENT_DOSSIERS_MESSAGE } from "../../shared/clientDossierLimits";
 import { MAX_OPENING_FEE_XAF, MIN_OPENING_FEE_XAF, formatXaf, proposedOpeningFee } from "../../shared/openingFee";
 import { storedUploadUrlSchema } from "../../shared/storedFileUrl";
@@ -180,6 +181,7 @@ export const applicationRouter = router({
       const dossierNumber = await allocateDraftKey(db, ctx.candidate.id);
 
       const transactionId = `${dossierNumber.replace(/-/g, "")}${Date.now()}`.slice(0, 50);
+      const openingFee = await openingFeeFor(db, input.visaType, input.destination);
 
       // Générer un OTP à 6 chiffres pour la vérification email
       const emailOtp = randomInt(100000, 1000000).toString();
@@ -249,7 +251,8 @@ export const applicationRouter = router({
         formulaChosen: input.formulaChosen,
         paymentStatus: "PENDING",
         paymentTransactionId: transactionId,
-        paymentAmount: proposedOpeningFee(input.visaType),
+        // Frais d'ouverture proposés pour CE pays et CETTE procédure (grille de l'agence, sinon montant par défaut).
+        paymentAmount: openingFee,
         paymentCurrency: "XAF",
         dossierStatus: "nouveau",
         // Documents uploadés
@@ -307,7 +310,7 @@ export const applicationRouter = router({
         input.fullName,
         dossierNumber,
         input.destination,
-        proposedOpeningFee(input.visaType), // montant proposé ; le montant du dossier est confirmé par écrit avant paiement
+        openingFee, // montant proposé ; le montant du dossier est confirmé par écrit avant paiement
         "XAF"
       )).catch(err => console.error("[Email] Dossier confirmation error:", err));
 
@@ -316,7 +319,7 @@ export const applicationRouter = router({
         dossierNumber,
         input.fullName,
         input.destination,
-        proposedOpeningFee(input.visaType),
+        openingFee,
         "XAF"
       )).catch(err => console.error("[Email] Admin alert error:", err));
 

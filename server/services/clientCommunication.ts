@@ -8,13 +8,15 @@ import { agencySettings, candidateFiles, candidateMessages, candidates, document
 import { clientNotifications } from "../../drizzle/caseTrackingSchema";
 import { candidateNotificationPrefs } from "../../drizzle/remoteSupportSchema";
 import { isWithinSendWindow } from "../../shared/bilanRelanceAuto";
-import { dossierClientLabel, type ClientLanguage } from "../../shared/clientCase";
+import type { ClientLanguage } from "../../shared/clientCase";
 import { buildProgressUpdate, formatWait, messageWait, planProgressUpdate, silenceState, type WaitLevel } from "../../shared/clientCommunication";
+import { procedureStageLabel, silenceTargetDays } from "../../shared/procedureStages";
 import { firstName } from "../../shared/remoteSupport";
 import { toE164WhatsApp } from "../../shared/whatsappPhone";
 import { sendClientNotificationEmail } from "../emailService";
 import type { getDb } from "../db";
 import { isWhatsAppConfigured, sendWhatsAppMessage } from "../whatsappService";
+import { loadCandidateProcedures } from "./candidateProcedure";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -27,7 +29,7 @@ const siteUrl = () => (process.env.SITE_URL || process.env.VITE_SITE_URL || "htt
 const rows = <T,>(result: unknown): T[] => ((Array.isArray(result) && Array.isArray(result[0]) ? result[0] : result) as T[]) ?? [];
 
 export type UnansweredMessage = { candidateId: number; fullName: string; email: string; dossierRef: string | null; waitingHours: number; waitLabel: string; level: WaitLevel; preview: string; at: string };
-export type SilentDossier = { candidateId: number; fullName: string; dossierRef: string; status: string; days: number; target: number; over: number; lastContactAt: string | null };
+export type SilentDossier = { candidateId: number; fullName: string; dossierRef: string; status: string; procedure: string | null; days: number; target: number; over: number; lastContactAt: string | null };
 export type OverdueRequest = { id: number; candidateId: number; fullName: string; documentLabel: string; overdueHours: number };
 
 export async function loadCommunicationDesk(db: Db, now: Date = new Date()): Promise<{
@@ -55,7 +57,7 @@ export async function loadCommunicationDesk(db: Db, now: Date = new Date()): Pro
 
   // Silence de l'agence : dossiers actifs dont le dernier contact (message du conseiller ou notification) dépasse le délai de l'étape.
   const active = await db
-    .select({ id: candidates.id, fullName: candidates.fullName, status: candidates.dossierStatus, ref: candidates.activeDossierNumber, since: candidates.activeDossierSetAt, createdAt: candidates.createdAt })
+    .select({ id: candidates.id, fullName: candidates.fullName, email: candidates.email, status: candidates.dossierStatus, ref: candidates.activeDossierNumber, since: candidates.activeDossierSetAt, createdAt: candidates.createdAt })
     .from(candidates)
     .where(and(isNull(candidates.deletedAt), isNotNull(candidates.activeDossierNumber), inArray(candidates.dossierStatus, ["nouveau", "evaluation", "documents", "traitement", "soumis"])))
     .limit(600);
@@ -69,10 +71,13 @@ export async function loadCommunicationDesk(db: Db, now: Date = new Date()): Pro
       if (!contact.has(row.candidateId) || at > (contact.get(row.candidateId) as Date)) contact.set(row.candidateId, at);
     }
   }
+  // Le délai dépend de la procédure du dossier (pays + type de visa) : un e-Visa se suit de plus près qu'une attente chez des employeurs.
+  const procedures = await loadCandidateProcedures(db, active.map((row) => ({ id: row.id, email: row.email }))).catch(() => new Map());
   const silent: SilentDossier[] = active.flatMap((row) => {
     const last = contact.get(row.id) ?? null;
-    const state = silenceState({ status: row.status, lastContactAt: last, since: row.since ?? row.createdAt, now });
-    return state?.overdue ? [{ candidateId: row.id, fullName: row.fullName, dossierRef: row.ref as string, status: row.status, days: state.days, target: state.target, over: state.over, lastContactAt: last ? last.toISOString() : null }] : [];
+    const procedure = procedures.get(row.id)?.label ?? null;
+    const state = silenceState({ status: row.status, lastContactAt: last, since: row.since ?? row.createdAt, now, targetDays: silenceTargetDays(row.status, procedure) });
+    return state?.overdue ? [{ candidateId: row.id, fullName: row.fullName, dossierRef: row.ref as string, status: row.status, procedure, days: state.days, target: state.target, over: state.over, lastContactAt: last ? last.toISOString() : null }] : [];
   }).sort((a, b) => b.over - a.over).slice(0, 100);
 
   const overdue = await db
@@ -147,6 +152,7 @@ export async function runProgressUpdates(db: Db, options: { dryRun?: boolean; no
   report.deferred = Math.max(0, planned.length - batch.length);
   if (dryRun) return report;
 
+  const batchProcedures = await loadCandidateProcedures(db, batch.map((row) => ({ id: row.id, email: row.email }))).catch(() => new Map());
   for (const row of batch) {
     const pref = prefs.get(row.id);
     if (inQuietHours(pref?.quietFrom ?? null, pref?.quietTo ?? null, now)) { report.deferred += 1; continue; }
@@ -156,7 +162,7 @@ export async function runProgressUpdates(db: Db, options: { dryRun?: boolean; no
     const myTurn: string[] = [];
     if (rejected.length) myTurn.push(language === "en" ? `Resend ${rejected.length} document(s) to replace.` : `Renvoyer ${rejected.length} pièce(s) à remplacer.`);
     if (pending.length) myTurn.push(language === "en" ? `Answer ${pending.length} document request(s) from your adviser.` : `Répondre à ${pending.length} demande(s) de pièce de votre conseiller.`);
-    const message = buildProgressUpdate({ language, firstName: firstName(row.fullName), dossierRef: row.ref ?? "", stageLabel: dossierClientLabel(row.status, language), teamDoing: null, myTurn, spaceUrl: `${siteUrl()}/mon-espace` });
+    const message = buildProgressUpdate({ language, firstName: firstName(row.fullName), dossierRef: row.ref ?? "", stageLabel: procedureStageLabel(batchProcedures.get(row.id)?.label ?? null, row.status, language), teamDoing: null, myTurn, spaceUrl: `${siteUrl()}/mon-espace` });
 
     let notified = false;
     try {
