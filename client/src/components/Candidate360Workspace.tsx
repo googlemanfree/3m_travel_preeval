@@ -1,6 +1,7 @@
 import { cvExpectationFor, isWorkProcedure } from "@shared/procedureVocabulary";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import AdminCandidatePasswordReset from "@/components/AdminCandidatePasswordReset";
+import AdminProcedureCircuitPanel from "@/components/AdminProcedureCircuitPanel";
 import { scrollBehavior } from "@/lib/motion";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
@@ -1510,6 +1511,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               </div>
             </section>
           )}
+          {/^(online|agency)_\d+$/.test(String(candidate.id)) ? <AdminProcedureCircuitPanel sessionToken={sessionToken} dossier={String(candidate.id)} /> : null}
           {/* Candidatures Luxembourg (employeurs, offres) : uniquement pour la procédure TRAVAIL — jamais pour des études, une visite ou un e-Visa. */}
           {workProcedure && isLuxembourgDestination(destinationDraft || data.evaluationContext?.destinationCountry || candidate.destinationCountry) && (
             <section className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm lg:p-5" data-testid="luxembourg-job-desk" aria-label="Bureau candidatures Luxembourg">

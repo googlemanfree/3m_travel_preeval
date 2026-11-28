@@ -17,7 +17,7 @@ export function normalizePublicEvaluationProject(
   if (!folded) return null;
   // Études avant travail (ex. « permis de travail étudiant »).
   if (/(etude|study|scolaire|academ|student|formation|ausbildung)/.test(folded)) return "etudes";
-  if (/(travail|work|emploi|job|qualified|qualifie|professionnel|travailleur)/.test(folded)) return "travail";
+  if (/(travail|work|emploi|job|qualified|qualifie(?!r)|professionnel|travailleur)/.test(folded)) return "travail";
   if (/(touris|visitor|visiteur|visite|court[_\s-]?sejour|loisirs)/.test(folded)) return "tourisme";
   if (folded === "work") return "travail";
   if (folded === "studies" || folded === "study") return "etudes";

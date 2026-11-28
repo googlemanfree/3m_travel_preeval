@@ -42,6 +42,7 @@ import { startProcedureWorkflowAuto } from "../services/procedureWorkflow";
 import { startProgressUpdateAuto } from "../services/clientCommunication";
 import { startProtocolRelanceAuto } from "../services/protocolRelance";
 import { startActivationRelanceAuto } from "../services/activationRelance";
+import { startCircuitDeadlineAuto } from "../services/procedureCircuit";
 import { backgroundJobsEnabled } from "../services/backgroundJobsSwitch";
 import { startActivationGuard } from "../services/activationGuard";
 import { startBilanAutoRelance } from "../services/bilanFollowUpActions";
@@ -231,6 +232,7 @@ async function startServer() {
     startBilanAutoRelance();
     startProtocolRelanceAuto();
     startActivationRelanceAuto();
+    startCircuitDeadlineAuto();
     startProgressUpdateAuto();
     startProcedureWorkflowAuto();
     startBilanAutoWorker();

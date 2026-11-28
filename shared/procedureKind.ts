@@ -21,7 +21,7 @@ function fold(value: string | null | undefined): string {
 const STRONG_RESIDENCE = /(^| )(rp|pr)( |$)|permanent|express entry|entree express|(^| )express( |$)|(^| )pnp( |$)|arrima|(^| )peq( |$)|installation|residence permanente|permanent resident/;
 const STUDY = /etud|study|student|academ|admission|formation|ausbildung|apprentissage|(^| )dli( |$)/;
 const FAMILY = /famill|family|regroupement|conjoint|spouse|parrainage|sponsor/;
-const WORK = /travail|work|emploi|worker|lmia|eimt|travailleur|salarie|qualified|qualifie|contrat|recrutement|(^| )job( |$)/;
+const WORK = /travail|work|emploi|worker|lmia|eimt|travailleur|salarie|qualified|qualifie(?!r)|contrat|recrutement|(^| )job( |$)/;
 const EVISA = /e ?visa|electroni|(^| )eta( |$)|(^| )ave( |$)|(^| )esta( |$)|autorisation de voyage|travel authori/;
 const VISITOR = /visiteur|visitor|touris|visite|court sejour|loisirs|schengen|voyage/;
 const WEAK_RESIDENCE = /residence|resident|titre de sejour|carte de sejour/;
