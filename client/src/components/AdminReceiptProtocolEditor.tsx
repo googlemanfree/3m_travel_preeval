@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminPaymentLedgerPanel } from "@/components/AdminPaymentLedgerPanel";
 
 type Props = {
   sessionToken: string;
@@ -159,9 +160,10 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
             </div>
 
             <Tabs defaultValue="receipt" className="flex min-h-0 flex-1 flex-col">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="receipt" data-testid="editor-tab-receipt">Reçu</TabsTrigger>
                 <TabsTrigger value="protocol" data-testid="editor-tab-protocol">Protocole d'accord</TabsTrigger>
+                <TabsTrigger value="ledger" data-testid="editor-tab-ledger">Versements</TabsTrigger>
               </TabsList>
 
               <TabsContent value="receipt" className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
@@ -244,6 +246,10 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                     <RotateCcw className="mr-2 h-4 w-4" />Rétablir le texte par défaut
                   </Button>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="ledger" className="min-h-0 flex-1 overflow-y-auto pr-1">
+                {candidateId && <AdminPaymentLedgerPanel sessionToken={sessionToken} candidateId={candidateId} />}
               </TabsContent>
             </Tabs>
 

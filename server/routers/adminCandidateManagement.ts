@@ -39,6 +39,7 @@ import { sendEmail as sendGenericEmail } from "../_core/email";
 import { storagePut } from "../storage";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { AGREEMENT_PROTOCOL_VERSION } from "../../shared/agreementProtocolContent";
+import { loadBalancesFor } from "../services/paymentLedger";
 import { needsProcedureRefresh, resolveProcedureKind, type ProcedureKind } from "../../shared/procedureKind";
 import { buildProtocolOneRichText, buildProtocolTwoRichText } from "../../shared/agreementProtocolCountryTemplates";
 import { createAgreementProtocolOnePdf } from "../agreementProtocolPdfService";
@@ -1274,6 +1275,9 @@ export const adminCandidateManagementRouter = router({
           candidateId: applications.candidateId,
           visaType: applications.visaType,
           destination: applications.destination,
+          paymentConfirmedAmount: applications.paymentConfirmedAmount,
+          paymentAmount: applications.paymentAmount,
+          paymentCurrency: applications.paymentCurrency,
         }).from(applications).where(and(
           eq(applications.paymentStatus, "SUCCESS"),
           isNull(applications.deletedAt),
@@ -1332,6 +1336,8 @@ export const adminCandidateManagementRouter = router({
           email: app.email,
           procedureKind: resolveProcedureKind(app.visaType),
           procedureLabel: [app.destination, app.visaType].filter(Boolean).join(" · ") || null,
+          openingAmount: Number(app.paymentConfirmedAmount ?? app.paymentAmount ?? proposedOpeningFee(app.visaType)),
+          openingCurrency: app.paymentCurrency ?? "XAF",
           paymentConfirmed: true,
           receiptAvailable,
           protocolSigned: Boolean(app.agreementSigned),
@@ -1379,6 +1385,8 @@ export const adminCandidateManagementRouter = router({
           email: dossier.email,
           procedureKind: resolveProcedureKind(dossier.visaType),
           procedureLabel: [dossier.destination, dossier.visaType].filter(Boolean).join(" · ") || null,
+          openingAmount: proposedOpeningFee(dossier.visaType),
+          openingCurrency: "XAF",
           paymentConfirmed: true,
           receiptAvailable,
           protocolSigned,
@@ -1406,7 +1414,13 @@ export const adminCandidateManagementRouter = router({
         return { ...row, packageSentAt, procedureRefreshNeeded: needsProcedureRefresh(kind, packageSentAt) };
       };
 
+      // Solde des avances : lu une seule fois pour toute la liste (suivi des versements + reçu enregistré).
+      const balances = await loadBalancesFor(db, [...onlinePipeline, ...agencyPipeline].flatMap((row) => {
+        const match = /^(online|agency)_(\d+)$/.exec(row.candidateId);
+        return match ? [{ source: match[1] as "online" | "agency", id: Number(match[2]), amount: row.openingAmount, currency: row.openingCurrency }] : [];
+      })).catch(() => new Map());
       const pipeline = [...onlinePipeline, ...agencyPipeline].map(withPackageDate)
+        .map((row) => ({ ...row, ledger: balances.get(row.candidateId.replace("_", ":")) ?? null }))
         .sort((a, b) => Number(a.receiptAvailable) - Number(b.receiptAvailable) || a.fullName.localeCompare(b.fullName, "fr"));
 
       return {

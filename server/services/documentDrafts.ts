@@ -52,12 +52,12 @@ function parse<T>(value: string | null | undefined): T | null {
   }
 }
 
-async function readSetting(db: Db, key: string): Promise<string | null> {
+export async function readDraftSetting(db: Db, key: string): Promise<string | null> {
   const [row] = await db.select({ settingValue: agencySettings.settingValue }).from(agencySettings).where(eq(agencySettings.settingKey, key)).limit(1);
   return row?.settingValue ?? null;
 }
 
-async function writeSetting(db: Db, key: string, value: string): Promise<void> {
+export async function writeDraftSetting(db: Db, key: string, value: string): Promise<void> {
   const [existing] = await db.select({ id: agencySettings.id }).from(agencySettings).where(eq(agencySettings.settingKey, key)).limit(1);
   if (existing) await db.update(agencySettings).set({ settingValue: value }).where(eq(agencySettings.id, existing.id));
   else await db.insert(agencySettings).values({ settingKey: key, settingValue: value });
@@ -68,12 +68,12 @@ async function deleteSetting(db: Db, key: string): Promise<void> {
 }
 
 export async function readReceiptDraft(db: Db, reference: PaymentReference): Promise<ReceiptDraft | null> {
-  const draft = parse<ReceiptDraft>(await readSetting(db, receiptDraftKey(reference)));
+  const draft = parse<ReceiptDraft>(await readDraftSetting(db, receiptDraftKey(reference)));
   return draft && Number.isFinite(draft.amount) && draft.amount > 0 && typeof draft.currency === "string" ? draft : null;
 }
 
 export async function readProtocolDraft(db: Db, reference: PaymentReference): Promise<ProtocolDraft | null> {
-  const draft = parse<ProtocolDraft>(await readSetting(db, protocolDraftKey(reference)));
+  const draft = parse<ProtocolDraft>(await readDraftSetting(db, protocolDraftKey(reference)));
   return draft && typeof draft.content === "string" && draft.content.trim().length >= PROTOCOL_MIN_LENGTH ? draft : null;
 }
 
@@ -119,7 +119,7 @@ export async function saveReceiptDraft(db: Db, reference: PaymentReference, inpu
     updatedAt: new Date().toISOString(),
     updatedBy: actor,
   };
-  await writeSetting(db, receiptDraftKey(reference), JSON.stringify(draft));
+  await writeDraftSetting(db, receiptDraftKey(reference), JSON.stringify(draft));
   return draft;
 }
 
@@ -127,7 +127,7 @@ export async function saveProtocolDraft(db: Db, reference: PaymentReference, con
   const error = validateProtocolContent(content);
   if (error) throw new Error(error);
   const draft: ProtocolDraft = { content: content.replace(/\r\n/g, "\n").trim(), updatedAt: new Date().toISOString(), updatedBy: actor };
-  await writeSetting(db, protocolDraftKey(reference), JSON.stringify(draft));
+  await writeDraftSetting(db, protocolDraftKey(reference), JSON.stringify(draft));
   return draft;
 }
 
