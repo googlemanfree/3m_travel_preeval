@@ -5,6 +5,7 @@ const cvService = vi.hoisted(() => ({
   extractTextFromPDF: vi.fn(),
   getPdfPageCount: vi.fn(),
   extractCVFieldsForForm: vi.fn(),
+  extractCVFieldsWithStatus: vi.fn(),
   extractCVFieldsFromImage: vi.fn(),
   generateAIEvaluationReport: vi.fn(),
 }));
@@ -30,7 +31,7 @@ describe("evaluation.extractFromStoredCV (lecture du CV par le serveur)", () => 
     loader.loadStoredCvBuffer.mockResolvedValue(pdf);
     cvService.getPdfPageCount.mockResolvedValue(2);
     cvService.extractTextFromPDF.mockResolvedValue("Licence en comptabilité, comptable depuis 2019.");
-    cvService.extractCVFieldsForForm.mockResolvedValue({ diplomaTitle: "Licence", currentJobTitle: "Comptable" });
+    cvService.extractCVFieldsWithStatus.mockResolvedValue({ fields: { diplomaTitle: "Licence", currentJobTitle: "Comptable" }, aiAvailable: true });
 
     const result = await evaluationRouter.createCaller({} as any).extractFromStoredCV(input);
 
@@ -50,7 +51,7 @@ describe("evaluation.extractFromStoredCV (lecture du CV par le serveur)", () => 
     loader.loadStoredCvBuffer.mockResolvedValue(null);
 
     await expect(evaluationRouter.createCaller({} as any).extractFromStoredCV(input)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(cvService.extractCVFieldsForForm).not.toHaveBeenCalled();
+    expect(cvService.extractCVFieldsWithStatus).not.toHaveBeenCalled();
   });
 
   it("un fichier qui n'est ni PDF ni image est refusé", async () => {
@@ -67,7 +68,7 @@ describe("evaluation.extractFromStoredCV (lecture du CV par le serveur)", () => 
     const result = await evaluationRouter.createCaller({} as any).extractFromStoredCV(input);
 
     expect(result).toMatchObject({ success: false, prefilledCount: 0 });
-    expect(cvService.extractCVFieldsForForm).not.toHaveBeenCalled();
+    expect(cvService.extractCVFieldsWithStatus).not.toHaveBeenCalled();
   });
 
   it("CV en image PNG : lu par la reconnaissance d'image", async () => {

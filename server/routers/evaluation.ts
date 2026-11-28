@@ -15,7 +15,7 @@ import { EVALUATION_SUBMISSION_LIMITS, createSubmissionGuard } from "../_core/pu
 import { notifyOwner } from "../_core/notification";
 import { generateDossierCode } from "../utils/generateDossierCode";
 import { sendEvaluationReceptionEmail } from "../emailService";
-import { extractCVFieldsForForm, extractCVFieldsFromImage, extractTextFromPDF, getPdfPageCount } from "../aiEvaluationService";
+import { extractCVFieldsForForm, extractCVFieldsFromImage, extractCVFieldsWithStatus, extractTextFromPDF, getPdfPageCount } from "../aiEvaluationService";
 import { generateGeminiEvaluationDraft } from "../geminiEvaluationDraftService";
 import { openStructuredEvaluation } from "../services/structuredEvaluationPipeline";
 import { logger } from "../_core/logger";
@@ -775,11 +775,14 @@ export const evaluationRouter = router({
           if (cvText.trim().length < 20) {
             return { success: false as const, fields: {}, prefilledCount: 0, message: "Le texte du CV n’a pas pu être lu (PDF scanné ?). Complétez le dossier manuellement." };
           }
-          const fields = (await extractCVFieldsForForm(cvText)) ?? {};
-          return { success: true as const, source: "pdf" as const, totalPages, fields, prefilledCount: Object.keys(fields).length };
+          const { fields, aiAvailable } = await extractCVFieldsWithStatus(cvText);
+          return { success: true as const, source: "pdf" as const, totalPages, fields, prefilledCount: Object.keys(fields).length, aiAvailable, textLength: cvText.trim().length };
         }
         const fields = (await extractCVFieldsFromImage(`data:${mimeType};base64,${buffer.toString("base64")}`)) ?? {};
-        return { success: true as const, source: "image" as const, fields, prefilledCount: Object.keys(fields).length };
+        if (Object.keys(fields).length === 0) {
+          return { success: false as const, fields: {}, prefilledCount: 0, message: "Ce CV est une image : l'analyse automatique n'a rien pu en lire (service indisponible ou image peu lisible). Complétez le dossier à partir du document." };
+        }
+        return { success: true as const, source: "image" as const, fields, prefilledCount: Object.keys(fields).length, aiAvailable: true, textLength: 0 };
       } catch (error) {
         logger.error("evaluation.cv_stored_extraction.failed", {}, error);
         return { success: false as const, fields: {}, prefilledCount: 0, message: "L’analyse automatique n’est pas disponible pour le moment. Réessayez dans quelques instants ou complétez le dossier manuellement." };
