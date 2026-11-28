@@ -111,6 +111,8 @@ import { adminDocumentDraftsRouter } from "./routers/adminDocumentDrafts";
 import { adminPaymentLedgerRouter } from "./routers/adminPaymentLedger";
 import { documentVerificationRouter } from "./routers/documentVerification";
 import { adminProcedureWorkflowRouter } from "./routers/adminProcedureWorkflow";
+import { adminProcedureCircuitRouter } from "./routers/adminProcedureCircuit";
+import { candidateProcedureCircuitRouter } from "./routers/candidateProcedureCircuit";
 import { profileUndoRouter } from "./routers/profileUndo";
 import { consistencyRouter } from "./routers/consistency";
 import { bilanAiRouter } from "./routers/bilanAi";
@@ -266,6 +268,8 @@ export const appRouter = router({
   adminPaymentLedger: adminPaymentLedgerRouter,
   documentVerification: documentVerificationRouter,
   adminProcedureWorkflow: adminProcedureWorkflowRouter,
+  adminProcedureCircuit: adminProcedureCircuitRouter,
+  candidateProcedureCircuit: candidateProcedureCircuitRouter,
   profileUndo: profileUndoRouter,
   consistency: consistencyRouter,
   bilanAi: bilanAiRouter,

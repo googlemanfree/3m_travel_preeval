@@ -1,4 +1,5 @@
 import { isWorkProcedure } from "@shared/procedureVocabulary";
+import ClientProcedureCircuitCard from "@/components/ClientProcedureCircuitCard";
 import { resolveProcedureKind } from "@shared/procedureKind";
 import { scrollBehavior } from "@/lib/motion";
 import React, { useState, useEffect, useRef } from "react";
@@ -908,6 +909,7 @@ export default function EvaluationSpace() {
           )}
           {stepAdvanceAlert && <div className="mt-3"><ClientDossierStepAlert change={stepAdvanceAlert} onDismiss={() => setStepAdvanceAlert(null)} /></div>}
           <div className="mt-4"><ClientPhaseGuide procedure={procedureForUi} /></div>
+          <div className="mt-4"><ClientProcedureCircuitCard /></div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {onlineDossiers.map((dossier) => {
               const status = clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned);
