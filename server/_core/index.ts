@@ -41,6 +41,7 @@ import { verifyEvaluationEmailTrackingToken } from "../services/evaluationEmailC
 import { startProcedureWorkflowAuto } from "../services/procedureWorkflow";
 import { startProgressUpdateAuto } from "../services/clientCommunication";
 import { startProtocolRelanceAuto } from "../services/protocolRelance";
+import { startActivationRelanceAuto } from "../services/activationRelance";
 import { backgroundJobsEnabled } from "../services/backgroundJobsSwitch";
 import { startActivationGuard } from "../services/activationGuard";
 import { startBilanAutoRelance } from "../services/bilanFollowUpActions";
@@ -229,6 +230,7 @@ async function startServer() {
     startActivationGuard();
     startBilanAutoRelance();
     startProtocolRelanceAuto();
+    startActivationRelanceAuto();
     startProgressUpdateAuto();
     startProcedureWorkflowAuto();
     startBilanAutoWorker();
