@@ -37,6 +37,34 @@ export type ProtocolDraft = {
   updatedBy: string;
 };
 
+/** Versions précédentes conservées (reçu : 10, protocole : 5, car le texte est long). Rien n'est jamais perdu après un « Enregistrer ». */
+export const RECEIPT_HISTORY_MAX = 10;
+export const PROTOCOL_HISTORY_MAX = 5;
+export const receiptHistoryKey = (reference: PaymentReference) => `receipt_history:${reference.source}:${reference.id}`;
+export const protocolHistoryKey = (reference: PaymentReference) => `protocol_history:${reference.source}:${reference.id}`;
+
+export type ReceiptVersion = ReceiptDraft & { replacedAt: string; replacedBy: string };
+export type ProtocolVersion = ProtocolDraft & { replacedAt: string; replacedBy: string };
+
+async function pushHistory<T>(db: Db, key: string, entry: T, max: number): Promise<void> {
+  const previous = parse<T[]>(await readDraftSetting(db, key)) ?? [];
+  await writeDraftSetting(db, key, JSON.stringify([entry, ...previous].slice(0, max)));
+}
+
+export async function readReceiptHistory(db: Db, reference: PaymentReference): Promise<ReceiptVersion[]> {
+  return parse<ReceiptVersion[]>(await readDraftSetting(db, receiptHistoryKey(reference))) ?? [];
+}
+
+export async function readProtocolHistory(db: Db, reference: PaymentReference): Promise<ProtocolVersion[]> {
+  return parse<ProtocolVersion[]>(await readDraftSetting(db, protocolHistoryKey(reference))) ?? [];
+}
+
+/** Deux versions du reçu sont-elles identiques sur ce que lit le candidat ? (les champs de traçabilité ne comptent pas) */
+export function sameReceipt(a: ReceiptDraft, b: ReceiptDraft): boolean {
+  return a.amount === b.amount && a.currency === b.currency && a.paymentDate === b.paymentDate && a.paymentMethod === b.paymentMethod
+    && (a.paymentReference ?? null) === (b.paymentReference ?? null) && (a.paymentNature ?? null) === (b.paymentNature ?? null) && (a.balanceDue ?? null) === (b.balanceDue ?? null);
+}
+
 export const MAX_RECEIPT_AMOUNT = 1_000_000_000;
 export const PROTOCOL_MIN_LENGTH = 200;
 export const PROTOCOL_MAX_LENGTH = 60_000;
@@ -119,6 +147,9 @@ export async function saveReceiptDraft(db: Db, reference: PaymentReference, inpu
     updatedAt: new Date().toISOString(),
     updatedBy: actor,
   };
+  // La version remplacée est conservée dans l'historique (avec qui l'a remplacée et quand) quand elle diffère réellement.
+  const previous = await readReceiptDraft(db, reference);
+  if (previous && !sameReceipt(previous, draft)) await pushHistory<ReceiptVersion>(db, receiptHistoryKey(reference), { ...previous, replacedAt: draft.updatedAt, replacedBy: actor }, RECEIPT_HISTORY_MAX);
   await writeDraftSetting(db, receiptDraftKey(reference), JSON.stringify(draft));
   return draft;
 }
@@ -127,6 +158,8 @@ export async function saveProtocolDraft(db: Db, reference: PaymentReference, con
   const error = validateProtocolContent(content);
   if (error) throw new Error(error);
   const draft: ProtocolDraft = { content: content.replace(/\r\n/g, "\n").trim(), updatedAt: new Date().toISOString(), updatedBy: actor };
+  const previous = await readProtocolDraft(db, reference);
+  if (previous && previous.content !== draft.content) await pushHistory<ProtocolVersion>(db, protocolHistoryKey(reference), { ...previous, replacedAt: draft.updatedAt, replacedBy: actor }, PROTOCOL_HISTORY_MAX);
   await writeDraftSetting(db, protocolDraftKey(reference), JSON.stringify(draft));
   return draft;
 }

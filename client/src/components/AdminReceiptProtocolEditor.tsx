@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminPaymentLedgerPanel } from "@/components/AdminPaymentLedgerPanel";
 import { AdminDossierTimeline } from "@/components/AdminDossierTimeline";
+import { AdminDocumentVersions } from "@/components/AdminDocumentVersions";
 
 type Props = {
   sessionToken: string;
@@ -93,6 +94,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
 
   const refresh = () => {
     void utils.adminDocumentDrafts.get.invalidate();
+    void utils.adminDocumentDrafts.history.invalidate();
     onChanged?.();
   };
   const fail = (title: string) => (error: { message: string }) => toast.error(title, { description: error.message });
@@ -255,6 +257,22 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
               </TabsContent>
 
               <TabsContent value="timeline" className="min-h-0 flex-1 overflow-y-auto pr-1">
+                {candidateId && (
+                  <AdminDocumentVersions
+                    sessionToken={sessionToken}
+                    candidateId={candidateId}
+                    onRestoreProtocol={(content) => setProtocol(content)}
+                    onRestoreReceipt={(version) => {
+                      setAmount(String(Math.round(version.amount)));
+                      setCurrency(version.currency);
+                      setPaymentDate(toLocalInput(version.paymentDate));
+                      setMethod(version.paymentMethod);
+                      setReference(version.paymentReference ?? "");
+                      setPaymentNature(version.paymentNature ?? "");
+                      setBalanceDue(version.balanceDue ? String(Math.round(version.balanceDue)) : "");
+                    }}
+                  />
+                )}
                 {candidateId && <AdminDossierTimeline sessionToken={sessionToken} candidateId={candidateId} />}
               </TabsContent>
             </Tabs>

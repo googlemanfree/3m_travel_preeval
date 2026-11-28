@@ -25,6 +25,7 @@ import {
 } from "../../shared/paymentLedger";
 import { applyReceiptDraft, readDraftSetting, readReceiptDraft, writeDraftSetting } from "./documentDrafts";
 import { loadDossier, type Loaded, type PaymentReference } from "./paymentPackage";
+import { tryIssueVerificationCode } from "./documentVerification";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -116,7 +117,9 @@ export async function sendComplementReceipt(db: Db, reference: PaymentReference,
   // Situation à la date de ce versement : premier reçu + compléments jusqu'à celui-ci.
   const upTo: Ledger = { ...ledger, entries: ledger.entries.filter((item) => item.number <= entry.number) };
   const atThatTime = summarizeLedger({ ledger: upTo, initialAmount: dossier.amount, currency: dossier.currency, draftTarget: dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null });
+  const verification = await tryIssueVerificationCode(db, { kind: "receipt_complement", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: entry.amount, currency: entry.currency });
   const input = {
+    verification,
     dossierNumber: dossier.dossierNumber, fullName: dossier.fullName, email: dossier.email, amount: entry.amount, currency: entry.currency,
     paymentDate: new Date(entry.paymentDate), paymentMethod: entry.method, paymentReference: entry.reference, validatedBy: actor,
     destination: dossier.destination, visaType: dossier.visaType,

@@ -1,4 +1,5 @@
 import React from "react";
+import { AdminPaymentReconciliationPanel } from "@/components/AdminPaymentReconciliationPanel";
 import { Bell, Copy, FilePenLine, FileText, KeyRound, Loader2, Printer, RefreshCw, Send, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -333,6 +334,8 @@ export default function AdminContractsReceiptsDesk({ sessionToken, onOpenCandida
                 </tbody>
               </table>
             </div>
+
+            <AdminPaymentReconciliationPanel sessionToken={sessionToken} onOpenCandidate={onOpenCandidate} />
 
             {Boolean(data?.recentAudit?.length) && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">

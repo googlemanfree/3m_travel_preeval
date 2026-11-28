@@ -1688,13 +1688,19 @@ export const candidateRouter = router({
           clientIpAddress: ipAddress,
           dateDuJour: signedAtDate.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }),
         };
-        const protocolText = buildProtocolOneRichText(protocolVariables, dossier.destination, dossier.visaType);
+        // L'exemplaire signé reproduit le texte réellement envoyé au candidat (celui modifié par l'administrateur, s'il l'a été).
+        const { readProtocolDraft: readSentProtocol } = await import("../services/documentDrafts");
+        const { tryIssueVerificationCode } = await import("../services/documentVerification");
+        const sentProtocol = await readSentProtocol(db, { source: "agency", id: dossier.id }).catch(() => null);
+        const protocolText = sentProtocol?.content ?? buildProtocolOneRichText(protocolVariables, dossier.destination, dossier.visaType);
+        const signedVerification = await tryIssueVerificationCode(db, { kind: "protocol_signed", dossierNumber, holderName: dossier.fullName });
         const protocolPdf = await createAgreementProtocolOnePdf({
           dossierNumber,
           fullName: dossier.fullName,
           destination: dossier.destination,
           visaType: dossier.visaType,
           variables: protocolVariables,
+          verification: signedVerification,
           content: protocolText,
           signature: {
             name: input.signatureName.trim(),
@@ -1886,12 +1892,19 @@ export const candidateRouter = router({
         clientIpAddress: ipAddress,
         dateDuJour: signedAtDate.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }),
       };
-      const protocolText = buildProtocolOneRichText(protocolVariables, application.destination, application.visaType);
+      // L'exemplaire signé reproduit le texte réellement envoyé au candidat (celui modifié par l'administrateur, s'il l'a été).
+      const { readProtocolDraft: readSentProtocol } = await import("../services/documentDrafts");
+      const { tryIssueVerificationCode } = await import("../services/documentVerification");
+      const sentProtocol = await readSentProtocol(db, { source: "online", id: application.id }).catch(() => null);
+      const protocolText = sentProtocol?.content ?? buildProtocolOneRichText(protocolVariables, application.destination, application.visaType);
+      const signedVerification = await tryIssueVerificationCode(db, { kind: "protocol_signed", dossierNumber: application.dossierNumber, holderName: application.fullName });
       const protocolPdf = await createAgreementProtocolOnePdf({
         dossierNumber: application.dossierNumber,
         fullName: application.fullName,
         destination: application.destination,
+        visaType: application.visaType,
         variables: protocolVariables,
+        verification: signedVerification,
         content: protocolText,
         signature: {
           name: input.signatureName.trim(),

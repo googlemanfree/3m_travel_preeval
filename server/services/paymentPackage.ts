@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { agencyDossierDocuments, agencyDossiers, applications, clientDocuments, paymentAuditLogs, paymentReceiptApprovals } from "../../drizzle/schema";
 import { clientNotifications } from "../../drizzle/caseTrackingSchema";
 import { AGREEMENT_PROTOCOL_VERSION } from "../../shared/agreementProtocolContent";
@@ -12,6 +12,7 @@ import { buildPaymentReceiptPdf, formatPaymentAmount } from "../utils/paymentRec
 import { proposedOpeningFee } from "../../shared/openingFee";
 import { buildPaymentPackageEmail } from "./paymentPackageEmail";
 import { promoteOnlineApplicationToActiveNumber } from "./promotePaidReference";
+import { tryIssueVerificationCode } from "./documentVerification";
 import type { PaymentNature } from "../../shared/paymentNature";
 import { applyReceiptDraft, readProtocolDraft, readReceiptDraft } from "./documentDrafts";
 
@@ -153,6 +154,21 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
     [approval] = await db.select().from(paymentReceiptApprovals).where(and(eq(paymentReceiptApprovals.source, reference.source), eq(paymentReceiptApprovals.paymentId, reference.id), eq(paymentReceiptApprovals.candidateEmail, dossier.email))).orderBy(desc(paymentReceiptApprovals.approvedAt)).limit(1);
   }
 
+  // Renvoi après modification du reçu : le nouveau reçu est un RECTIFICATIF qui annule et remplace celui déjà envoyé.
+  let rectification: { number: number; replacesSentAt: Date } | null = null;
+  if (options.resend) {
+    const previousSends = await db
+      .select({ createdAt: paymentAuditLogs.createdAt })
+      .from(paymentAuditLogs)
+      .where(and(eq(paymentAuditLogs.paymentId, reference.id), eq(paymentAuditLogs.candidateEmail, dossier.email), inArray(paymentAuditLogs.action, ["receipt_protocol_sent", "receipt_protocol_resent"])))
+      .orderBy(desc(paymentAuditLogs.createdAt));
+    const lastSent = previousSends[0] ? new Date(previousSends[0].createdAt as unknown as string) : null;
+    const draft = await readReceiptDraft(db, reference);
+    // Rectificatif seulement si le reçu a été modifié depuis le dernier envoi ; sinon c'est le même reçu, simplement renvoyé.
+    if (lastSent && draft && new Date(draft.updatedAt) > lastSent) rectification = { number: previousSends.length, replacesSentAt: lastSent };
+  }
+  // Un code de vérification par document émis : le QR code renvoie vers la page publique « Vérifier un document ».
+  const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: dossier.amount, currency: dossier.currency });
   const receiptPdf = await buildPaymentReceiptPdf({
     dossierNumber: dossier.dossierNumber,
     fullName: dossier.fullName,
@@ -170,19 +186,23 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
     receiptSignatureHash: approval?.signatureHash,
     paymentNature: dossier.paymentNature,
     balanceDue: dossier.balanceDue,
+    verification: receiptVerification,
+    rectification,
   });
 
   const protocolVariables = buildProtocolVariables(dossier, adminEmail);
+  const protocolVerification = await tryIssueVerificationCode(db, { kind: "protocol", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName });
   const protocolPdf = await createAgreementProtocolOnePdf({
     dossierNumber: dossier.dossierNumber,
     fullName: dossier.fullName,
     destination: dossier.destination,
     visaType: dossier.visaType,
+    verification: protocolVerification,
     variables: protocolVariables,
     content: protocolDraft?.content ?? buildProtocolOneRichText(protocolVariables, dossier.destination || "", dossier.visaType || null),
   });
 
-  const receiptFileName = `Recu-paiement-${dossier.dossierNumber}.pdf`;
+  const receiptFileName = rectification ? `Recu-rectificatif-${rectification.number}-${dossier.dossierNumber}.pdf` : `Recu-paiement-${dossier.dossierNumber}.pdf`;
   const protocolFileName = `Protocole-accord-01-${dossier.dossierNumber}.pdf`;
   const message = buildPaymentPackageEmail({
     fullName: dossier.fullName,
@@ -191,6 +211,7 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
     siteUrl: process.env.SITE_URL || "https://www.3mtravelagency.com",
     receiptFileName,
     protocolFileName,
+    rectificationNumber: rectification?.number,
   });
   try {
     await sendEmail({

@@ -61,6 +61,7 @@ import CniPasseport from "./pages/CniPasseport";
 // Pages de contenu chargées à la demande : hors du lot d'entrée, et leur <html lang> n'est plus écrasé par LanguageProvider au montage.
 const Faq = lazyWithTimeout(() => import("./pages/Faq"));
 const VerifierAgence = lazyWithTimeout(() => import("./pages/VerifierAgence"));
+const VerifierDocument = lazyWithTimeout(() => import("./pages/VerifierDocument"));
 const GuidesHub = lazyWithTimeout(() => import("./pages/GuidesHub"));
 const EnFaq = lazyWithTimeout(() => import("./pages/EnFaq"));
 const EnVerifyAgency = lazyWithTimeout(() => import("./pages/EnVerifyAgency"));
@@ -400,6 +401,7 @@ function Router() {
       <Route path={"/avis"} component={Avis} />
       <Route path={"/faq"} component={Faq} />
       <Route path={"/verifier-une-agence"} component={VerifierAgence} />
+      <Route path={"/verifier-document"} component={VerifierDocument} />
       <Route path={"/guides"} component={GuidesHub} />
       <Route path={"/guides/:slug"} component={GuidePage} />
       <Route path={"/blog"} component={Blog} />
