@@ -200,6 +200,27 @@ export async function sendVerificationLink(
   }
 }
 
+/** Rappel d'activation : même lien personnel que l'e-mail d'inscription (nouveau jeton, valable 24 h), avec un texte propre à chaque rappel. */
+export async function sendActivationReminderEmail(input: { to: string; fullName: string; title: string; body: string; verificationToken: string; redirect?: string }): Promise<void> {
+  const baseUrl = (SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "");
+  const allowedRedirect = input.redirect && input.redirect.startsWith("/") && !input.redirect.startsWith("//") ? input.redirect : undefined;
+  const verifyUrl = `${baseUrl}/verify-email-link?token=${encodeURIComponent(input.verificationToken)}${allowedRedirect ? `&redirect=${encodeURIComponent(allowedRedirect)}` : ""}`;
+  const safeVerifyUrl = escapeEmailHtml(verifyUrl);
+  await sendGenericEmail({
+    to: input.to,
+    subject: `${input.title} — 3M TRAVEL AGENCY`,
+    html: renderBrandedEmailHtml({
+      title: input.title,
+      preheader: "Confirmez votre adresse pour activer votre espace candidat",
+      bodyHtml: `
+        <p>Bonjour <strong>${escapeEmailHtml(input.fullName)}</strong>,</p>
+        <p>${escapeEmailHtml(input.body)}</p>`,
+      cta: { label: "Confirmer mon email", url: verifyUrl },
+      noteHtml: `Si le bouton n’apparaît pas, copiez-collez ce lien dans votre navigateur :<br><a href="${safeVerifyUrl}" style="color:#2b6cb8;word-break:break-all">${safeVerifyUrl}</a><br><br>Ce lien est personnel et valable <strong>24 heures</strong>. Ne le partagez avec personne. Vous n’êtes pas à l’origine de cette inscription ? Ignorez simplement ce message.`,
+    }),
+  });
+}
+
 export async function sendVerificationOtp(to: string, fullName: string, otp: string): Promise<void> {
   try {
     await sendGenericEmail({
