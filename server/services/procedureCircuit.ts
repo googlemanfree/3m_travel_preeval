@@ -167,7 +167,9 @@ export async function moveCircuitStep(db: Db, ref: CircuitRef, toKey: string, ad
   // Entrée dans l'après-décision : les tâches (billet, assurance, logement, formalités d'arrivée) sont créées, sans doublon.
   if (target.stage === "after") await createAfterDecisionTasks(db, ref, admin).catch((error) => console.warn("[circuit] tâches après décision non créées", error instanceof Error ? error.message : error));
   if (targetIndex > currentIndex && context.candidateId) {
-    await db.insert(clientNotifications).values({ candidateId: context.candidateId, type: "dossier_step", title: "Votre dossier avance", body: `Votre dossier ${context.dossierNumber} est passé à l'étape : ${target.label.fr}.`, actionUrl: "/mon-espace" }).catch(() => undefined);
+    // Espace client toujours ; e-mail et WhatsApp selon les préférences du candidat (voir stepNotification).
+    const { notifyCandidateStepAdvance } = await import("./stepNotification");
+    await notifyCandidateStepAdvance(db, { candidateId: context.candidateId, fullName: context.fullName, email: context.email, dossierNumber: context.dossierNumber, procedureLabel: context.procedureLabel, step: { key: target.key, label: target.label } }).catch((error) => console.warn("[circuit] notification d'étape non envoyée", error instanceof Error ? error.message : error));
   }
   return loadCircuitState(db, ref);
 }
