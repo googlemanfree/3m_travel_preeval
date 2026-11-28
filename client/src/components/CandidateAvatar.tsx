@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { shrinkImageForUpload } from "@/lib/shrinkImage";
 import { Camera, CheckCircle2, Loader, RefreshCw } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { verifyHumanPortrait } from "@/lib/portraitVerification";
@@ -44,6 +45,16 @@ function uploadErrorMessage(error: unknown): string {
   return message;
 }
 
+/** E-mail du compte connecté (enregistré à la connexion) : repli quand le composant parent ne le fournit pas. */
+function storedCandidateEmail(): string {
+  try {
+    const info = JSON.parse(localStorage.getItem("3m_candidate_info") ?? "{}") as { email?: string };
+    return typeof info.email === "string" ? info.email : "";
+  } catch {
+    return "";
+  }
+}
+
 export default function CandidateAvatar({
   fullName,
   avatarUrl,
@@ -65,20 +76,23 @@ export default function CandidateAvatar({
   const ariaLabel = passportPhotoRequired ? "Déposer une photo type passeport" : "Reprendre la photo de profil";
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    if (!picked.type.startsWith("image/")) {
       setError("Merci de choisir une image.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("L'image doit faire moins de 5 Mo.");
+    if (picked.size > 40 * 1024 * 1024) {
+      setError("Cette image est trop lourde (40 Mo maximum).");
       return;
     }
     setError("");
     setSuccessHint("");
-    if (!email) {
-      setError("Votre e-mail de connexion est nécessaire pour sécuriser ce changement.");
+    // Photo de téléphone : réduite avant l'envoi (le serveur refuse au-delà de 5 Mo).
+    const file = await shrinkImageForUpload(picked);
+    const accountEmail = email || storedCandidateEmail();
+    if (!accountEmail) {
+      setError("Impossible de retrouver l'adresse e-mail de votre compte. Reconnectez-vous puis réessayez.");
       return;
     }
     setUploading(true);
@@ -89,7 +103,7 @@ export default function CandidateAvatar({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("fileType", "photo_identite");
-      formData.append("email", email.trim().toLowerCase());
+      formData.append("email", accountEmail.trim().toLowerCase());
       formData.append("captureMethod", "gallery");
 
       const res = await fetch("/api/candidate/upload-public", { method: "POST", body: formData });

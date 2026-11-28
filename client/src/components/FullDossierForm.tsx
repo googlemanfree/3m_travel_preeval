@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { shrinkImageForUpload } from "@/lib/shrinkImage";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -117,6 +118,12 @@ const DESTINATIONS = [
   { value: "emirats", label: "🇦🇪 Émirats Arabes Unis" },
   { value: "autre", label: "🌍 Autre pays" },
 ];
+
+// Catégories acceptées par le serveur pour les pièces de ce formulaire (toutes les autres : « other »).
+const SERVER_UPLOAD_TYPES: Record<string, string> = {
+  passeport: "passport", cv: "cv", diplome: "diploma", releve_bancaire: "bank_statement", acte_naissance: "birth_certificate",
+  acte_mariage: "marriage_certificate", casier_judiciaire: "police_clearance", photo_identite: "photo_identite",
+};
 
 const DOCUMENT_TYPES: { type: string; label: string; required: boolean; visas?: VisaCategory[] }[] = [
   { type: "passeport", label: "Passeport (pages bio + visas)", required: true },
@@ -278,23 +285,31 @@ export default function FullDossierForm({ initialVisaType, initialDestination, p
   const handleDocumentUpload = async (docType: string, file: File) => {
     setUploadingDoc(docType);
     try {
+      const toSend = await shrinkImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
-      formData.append("type", docType);
+      formData.append("file", toSend);
+      // Le serveur lit « fileType » (et non « type ») et ne connaît que ses propres catégories : les pièces propres à ce formulaire sont rangées dans « other ».
+      formData.append("fileType", SERVER_UPLOAD_TYPES[docType] ?? "other");
+      if (docType === "photo_identite") {
+        formData.append("email", form.email.trim().toLowerCase());
+        formData.append("captureMethod", "gallery");
+      }
       const res = await fetch("/api/candidate/upload-public", { method: "POST", body: formData });
-      if (!res.ok) throw new Error("Erreur upload");
-      const data = await res.json();
-      const newDoc: UploadedFile = { type: docType, url: data.url, key: data.key, name: file.name };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Erreur upload");
+      const fileUrl = (data.fileUrl ?? data.url) as string;
+      const newDoc: UploadedFile = { type: docType, url: fileUrl, key: (data.fileKey ?? data.key) as string, name: file.name };
       setForm(prev => ({
         ...prev,
         documents: [...prev.documents.filter(d => d.type !== docType), newDoc],
-        ...(docType === "passeport" ? { passportUrl: data.url } : {}),
-        ...(docType === "cv" ? { cvUrl: data.url } : {}),
-        ...(docType === "diplome" ? { diplomaUrl: data.url } : {}),
+        ...(docType === "passeport" ? { passportUrl: fileUrl } : {}),
+        ...(docType === "cv" ? { cvUrl: fileUrl } : {}),
+        ...(docType === "diplome" ? { diplomaUrl: fileUrl } : {}),
       }));
       toast.success(`${file.name} ajouté avec succès.`);
-    } catch {
-      toast.error("Impossible de téléverser le document.");
+    } catch (error) {
+      const offline = error instanceof TypeError;
+      toast.error(offline ? "Connexion instable : le document n’a pas pu être envoyé. Réessayez." : error instanceof Error && error.message && error.message !== "Erreur upload" ? error.message : "Impossible de téléverser le document.");
     } finally {
       setUploadingDoc(null);
     }

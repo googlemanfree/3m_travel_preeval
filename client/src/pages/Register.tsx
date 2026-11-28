@@ -15,6 +15,7 @@ import { evaluationRequiresCv } from "@shared/evaluationVisaCv";
 import { DestinationPicker } from "@/components/CountryPicker";
 
 const LOGO_URL = "/logo-3m.webp";
+const REGISTER_DRAFT_KEY = "3m_register_draft";
 
 // Listes courtes pour les questions de projet (facultatives) proposées selon le pays et le type de projet.
 const EDUCATION_LEVEL_OPTIONS = ["Baccalauréat", "Formation professionnelle / BTS", "Licence / Bachelor", "Master", "Doctorat", "Autre"];
@@ -72,10 +73,38 @@ export default function Register() {
     employmentStatus: "",
     languageLevel: "",
   });
+  // Brouillon : sur mobile, ouvrir la caméra ou une autre application peut recharger la page et faire perdre toute la saisie.
+  // Les mots de passe, le portrait et le CV ne sont jamais conservés.
+  const [draftRestored, setDraftRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(REGISTER_DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as { savedAt?: number; form?: Partial<typeof form> };
+        if (draft.savedAt && Date.now() - draft.savedAt < 24 * 60 * 60 * 1000 && draft.form) {
+          const { password: _password, confirmPassword: _confirm, ...safe } = draft.form as Record<string, unknown>;
+          setForm((current) => ({ ...current, ...(safe as Partial<typeof form>) }));
+          setDraftRestored(true);
+        } else {
+          localStorage.removeItem(REGISTER_DRAFT_KEY);
+        }
+      }
+    } catch { /* stockage indisponible : aucun brouillon */ }
+  }, []);
+  useEffect(() => {
+    try {
+      const { password: _password, confirmPassword: _confirm, ...safe } = form;
+      const hasContent = Object.values(safe).some((value) => (Array.isArray(value) ? value.length > 0 : value !== "" && value !== "no"));
+      if (hasContent) localStorage.setItem(REGISTER_DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), form: safe }));
+    } catch { /* stockage indisponible */ }
+  }, [form]);
+
   const isFullNameInvalid = form.fullName.length > 0 && form.fullName.trim().length < 2;
-  const isEmailInvalid = form.email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
+  const cleanEmail = form.email.trim().toLowerCase();
+  const isEmailInvalid = cleanEmail.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
   const passwordStrength = getPasswordStrength(form.password);
-  const isPasswordInvalid = form.password.length > 0 && passwordStrength.score < 3;
+  // Mêmes conditions que le serveur : 8 caractères, une majuscule, un chiffre (le caractère spécial reste un plus, pas une obligation).
+  const isPasswordInvalid = form.password.length > 0 && !(form.password.length >= 8 && /[A-Z]/.test(form.password) && /[0-9]/.test(form.password));
   const isConfirmationInvalid = form.confirmPassword.length > 0 && form.password !== form.confirmPassword;
   // Le formulaire s'adapte au pays principal : questions de projet en plus quand le site a un
   // guide détaillé, version courte sinon. Seuls les champs affichés sont envoyés.
@@ -96,7 +125,7 @@ export default function Register() {
   const workVisaRequiresCv = evaluationRequiresCv(form.visaType);
   const missingRegistrationRequirements = [
     !form.fullName.trim() ? "votre nom complet" : null,
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) ? "une adresse e-mail valide" : null,
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ? "une adresse e-mail valide" : null,
     form.phone.trim().length < 8 ? "un numéro WhatsApp avec indicatif" : null,
     form.password.length < 8 || !/[A-Z]/.test(form.password) || !/[0-9]/.test(form.password) ? "un mot de passe conforme" : null,
     form.password !== form.confirmPassword ? "la confirmation du mot de passe" : null,
@@ -118,7 +147,7 @@ export default function Register() {
 
   // Valider le formulaire en temps réel
   useEffect(() => {
-    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
     const passwordValid = form.password.length >= 8 && /[A-Z]/.test(form.password) && /[0-9]/.test(form.password);
     const passwordMatch = form.password === form.confirmPassword;
     const isValid = form.fullName && form.email && emailValid && form.password && passwordValid && passwordMatch && form.preferredDestinations.length > 0;
@@ -132,7 +161,8 @@ export default function Register() {
       // Afficher l'animation de succès
       setShowSuccessAnimation(true);
       // Conserver uniquement le nécessaire pour terminer le profil sécurisé.
-      localStorage.setItem("registrationEmail", form.email);
+      try { localStorage.removeItem(REGISTER_DRAFT_KEY); } catch { /* stockage indisponible */ }
+      localStorage.setItem("registrationEmail", cleanEmail);
       localStorage.setItem("candidateId", String(data.candidateId));
       localStorage.setItem("registrationEvaluationDeclaration", form.evaluationAlreadyCompleted);
       // Aucun JWT candidat n’est créé avant la validation du lien d’activation.
@@ -144,7 +174,7 @@ export default function Register() {
           : "Compte créé. Utilisez le renvoi sécurisé si l’e-mail n’arrive pas.",
       );
       window.setTimeout(() => {
-        navigate(`/verify-email-sent?email=${encodeURIComponent(form.email)}${activationEmailSent ? "" : "&sent=0"}${from ? `&from=${encodeURIComponent(from)}` : ""}`);
+        navigate(`/verify-email-sent?email=${encodeURIComponent(cleanEmail)}${activationEmailSent ? "" : "&sent=0"}${from ? `&from=${encodeURIComponent(from)}` : ""}`);
       }, 1600);
     },
     onError: (err) => {
@@ -169,7 +199,7 @@ export default function Register() {
       toast.error("Veuillez remplir tous les champs obligatoires.");
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       toast.error("Veuillez saisir une adresse e-mail valide.");
       return;
     }
@@ -207,7 +237,7 @@ export default function Register() {
     }
 
     try {
-      const preflight = await duplicatePreflightMutation.mutateAsync({ fullName: form.fullName, email: form.email });
+      const preflight = await duplicatePreflightMutation.mutateAsync({ fullName: form.fullName, email: cleanEmail });
       if (preflight.hasDuplicate) {
         const message = preflight.message ?? "Un compte ou dossier proche existe déjà.";
         setDuplicateConflict(message);
@@ -238,7 +268,7 @@ export default function Register() {
       const uploadForm = new FormData();
       uploadForm.append("file", portrait.file);
       uploadForm.append("fileType", "photo_identite");
-      uploadForm.append("email", form.email.trim().toLowerCase());
+      uploadForm.append("email", cleanEmail);
       uploadForm.append("captureMethod", portrait.method);
       const response = await fetch("/api/candidate/upload-public", { method: "POST", body: uploadForm });
       const result = await response.json().catch(() => ({}));
@@ -258,8 +288,8 @@ export default function Register() {
         cvFileName = registrationCv.name;
       }
       registerMutation.mutate({
-        fullName: form.fullName,
-        email: form.email,
+        fullName: form.fullName.trim(),
+        email: cleanEmail,
         password: form.password,
         portraitVerificationToken: result.portraitVerificationToken,
         evaluationAlreadyCompleted: form.evaluationAlreadyCompleted === "yes",
@@ -271,7 +301,10 @@ export default function Register() {
         cvFileName,
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d’envoyer le portrait.");
+      const offline = error instanceof TypeError || (error instanceof Error && /failed to fetch|network|load failed/i.test(error.message));
+      toast.error(offline
+        ? "Connexion instable : la photo n’a pas pu être envoyée. Vos informations sont conservées, vérifiez votre connexion puis appuyez de nouveau sur « Créer mon compte »."
+        : error instanceof Error ? error.message : "Impossible d’envoyer le portrait.");
     } finally {
       setIsUploadingPortrait(false);
     }
@@ -328,6 +361,11 @@ export default function Register() {
             <p className="text-gray-500 text-sm mt-1">Rejoignez l'espace candidat 3M TRAVEL AGENCY</p>
           </div>
 
+          {draftRestored && (
+            <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900" role="status" data-testid="register-draft-restored">
+              Nous avons retrouvé vos informations saisies précédemment. Ressaisissez seulement votre mot de passe, votre CV et votre portrait.
+            </p>
+          )}
           <form onSubmit={handleSubmit} noValidate className="space-y-4" aria-busy={registerMutation.isPending || isUploadingPortrait || showSuccessAnimation}>
             {/* Nom complet */}
             <div>
@@ -410,7 +448,7 @@ export default function Register() {
                       <div>
                         <p className="font-semibold">Création bloquée : un compte ou dossier proche existe déjà.</p>
                         <p className="mt-1">{duplicateConflict}</p>
-                        <Link href="/login" className="mt-2 inline-flex font-semibold text-blue-700 underline">Accéder à la connexion</Link>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><Link href="/login" className="inline-flex font-semibold text-blue-700 underline">Accéder à la connexion</Link><Link href="/forgot-password" className="inline-flex font-semibold text-blue-700 underline">Mot de passe oublié ?</Link></div>
                       </div>
                     </div>
                   </motion.div>
@@ -500,7 +538,7 @@ export default function Register() {
                     <div className="flex justify-between items-center">
                       <span className="text-xs font-semibold" style={{ color: strength.color }}>{strength.label}</span>
                     </div>
-                    {isPasswordInvalid && <p className="mt-1 text-xs text-red-700">Ajoutez une majuscule et un chiffre pour sécuriser votre mot de passe.</p>}
+                    {isPasswordInvalid && <p className="mt-1 text-xs text-red-700">Il faut au moins 8 caractères, dont une majuscule et un chiffre.</p>}
                     <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
                       {strength.rules.map(rule => (
                         <span key={rule.text} className={`text-xs flex items-center gap-1 ${

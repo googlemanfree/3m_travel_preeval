@@ -108,12 +108,13 @@ export function PortraitCapture({ disabled = false, onVerified }: PortraitCaptur
   function openCropper(file: File, method: "camera" | "gallery") {
     if (!file.type.startsWith("image/")) {
       setVerificationState("error");
-      setMessage("Sélectionnez une image JPG, PNG ou WebP.");
+      setMessage("Sélectionnez une image (JPG, PNG, WebP ou photo de votre téléphone).");
       return;
     }
-    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+    // Une photo de téléphone dépasse souvent 5 Mo : ce n'est pas bloquant, le recadrage la ramène à quelques dizaines de Ko.
+    if (file.size <= 0 || file.size > 40 * 1024 * 1024) {
       setVerificationState("error");
-      setMessage("La photo doit être lisible et faire moins de 5 Mo.");
+      setMessage("Cette photo est illisible ou trop lourde (40 Mo maximum). Choisissez-en une autre ou utilisez la caméra.");
       return;
     }
     setPendingMethod(method);
@@ -182,7 +183,7 @@ export function PortraitCapture({ disabled = false, onVerified }: PortraitCaptur
           <Button type="button" onClick={() => inputRef.current?.click()} disabled={disabled || isChecking} variant="outline" className="h-11 border-blue-200 bg-white text-blue-800 hover:bg-blue-50">
             <ImagePlus className="mr-2 h-4 w-4" /> Choisir dans la galerie
           </Button>
-          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={(event) => {
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="hidden" onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) openCropper(file, "gallery");
             event.currentTarget.value = "";
