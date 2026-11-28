@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { loadDossierTimeline } from "../services/dossierTimeline";
 import { addPayment, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
@@ -28,6 +29,12 @@ export const adminPaymentLedgerRouter = router({
       summary: { ...summary, activeEntries: undefined },
       entries: ledger.entries,
     };
+  }),
+
+  /** Chronologie du dossier (paiement, reçu, protocole, relances, versements, signature) + prochaine étape + accusé de réception. */
+  timeline: publicProcedure.input(base).query(async ({ input, ctx }) => {
+    const { db, reference } = await context(input, ctx.req.headers.cookie);
+    return loadDossierTimeline(db, reference);
   }),
 
   setTarget: publicProcedure.input(base.extend({ targetTotal: z.number().positive().max(1_000_000_000).nullable() })).mutation(async ({ input, ctx }) => {
