@@ -881,6 +881,7 @@ export default function Evaluation() {
                   <option value="">Sélectionner...</option>
                   <option value="celibataire">Célibataire</option>
                   <option value="marie">Marié(e)</option>
+                  <option value="union_libre">Conjoint de fait / union libre</option>
                   <option value="divorce">Divorcé(e)</option>
                   <option value="veuf">Veuf/Veuve</option>
                 </select>

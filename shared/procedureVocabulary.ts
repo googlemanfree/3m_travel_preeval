@@ -114,3 +114,39 @@ export function procedureTimelineLabels(procedureLabel: string | null | undefine
     default: return { submission: "Soumission", decision: "Décision finale" };
   }
 }
+
+// ── CV et photo type passeport : ce que chaque procédure en attend ─────────────────────────────────────────────────────────────────
+
+export type CvExpectation = "required" | "recommended" | "optional";
+
+/** Le CV est exigé pour le travail ; il aide pour une résidence (profil de sélection) et des études, et n'est pas demandé pour le reste. */
+export const cvExpectationFor = (kind: ProcedureKind): CvExpectation =>
+  kind === "travail" ? "required" : kind === "residence" || kind === "etudes" ? "recommended" : "optional";
+
+/** La photo type passeport « pour les employeurs » n'a de sens que pour le travail. */
+export const passportPhotoForEmployersApplies = (kind: ProcedureKind): boolean => kind === "travail";
+
+/** Phrase d'aide sous l'en-tête d'un dossier : CV reçu ou non, selon ce que la procédure en attend. */
+export function dossierCvNote(kind: ProcedureKind, cvName: string | null): string {
+  if (cvName) {
+    return kind === "travail"
+      ? `CV préévaluation : ${cvName}. Après activation visa travail : photo type passeport obligatoire pour employeurs.`
+      : `CV préévaluation : ${cvName}.`;
+  }
+  switch (cvExpectationFor(kind)) {
+    case "required": return "Aucun CV rattaché à ce précompte — relancez le candidat avant le bilan. Après activation visa travail : photo type passeport obligatoire pour employeurs.";
+    case "recommended": return kind === "residence"
+      ? "Aucun CV rattaché : recommandé pour établir le profil de sélection (expérience, langues), mais non bloquant."
+      : "Aucun CV rattaché : facultatif pour une demande d'études, utile pour la lettre de motivation. Non bloquant.";
+    default: return "Aucun CV rattaché : non exigé pour cette procédure.";
+  }
+}
+
+/** Libellé court du badge CV de l'en-tête, ou null quand rien n'est à signaler. */
+export function cvBadgeLabel(kind: ProcedureKind): { text: string; alert: boolean } | null {
+  switch (cvExpectationFor(kind)) {
+    case "required": return { text: "CV non reçu", alert: true };
+    case "recommended": return { text: "CV non joint (recommandé)", alert: false };
+    default: return null;
+  }
+}

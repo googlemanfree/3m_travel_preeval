@@ -1,4 +1,5 @@
-import { isWorkProcedure } from "@shared/procedureVocabulary";
+import { cvExpectationFor, isWorkProcedure } from "@shared/procedureVocabulary";
+import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import AdminCandidatePasswordReset from "@/components/AdminCandidatePasswordReset";
 import { scrollBehavior } from "@/lib/motion";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -772,8 +773,15 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
     }
   };
   // Prérequis déjà validés = verts (plus de faux bouchons paiement / protocole / évaluation).
+  // Le CV n'est exigé que pour le travail : pour une résidence ou des études il est recommandé, sinon non demandé (jamais un faux point bloquant).
+  const cvExpectation = cvExpectationFor(workProcedure ? "travail" : ((data as { procedureKind?: ProcedureKind } | undefined)?.procedureKind ?? resolveProcedureKind(visaTypeDraft || candidate.projectType)));
+  const cvCheck = {
+    label: cvExpectation === "required" ? "CV exploitable" : cvExpectation === "recommended" ? "CV (recommandé)" : "CV (facultatif)",
+    ok: Boolean(candidateCv?.documentUrl) || cvExpectation !== "required",
+    detail: candidateCv?.fileName || (cvExpectation === "required" ? "Aucun CV rattaché" : cvExpectation === "recommended" ? "Non joint — utile, non bloquant" : "Non exigé pour cette procédure"),
+  };
   const coherenceChecks = [
-    { label: "CV exploitable", ok: Boolean(candidateCv?.documentUrl), detail: candidateCv?.fileName || "Aucun CV rattaché" },
+    cvCheck,
     { label: "Évaluation validée", ok: evaluationAlreadyValidated, detail: evaluationAlreadyValidated ? `Validée par ${evaluationValidatedBy}` : "Validation conseiller requise" },
     { label: "Paiement confirmé", ok: paymentConfirmed, detail: paymentConfirmed ? `Confirmé (${paymentSnapshot?.status})` : (paymentSnapshot?.status ? `État : ${paymentSnapshot.status}` : "Aucun paiement confirmé") },
     { label: "Protocole", ok: protocolSigned, detail: protocolSigned ? "Signé" : "À signer dans l’espace client après paiement" },
