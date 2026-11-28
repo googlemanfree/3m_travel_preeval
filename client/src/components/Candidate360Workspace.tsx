@@ -1,6 +1,7 @@
 import { cvExpectationFor, isWorkProcedure } from "@shared/procedureVocabulary";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import AdminCandidatePasswordReset from "@/components/AdminCandidatePasswordReset";
+import AdminAccountEmailAssist from "@/components/AdminAccountEmailAssist";
 import AdminProcedureCircuitPanel from "@/components/AdminProcedureCircuitPanel";
 import { scrollBehavior } from "@/lib/motion";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -1409,6 +1410,9 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               <div className="mt-3 flex items-center justify-between text-xs text-slate-500"><span>{dossierProgress.documentsLabel}</span><span>{data.metrics.openTasks} action(s) ouverte(s)</span></div>
             </div>
           </section>
+          {(data as { clientAccountId?: number | null }).clientAccountId && (data as { clientAccountEmailVerified?: boolean | null }).clientAccountEmailVerified === false ? (
+            <AdminAccountEmailAssist sessionToken={sessionToken} candidateAccountId={(data as { clientAccountId: number }).clientAccountId} email={(data as { clientAccountEmail?: string | null }).clientAccountEmail ?? candidate.email} onDone={() => void refresh()} />
+          ) : null}
           {(data as { clientAccountId?: number | null }).clientAccountId ? (
             <AdminCandidatePasswordReset
               sessionToken={sessionToken}

@@ -18,9 +18,14 @@ vi.mock("wouter", () => ({
   Link: ({ children, href }: any) => <a href={href}>{children}</a>,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+vi.mock("@/hooks/useCandidateAuth", () => ({ useCandidateAuth: () => ({ login: vi.fn() }) }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     candidate: {
+      activationOptions: { useQuery: () => ({ data: { whatsapp: false } }) },
+      correctUnverifiedEmail: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      requestActivationCode: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      activateWithCode: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       resendVerificationEmail: {
         useMutation: (options: any) => {
           hoisted.resendOptions.current = options;

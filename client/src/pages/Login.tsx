@@ -631,6 +631,10 @@ export default function Login() {
                   )}
                 </Button>
 
+                <Link href={`/verify-email-sent?email=${encodeURIComponent(resendEmail.trim().toLowerCase())}`} className="block text-center text-sm font-semibold text-blue-700 underline underline-offset-2" data-testid="login-email-help-link">
+                  {t("Je ne reçois toujours rien : corriger mon adresse ou activer par WhatsApp", "Still nothing: fix my address or activate by WhatsApp")}
+                </Link>
+
                 <button
                   type="button"
                   onClick={closeResendModal}
