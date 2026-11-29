@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
 /** Mise en page partagée : bouton en tableau, couleur solide (pas de dégradé), texte blanc forcé — lisible dans Gmail et Outlook. */
 function expectBulletproofShell() {
-  const shell = read("shared/brandLetterhead.ts");
+  const shell = read("shared/brandHtml.ts");
   expect(shell).toContain('bgcolor="${navy}"');
   expect(shell).toContain("background-color:${navy}");
   expect(shell).toContain("color:#ffffff !important");

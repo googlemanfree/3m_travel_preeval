@@ -30,7 +30,7 @@ describe("programme de partenariat : câblage", () => {
   it("enregistre le routeur et monte la console dans l'onglet des partenaires de l'administration", () => {
     expect(read("server/routers.ts")).toContain("partnership: partnershipRouter,");
     const dashboard = read("client/src/pages/AdminDashboard.tsx");
-    expect(dashboard).toContain('import { AdminPartnership } from "@/components/AdminPartnership";');
+    expect(dashboard).toContain('const AdminPartnership = lazy(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));');
     expect(dashboard).toContain('<div id="admin-partnership"><AdminPartnership sessionToken={sessionToken} /></div>');
   });
 
