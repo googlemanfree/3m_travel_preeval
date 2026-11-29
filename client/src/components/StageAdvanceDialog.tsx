@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 type Outcome = { ok: boolean; message: string };
 
 /** Faire avancer les dossiers sélectionnés : contrôle des prérequis dossier par dossier (mêmes règles que la fiche), puis avancement des seuls dossiers conformes. */
-export function StageAdvanceDialog({ refs, open, onOpenChange, onDone }: { refs: string[]; open: boolean; onOpenChange: (open: boolean) => void; onDone: () => void }) {
+export function StageAdvanceDialog({ refs, labels, open, onOpenChange, onDone }: { refs: string[]; /** Nom et référence affichés de chaque dossier (déjà connus de la liste). */ labels: Record<string, { fullName: string; reference: string }>; open: boolean; onOpenChange: (open: boolean) => void; onDone: () => void }) {
   const utils = trpc.useUtils();
   const update = trpc.admin.updateCandidateStatus.useMutation();
   const [lines, setLines] = useState<AdvanceLine[] | null>(null);
@@ -29,9 +29,10 @@ export function StageAdvanceDialog({ refs, open, onOpenChange, onDone }: { refs:
       const result: AdvanceLine[] = [];
       for (let i = 0; i < limited.length && !cancelled; i += 3) {
         const chunk = await Promise.all(limited.slice(i, i + 3).map(async (ref) => {
-          if (!/^(online|agency)_\d+$/.test(ref)) return planStageAdvance(ref, null);
-          try { return planStageAdvance(ref, (await utils.admin.getCandidateDetails.fetch({ sessionToken, candidateId: ref })) as never); }
-          catch (error) { return planStageAdvance(ref, null, error instanceof Error ? error.message : "Fiche illisible."); }
+          const info = labels[ref];
+          if (!/^(online|agency)_\d+$/.test(ref)) return planStageAdvance(ref, null, undefined, info);
+          try { return planStageAdvance(ref, (await utils.admin.getCandidate360.fetch({ sessionToken, candidateId: ref })) as never, undefined, info); }
+          catch (error) { return planStageAdvance(ref, null, error instanceof Error ? error.message : "Fiche illisible.", info); }
         }));
         result.push(...chunk);
       }
