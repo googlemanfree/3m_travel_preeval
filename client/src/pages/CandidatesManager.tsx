@@ -64,6 +64,7 @@ import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl, reviewSeriesUrl } from "@/lib/openAndEvaluate";
 import { processingDelay } from "@shared/processingDelay";
+import { BilanNameMismatchDialog, useBilanNameMismatches } from "@/components/BilanNameMismatchPanel";
 import { StageAdvanceDialog } from "@/components/StageAdvanceDialog";
 import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
 import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
@@ -503,6 +504,8 @@ export default function CandidatesManager() {
   const [unusedOpen, setUnusedOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [advanceOpen, setAdvanceOpen] = useState(false);
+  const bilanMismatches = useBilanNameMismatches();
+  const [mismatchOpen, setMismatchOpen] = useState(false);
   const advisorsQuery = trpc.adminCandidateManagement.advisorsList.useQuery(undefined, { staleTime: 5 * 60_000, retry: false });
   const [assignTo, setAssignTo] = useState<string>("");
   const assignAdvisor = trpc.admin.assignDossierAdvisor.useMutation();
@@ -946,6 +949,11 @@ export default function CandidatesManager() {
                 );
               })}
               {actionFilter !== "all" && <button type="button" onClick={() => { setActionFilter("all"); resetToFirstPage(); }} className="text-sm text-blue-800 underline" data-testid="action-clear">Toutes les actions</button>}
+              {bilanMismatches.total > 0 && (
+                <button type="button" onClick={() => setMismatchOpen(true)} data-testid="bilan-mismatch-open" className="ml-auto inline-flex items-center gap-2 rounded-full border border-red-400 bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-950 hover:bg-red-100">
+                  ⚠ Bilans envoyés au mauvais nom <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{bilanMismatches.total}</span>
+                </button>
+              )}
               {unused.total > 0 && (
                 <button type="button" onClick={() => setUnusedOpen(true)} data-testid="unused-accesses-open" className="ml-auto inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-100">
                   Accès jamais finalisés <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{unused.total}</span>
@@ -1448,6 +1456,7 @@ export default function CandidatesManager() {
 
       <StageAdvanceDialog refs={selectedRefs} labels={Object.fromEntries(filteredCandidates.map((candidate) => [String(candidate.id), { fullName: candidate.fullName, reference: candidate.applicationNumber }]))} open={advanceOpen} onOpenChange={setAdvanceOpen} onDone={() => { void refetch(); }} />
       <DossierBulkImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} onImported={() => { void refetch(); }} />
+      <BilanNameMismatchDialog items={bilanMismatches.items} open={mismatchOpen} onOpenChange={setMismatchOpen} />
       <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
       <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />
       <RelanceBatchDialog rows={selectedRows as never} open={relanceOpen} onOpenChange={setRelanceOpen} lastByRef={relanceLog.data ?? {}} />

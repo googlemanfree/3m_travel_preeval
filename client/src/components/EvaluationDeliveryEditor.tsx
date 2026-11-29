@@ -411,6 +411,11 @@ export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, s
           : isError || !data || !application ? centered(<><strong className="block text-base">Le bilan n'a pas pu être chargé</strong><p className="mt-2">{error?.message || "Aucune donnée reçue du serveur."}</p><Button className="mt-4" variant="outline" onClick={() => void refetch()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></>, "error")
           : (
             <>
+              {alreadySent && review.some((issue) => issue.code === "name_mismatch") && (
+                <p className="shrink-0 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-950" role="alert" data-testid="bilan-name-mismatch-sent">
+                  ⚠ {review.find((issue) => issue.code === "name_mismatch")?.message} Ce bilan a déjà été envoyé : rouvrez-le (« Annuler une étape » puis « Rouvrir le bilan pour le corriger »), corrigez le nom, puis renvoyez-le. Pensez à prévenir le client concerné.
+                </p>
+              )}
               {locked && <p className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950" role="status" data-testid="bilan-locked">{alreadySent ? "Ce bilan a déjà été envoyé : il n'est plus modifiable. Pour le corriger : « Annuler une étape » → « Rouvrir le bilan pour le corriger »." : "L'évaluation de ce candidat a déjà été validée hors ligne : aucune nouvelle préparation n'est possible ici."}{alreadySent && lastSent && <Button type="button" size="sm" variant="outline" className="ml-3" disabled={resend.isPending} onClick={() => void handleResend()} data-testid="bilan-resend">{resend.isPending ? "Renvoi…" : "Renvoyer l'e-mail au candidat"}</Button>}</p>}
               <div className="flex shrink-0 gap-1 lg:hidden" role="tablist" aria-label="Saisie ou aperçu">
                 <Button type="button" size="sm" role="tab" aria-selected={tab === "input"} variant={tab === "input" ? "default" : "outline"} onClick={() => setTab("input")} data-testid="bilan-tab-input">Saisie</Button>
