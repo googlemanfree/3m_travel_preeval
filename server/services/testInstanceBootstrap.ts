@@ -60,8 +60,16 @@ export const testInstanceEnabled = (value: string | undefined = process.env.RUN_
 export async function bootstrapTestInstance(db: Db, env: NodeJS.ProcessEnv = process.env): Promise<{ migrated: boolean; adminReady: boolean }> {
   if (!testInstanceEnabled(env.RUN_MIGRATIONS)) return { migrated: false, adminReady: false };
   await resetTestDatabase(db, env);
-  console.log("[instance-de-test] création du schéma (drizzle-kit push)…");
-  await pushSchema(env);
+  if (env.BOOTSTRAP_MODE === "baseline") {
+    // Schéma de référence appliqué instruction par instruction : les échecs sont listés avec leur message MySQL.
+    const { applyBaselineSchema } = await import("./baselineSchema");
+    const result = await applyBaselineSchema(db);
+    console.log(`[instance-de-test] schéma de référence : ${result.applied}/${result.total} instructions appliquées, ${result.failures.length} échec(s).`);
+    for (const failure of result.failures.slice(0, 40)) console.error(`[instance-de-test] échec : ${failure.statement} => ${failure.message}`);
+  } else {
+    console.log("[instance-de-test] création du schéma (drizzle-kit push)…");
+    await pushSchema(env);
+  }
 
   const token = env.TEST_ADMIN_SESSION_TOKEN;
   if (!token) return { migrated: true, adminReady: false };
