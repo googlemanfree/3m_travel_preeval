@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "db:baseline": "node scripts/build-baseline.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

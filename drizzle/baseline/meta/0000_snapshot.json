@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "c3eb520b-bb8f-441e-bdf7-c07765ad6d81",
+  "id": "fc2019c4-4f39-4079-93ae-2c32f022463e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "admin_accounts": {
