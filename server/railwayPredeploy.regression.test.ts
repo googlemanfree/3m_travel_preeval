@@ -48,3 +48,22 @@ describe("instance de test : un échec de création du schéma est lisible dans 
     expect(logged.join(" ")).not.toMatch(/secret/);
   });
 });
+
+describe("instance de test : remise à zéro de la base, réservée au réseau interne Railway", () => {
+  it("ne supprime rien sans RESET_TEST_DB=1, ni sur une base externe", async () => {
+    const { resetTestDatabase, isRailwayInternalDatabase } = await import("./services/testInstanceBootstrap");
+    const db = { execute: vi.fn(async () => [[{ name: "a" }, { name: "b" }]]) };
+    expect(await resetTestDatabase(db as never, { DATABASE_URL: "mysql://u:p@mysql.railway.internal:3306/railway" })).toBe(0);
+    expect(await resetTestDatabase(db as never, { RESET_TEST_DB: "1", DATABASE_URL: "mysql://u:p@gateway01.eu-central-1.prod.aws.tidbcloud.com:4000/app" })).toBe(0);
+    expect(db.execute).not.toHaveBeenCalled();
+    expect(isRailwayInternalDatabase("mysql://u:p@mysql.railway.internal:3306/railway")).toBe(true);
+    expect(isRailwayInternalDatabase("mysql://u:p@evil.example.com/railway.internal")).toBe(false);
+    expect(isRailwayInternalDatabase(undefined)).toBe(false);
+  });
+  it("vide les tables (clés étrangères suspendues) quand tout est réuni", async () => {
+    const { resetTestDatabase } = await import("./services/testInstanceBootstrap");
+    const db = { execute: vi.fn(async () => [[{ name: "a" }, { name: "b`c" }]]) };
+    expect(await resetTestDatabase(db as never, { RESET_TEST_DB: "1", DATABASE_URL: "mysql://u:p@mysql.railway.internal:3306/railway" })).toBe(2);
+    expect(db.execute).toHaveBeenCalledTimes(5);
+  });
+});

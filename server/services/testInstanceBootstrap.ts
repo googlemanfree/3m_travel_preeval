@@ -32,10 +32,34 @@ export async function pushSchema(env: NodeJS.ProcessEnv = process.env): Promise<
   }
 }
 
+/** Hôte de la base : un nom interne Railway (jamais une base externe comme celle de la production). */
+export const isRailwayInternalDatabase = (url: string | undefined): boolean => {
+  try { return new URL(String(url)).hostname.endsWith(".railway.internal"); } catch { return false; }
+};
+
+/**
+ * Vide la base de TEST (à la demande, RESET_TEST_DB=1) : supprime toutes ses tables pour repartir d'un schéma propre.
+ * Refusé hors réseau interne Railway, pour ne jamais toucher une base externe (production comprise).
+ */
+export async function resetTestDatabase(db: Db, env: NodeJS.ProcessEnv = process.env): Promise<number> {
+  if (env.RESET_TEST_DB !== "1") return 0;
+  if (!isRailwayInternalDatabase(env.DATABASE_URL)) {
+    console.error("[instance-de-test] RESET_TEST_DB refusé : la base n'est pas sur le réseau interne Railway.");
+    return 0;
+  }
+  const [rows] = (await db.execute(sql`SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE()`)) as unknown as [Array<{ name: string }>];
+  await db.execute(sql`SET FOREIGN_KEY_CHECKS = 0`);
+  for (const row of rows) await db.execute(sql.raw(`DROP TABLE IF EXISTS \`${String(row.name).replace(/`/g, "")}\``));
+  await db.execute(sql`SET FOREIGN_KEY_CHECKS = 1`);
+  console.log(`[instance-de-test] base vidée : ${rows.length} table(s) supprimée(s).`);
+  return rows.length;
+}
+
 export const testInstanceEnabled = (value: string | undefined = process.env.RUN_MIGRATIONS) => value === "1";
 
 export async function bootstrapTestInstance(db: Db, env: NodeJS.ProcessEnv = process.env): Promise<{ migrated: boolean; adminReady: boolean }> {
   if (!testInstanceEnabled(env.RUN_MIGRATIONS)) return { migrated: false, adminReady: false };
+  await resetTestDatabase(db, env);
   console.log("[instance-de-test] création du schéma (drizzle-kit push)…");
   await pushSchema(env);
 
