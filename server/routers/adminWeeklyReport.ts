@@ -42,7 +42,8 @@ export const adminWeeklyReportRouter = router({
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
     const result = await sendWeeklyReport(db, [admin.email]);
-    if (result.sent === 0) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "L'e-mail n'a pas pu être envoyé : voir l'onglet « Santé des e-mails »." });
+    // SERVICE_UNAVAILABLE : un message INTERNAL_SERVER_ERROR serait masqué par le formateur d'erreurs (le conseiller ne verrait pas la cause).
+    if (result.sent === 0) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "L'e-mail n'a pas pu être envoyé : voir l'onglet « Santé des e-mails »." });
     return { sentTo: admin.email };
   }),
 });
