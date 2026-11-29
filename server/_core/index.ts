@@ -9,6 +9,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerGoogleCandidateOAuthRoutes } from "../googleCandidateOAuth";
 import { registerStorageProxy } from "./storageProxy";
 import { registerCandidateUploadRoute, registerPublicUploadRoute } from "../routers/candidateUpload";
+import { registerTestInstanceEntry } from "./testInstanceEntry";
 import { registerAgencyDossierUploadRoute } from "../routers/agencyDossierUpload";
 import { registerOpeningPaymentProofUploadRoute } from "../routers/openingPaymentProofUpload";
 import { registerAdminDossierExportRoute } from "../routers/adminDossierExport";
@@ -95,6 +96,7 @@ async function startServer() {
   registerOAuthRoutes(app);
   registerGoogleCandidateOAuthRoutes(app);
   registerCandidateUploadRoute(app);
+  registerTestInstanceEntry(app);
   registerPublicUploadRoute(app);
   registerAgencyDossierUploadRoute(app);
   registerOpeningPaymentProofUploadRoute(app);
