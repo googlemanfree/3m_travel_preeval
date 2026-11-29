@@ -257,6 +257,7 @@ import { AdminTasksBoard } from "@/components/AdminTasksBoard";
 import AdminRegistrationFunnel from "@/components/AdminRegistrationFunnel";
 import AdminEmailHealth from "@/components/AdminEmailHealth";
 import AdminCountryGrids from "@/components/AdminCountryGrids";
+import AdminWeeklyReport from "@/components/AdminWeeklyReport";
 import AdminProcedureBoard from "@/components/AdminProcedureBoard";
 import AdminEvaluationsBoard from "@/components/AdminEvaluationsBoard";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -3174,6 +3175,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="funnel" className="space-y-6">
             <AdminRegistrationFunnel sessionToken={sessionToken || ""} />
+            <AdminWeeklyReport sessionToken={sessionToken || ""} />
           </TabsContent>
 
           <TabsContent value="tasks" className="space-y-6">
