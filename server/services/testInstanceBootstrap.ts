@@ -1,10 +1,14 @@
 /**
- * Instance de TEST (Railway, base à elle) : au démarrage, applique les migrations et prépare un compte administrateur de test.
+ * Instance de TEST (Railway, base à elle) : au démarrage, crée le schéma et prépare un compte administrateur de test.
  * Actif seulement avec RUN_MIGRATIONS=1 : sur la production (Manus) la variable est absente et rien n'est touché.
- * Les migrations sont rejouables sans danger (Drizzle ne rejoue pas celles déjà appliquées).
+ *
+ * Le schéma est créé depuis drizzle/schema.ts (drizzle-kit push), pas en rejouant les fichiers de migration : la chaîne de migrations
+ * n'est pas rejouable depuis une base vide (0024 et 0025 créent toutes deux la table « evisas »), la base de production ayant été
+ * construite autrement. Le schéma du code est celui que l'application attend.
  */
 
-import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { sql } from "drizzle-orm";
 import type { getDb } from "../db";
 
@@ -12,14 +16,21 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export const TEST_ADMIN_EMAIL = "admin-test@instance-de-test.invalid";
 export const MIN_TEST_TOKEN_LENGTH = 40;
 
+const run = promisify(execFile);
+
+/** Crée (ou complète) les tables d'après le schéma du code. Sur une base de test, « --force » accepte toute modification. */
+export async function pushSchema(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  const { stdout, stderr } = await run("npx", ["drizzle-kit", "push", "--force"], { env: { ...env }, timeout: 300_000, maxBuffer: 20 * 1024 * 1024 });
+  const tail = `${stdout}\n${stderr}`.split("\n").filter(Boolean).slice(-4).join(" | ");
+  console.log(`[instance-de-test] schéma créé : ${tail.slice(0, 300)}`);
+}
+
 export const testInstanceEnabled = (value: string | undefined = process.env.RUN_MIGRATIONS) => value === "1";
 
 export async function bootstrapTestInstance(db: Db, env: NodeJS.ProcessEnv = process.env): Promise<{ migrated: boolean; adminReady: boolean }> {
   if (!testInstanceEnabled(env.RUN_MIGRATIONS)) return { migrated: false, adminReady: false };
-  const { migrate } = await import("drizzle-orm/mysql2/migrator");
-  console.log("[instance-de-test] application des migrations…");
-  await migrate(db as never, { migrationsFolder: path.resolve(process.cwd(), "drizzle") });
-  console.log("[instance-de-test] migrations appliquées.");
+  console.log("[instance-de-test] création du schéma (drizzle-kit push)…");
+  await pushSchema(env);
 
   const token = env.TEST_ADMIN_SESSION_TOKEN;
   if (!token) return { migrated: true, adminReady: false };
