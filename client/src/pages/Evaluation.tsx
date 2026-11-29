@@ -1,3 +1,4 @@
+import { readAcquisition } from "@/lib/acquisition";
 import { scrollBehavior } from "@/lib/motion";
 import { evaluationLanguageLevelFromCv, evaluationPrefillFromRegistration } from "@shared/registrationProfilePrefill";
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -88,9 +89,10 @@ export default function Evaluation() {
   const formRef = useRef<FormState>(initialProjectForm);
   const acquisitionParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const rawSource = acquisitionParams.get("source")?.toLowerCase();
-  const acquisitionSource = rawSource === "whatsapp" || rawSource === "wa" ? "whatsapp" : rawSource === "facebook" || rawSource === "fb" ? "facebook" : "direct";
+  const storedAcquisition = readAcquisition();
+  const acquisitionSource = rawSource === "whatsapp" || rawSource === "wa" ? "whatsapp" : rawSource === "facebook" || rawSource === "fb" ? "facebook" : storedAcquisition?.source === "whatsapp" || storedAcquisition?.source === "facebook" ? storedAcquisition.source : "direct";
   const isClientSpaceEntry = acquisitionParams.get("source") === "client-space";
-  const acquisitionCampaign = acquisitionParams.get("campaign") || acquisitionParams.get("campagne") || undefined;
+  const acquisitionCampaign = acquisitionParams.get("campaign") || acquisitionParams.get("campagne") || storedAcquisition?.campaign || undefined;
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [formError, setFormError] = useState('');
   // Accords facultatifs, décochés par défaut et volontairement hors du brouillon enregistré : à redonner à chaque envoi.

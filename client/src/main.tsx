@@ -14,7 +14,10 @@ import { translateApiErrorMessage } from "./lib/apiErrorTranslator";
 import { normalizeApiResponse } from "./lib/apiResponseGuard";
 import { adminLoginUrl, clearAdminSession, getAdminSessionToken, isAdminSessionError } from "./lib/adminSession";
 import { API_NETWORK_ERROR_EVENT } from "./components/ApiConnectionFallback";
+import { captureAcquisition } from "./lib/acquisition";
 import "./index.css";
+
+captureAcquisition();
 
 const queryClient = new QueryClient({
   defaultOptions: {

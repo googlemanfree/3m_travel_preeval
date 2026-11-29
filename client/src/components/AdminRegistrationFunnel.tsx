@@ -20,8 +20,9 @@ const ADVICE: Record<string, string> = {
 export default function AdminRegistrationFunnel({ sessionToken }: { sessionToken: string }) {
   const [days, setDays] = useState(30);
   const [country, setCountry] = useState("");
+  const [source, setSource] = useState<"" | "facebook" | "whatsapp" | "direct" | "other">("");
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("all");
-  const query = trpc.adminCandidateManagement.registrationFunnel.useQuery({ sessionToken, days, country: country || undefined, kind }, { enabled: Boolean(sessionToken), placeholderData: (previous) => previous });
+  const query = trpc.adminCandidateManagement.registrationFunnel.useQuery({ sessionToken, days, country: country || undefined, kind, source: source || undefined }, { enabled: Boolean(sessionToken), placeholderData: (previous) => previous });
   const data = query.data;
 
   return (
@@ -38,6 +39,13 @@ export default function AdminRegistrationFunnel({ sessionToken }: { sessionToken
           <select aria-label="Pays" className="h-9 rounded-md border border-slate-300 bg-white px-2" value={country} onChange={(event) => setCountry(event.target.value)}>
             <option value="">Tous les pays</option>
             {(data?.countries ?? []).map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <select aria-label="Canal d'arrivée" className="h-9 rounded-md border border-slate-300 bg-white px-2" value={source} onChange={(event) => setSource(event.target.value as typeof source)}>
+            <option value="">Tous les canaux</option>
+            <option value="facebook">Facebook</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="direct">Accès direct</option>
+            <option value="other">Autre canal</option>
           </select>
           <select aria-label="Procédure" className="h-9 rounded-md border border-slate-300 bg-white px-2" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
             {KINDS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -74,6 +82,31 @@ export default function AdminRegistrationFunnel({ sessionToken }: { sessionToken
               </li>
             ))}
           </ol>
+          {data.bySource.length > 0 ? (
+            <div className="overflow-x-auto" data-testid="funnel-sources">
+              <h4 className="mb-1 text-sm font-semibold text-slate-900">Par canal d'arrivée</h4>
+              <table className="w-full text-left text-sm">
+                <thead><tr className="border-b text-xs uppercase tracking-wide text-slate-500"><th className="py-2 pr-3">Canal</th><th className="px-3">Inscrits</th><th className="px-3">Activés</th><th className="px-3">Évalués</th><th className="px-3">Dossiers ouverts</th><th className="px-3">Signés</th></tr></thead>
+                <tbody>
+                  {data.bySource.map((row) => (
+                    <tr key={row.source} className="border-b border-slate-100">
+                      <td className="py-2 pr-3 font-medium text-slate-900">{row.label}</td>
+                      <td className="px-3">{row.registered}</td>
+                      <td className="px-3">{row.activated} <span className="text-xs text-slate-500">({row.activationRate} %)</span></td>
+                      <td className="px-3">{row.evaluated}</td>
+                      <td className="px-3">{row.opened} <span className="text-xs text-slate-500">({row.openedRate} %)</span></td>
+                      <td className="px-3">{row.signed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {data.byCampaign.length > 0 ? (
+                <p className="mt-2 text-xs text-slate-600" data-testid="funnel-campaigns">
+                  Campagnes : {data.byCampaign.map((row) => `${row.campaign} (${row.registered} inscrits, ${row.openedRate} % de dossiers ouverts)`).join(" · ")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {data.byCountry.length > 1 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm" data-testid="funnel-countries">
