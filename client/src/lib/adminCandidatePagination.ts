@@ -7,7 +7,7 @@ export type CandidateListUrlState = {
   paymentFilter: string;
   scoreFilter: string;
   destinationFilter: string;
-  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission";
+  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard";
   page: number;
   pageSize: CandidatePageSize;
   /** Filtre CV (onglets de classement rapide) : conservé dans l'adresse, donc dans le lien copié et les vues favorites. */
@@ -37,7 +37,7 @@ export function parseCandidateListUrl(search: string): CandidateListUrlState {
     paymentFilter: readText(params, "payment", "tous"),
     scoreFilter: readText(params, "score", "tous"),
     destinationFilter: readText(params, "destination", "tous"),
-    sortBy: rawSort === "fullName" || rawSort === "score" || rawSort === "createdAt" || rawSort === "priorite" || rawSort === "soumission" ? rawSort : "priorite",
+    sortBy: rawSort === "fullName" || rawSort === "score" || rawSort === "createdAt" || rawSort === "priorite" || rawSort === "soumission" || rawSort === "retard" ? rawSort : "priorite",
     page: readPositiveInt(params.get("page"), 1),
     pageSize,
     cvFilter: CANDIDATE_CV_FILTERS.includes(params.get("cv") as CandidateCvFilter) ? params.get("cv") as CandidateCvFilter : "all",

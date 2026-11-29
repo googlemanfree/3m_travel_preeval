@@ -63,6 +63,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl, reviewSeriesUrl } from "@/lib/openAndEvaluate";
+import { processingDelay } from "@shared/processingDelay";
 import { StageAdvanceDialog } from "@/components/StageAdvanceDialog";
 import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
 import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
@@ -492,6 +493,7 @@ export default function CandidatesManager() {
   const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>("tous");
   const [showTestRecords, setShowTestRecords] = useState(false);
   const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>("all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [relanceOpen, setRelanceOpen] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -501,6 +503,9 @@ export default function CandidatesManager() {
   const [unusedOpen, setUnusedOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [advanceOpen, setAdvanceOpen] = useState(false);
+  const advisorsQuery = trpc.adminCandidateManagement.advisorsList.useQuery(undefined, { staleTime: 5 * 60_000, retry: false });
+  const [assignTo, setAssignTo] = useState<string>("");
+  const assignAdvisor = trpc.admin.assignDossierAdvisor.useMutation();
   const adminToken = getAdminSessionToken();
   const reviewQueue = trpc.adminCandidateManagement.nextDocumentsToReview.useQuery({ sessionToken: adminToken, skip: [] }, { enabled: Boolean(adminToken), staleTime: 30_000, retry: false });
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
@@ -529,12 +534,13 @@ export default function CandidatesManager() {
       channel: channelFilter === "tous" ? ("all" as const) : channelFilter,
       includeTest: showTestRecords,
       action: actionFilter,
-      sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission",
+      assignee: assigneeFilter,
+      sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard",
       sortDirection: "desc" as const,
       page,
       pageSize,
     };
-  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, sortBy, page, pageSize]);
+  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
@@ -645,7 +651,7 @@ export default function CandidatesManager() {
   const totalCandidates = data?.total ?? 0;
   const currentViewState = React.useMemo(() => ({
     searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter,
-    sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission", page, pageSize, cvFilter, evaluationFilter,
+    sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard", page, pageSize, cvFilter, evaluationFilter,
   }), [searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy, page, pageSize, cvFilter, evaluationFilter]);
   const saveViewMutation = trpc.adminSavedViews.save.useMutation({
     onSuccess: () => {
@@ -677,7 +683,7 @@ export default function CandidatesManager() {
   }, []);
 
   React.useEffect(() => {
-    const urlState = { searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission", page, pageSize, cvFilter, evaluationFilter };
+    const urlState = { searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard", page, pageSize, cvFilter, evaluationFilter };
     const nextUrl = `${window.location.pathname}${serializeCandidateListUrl(urlState)}${window.location.hash}`;
     if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
       window.history.replaceState(null, "", nextUrl);
@@ -746,6 +752,22 @@ export default function CandidatesManager() {
     setDetailInitialTab(tab);
     setSelectedCandidate(candidate);
     setIsDetailOpen(true);
+  };
+
+  /** Assigne (ou retire) le conseiller responsable des dossiers ouverts sélectionnés ; les comptes et évaluations sans dossier n'ont pas de responsable. */
+  const runAssign = async () => {
+    const sessionToken = getAdminSessionToken();
+    if (!sessionToken || !assignTo) return;
+    const targets = selectedRefs.filter((ref) => /^(online|agency)_\d+$/.test(ref));
+    if (targets.length === 0) { toast.error("Sélectionnez au moins un dossier ouvert (en ligne ou agence)."); return; }
+    const email = assignTo === "__none__" ? null : assignTo;
+    if (!window.confirm(email ? `Assigner ${targets.length} dossier(s) à ${email} ?` : `Retirer le responsable de ${targets.length} dossier(s) ?`)) return;
+    let done = 0;
+    for (const candidateId of targets) {
+      try { await assignAdvisor.mutateAsync({ sessionToken, candidateId, assigneeEmail: email }); done += 1; } catch { /* le suivant continue */ }
+    }
+    toast[done === targets.length ? "success" : "error"](`${done}/${targets.length} dossier(s) mis à jour.`);
+    void refetch();
   };
 
   /** Ouvre la fiche du dossier avec l'éditeur d'évaluation prêt (compte sans dossier, dossier ouvert, ou évaluation reçue sans compte). */
@@ -1054,12 +1076,26 @@ export default function CandidatesManager() {
             </div>
 
             <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Responsable</p>
+            <Select value={assigneeFilter} onValueChange={(value) => { setAssigneeFilter(value); resetToFirstPage(); }}>
+              <SelectTrigger aria-label="Filtrer par conseiller responsable" data-testid="assignee-filter"><SelectValue placeholder="Responsable" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tous les dossiers</SelectItem>
+                <SelectItem value="mine">Mes dossiers</SelectItem>
+                <SelectItem value="none">Sans responsable</SelectItem>
+                {(advisorsQuery.data?.advisors ?? []).map((advisor) => <SelectItem key={advisor.email} value={advisor.email}>{advisor.fullName}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            </div>
+
+            <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Tri</p>
-            <Select value={sortBy} onValueChange={(value) => { setSortBy(value as "createdAt" | "fullName" | "score" | "priorite" | "soumission"); resetToFirstPage(); }}>
+            <Select value={sortBy} onValueChange={(value) => { setSortBy(value as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard"); resetToFirstPage(); }}>
               <SelectTrigger aria-label="Trier les candidats"><SelectValue placeholder="Trier" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="priorite">Priorité : CV à traiter d’abord</SelectItem>
                 <SelectItem value="soumission">Ordre de soumission (plus anciens d’abord)</SelectItem>
+                <SelectItem value="retard">Retard de traitement (sans mouvement le plus long d’abord)</SelectItem>
                 <SelectItem value="createdAt">Plus récents</SelectItem>
                 <SelectItem value="fullName">Nom du candidat</SelectItem>
                 <SelectItem value="score">Score décroissant</SelectItem>
@@ -1145,6 +1181,14 @@ export default function CandidatesManager() {
               <Button type="button" size="sm" className="bg-green-600 text-white hover:bg-green-700" disabled={relancableSelected === 0} onClick={() => setRelanceOpen(true)} data-testid="relance-batch-open">
                 Relancer par WhatsApp ({relancableSelected})
               </Button>
+              <Select value={assignTo} onValueChange={setAssignTo}>
+                <SelectTrigger className="h-8 w-52 bg-white" aria-label="Choisir le conseiller à assigner" data-testid="assign-select"><SelectValue placeholder="Assigner à…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Retirer le responsable</SelectItem>
+                  {(advisorsQuery.data?.advisors ?? []).map((advisor) => <SelectItem key={advisor.email} value={advisor.email}>{advisor.fullName}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button type="button" size="sm" variant="outline" className="bg-white" disabled={!assignTo || assignAdvisor.isPending} onClick={() => void runAssign()} data-testid="assign-run">Assigner ({selectedRefs.filter((ref) => /^(online|agency)_\d+$/.test(ref)).length})</Button>
               <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => setAdvanceOpen(true)} data-testid="stage-advance-open">
                 Faire avancer d’une étape
               </Button>
@@ -1214,6 +1258,13 @@ export default function CandidatesManager() {
                           const tone = action.tone === "urgent" ? "text-red-700" : action.tone === "todo" ? "text-blue-800" : action.tone === "wait" ? "text-amber-700" : "text-emerald-700";
                           return <p className={`mt-1 text-xs font-semibold ${tone}`} data-testid="next-action">→ {action.label}</p>;
                         })()}
+                        {(() => {
+                          const delay = processingDelay({ stage: candidate.stage ?? dossierStageOf(candidate.status), source: candidate.source, lastMovementAt: (candidate as { lastMovementAt?: string | Date }).lastMovementAt });
+                          return delay.tone === "late" || delay.tone === "soon" ? (
+                            <span className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${delay.tone === "late" ? "bg-red-100 text-red-900" : "bg-amber-100 text-amber-900"}`} data-testid="delay-badge" data-tone={delay.tone} title={`Sans mouvement depuis ${delay.daysIn} j · délai indicatif de l’étape : ${delay.targetDays} j`}>{delay.label}</span>
+                          ) : null;
+                        })()}
+                        {(candidate as { assignedTo?: string | null }).assignedTo && <span className="mr-1 mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800" data-testid="assignee-badge" title="Conseiller responsable">👤 {(candidate as { assignedTo?: string | null }).assignedTo}</span>}
                         <RelanceButton row={candidate as never} lastAt={relanceLog.data?.[String(candidate.id)]?.at} />
                         {duplicates.index[String(candidate.id)] && <DuplicateBadge onOpen={() => { setDuplicateFocus(duplicates.index[String(candidate.id)]); setDuplicatesOpen(true); }} />}
                         {(candidate.evaluationWithCv || candidate.cvReceived) && (

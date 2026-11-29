@@ -28,11 +28,11 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
       await db.insert(s.applications).values({
         dossierNumber: `ZL${stamp}-${n}`, fullName: n % 7 === 0 ? `Éloïse Zèbre ${n}` : `Zl Candidat ${String(n).padStart(2, "0")}`, email: mail(`on${n}`), whatsappNumber: `+23760000${n}`, destination: dest[n % 4],
         visaType: n % 5 === 0 ? "" : "travail", dossierStatus: statuses[n % statuses.length], paymentStatus: pay[n % 4], scoringBadge: badges[n % 4], scoringTotal: n % 6 === 0 ? null : (n * 7) % 100, evaluationScore: n % 6 === 0 ? 33 : null,
-        evaluationDeliveryStatus: n % 8 === 0 ? "sent" : "draft", cvUrl: n % 3 === 0 ? "https://f.test/cv.pdf" : n % 11 === 0 ? "   " : null, createdAt: at(n % 9 === 0 ? 5 : n),
+        evaluationDeliveryStatus: n % 8 === 0 ? "sent" : "draft", cvUrl: n % 3 === 0 ? "https://f.test/cv.pdf" : n % 11 === 0 ? "   " : null, createdAt: at(n % 9 === 0 ? 5 : n), adminAssignedTo: n % 4 === 0 ? "conseil.a@3m.test" : n % 7 === 0 ? "Conseil.B@3m.test " : null, lastStatusUpdateAt: n % 2 ? at(n + 30) : null,
       } as never);
     }
     for (let n = 0; n < 12; n += 1) {
-      await db.insert(s.agencyDossiers).values({ fullName: `Zl Agence ${n}`, email: mail(`ag${n}`), phone: "+33600000000", destination: n % 3 === 0 ? "" : "Canada", visaType: n % 4 === 0 ? "" : "etude", createdByAdmin: "t@t.test", status: (["en_cours", "documents_requis", "approuve", "soumis"] as const)[n % 4], createdAt: at(50 + n) } as never);
+      await db.insert(s.agencyDossiers).values({ fullName: `Zl Agence ${n}`, email: mail(`ag${n}`), phone: "+33600000000", destination: n % 3 === 0 ? "" : "Canada", visaType: n % 4 === 0 ? "" : "etude", createdByAdmin: "t@t.test", status: (["en_cours", "documents_requis", "approuve", "soumis"] as const)[n % 4], createdAt: at(50 + n), assignedToAdmin: n % 3 === 0 ? "Conseil.A@3m.test" : n % 5 === 0 ? "   " : null, lastStatusChangeAt: n % 2 ? at(60 + n) : null } as never);
     }
     for (let n = 0; n < 15; n += 1) {
       await db.insert(s.candidates).values({
@@ -118,6 +118,8 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
     ["déjà évalués", { evaluationStatus: "evalue" }], ["non évalués", { evaluationStatus: "non_evalue" }], ["non évalués avec CV reçu", { evaluationStatus: "non_evalue", cvStatus: "recu" }], ["évalués et paiement", { evaluationStatus: "evalue", paymentStatus: "paye" }], ["non évalués par étape", { evaluationStatus: "non_evalue", status: "paiement" }],
     ["tri priorité (CV à traiter d'abord)", { sortBy: "priorite" }], ["priorité + non évalués", { sortBy: "priorite", evaluationStatus: "non_evalue" }],
     ["ordre de soumission", { sortBy: "soumission" }], ["ordre de soumission + non évalués", { sortBy: "soumission", evaluationStatus: "non_evalue" }], ["ordre de soumission + CV à traiter", { sortBy: "soumission", cvStatus: "a_traiter" }],
+    ["responsable : sans responsable", { assignee: "none" }], ["responsable : un conseiller", { assignee: "conseil.a@3m.test" }], ["responsable inconnu", { assignee: "personne@3m.test" }],
+    ["tri retard", { sortBy: "retard" }], ["tri retard + sans responsable", { sortBy: "retard", assignee: "none" }], ["tri retard + paiement", { sortBy: "retard", paymentStatus: "paye" }],
     ["tri par score croissant", { sortBy: "score", sortDirection: "asc" }], ["tri par nom", { sortBy: "fullName", sortDirection: "asc" }], ["tri par date croissante", { sortDirection: "asc" }],
     ["combinaison", { status: "documents", paymentStatus: "non_paye", cvStatus: "recu", sortBy: "score" }],
   ];
@@ -151,6 +153,16 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
         const times = (rows: any[]) => rows.map((r) => new Date(r.createdAt).getTime());
         expect(times(todoRows)).toEqual([...times(todoRows)].sort((a, b) => a - b));
         expect(times(others)).toEqual([...times(others)].sort((a, b) => b - a));
+        return;
+      }
+      if (filter.sortBy === "retard") {
+        // dossiers en cours d'abord (comptes sans dossier et dossiers décidés ensuite), puis dernier mouvement le plus ancien en tête
+        const later = (r: any) => (r.source === "compte" || r.stage === "approuve" || r.stage === "refuse" ? 1 : 0);
+        for (let i = 1; i < actual.length; i += 1) {
+          const a = actual[i - 1], b = actual[i];
+          expect(later(a) <= later(b)).toBe(true);
+          if (later(a) === later(b)) expect(new Date(a.lastMovementAt).getTime()).toBeLessThanOrEqual(new Date(b.lastMovementAt).getTime());
+        }
         return;
       }
       if (filter.sortBy === "soumission") {

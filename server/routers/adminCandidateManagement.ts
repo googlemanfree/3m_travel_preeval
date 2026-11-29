@@ -10,7 +10,7 @@ import { z } from "zod";
 import { parsePreferredDestinations } from "../../shared/candidateDestinationOptions";
 import { isTestRecord, NEXT_ACTION_KEYS, nextActionFor, pickNextToEvaluate, pickNextToReview, type AcquisitionChannel } from "../../shared/candidateListMeta";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
-import { and, desc, eq, inArray, isNull, isNotNull, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, isNotNull, like, or, sql } from "drizzle-orm";
 import { checkNoProofReason, checkPaymentReference, referenceKey } from "../../shared/openingPaymentReference";
 import { declaredProjectWarnings } from "../../shared/declaredConsistency";
 import { applications, agencyDossiers, agencyDossierDocuments, agencyDossierHistory, agencySettings, clientDocuments, candidateFiles, candidateMessages, candidates, evaluationValidationCases, evaluations, paymentAuditLogs, paymentReceiptApprovals } from "../../drizzle/schema";
@@ -92,11 +92,13 @@ const candidateFilterSchema = z.object({
   evaluationStatus: z.enum(["all", "evalue", "non_evalue"]).default("all"),
   /** Canal d'arrivée (Facebook, WhatsApp, accès direct, autre). */
   channel: z.enum(["all", "facebook", "whatsapp", "direct", "other"]).default("all"),
+  /** Responsable : « all », « none » (dossiers ouverts sans responsable), « mine » (le conseiller connecté) ou l'e-mail d'un conseiller. */
+  assignee: z.string().trim().toLowerCase().max(320).default("all"),
   /** Prochaine action à mener (voir nextActionFor). */
   action: z.enum(["all", ...NEXT_ACTION_KEYS]).default("all"),
   /** Les enregistrements de test ou de démonstration sont masqués par défaut. */
   includeTest: z.boolean().default(false),
-  sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission"]).default("createdAt"),
+  sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard"]).default("createdAt"),
   sortDirection: z.enum(["asc", "desc"]).default("desc"),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(10).max(100).default(25),
@@ -135,6 +137,10 @@ type AdminCandidate = {
   evaluated: boolean;
   /** Le score a réellement été calculé (sinon l'écran affiche « — » et non « 0 »). */
   scoreKnown: boolean;
+  /** Conseiller responsable (dossiers en ligne et agence). */
+  assignedTo?: string | null;
+  /** Dernier mouvement du dossier (changement d'étape, sinon création). */
+  lastMovementAt?: Date;
   /** Canal d'arrivée et campagne (lien Facebook, WhatsApp…). */
   channel: AcquisitionChannel;
   campaign: string | null;
@@ -345,8 +351,8 @@ export async function requireAdminTreatmentSession(cookieHeader: string | undefi
  * Colonnes réellement utilisées par la liste : avant, `select()` rapatriait TOUTES les colonnes (70 et plus pour les dossiers, dont de gros
  * textes JSON) de TOUTES les lignes à chaque affichage ou rafraîchissement, puis filtrait en mémoire.
  */
-const onlineListColumns = { id: applications.id, dossierNumber: applications.dossierNumber, fullName: applications.fullName, email: applications.email, whatsappNumber: applications.whatsappNumber, destination: applications.destination, visaType: applications.visaType, scoringTotal: applications.scoringTotal, evaluationScore: applications.evaluationScore, scoringBadge: applications.scoringBadge, dossierStatus: applications.dossierStatus, paymentStatus: applications.paymentStatus, createdAt: applications.createdAt, evaluationDeliveryStatus: applications.evaluationDeliveryStatus, cvUrl: applications.cvUrl };
-const agencyListColumns = { id: agencyDossiers.id, fullName: agencyDossiers.fullName, email: agencyDossiers.email, phone: agencyDossiers.phone, destination: agencyDossiers.destination, visaType: agencyDossiers.visaType, status: agencyDossiers.status, initialPaymentStatus: agencyDossiers.initialPaymentStatus, createdAt: agencyDossiers.createdAt };
+const onlineListColumns = { id: applications.id, dossierNumber: applications.dossierNumber, fullName: applications.fullName, email: applications.email, whatsappNumber: applications.whatsappNumber, destination: applications.destination, visaType: applications.visaType, scoringTotal: applications.scoringTotal, evaluationScore: applications.evaluationScore, scoringBadge: applications.scoringBadge, dossierStatus: applications.dossierStatus, paymentStatus: applications.paymentStatus, createdAt: applications.createdAt, evaluationDeliveryStatus: applications.evaluationDeliveryStatus, cvUrl: applications.cvUrl, adminAssignedTo: applications.adminAssignedTo, lastStatusUpdateAt: applications.lastStatusUpdateAt };
+const agencyListColumns = { id: agencyDossiers.id, fullName: agencyDossiers.fullName, email: agencyDossiers.email, phone: agencyDossiers.phone, destination: agencyDossiers.destination, visaType: agencyDossiers.visaType, status: agencyDossiers.status, initialPaymentStatus: agencyDossiers.initialPaymentStatus, createdAt: agencyDossiers.createdAt, assignedToAdmin: agencyDossiers.assignedToAdmin, lastStatusChangeAt: agencyDossiers.lastStatusChangeAt };
 const candidateListColumns = { id: candidates.id, evaluationDeclarationStatus: candidates.evaluationDeclarationStatus, email: candidates.email, fullName: candidates.fullName, phone: candidates.phone, destination: candidates.destination, visaType: candidates.visaType, dossierStatus: candidates.dossierStatus, createdAt: candidates.createdAt, deletedAt: candidates.deletedAt, avatarUrl: candidates.avatarUrl, avatarVerificationStatus: candidates.avatarVerificationStatus, avatarVerificationReason: candidates.avatarVerificationReason, avatarFaceCount: candidates.avatarFaceCount, preferredDestinations: candidates.preferredDestinations, acquisitionSource: candidates.acquisitionSource, acquisitionCampaign: candidates.acquisitionCampaign };
 
 // Un même chargement sert les appels simultanés (tableau de bord, liste, compteurs) : une seule lecture de la base au lieu d'une par appel.
@@ -409,6 +415,8 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       statusLabel: dossierStatusLabel(application.dossierStatus, [application.destination, application.visaType].filter(Boolean).join(" · ")),
       paymentStatus: application.paymentStatus === "SUCCESS" ? "paye" : application.paymentStatus === "PENDING" ? "en_attente" : "non_paye",
       createdAt: application.createdAt,
+      assignedTo: application.adminAssignedTo?.trim().toLowerCase() || null,
+      lastMovementAt: application.lastStatusUpdateAt ?? application.createdAt,
       documentsCount: documentCounts.get(application.email.toLowerCase()) ?? 0,
       source: "web" as const,
       avatarUrl: candidateByEmail.get(application.email.toLowerCase())?.avatarUrl ?? null,
@@ -434,6 +442,8 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       statusLabel: dossierStatusLabel(dossier.status, [dossier.destination, dossier.visaType].filter(Boolean).join(" · ")),
       paymentStatus: "non_paye" as const,
       createdAt: dossier.createdAt,
+      assignedTo: dossier.assignedToAdmin?.trim().toLowerCase() || null,
+      lastMovementAt: dossier.lastStatusChangeAt ?? dossier.createdAt,
       documentsCount: documentCounts.get(dossier.email.toLowerCase()) ?? 0,
       source: "agence" as const,
       avatarUrl: candidateByEmail.get(dossier.email.toLowerCase())?.avatarUrl ?? null,
@@ -464,6 +474,8 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       statusLabel: dossierStatusLabel(candidate.dossierStatus, [candidate.destination, candidate.visaType].filter(Boolean).join(" · ")),
       paymentStatus: "non_paye" as const,
       createdAt: candidate.createdAt,
+      assignedTo: null,
+      lastMovementAt: candidate.createdAt,
       documentsCount: documentCounts.get(candidate.email.toLowerCase()) ?? 0,
       source: "compte" as const,
       avatarUrl: candidate.avatarUrl ?? null,
@@ -500,6 +512,8 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       statusLabel: dossierStatusLabel(row.status, [row.destinationCountry, row.projectType || row.visaType].filter(Boolean).join(" · ")),
       paymentStatus: "non_paye" as const,
       createdAt: row.createdAt,
+      assignedTo: null,
+      lastMovementAt: row.createdAt,
       documentsCount: documentCounts.get(row.email.toLowerCase()) ?? 0,
       source: "evaluation" as const,
       avatarUrl: null,
@@ -541,6 +555,11 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   if (!filter.includeTest) candidateRecords = candidateRecords.filter(candidate => !candidate.isTest);
   if (filter.channel && filter.channel !== "all") candidateRecords = candidateRecords.filter(candidate => (candidate.channel ?? "direct") === filter.channel);
   if (filter.action && filter.action !== "all") candidateRecords = candidateRecords.filter(candidate => nextActionFor(candidate).key === filter.action);
+  if (filter.assignee && filter.assignee !== "all") {
+    candidateRecords = filter.assignee === "none"
+      ? candidateRecords.filter(candidate => (candidate.source === "web" || candidate.source === "agence") && !candidate.assignedTo)
+      : candidateRecords.filter(candidate => candidate.assignedTo === filter.assignee);
+  }
   if (filter.destination !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.destination.toLowerCase() === filter.destination.toLowerCase());
   if (filter.portraitStatus !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.avatarVerificationStatus === filter.portraitStatus);
   if (filter.cvStatus === "a_traiter") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived && !candidate.evaluated);
@@ -553,6 +572,10 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   candidateRecords.sort((left, right) => {
     // Ordre de soumission : le plus ancien en tête
     if (filter.sortBy === "soumission") return new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime();
+    if (filter.sortBy === "retard") {
+      const later = (item: AdminCandidate) => (item.source === "compte" || item.stage === "approuve" || item.stage === "refuse" ? 1 : 0);
+      return later(left) - later(right) || new Date(left.lastMovementAt ?? left.createdAt).getTime() - new Date(right.lastMovementAt ?? right.createdAt).getTime();
+    }
     if (filter.sortBy === "priorite") {
       // CV reçu et bilan à faire d'abord (le plus ancien en tête), puis les autres du plus récent au plus ancien
       const leftTodo = left.cvReceived && !left.evaluated, rightTodo = right.cvReceived && !right.evaluated;
@@ -2295,6 +2318,16 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Conseillers actifs (pour assigner des dossiers depuis la liste). Lecture seule. */
+  advisorsList: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) return { advisors: [] };
+    const { adminAccounts } = await import("../../drizzle/schema");
+    const rows = await db.select({ email: adminAccounts.email, fullName: adminAccounts.fullName }).from(adminAccounts).where(eq(adminAccounts.status, "active")).orderBy(asc(adminAccounts.fullName)).limit(50);
+    return { advisors: rows.map((row) => ({ email: row.email.toLowerCase(), fullName: row.fullName })) };
+  }),
+
   /** Contrôler les pièces en série : prochain dossier avec des pièces à contrôler (la plus ancienne attente d'abord), sans ceux déjà passés. Lecture seule. */
   nextDocumentsToReview: publicProcedure
     .input(z.object({ sessionToken: z.string().min(1).max(512), skip: z.array(z.string().max(40)).max(300).default([]) }))
@@ -2369,15 +2402,17 @@ export const adminCandidateManagementRouter = router({
       return { success: true, at, count: refs.length };
     }),
 
-  list: publicProcedure.input(candidateFilterSchema).query(async ({ input, ctx }) => {
-    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+  list: publicProcedure.input(candidateFilterSchema).query(async ({ input: rawInput, ctx }) => {
+    const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const input = { ...rawInput, assignee: rawInput.assignee === "mine" ? String(admin.email ?? "").toLowerCase() || "__aucun__" : rawInput.assignee };
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
     return queryCandidateList(db as never, input);
   }),
 
-  exportCsv: publicProcedure.input(candidateFilterSchema).mutation(async ({ input, ctx }) => {
-    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+  exportCsv: publicProcedure.input(candidateFilterSchema).mutation(async ({ input: rawInput, ctx }) => {
+    const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const input = { ...rawInput, assignee: rawInput.assignee === "mine" ? String(admin.email ?? "").toLowerCase() || "__aucun__" : rawInput.assignee };
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
     // Même requête que la liste, en une seule grande page (10 000 lignes au plus) : l'export n'est plus limité aux 5 000 derniers dossiers de chaque source.
