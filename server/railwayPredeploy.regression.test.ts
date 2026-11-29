@@ -16,3 +16,16 @@ describe("étape de déploiement Railway (migrations)", () => {
     expect(readFileSync("railway.toml", "utf8")).toMatch(/preDeployCommand = \["node scripts\/railway-predeploy\.mjs"\]/);
   });
 });
+
+describe("compte administrateur de test (instance de test seulement)", () => {
+  const script = readFileSync("scripts/railway-predeploy.mjs", "utf8");
+  it("n'est créé que derrière RUN_MIGRATIONS=1, avec un jeton long, sur une adresse non réelle", () => {
+    expect(script.indexOf("RUN_MIGRATIONS")).toBeLessThan(script.indexOf("TEST_ADMIN_SESSION_TOKEN"));
+    expect(script).toMatch(/token\.length < 40/);
+    expect(script).toMatch(/admin-test@instance-de-test\.invalid/);
+    expect(script).toMatch(/INTERVAL 7 DAY/);
+  });
+  it("le serveur journalise l'état du schéma au démarrage", () => {
+    expect(readFileSync("server/_core/index.ts", "utf8")).toMatch(/\[db\] schéma/);
+  });
+});
