@@ -102,6 +102,9 @@ export default function EvaluationSpace() {
   type ClientSection = (typeof validSections)[number];
   const { candidate, isAuthenticated, logout } = useCandidateAuth();
   const trpcUtils = trpc.useUtils();
+  const documentFolders = trpc.candidate.getMyDocumentFolders.useQuery(undefined, { staleTime: 60_000 });
+  const moveDocumentFolder = trpc.candidate.setMyDocumentFolder.useMutation({ onSuccess: () => { void trpcUtils.candidate.getMyDocumentFolders.invalidate(); } });
+  const [replacing, setReplacing] = useState<{ name: string; comment: string | null } | null>(null);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
@@ -1750,12 +1753,25 @@ export default function EvaluationSpace() {
               <DocumentExplorer
                 audience="candidate"
                 title="Mes fichiers"
+                zipName="mes-documents-3m"
                 rows={[
-                  ...((candidateFiles ?? []) as any[]),
-                  ...((agencyDocuments ?? []) as any[]).map((document) => ({ ...document, source: document.source ?? "agency_scan" })),
-                  ...caseVaultDocuments.map((document) => ({ id: document.id, fileName: document.fileName, documentType: document.documentType, reviewStatus: document.reviewStatus, uploadedAt: (document as any).uploadedAt ?? (document as any).createdAt })),
+                  ...((candidateFiles ?? []) as any[]).map((file) => ({ ...file, explorerKey: `cf-${file.id}` })),
+                  ...((agencyDocuments ?? []) as any[]).map((document) => ({ ...document, source: document.source ?? "agency_scan", explorerKey: `ad-${document.id}` })),
+                  ...caseVaultDocuments.map((document) => ({ id: document.id, explorerKey: `cv-${document.id}`, fileName: document.fileName, documentType: document.documentType, reviewStatus: document.reviewStatus, uploadedAt: (document as any).uploadedAt ?? (document as any).createdAt })),
                 ]}
+                folderOverrides={documentFolders.data?.folders}
+                onMove={(key, folder) => moveDocumentFolder.mutate({ fileKey: key, folder })}
+                onReplace={(item) => setReplacing({ name: item.name, comment: item.comment })}
               />
+              <Dialog open={Boolean(replacing)} onOpenChange={(open) => { if (!open) setReplacing(null); }}>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Remplacer « {replacing?.name} »</DialogTitle>
+                    <DialogDescription>{replacing?.comment ? `Motif du refus : ${replacing.comment}. ` : ""}Déposez la version corrigée : elle sera vérifiée par un conseiller.</DialogDescription>
+                  </DialogHeader>
+                  <DocumentUploader dossierNumber={cProfile.dossierNumber} singleFile onUploadSuccess={() => { setReplacing(null); refreshDocuments(); }} />
+                </DialogContent>
+              </Dialog>
 
               <section aria-label="Statut de vos dépôts">
                 <ClientUploadedDocumentsStatus documents={[...(candidateFiles ?? []), ...(agencyDocuments ?? []), ...caseVaultDocuments.map((document) => ({ documentName: document.fileName, documentType: document.documentType, verificationStatus: document.reviewStatus, status: document.reviewStatus }))] as any[]} />

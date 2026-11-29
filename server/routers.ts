@@ -117,6 +117,7 @@ import { adminAgencyDeliverablesRouter } from "./routers/adminAgencyDeliverables
 import { adminEmailHealthRouter } from "./routers/adminEmailHealth";
 import { adminCountryGridsRouter } from "./routers/adminCountryGrids";
 import { adminWeeklyReportRouter } from "./routers/adminWeeklyReport";
+import { adminDocumentFoldersRouter } from "./routers/adminDocumentFolders";
 import { candidateAgencyDeliverablesRouter } from "./routers/candidateAgencyDeliverables";
 import { profileUndoRouter } from "./routers/profileUndo";
 import { consistencyRouter } from "./routers/consistency";
@@ -279,6 +280,7 @@ export const appRouter = router({
   adminEmailHealth: adminEmailHealthRouter,
   adminCountryGrids: adminCountryGridsRouter,
   adminWeeklyReport: adminWeeklyReportRouter,
+  adminDocumentFolders: adminDocumentFoldersRouter,
   candidateAgencyDeliverables: candidateAgencyDeliverablesRouter,
   profileUndo: profileUndoRouter,
   consistency: consistencyRouter,

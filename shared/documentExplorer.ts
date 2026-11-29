@@ -33,8 +33,14 @@ export type ExplorerItem = {
 
 const fold = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Dossier dans lequel une pièce est rangée (selon son type, puis son nom, puis son origine). */
-export function explorerFolderOf(item: Pick<ExplorerItem, "type" | "name" | "origin">): ExplorerFolderId {
+/** Rangements choisis à la main (clé de la pièce → dossier) : ils priment sur le rangement automatique. */
+export type FolderOverrides = Record<string, string>;
+export const isExplorerFolderId = (value: unknown): value is ExplorerFolderId => EXPLORER_FOLDERS.some((folder) => folder.id === value);
+
+/** Dossier dans lequel une pièce est rangée (choix manuel, sinon selon son type, puis son nom, puis son origine). */
+export function explorerFolderOf(item: Pick<ExplorerItem, "type" | "name" | "origin"> & { key?: string }, overrides?: FolderOverrides): ExplorerFolderId {
+  const manual = item.key ? overrides?.[item.key] : undefined;
+  if (isExplorerFolderId(manual)) return manual;
   const text = fold(`${item.type} ${item.name}`);
   if (/document_remis_main_propre|remis? en (main propre|agence)|evaluation|protocole|decharge|equivalence|\beca\b|\bwes\b|livrable|bilan/.test(text)) return "agence";
   if (/paiement|payment|recu|virement|facture/.test(text)) return "paiements";
@@ -55,10 +61,10 @@ export type ExplorerView = {
 
 const STATUS_ORDER: Record<ExplorerStatus, number> = { rejected: 0, pending: 1, verified: 2 };
 
-export function filterExplorerItems(items: ExplorerItem[], view: ExplorerView): ExplorerItem[] {
+export function filterExplorerItems(items: ExplorerItem[], view: ExplorerView, overrides?: FolderOverrides): ExplorerItem[] {
   const query = fold(view.search.trim());
   const filtered = items.filter((item) => {
-    if (view.folder !== "all" && explorerFolderOf(item) !== view.folder) return false;
+    if (view.folder !== "all" && explorerFolderOf(item, overrides) !== view.folder) return false;
     if (view.status !== "all" && item.status !== view.status) return false;
     if (query && !fold(`${item.name} ${item.type}`).includes(query)) return false;
     return true;
@@ -75,9 +81,9 @@ export function filterExplorerItems(items: ExplorerItem[], view: ExplorerView): 
 export type ExplorerFolderSummary = { id: ExplorerFolderId; label: string; hint: string; total: number; toFix: number; pending: number };
 
 /** Comptes par dossier (les dossiers vides restent affichés pour montrer ce qui manque). */
-export function summarizeExplorerFolders(items: ExplorerItem[]): ExplorerFolderSummary[] {
+export function summarizeExplorerFolders(items: ExplorerItem[], overrides?: FolderOverrides): ExplorerFolderSummary[] {
   return EXPLORER_FOLDERS.map((folder) => {
-    const inFolder = items.filter((item) => explorerFolderOf(item) === folder.id);
+    const inFolder = items.filter((item) => explorerFolderOf(item, overrides) === folder.id);
     return { ...folder, total: inFolder.length, toFix: inFolder.filter((item) => item.status === "rejected").length, pending: inFolder.filter((item) => item.status === "pending").length };
   });
 }
@@ -106,7 +112,7 @@ export function normalizeExplorerItems(rows: Array<Record<string, any>>, prefix 
     const source = String(row.source ?? row.documentSource ?? row.uploadedByRole ?? "");
     const origin: ExplorerItem["origin"] = /agency|admin|advisor|conseiller|agence/i.test(source) ? "agency" : /candidate|candidat|client/i.test(source) ? "candidate" : "unknown";
     return {
-      key: `${prefix}-${row.id ?? index}-${name}`,
+      key: typeof row.explorerKey === "string" && row.explorerKey ? row.explorerKey : `${prefix}-${row.id ?? index}-${name}`,
       name,
       type,
       status: toStatus(row.reviewStatus ?? row.verificationStatus ?? row.status),
