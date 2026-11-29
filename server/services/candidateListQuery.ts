@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { isTestRecord, type AcquisitionChannel } from "../../shared/candidateListMeta";
 import { NOT_ARCHIVED_EVALUATION_SQL } from "./evaluationArchive";
 import { PAID_APPLICATION_STATUSES } from "../../shared/evaluationReference";
 import { DOSSIER_STAGE_IDS, DOSSIER_STATUS_STAGE, dossierStageOf, dossierStatusLabel, isDossierStage, type DossierStage } from "../../shared/dossierStages";
@@ -21,6 +22,10 @@ export type ListFilter = {
   destination: string; portraitStatus: "all" | "missing" | "pending" | "verified" | "rejected"; cvStatus: "all" | "a_traiter" | "recu" | "sans" | "eval_cv";
   /** « evalue » : bilan envoyé ou évaluation validée par un conseiller ; « non_evalue » : ni l'un ni l'autre. */
   evaluationStatus: "all" | "evalue" | "non_evalue";
+  /** Canal d'arrivée (facebook, whatsapp, direct, other) ; « all » ou absent : tous. */
+  channel?: "all" | AcquisitionChannel;
+  /** Inclure les enregistrements de test ou de démonstration (masqués par défaut). */
+  includeTest?: boolean;
   sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
 };
 
@@ -31,6 +36,11 @@ export type ListedCandidate = {
   avatarVerificationReason: string | null; avatarFaceCount: number; cvReceived: boolean; bilanSent: boolean; evaluated: boolean;
   /** Demande d'évaluation déposée ET CV déjà soumis : le dossier « Évaluation avec CV ». */
   evaluationWithCv: boolean;
+  /** Le score a réellement été calculé (dossier en ligne évalué) ; sinon l'écran affiche « — ». */
+  scoreKnown: boolean;
+  channel: AcquisitionChannel;
+  campaign: string | null;
+  isTest: boolean;
 };
 
 export type ListResult = {
@@ -65,7 +75,7 @@ function definition(source: Source) {
       searchNumbers: [sql.raw(`CASE WHEN (s.paymentStatus = 'SUCCESS' OR s.dossierStatus IN (${PAID_APPLICATION_STATUSES.map((status) => `'${status}'`).join(", ")})) AND s.dossierNumber LIKE '3M-%' THEN s.dossierNumber WHEN s.candidateId IS NOT NULL AND s.candidateId > 0 THEN CONCAT('COMPTE-', IF(s.candidateId < 100000, LPAD(s.candidateId, 5, '0'), CAST(s.candidateId AS CHAR))) ELSE CONCAT('Évaluation n° ', CAST(s.id AS CHAR)) END`), sql.raw("s.dossierNumber")],
       status: sql.raw("s.dossierStatus"),
       destination: sql.raw("COALESCE(NULLIF(s.destination, ''), 'Non spécifiée')"), visa: sql.raw("COALESCE(NULLIF(s.visaType, ''), 'Non spécifié')"),
-      score: sql.raw("COALESCE(s.scoringTotal, s.evaluationScore, 0)"),
+      score: sql.raw("COALESCE(s.scoringTotal, s.evaluationScore, 0)"), scoreKnown: sql.raw("(COALESCE(s.scoringTotal, s.evaluationScore) IS NOT NULL)"),
       band: sql.raw("CASE s.scoringBadge WHEN 'eligible' THEN 'excellent' WHEN 'admissible' THEN 'bon' ELSE 'faible' END"),
       payment: sql.raw("CASE s.paymentStatus WHEN 'SUCCESS' THEN 'paye' WHEN 'PENDING' THEN 'en_attente' ELSE 'non_paye' END"),
       ownCv: sql.raw("(s.cvUrl IS NOT NULL AND TRIM(s.cvUrl) <> '')"), ownBilan: sql.raw("(s.evaluationDeliveryStatus = 'sent')"),
@@ -81,7 +91,7 @@ function definition(source: Source) {
       searchNumbers: [sql.raw(`CASE WHEN LOWER(s.initialPaymentStatus) = 'paid' OR (s.status IS NOT NULL AND s.status <> '' AND s.status <> 'nouveau') OR (SELECT MAX(xc.id) FROM candidates xc WHERE xc.deletedAt IS NULL AND LOWER(xc.email) = LOWER(s.email)) IS NULL THEN CONCAT('3M-AGN-', IF(s.id < 1000, LPAD(s.id, 4, '0'), CAST(s.id AS CHAR))) ELSE CONCAT('COMPTE-', IF((SELECT MAX(xc.id) FROM candidates xc WHERE xc.deletedAt IS NULL AND LOWER(xc.email) = LOWER(s.email)) < 100000, LPAD((SELECT MAX(xc.id) FROM candidates xc WHERE xc.deletedAt IS NULL AND LOWER(xc.email) = LOWER(s.email)), 5, '0'), CAST((SELECT MAX(xc.id) FROM candidates xc WHERE xc.deletedAt IS NULL AND LOWER(xc.email) = LOWER(s.email)) AS CHAR))) END`), sql.raw("CONCAT('3M-AGN-', IF(s.id < 1000, LPAD(s.id, 4, '0'), CAST(s.id AS CHAR)))")],
       status: sql.raw("s.status"),
       destination: sql.raw("COALESCE(NULLIF(s.destination, ''), 'Non spécifiée')"), visa: sql.raw("COALESCE(NULLIF(s.visaType, ''), 'Non spécifié')"),
-      score: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"), ownCv: sql.raw("0"), ownBilan: sql.raw("0"),
+      score: sql.raw("0"), scoreKnown: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"), ownCv: sql.raw("0"), ownBilan: sql.raw("0"),
       base: sql.raw("1 = 1"), ownRequest: sql.raw("(1 = 0)"),
     };
   }
@@ -93,7 +103,7 @@ function definition(source: Source) {
       // la colonne referenceCode a un interclassement différent (binaire) : la recherche porte séparément sur la colonne et sur la référence calculée, sans les mélanger
       searchNumbers: [sql.raw("s.referenceCode"), sql.raw("CONCAT('Évaluation n° ', CAST(s.id AS CHAR))")],
       destination: sql.raw("COALESCE(NULLIF(s.destinationCountry, ''), 'Non spécifiée')"), visa: sql.raw("COALESCE(NULLIF(s.projectType, ''), NULLIF(s.visaType, ''), 'Non spécifié')"),
-      score: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"),
+      score: sql.raw("0"), scoreKnown: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"),
       ownCv: sql.raw("(s.cvFileUrl IS NOT NULL AND TRIM(s.cvFileUrl) <> '')"), ownBilan: sql.raw("(s.finalResponseSentAt IS NOT NULL)"),
       // évaluation faite par une personne qui n'a NI compte, NI dossier en ligne, NI dossier agence (la dernière de chaque adresse) :
       // sans cette source, son CV et ses documents n'apparaissaient dans aucune liste de candidats. Les comptes supprimés comptent comme des comptes.
@@ -104,8 +114,9 @@ function definition(source: Source) {
     table: sql.raw("candidates"), alias: sql.raw("s"),
     id: sql.raw("s.id"), createdAt: sql.raw("s.createdAt"), email: sql.raw("s.email"), name: sql.raw("s.fullName"), phone: sql.raw("COALESCE(s.phone, '')"),
     number: sql.raw("CONCAT('COMPTE-', IF(s.id < 10000, LPAD(s.id, 5, '0'), CAST(s.id AS CHAR)))"), status: sql.raw("s.dossierStatus"),
-    destination: sql.raw("COALESCE(NULLIF(s.destination, ''), 'Non spécifiée')"), visa: sql.raw("COALESCE(NULLIF(s.visaType, ''), 'Non spécifié')"),
-    score: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"), ownCv: sql.raw("0"), ownBilan: sql.raw("0"),
+    // pays précis choisi par le candidat (1er de preferredDestinations, si le JSON est valide) plutôt que la catégorie large (« europe »)
+    destination: sql.raw("COALESCE(NULLIF(CASE WHEN JSON_VALID(s.preferredDestinations) THEN JSON_UNQUOTE(JSON_EXTRACT(s.preferredDestinations, '$[0]')) END, ''), NULLIF(s.destination, ''), 'Non spécifiée')"), visa: sql.raw("COALESCE(NULLIF(s.visaType, ''), 'Non spécifié')"),
+    score: sql.raw("0"), scoreKnown: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"), ownCv: sql.raw("0"), ownBilan: sql.raw("0"),
     // compte sans dossier : ni en ligne ni agence, et non supprimé. « NOT IN (sous-requête) » est matérialisé une fois par la base :
     // mesuré 40 fois plus rapide que les formes « NOT EXISTS corrélé » ou « jointure sur sous-requête » (les adresses ne sont jamais nulles).
     base: sql.raw("s.deletedAt IS NULL AND LOWER(s.email) NOT IN (SELECT LOWER(xa.email) FROM applications xa) AND LOWER(s.email) NOT IN (SELECT LOWER(xg.email) FROM agency_dossiers xg)"), ownRequest: sql.raw("(1 = 0)"),
@@ -153,6 +164,16 @@ function scopeConditions(source: Source, filter: ListFilter): SQL[] {
     const pattern = `%${escapeLike(query)}%`;
     const searched = [def.name, def.email, def.phone, ...("searchNumbers" in def ? def.searchNumbers : [def.number]), def.destination, def.visa];
     conditions.push(sql`(${sql.join(searched.map((column) => sql`LOWER(${column}) LIKE ${pattern}`), sql` OR `)})`);
+  }
+  // Enregistrements de test ou de démonstration : mêmes règles que isTestRecord (shared/candidateListMeta.ts).
+  if (!filter.includeTest) {
+    conditions.push(sql`NOT (LOWER(SUBSTRING_INDEX(${def.email}, '@', -1)) REGEXP ${"^(example\\.(com|org|net)|.+\\.(test|invalid|localhost|example))$"} OR LOWER(SUBSTRING_INDEX(${def.email}, '@', 1)) REGEXP ${"(^|[._+-])(test|e2e|qa)([._+-]|[0-9]|$)"} OR ${def.name} REGEXP ${"(^|[^[:alnum:]_])(test|e2e|qa)([^[:alnum:]_]|$)"})`);
+  }
+  if (filter.channel && filter.channel !== "all") {
+    const withSource = sql`(SELECT LOWER(c.email) FROM candidates c WHERE c.acquisitionSource = ${filter.channel === "direct" ? "direct" : filter.channel} UNION SELECT LOWER(e.email) FROM evaluations e WHERE e.acquisitionSource = ${filter.channel === "direct" ? "direct" : filter.channel})`;
+    const anyOther = sql`(SELECT LOWER(c.email) FROM candidates c WHERE c.acquisitionSource <> 'direct' UNION SELECT LOWER(e.email) FROM evaluations e WHERE e.acquisitionSource <> 'direct')`;
+    // « direct » = aucune source autre que direct ; un autre canal = au moins une inscription ou évaluation venue de ce canal.
+    conditions.push(filter.channel === "direct" ? sql`LOWER(${def.email}) NOT IN ${anyOther}` : sql`LOWER(${def.email}) IN ${withSource}`);
   }
   if (filter.paymentStatus !== "all") conditions.push(sql`${def.payment} = ${filter.paymentStatus}`);
   if (filter.scoreBand !== "all") conditions.push(sql`${def.band} = ${filter.scoreBand}`);
@@ -228,7 +249,7 @@ async function pageRows(db: Db, source: Source, filter: ListFilter, options: Opt
   const stage = stageCondition(source, filter.status);
   if (stage) conditions.push(stage);
   const where = sql.join(conditions, sql` AND `);
-  const query = sql`SELECT ${def.id} AS id, ${def.number} AS number, ${def.name} AS name, ${def.email} AS email, ${def.phone} AS phone, ${def.destination} AS destination, ${def.visa} AS visa, ${def.score} AS score, ${def.band} AS band, ${def.status} AS st, ${def.payment} AS pay, ${def.createdAt} AS createdAt, (${def.ownCv} OR cvx.em IS NOT NULL) AS cv, (${def.ownBilan} OR pubx.em IS NOT NULL) AS bilan, ${evaluatedExpression(def)} AS evaluated, (((${def.ownCv}) OR cvx.em IS NOT NULL) AND NOT ${evaluatedExpression(def)}) AS todo, ${evaluationWithCvExpression(def)} AS evcv FROM ${def.table} s${joins(options, needPortrait)} WHERE ${where}${orderBy(source, filter)} LIMIT ${limit}`;
+  const query = sql`SELECT ${def.id} AS id, ${def.number} AS number, ${def.name} AS name, ${def.email} AS email, ${def.phone} AS phone, ${def.destination} AS destination, ${def.visa} AS visa, ${def.score} AS score, ${def.scoreKnown} AS scoreknown, ${def.band} AS band, ${def.status} AS st, ${def.payment} AS pay, ${def.createdAt} AS createdAt, (${def.ownCv} OR cvx.em IS NOT NULL) AS cv, (${def.ownBilan} OR pubx.em IS NOT NULL) AS bilan, ${evaluatedExpression(def)} AS evaluated, (((${def.ownCv}) OR cvx.em IS NOT NULL) AND NOT ${evaluatedExpression(def)}) AS todo, ${evaluationWithCvExpression(def)} AS evcv FROM ${def.table} s${joins(options, needPortrait)} WHERE ${where}${orderBy(source, filter)} LIMIT ${limit}`;
   return rowsOf(await db.execute(query));
 }
 
@@ -275,10 +296,19 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
     }).slice(offset, offset + filter.pageSize);
 
     const emails: string[] = Array.from(new Set<string>(merged.map(({ row }) => String(row.email).toLowerCase())));
-    const [documents, portraits] = emails.length === 0 ? [[], []] : await Promise.all([
+    const [documents, portraits, channels] = emails.length === 0 ? [[], [], []] : await Promise.all([
       db.execute(sql`SELECT LOWER(candidateEmail) AS em, COUNT(*) AS n FROM client_documents WHERE LOWER(candidateEmail) IN (${inList(emails)}) GROUP BY LOWER(candidateEmail)`).then(rowsOf),
       db.execute(sql`SELECT LOWER(email) AS em, avatarUrl, avatarVerificationStatus AS st, avatarVerificationReason AS reason, avatarFaceCount AS faces FROM candidates WHERE LOWER(email) IN (${inList(emails)}) ORDER BY id ASC`).then(rowsOf),
+      db.execute(sql`SELECT LOWER(email) AS em, acquisitionSource AS src, acquisitionCampaign AS campaign FROM candidates WHERE LOWER(email) IN (${inList(emails)}) UNION ALL SELECT LOWER(email), acquisitionSource, acquisitionCampaign FROM evaluations WHERE LOWER(email) IN (${inList(emails)})`).then(rowsOf),
     ]);
+    // Canal d'arrivée par adresse : le premier canal autre que « direct » (inscription ou évaluation), sinon « direct ».
+    const channelByEmail = new Map<string, { channel: AcquisitionChannel; campaign: string | null }>();
+    for (const row of channels) {
+      const key = String(row.em);
+      const channel = (row.src === "facebook" || row.src === "whatsapp" || row.src === "other" ? row.src : "direct") as AcquisitionChannel;
+      const existing = channelByEmail.get(key);
+      if (!existing || (existing.channel === "direct" && channel !== "direct")) channelByEmail.set(key, { channel, campaign: row.campaign ? String(row.campaign).trim() || null : null });
+    }
     const documentCounts = new Map(documents.map((row) => [String(row.em), Number(row.n)] as const));
     const avatars = new Map<string, Record<string, unknown>>();
     for (const row of portraits) avatars.set(String(row.em), row); // plusieurs comptes de même adresse : le dernier l'emporte, comme avant
@@ -295,6 +325,7 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
         avatarUrl: (avatar?.avatarUrl as string | null | undefined) ?? null, avatarVerificationStatus: (avatar?.st as string | null | undefined) ?? "missing",
         avatarVerificationReason: (avatar?.reason as string | null | undefined) ?? null, avatarFaceCount: Number(avatar?.faces ?? 0),
         cvReceived: Number(row.cv) > 0, bilanSent: Number(row.bilan) > 0, evaluated: Number(row.evaluated) > 0, evaluationWithCv: Number(row.evcv) > 0,
+        scoreKnown: Number(row.scoreknown) > 0, channel: channelByEmail.get(email.toLowerCase())?.channel ?? "direct", campaign: channelByEmail.get(email.toLowerCase())?.campaign ?? null, isTest: isTestRecord({ fullName: String(row.name), email }),
       };
     });
     return { candidates, stats: { scopeTotal, stageCounts, paidCount: paid, withoutDossierCount, evaluationOnlyCount, cvToProcessCount: cvToProcess, cvReceivedCount: cvReceived, evaluatedCount: evaluatedTotal, notEvaluatedCount: scopeTotal - evaluatedTotal }, tabCounts: { all: tabs.reduce((sum, t) => sum + t.n, 0), cvToProcess: tabs.reduce((sum, t) => sum + t.todo, 0), cvReceived: tabs.reduce((sum, t) => sum + t.cv, 0), evaluated: tabs.reduce((sum, t) => sum + t.ev, 0), notEvaluated: tabs.reduce((sum, t) => sum + t.n - t.ev, 0), evalCv: tabs.reduce((sum, t) => sum + t.evcv, 0), evalCvToProcess: tabs.reduce((sum, t) => sum + t.evcvtodo, 0) }, total, page, pageSize: filter.pageSize, totalPages };

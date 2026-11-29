@@ -50,6 +50,15 @@ describe("liste des candidatures v2 : câblage", () => {
     expect(dashboard).toMatch(/onEvaluateNext=\{evaluateNext\}/);
     expect(dashboard).toMatch(/nextToEvaluate\.fetch\(/);
   });
+  it("la liste réelle (SQL) applique les mêmes règles : données de test, canal, score connu, pays précis", () => {
+    const query = readFileSync("server/services/candidateListQuery.ts", "utf8");
+    expect(query).toMatch(/if \(!filter\.includeTest\)/);
+    expect(query).toMatch(/\(test\|e2e\|qa\)/);
+    expect(query).toMatch(/filter\.channel && filter\.channel !== "all"/);
+    expect(query).toMatch(/\$\{def\.scoreKnown\} AS scoreknown/);
+    expect(query).toMatch(/JSON_VALID\(s\.preferredDestinations\)/);
+    expect(query).toMatch(/isTest: isTestRecord\(/);
+  });
   it("l'entonnoir et le rapport du lundi ignorent les comptes de test", () => {
     expect(readFileSync("server/services/registrationFunnel.ts", "utf8")).toMatch(/allAccounts\.filter\(\(account\) => !isTestRecord\(account\)\)/);
   });

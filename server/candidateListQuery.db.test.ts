@@ -83,7 +83,7 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
     await db.delete(s.applications).where(or(like(s.applications.email, `zl${stamp}.%`)));
   });
 
-  const base = { search: "", status: "all", paymentStatus: "all", scoreBand: "all", destination: "all", portraitStatus: "all", cvStatus: "all", evaluationStatus: "all", sortBy: "createdAt", sortDirection: "desc", page: 1, pageSize: 100 } as const;
+  const base = { search: "", status: "all", paymentStatus: "all", scoreBand: "all", destination: "all", portraitStatus: "all", cvStatus: "all", evaluationStatus: "all", channel: "all", includeTest: true, sortBy: "createdAt", sortDirection: "desc", page: 1, pageSize: 100 } as const;
 
   async function both(overrides: Record<string, unknown>) {
     const { loadCandidateRecords, filterCandidateRecords, resetCandidateRecordsShareForTests } = await import("./routers/adminCandidateManagement");
@@ -105,7 +105,8 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
   }
 
   const key = (row: any) => row.id;
-  const plain = (row: any) => JSON.parse(JSON.stringify(row));
+  // « evaluationWithCv » n'existe que dans le résultat SQL (l'ancien calcul en mémoire, qui sert de référence, ne le produit pas).
+  const plain = (row: any) => { const copy = JSON.parse(JSON.stringify(row)); delete copy.evaluationWithCv; return copy; };
 
   const cases: Array<[string, Record<string, unknown>]> = [
     ["sans filtre", {}], ["étape paiement", { status: "paiement" }], ["étape nouveau (inclut statuts vides)", { status: "nouveau" }], ["étape traitement", { status: "traitement" }], ["étape approuvé", { status: "approuve" }],
@@ -178,7 +179,9 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
     expect(expected.notEvaluated).toBeGreaterThan(0);
     for (const overrides of [{}, { evaluationStatus: "evalue" }, { evaluationStatus: "non_evalue" }, { cvStatus: "a_traiter" }, { cvStatus: "sans", evaluationStatus: "evalue" }]) {
       const result = await queryCandidateList(ctx.db, { ...base, search: `zl${stamp}`, ...overrides } as any);
-      expect(result.tabCounts).toEqual(expected);
+      // evalCv / evalCvToProcess n'existent que dans le résultat SQL : la référence en mémoire ne porte que les cinq effectifs d'origine
+      const { all, cvToProcess, cvReceived, evaluated, notEvaluated } = result.tabCounts;
+      expect({ all, cvToProcess, cvReceived, evaluated, notEvaluated }).toEqual(expected);
     }
   });
 
@@ -250,5 +253,34 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
       await ctx.db.execute(sql.raw("RENAME TABLE evaluation_validation_cases_hidden TO evaluation_validation_cases"));
       resetCandidateListQueryForTests();
     }
+  });
+
+  it("données de test : masquées par défaut, identiques en SQL et en mémoire (ces fixtures sont des adresses d'exemple)", async () => {
+    const { loadCandidateRecords, filterCandidateRecords, resetCandidateRecordsShareForTests } = await import("./routers/adminCandidateManagement");
+    const { queryCandidateList } = await import("./services/candidateListQuery");
+    resetCandidateRecordsShareForTests();
+    const all = await loadCandidateRecords();
+    const hidden = { ...base, search: `zl${stamp}`, includeTest: false } as any;
+    expect(filterCandidateRecords(all, hidden)).toHaveLength(0);
+    expect((await queryCandidateList(ctx.db, hidden)).total).toBe(0);
+    const shown = { ...hidden, includeTest: true };
+    expect((await queryCandidateList(ctx.db, shown)).total).toBe(filterCandidateRecords(all, shown).length);
+  });
+
+  it("canal d'arrivée : filtre et valeur affichée identiques en SQL et en mémoire", async () => {
+    const { loadCandidateRecords, filterCandidateRecords, resetCandidateRecordsShareForTests } = await import("./routers/adminCandidateManagement");
+    const { queryCandidateList } = await import("./services/candidateListQuery");
+    await ctx.db.insert(ctx.s.candidates).values({ fullName: "Zl Compte Facebook", email: mail("fb1"), passwordHash: "x", acquisitionSource: "facebook", acquisitionCampaign: "rentree-2026", createdAt: new Date("2026-03-05T10:00:00Z") } as never);
+    resetCandidateRecordsShareForTests();
+    const all = await loadCandidateRecords();
+    for (const channel of ["facebook", "direct", "whatsapp"]) {
+      const filter = { ...base, search: `zl${stamp}`, channel } as any;
+      const expected = filterCandidateRecords(all, filter).map((row: any) => row.id).sort();
+      const result = await queryCandidateList(ctx.db, { ...filter, pageSize: 100 });
+      expect(result.candidates.map((row: any) => row.id).sort(), channel).toEqual(expected);
+    }
+    const facebook = (await queryCandidateList(ctx.db, { ...base, search: `zl${stamp}`, channel: "facebook" } as any)).candidates;
+    expect(facebook).toHaveLength(1);
+    expect(facebook[0]).toMatchObject({ channel: "facebook", campaign: "rentree-2026", source: "compte", scoreKnown: false });
   });
 });
