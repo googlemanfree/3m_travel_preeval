@@ -14,6 +14,12 @@ export const BASELINE_FILE = path.resolve(process.cwd(), "drizzle", "baseline", 
 
 export const splitStatements = (content: string): string[] => content.split("--> statement-breakpoint").map((part) => part.trim()).filter(Boolean);
 
+/** Nombre de tables de la base courante (0 = base vide). */
+export async function countTables(db: Db): Promise<number> {
+  const [rows] = (await db.execute(sql`SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE()`)) as unknown as [Array<{ n: number | string }>];
+  return Number(rows?.[0]?.n ?? 0);
+}
+
 export type BaselineFailure = { statement: string; message: string };
 export type BaselineResult = { total: number; applied: number; failures: BaselineFailure[] };
 
