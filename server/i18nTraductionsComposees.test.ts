@@ -73,3 +73,12 @@ describe("traductions composées : résumés de guides et phrases par pays", () 
     expect(t("Chaque pays propose un ensemble de programmes, sous des noms qui lui sont propres. Dites-nous lequel vous intéresse : nous vérifions s’il existe pour Tanzanie & Zanzibar et sur quelle source officielle il s’appuie, avant tout dépôt.")).toContain("Tanzania & Zanzibar");
   });
 });
+
+describe("traductions : lot 23 (phrases de guides par pays)", () => {
+  it("les descriptions touristiques des guides sont traduites", () => {
+    expect(t("Italie destination touristique majeure, patrimoine culturel exceptionnel, cuisine renommée, paysages magnifiques. Les exigences dépendent de la nationalité, du motif et de la durée du séjour : confirmez-les sur le portail officiel.")).toBe("Italy is a major tourist destination: exceptional cultural heritage, renowned cuisine, magnificent landscapes. Requirements depend on nationality, purpose and length of stay: confirm them on the official portal.");
+  });
+  it("la phrase « pièces selon le dispositif » est traduite pour tout pays reconnu", () => {
+    expect(t("CV, qualifications, attestations et passeport. Les autres pièces (casier, contrat, assurance, preuves financières, traductions assermentées) dépendent du dispositif de Émirats Arabes Unis : liste officielle à confirmer. [S2]")).toContain("depend on the United Arab Emirates scheme");
+  });
+});
