@@ -120,6 +120,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { lazyWithTimeout } from "@/lib/lazyWithTimeout";
+import { parseOpenRequest } from "@/lib/openAndEvaluate";
 import { AdminClientHandover, type HandoverResult } from "@/components/AdminClientHandover";
 import {
   Search,
@@ -2064,6 +2065,17 @@ export default function AdminDashboard() {
     if (selectedCandidateId?.startsWith("evaluation_")) window.location.assign(`/admin/ai-evaluations?q=${encodeURIComponent(selectedCandidateId)}`);
   }, [selectedCandidateId]);
   const [openEvaluationEditor, setOpenEvaluationEditor] = useState(false);
+  // Lien direct depuis la liste des candidatures (?open=<référence>&evaluation=1) : fiche 360° ouverte, éditeur d'évaluation prêt.
+  useEffect(() => {
+    const request = parseOpenRequest(window.location.search);
+    if (!request) return;
+    setSelectedCandidateId(request.candidateId);
+    setOpenEvaluationEditor(request.evaluation);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    url.searchParams.delete("evaluation");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
   const [preDossierActivateAccountId, setPreDossierActivateAccountId] = useState<number | null>(null);
   const [activeAdminTab, setActiveAdminTabState] = useState<string>(readInitialAdminTab);
   const opportunitiesInbox = trpc.opportunitiesInbox.summary.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), refetchInterval: 60_000, retry: false });
