@@ -42,3 +42,46 @@ describe("grilles de pièces par pays : plus seulement passeport, photo et domic
     expect(gridsForDestination("Kenya")).toEqual({ country: null, schengen: false });
   });
 });
+
+describe("grilles de pièces : pays suivants (Allemagne, France, Italie, Australie, Nouvelle-Zélande, Qatar, Türkiye, Maroc)", () => {
+  it("études : pièces propres au pays, sans pièces de travail", () => {
+    expect(types("Allemagne", "Visa d'études")).toEqual(expect.arrayContaining(["Compte bloqué (Sperrkonto)", "Lettre d'admission universitaire"]));
+    expect(types("France", "Visa d'études")).toContain("Dossier Études en France (Campus France)");
+    expect(types("Italie", "Visa d'études")).toContain("Pré-inscription Universitaly");
+    expect(types("Australie", "Visa d'études")).toEqual(expect.arrayContaining(["Confirmation d'inscription (CoE)", "Assurance santé étudiant (OSHC)"]));
+    expect(types("Nouvelle-Zélande", "Visa d'études")).toContain("Offre de place (Offer of Place)");
+    expect(types("France", "Visa d'études").join("|")).not.toMatch(/Autorisation de travail|Nulla osta/);
+  });
+
+  it("travail : autorisation par l'entreprise ou évaluation des compétences selon le pays", () => {
+    expect(types("Italie", "Travail")).toContain("Nulla osta au travail");
+    expect(types("Australie", "Travail")).toContain("Évaluation des compétences");
+    expect(types("Allemagne", "Travail")).toContain("Reconnaissance du diplôme");
+    expect(types("Qatar", "Travail")).toContain("Offre ou contrat de travail");
+  });
+
+  it("famille : acte de mariage et logement (Allemagne, France)", () => {
+    expect(types("Allemagne", "Regroupement familial")).toContain("Preuve de logement");
+    expect(types("France", "Regroupement familial")).toContain("Acte de mariage ou de filiation");
+  });
+
+  it("les pays sans liste propre n'héritent plus du justificatif de domicile", () => {
+    for (const country of ["Nouvelle-Zélande", "Qatar", "Türkiye", "Maroc"]) expect(types(country, "Visa d'études").join("|"), country).not.toMatch(/Justificatif de domicile/);
+  });
+
+  it("aucun mot canadien dans ces grilles", () => {
+    for (const country of ["Allemagne", "France", "Italie", "Australie", "Nouvelle-Zélande", "Qatar", "Türkiye", "Maroc"]) {
+      for (const kind of ["Visa d'études", "Travail", "Visiteur"]) expect(types(country, kind).join("|"), `${country}/${kind}`).not.toMatch(/EIMT|LMIA|CAQ|DLI/);
+    }
+  });
+});
+
+describe("reconnaissance du pays : mots entiers uniquement", () => {
+  it("l'alias « us » ne capte ni l'Australie ni la Russie", () => {
+    for (const country of ["Australie", "Russie", "Autriche"]) expect(types(country, "Visa d'études").join("|"), country).not.toMatch(/I-20|SEVIS|DS-160/);
+    expect(gridsForDestination("Australie").country?.sourceKey).toBe("australie");
+    expect(gridsForDestination("USA").country?.sourceKey).toBe("etats unis");
+    expect(gridsForDestination("États-Unis").country?.sourceKey).toBe("etats unis");
+    expect(gridsForDestination("Royaume-Uni").country?.sourceKey).toBe("royaume uni");
+  });
+});

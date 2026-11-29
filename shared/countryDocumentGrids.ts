@@ -138,14 +138,145 @@ export const COUNTRY_GRIDS: CountryGrid[] = [
       ],
     },
   },
+  {
+    countries: ["allemagne", "germany", "deutschland"], sourceKey: "allemagne",
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission universitaire", comment: "Admission (Zulassung) de l'université ou d'un établissement reconnu, ou preuve de candidature selon le visa." },
+        { documentType: "Compte bloqué (Sperrkonto)", comment: "Preuve de financement des études : compte bloqué ou autre preuve de ressources acceptée par la mission allemande." },
+        { documentType: "Preuve de langue", comment: "Niveau d'allemand ou d'anglais exigé par le programme." },
+      ],
+      travail: [
+        { documentType: "Reconnaissance du diplôme", comment: "Diplôme reconnu ou équivalent (base anabin / procédure de reconnaissance), selon la profession." },
+        { documentType: "Contrat ou promesse d'embauche", comment: "Contrat ou offre ferme d'une entreprise en Allemagne ; la carte des opportunités suit un système à points sans offre." },
+      ],
+      famille: [
+        { documentType: "Acte de mariage ou de filiation", comment: "Acte d'état civil légalisé ou apostillé et traduit." },
+        { documentType: "Preuve de logement", comment: "Logement suffisant pour la famille en Allemagne." },
+        { documentType: "Preuve de langue (A1)", comment: "Niveau A1 d'allemand pour le conjoint, sauf dispense." },
+      ],
+    },
+  },
+  {
+    countries: ["france"], sourceKey: "france",
+    byKind: {
+      etudes: [
+        { documentType: "Dossier Études en France (Campus France)", comment: "Candidature sur la plateforme Études en France et attestation de la procédure, quand elle s'applique au pays de résidence." },
+        { documentType: "Attestation d'inscription ou de pré-inscription", comment: "Lettre d'admission de l'établissement français." },
+        { documentType: "Preuve de ressources", comment: "Ressources mensuelles suffisantes pour la durée de l'année d'études." },
+        { documentType: "Justificatif d'hébergement", comment: "Réservation ou attestation de logement pour les premiers mois." },
+      ],
+      travail: [
+        { documentType: "Contrat ou promesse d'embauche", comment: "Contrat de travail ou promesse d'embauche d'une entreprise en France." },
+        { documentType: "Autorisation de travail", comment: "Autorisation de travail demandée par l'entreprise auprès de l'administration du travail, ou titre de séjour de type talent selon le profil." },
+      ],
+      famille: [
+        { documentType: "Acte de mariage ou de filiation", comment: "Acte d'état civil récent, légalisé ou apostillé selon le pays, et traduit." },
+        { documentType: "Preuve de ressources et de logement du regroupant", comment: "Ressources stables et logement suffisant du membre de la famille installé en France." },
+      ],
+    },
+  },
+  {
+    countries: ["italie", "italy", "italia"], sourceKey: "italie",
+    byKind: {
+      etudes: [
+        { documentType: "Pré-inscription Universitaly", comment: "Pré-inscription sur le portail Universitaly et lettre d'admission de l'établissement." },
+        { documentType: "Déclaration de valeur du diplôme", comment: "Déclaration de valeur ou attestation de comparabilité du dernier diplôme, délivrée par la représentation italienne ou un centre reconnu." },
+        { documentType: "Preuve de ressources", comment: "Moyens de subsistance et d'hébergement pour la durée des études." },
+      ],
+      travail: [
+        { documentType: "Nulla osta au travail", comment: "Autorisation (nulla osta) demandée par l'entreprise au guichet unique de l'immigration, dans le cadre des quotas annuels." },
+      ],
+    },
+  },
+  {
+    countries: ["australie", "australia"], sourceKey: "australie",
+    byKind: {
+      etudes: [
+        { documentType: "Confirmation d'inscription (CoE)", comment: "Confirmation of Enrolment délivrée par un établissement inscrit au registre CRICOS." },
+        { documentType: "Assurance santé étudiant (OSHC)", comment: "Couverture santé obligatoire pour toute la durée du visa étudiant." },
+        { documentType: "Déclaration de véritable étudiant", comment: "Réponses écrites démontrant l'intention réelle d'étudier (Genuine Student)." },
+        { documentType: "Preuve de langue", comment: "Résultat IELTS, PTE ou équivalent accepté par l'établissement et le visa." },
+      ],
+      travail: [
+        { documentType: "Évaluation des compétences", comment: "Évaluation par l'organisme compétent pour le métier visé (skills assessment)." },
+        { documentType: "Preuve de langue anglaise", comment: "Résultat IELTS, PTE ou équivalent au niveau exigé pour le visa." },
+        { documentType: "Manifestation d'intérêt (SkillSelect)", comment: "Expression d'intérêt déposée dans SkillSelect pour les visas à points." },
+      ],
+      visiteur: [{ documentType: "Justificatifs de ressources", comment: "Relevés bancaires et preuve de moyens pour la durée du séjour." }],
+    },
+  },
+  {
+    countries: ["nouvelle zelande", "new zealand"], sourceKey: "nouvelle zelande",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins trois mois après la date de départ prévue de Nouvelle-Zélande." }, { documentType: "Photo d'identité", comment: "Photo récente conforme aux exigences du portail Immigration New Zealand." }],
+    byKind: {
+      etudes: [
+        { documentType: "Offre de place (Offer of Place)", comment: "Offre d'un établissement reconnu pour un programme éligible." },
+        { documentType: "Preuve de fonds", comment: "Fonds pour la vie courante pendant les études, en plus des frais de scolarité." },
+        { documentType: "Certificats médical et de moralité", comment: "Certificats demandés selon la durée du séjour et le pays de résidence." },
+      ],
+      travail: [
+        { documentType: "Offre d'emploi d'une entreprise accréditée", comment: "Offre d'une entreprise accréditée auprès d'Immigration New Zealand pour le visa de travail." },
+        { documentType: "Diplômes et preuves d'expérience", comment: "Qualifications et expérience correspondant au poste." },
+      ],
+    },
+  },
+  {
+    countries: ["qatar"], sourceKey: "qatar",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins six mois après l'arrivée prévue." }, { documentType: "Photo d'identité", comment: "Photo récente sur fond blanc." }],
+    byKind: {
+      travail: [
+        { documentType: "Offre ou contrat de travail", comment: "Offre d'une entreprise au Qatar, qui effectue les démarches du permis de travail." },
+        { documentType: "Diplômes légalisés", comment: "Diplômes attestés ou légalisés selon les exigences du poste." },
+        { documentType: "Examen médical", comment: "Examen médical exigé pour le permis de résidence." },
+      ],
+      etudes: [{ documentType: "Lettre d'admission", comment: "Admission d'un établissement reconnu au Qatar." }],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Réservation d'hébergement", comment: "Hôtel ou lettre d'invitation selon le visa." },
+      ],
+    },
+  },
+  {
+    countries: ["turquie", "turkiye", "turkey"], sourceKey: "turkiye",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins six mois après l'entrée prévue." }, { documentType: "Photo d'identité", comment: "Photo biométrique récente." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission d'une université reconnue en Türkiye." },
+        { documentType: "Preuve de ressources", comment: "Moyens de subsistance pour la durée des études." },
+      ],
+      travail: [
+        { documentType: "Offre ou contrat de travail", comment: "Offre d'une entreprise en Türkiye, qui demande le permis de travail auprès de l'administration compétente." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Justificatif d'hébergement", comment: "Hôtel ou lettre d'invitation." },
+      ],
+    },
+  },
+  {
+    countries: ["maroc", "morocco"], sourceKey: "maroc",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide pour la durée du séjour." }, { documentType: "Photo d'identité", comment: "Photo récente conforme aux exigences consulaires." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission ou pré-inscription d'un établissement reconnu au Maroc." },
+        { documentType: "Preuve de ressources", comment: "Ressources ou prise en charge pour la durée des études." },
+        { documentType: "Attestation de logement", comment: "Logement ou résidence universitaire pour les premiers mois." },
+      ],
+      travail: [{ documentType: "Contrat de travail visé", comment: "Contrat de travail visé par l'administration du travail marocaine, selon le poste." }],
+    },
+  },
 ];
 
 /** Grilles applicables à une destination : celle du pays, puis la famille Schengen si le pays en est membre. */
 export function gridsForDestination(destination: string | null | undefined): { country: CountryGrid | null; schengen: boolean } {
   const key = fold(destination);
   if (!key) return { country: null, schengen: false };
-  const country = COUNTRY_GRIDS.find((grid) => grid.countries.some((name) => key === name || key.includes(name))) ?? null;
-  const schengen = SCHENGEN_MEMBERS.some((member) => key === member || key.includes(member));
+  // Mots entiers : « us » ne doit pas reconnaître « Australie » ni « Russie », « uk » pas « Dukovany ».
+  const padded = ` ${key} `;
+  const hasWord = (name: string) => key === name || padded.includes(` ${name} `);
+  const country = COUNTRY_GRIDS.find((grid) => grid.countries.some(hasWord)) ?? null;
+  const schengen = SCHENGEN_MEMBERS.some(hasWord);
   return { country, schengen };
 }
 
