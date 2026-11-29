@@ -15,8 +15,8 @@ describe("« Ouvrir le dossier et commencer l'évaluation »", () => {
   });
 
   it("relit la demande dans l'adresse de l'administration, et seulement si elle est valide", () => {
-    expect(parseOpenRequest("?open=account_5&evaluation=1")).toEqual({ candidateId: "account_5", evaluation: true });
-    expect(parseOpenRequest("?open=agency_9")).toEqual({ candidateId: "agency_9", evaluation: false });
+    expect(parseOpenRequest("?open=account_5&evaluation=1")).toEqual({ candidateId: "account_5", evaluation: true, review: false });
+    expect(parseOpenRequest("?open=agency_9")).toEqual({ candidateId: "agency_9", evaluation: false, review: false });
     expect(parseOpenRequest("?tab=candidates")).toBeNull();
     expect(parseOpenRequest("?open=<script>")).toBeNull();
     expect(parseOpenRequest("?open=evaluation_3&evaluation=1")).toBeNull();

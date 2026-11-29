@@ -15,9 +15,15 @@ export function openAndEvaluateUrl(candidateId: string | number | null | undefin
 }
 
 /** Lecture de ?open=<référence>&evaluation=1 dans l'adresse de l'administration (null si absent ou invalide). */
-export function parseOpenRequest(search: string): { candidateId: string; evaluation: boolean } | null {
+export function parseOpenRequest(search: string): { candidateId: string; evaluation: boolean; review: boolean } | null {
   const params = new URLSearchParams(search);
   const candidateId = params.get("open") ?? "";
   if (!DOSSIER_REF.test(candidateId)) return null;
-  return { candidateId, evaluation: params.get("evaluation") === "1" };
+  return { candidateId, evaluation: params.get("evaluation") === "1", review: params.get("review") === "1" };
+}
+
+/** Contrôle des pièces en série : fiche 360° ouverte sur l'onglet des documents, avec la barre « dossier suivant ». */
+export function reviewSeriesUrl(candidateId: string | null | undefined): string | null {
+  const ref = String(candidateId ?? "");
+  return DOSSIER_REF.test(ref) ? `/admin?open=${ref}&review=1` : null;
 }

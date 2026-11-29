@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { parsePreferredDestinations } from "../../shared/candidateDestinationOptions";
-import { isTestRecord, NEXT_ACTION_KEYS, nextActionFor, pickNextToEvaluate, type AcquisitionChannel } from "../../shared/candidateListMeta";
+import { isTestRecord, NEXT_ACTION_KEYS, nextActionFor, pickNextToEvaluate, pickNextToReview, type AcquisitionChannel } from "../../shared/candidateListMeta";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { and, desc, eq, inArray, isNull, isNotNull, like, or, sql } from "drizzle-orm";
 import { checkNoProofReason, checkPaymentReference, referenceKey } from "../../shared/openingPaymentReference";
@@ -2293,6 +2293,19 @@ export const adminCandidateManagementRouter = router({
       const records = await loadCandidateRecords();
       const { next, remaining } = pickNextToEvaluate(records.filter((record) => !record.isTest), input.skip);
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
+    }),
+
+  /** Contrôler les pièces en série : prochain dossier avec des pièces à contrôler (la plus ancienne attente d'abord), sans ceux déjà passés. Lecture seule. */
+  nextDocumentsToReview: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), skip: z.array(z.string().max(40)).max(300).default([]) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { loadDocumentsToReview } = await import("../services/pilotageQueueStore");
+      const items = await loadDocumentsToReview(db as never, new Date());
+      const { next, remaining } = pickNextToReview(items, input.skip);
+      return { next: next ? { id: next.openId, fullName: next.fullName, reference: next.reference, title: next.title, detail: next.detail } : null, remaining };
     }),
 
   /** Import en masse : parmi ces adresses, lesquelles ont déjà un dossier (agence ou en ligne, hors corbeille) pour ce pays ? Clés « e-mail|pays ». Lecture seule. */

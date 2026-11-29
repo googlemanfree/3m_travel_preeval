@@ -537,6 +537,9 @@ export function CandidateDetailModal({
   openEvaluationEditor = false,
   onEvaluateNext,
   seriesSkip = [],
+  reviewSeries = false,
+  onReviewNext,
+  onEndReviewSeries,
 }: {
   candidateId: string;
   sessionToken: string;
@@ -550,6 +553,10 @@ export function CandidateDetailModal({
   /** Évaluer en série : ouvre le candidat suivant avec l'éditeur d'évaluation. */
   onEvaluateNext?: () => void;
   seriesSkip?: string[];
+  /** Contrôler les pièces en série : barre « dossier suivant » et onglet des documents ouvert. */
+  reviewSeries?: boolean;
+  onReviewNext?: () => void;
+  onEndReviewSeries?: () => void;
 }) {
   const { toast } = useToast();
   const [notifyClient, setNotifyClient] = useState(true);
@@ -572,6 +579,11 @@ export function CandidateDetailModal({
     setCandidate360Tab(tab);
     window.setTimeout(() => document.getElementById("candidate-360-tabs")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }), 60);
   };
+  // Série de contrôle : chaque dossier s'ouvre directement sur ses pièces.
+  useEffect(() => {
+    if (reviewSeries && candidateId) open360Tab("documents");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewSeries, candidateId]);
   const [rollbackDialogOpen, setRollbackDialogOpen] = useState(false);
   const [rollbackReason, setRollbackReason] = useState("");
   const [portraitPreviewOpen, setPortraitPreviewOpen] = useState(false);
@@ -1124,6 +1136,14 @@ export function CandidateDetailModal({
               </div>
             )}
 
+            {reviewSeries && onReviewNext && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-300 bg-blue-50 px-4 py-3" role="status" data-testid="review-series-bar">
+                <p className="min-w-0 flex-1 text-sm font-semibold text-blue-950">Contrôle des pièces en série : validez ou refusez chaque pièce, puis passez au dossier suivant.</p>
+                <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => open360Tab("documents")} data-testid="review-series-docs">Aller aux pièces</Button>
+                <Button type="button" size="sm" className="bg-blue-700 text-white hover:bg-blue-800" onClick={onReviewNext} data-testid="review-series-next">Dossier suivant →</Button>
+                <button type="button" className="text-sm text-blue-900 underline" onClick={() => onEndReviewSeries?.()} data-testid="review-series-end">Terminer</button>
+              </div>
+            )}
             {isPreDossierAccount ? (
               <>
                 {(data as any)?.cockpit ? (
@@ -2101,15 +2121,19 @@ export default function AdminDashboard() {
   const [openEvaluationEditor, setOpenEvaluationEditor] = useState(false);
   // Évaluer en série : dossiers déjà passés pendant cette session (ils ne reviennent pas dans la file).
   const [seriesSkip, setSeriesSkip] = useState<string[]>([]);
+  // Contrôle des pièces en série : barre « dossier suivant » dans la fiche, onglet des documents ouvert.
+  const [reviewSeries, setReviewSeries] = useState(false);
   // Lien direct depuis la liste des candidatures (?open=<référence>&evaluation=1) : fiche 360° ouverte, éditeur d'évaluation prêt.
   useEffect(() => {
     const request = parseOpenRequest(window.location.search);
     if (!request) return;
     setSelectedCandidateId(request.candidateId);
     setOpenEvaluationEditor(request.evaluation);
+    setReviewSeries(request.review);
     const url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("evaluation");
+    url.searchParams.delete("review");
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }, []);
   const [preDossierActivateAccountId, setPreDossierActivateAccountId] = useState<number | null>(null);
@@ -2155,6 +2179,22 @@ export default function AdminDashboard() {
       setSelectedCandidateId(result.next.id);
     } catch (error) {
       toast({ title: "Candidat suivant introuvable", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" });
+    }
+  }, [selectedCandidateId, seriesSkip, seriesUtils, sessionToken, toast]);
+  const reviewNext = useCallback(async () => {
+    if (!selectedCandidateId) return;
+    const skip = Array.from(new Set([...seriesSkip, selectedCandidateId]));
+    setSeriesSkip(skip);
+    try {
+      const result = await seriesUtils.adminCandidateManagement.nextDocumentsToReview.fetch({ sessionToken: sessionToken || "", skip });
+      if (!result.next) {
+        setReviewSeries(false);
+        toast({ title: "Contrôle terminé", description: "Plus aucune pièce à contrôler." });
+        return;
+      }
+      setSelectedCandidateId(result.next.id);
+    } catch (error) {
+      toast({ title: "Dossier suivant introuvable", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" });
     }
   }, [selectedCandidateId, seriesSkip, seriesUtils, sessionToken, toast]);
   const updateDossierPaymentStateMutation = trpc.admin.updateDossierPaymentState.useMutation();
@@ -4293,11 +4333,14 @@ export default function AdminDashboard() {
         <CandidateDetailModal
           candidateId={selectedCandidateId}
           sessionToken={sessionToken}
-          onClose={() => { setSelectedCandidateId(null); setOpenEvaluationEditor(false); }}
+          onClose={() => { setSelectedCandidateId(null); setOpenEvaluationEditor(false); setReviewSeries(false); setSeriesSkip([]); }}
           onStatusUpdated={handleRefresh}
           openEvaluationEditor={openEvaluationEditor}
           onEvaluateNext={evaluateNext}
           seriesSkip={seriesSkip}
+          reviewSeries={reviewSeries}
+          onReviewNext={reviewNext}
+          onEndReviewSeries={() => setReviewSeries(false)}
           onNavigateToCandidate={(nextCandidateId) => {
             setOpenEvaluationEditor(false);
             setSelectedCandidateId(nextCandidateId);
