@@ -15,6 +15,7 @@ import {
   type FolderOverrides,
 } from "@shared/documentExplorer";
 import { buildZip } from "@shared/zipStore";
+import { downloadHrefFor } from "@shared/storedFileUrl";
 import { toast } from "sonner";
 import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 
@@ -70,7 +71,8 @@ export function DocumentExplorer({ rows, audience, title = "Explorateur de fichi
       let failed = 0;
       for (const item of downloadable) {
         try {
-          const response = await fetch(item.url as string, { credentials: "include" });
+          // Le serveur relaie le fichier depuis la même adresse : une redirection vers le stockage serait bloquée par le navigateur (CORS).
+          const response = await fetch(downloadHrefFor(item.url, item.name), { credentials: "include" });
           if (!response.ok) throw new Error(String(response.status));
           const folderLabel = EXPLORER_FOLDERS.find((entry) => entry.id === explorerFolderOf(item, folderOverrides))?.label ?? "Autres";
           const name = item.name.includes(".") ? item.name : `${item.name}${extensionOf(item.url as string)}`;
