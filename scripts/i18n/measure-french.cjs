@@ -5,6 +5,7 @@
  *   node scripts/i18n/measure-french.cjs https://www.3mtravelagency.com /tarifs /services /faq   (adresses relatives à la base)
  *   node scripts/i18n/measure-french.cjs --sitemap https://www.3mtravelagency.com                (toutes les pages du plan du site)
  *
+ * DUMP_JSON=/chemin/restant.json : écrit TOUS les textes restants (texte, nombre d'occurrences) pour préparer un lot de traduction.
  * Variables : CRS_CHROMIUM_PATH (navigateur à utiliser), HTTPS_PROXY, WAIT_MS (attente après chargement, 3500 par défaut ; 9000 sur un serveur de développement à froid). Sortie : mots visibles, mots français, pourcentage, et les premiers textes restants.
  */
 const { chromium } = require("playwright");
@@ -40,6 +41,7 @@ async function main() {
     }
   }
   await browser.close();
+  if (process.env.DUMP_JSON) require("node:fs").writeFileSync(process.env.DUMP_JSON, JSON.stringify([...remaining.entries()].sort((a, b) => b[1] - a[1]).map(([text, count]) => ({ text, count })), null, 0));
   console.log(`${paths.length} page(s) : ${words} mots visibles, ${french} mots encore en français (${Math.round((french / Math.max(1, words)) * 100)} %).`);
   console.log([...remaining.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([text, n]) => `${n}× ${text.slice(0, 100)}`).join("\n"));
 }
