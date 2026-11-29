@@ -189,6 +189,7 @@ import AdminRedundantPreAccountsPanel from "@/components/AdminRedundantPreAccoun
 import AdminGuichetPanel from "@/components/AdminGuichetPanel";
 const AdminCockpitControlBoard = lazyWithTimeout(() => import("@/components/AdminCockpitControlBoard"));
 import AdminCandidateCockpitStrip from "@/components/AdminCandidateCockpitStrip";
+import { ActiveDossierCockpit } from "@/components/ActiveDossierCockpit";
 import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
 import {
@@ -612,6 +613,24 @@ export function CandidateDetailModal({
     secondProtocolSigned: Boolean((candidate as any)?.secondProtocolSigned),
     checklistPercent: (candidate as any)?.checklistPercent ?? null,
   });
+  const activeCockpitInput = useMemo(() => {
+    const details = data as unknown as {
+      evaluationClientConfirmed?: boolean; agreement?: { signed?: boolean } | null; documents?: Array<{ reviewStatus?: string | null }>;
+      countryProcedureChecklist?: { total: number; missing: number; replace: number; received: number; verified: number; lines: Array<{ documentType: string; state: string }> } | null;
+      journeySla?: { tone?: string; label?: string } | null;
+    } | undefined;
+    if (!details) return null;
+    const checklist = details.countryProcedureChecklist;
+    return {
+      evaluationConfirmed: Boolean(details.evaluationClientConfirmed),
+      paymentConfirmed: paymentAlreadyConfirmed,
+      protocolSigned: details.agreement ? Boolean(details.agreement.signed) : null,
+      checklist: checklist ? { total: checklist.total, missing: checklist.missing, replace: checklist.replace, received: checklist.received, verified: checklist.verified, missingNames: checklist.lines.filter((line) => line.state === "missing").map((line) => line.documentType), replaceNames: checklist.lines.filter((line) => line.state === "replace").map((line) => line.documentType) } : null,
+      pendingDocuments: (details.documents ?? []).filter((document) => ["pending", "received", "uploaded"].includes(String(document.reviewStatus ?? "").toLowerCase())).length,
+      guided: guidedNext ? { canAdvance: guidedNext.canAdvance, reason: guidedNext.reason, buttonLabel: guidedNext.buttonLabel, focusTab: guidedNext.focusTab ?? null } : null,
+      sla: details.journeySla?.label ? { tone: String(details.journeySla.tone ?? ""), label: details.journeySla.label } : null,
+    };
+  }, [data, paymentAlreadyConfirmed, guidedNext]);
   const isPreDossierAccount = candidate?.source === "ACCOUNT_ONLY";
   const evaluationBlocksActivation = isPreDossierAccount
     && candidate?.evaluationDeclarationStatus !== "not_declared"
@@ -1366,6 +1385,8 @@ export function CandidateDetailModal({
                 )}
               </>
             ) : (
+              <>
+              {activeCockpitInput && <ActiveDossierCockpit input={activeCockpitInput} onGoTo={(tab) => open360Tab(tab === "history" ? "history" : tab)} />}
               <PanelErrorBoundary label="fiche candidat" resetKey={(candidate as any)?.id}>
               <Suspense fallback={<div role="status" aria-live="polite" className="space-y-3 p-4" data-testid="fiche-360-chargement"><div className="h-20 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><div className="h-40 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><span className="sr-only">Chargement de la fiche…</span></div>}>
               <Candidate360Workspace
@@ -1392,6 +1413,7 @@ export function CandidateDetailModal({
               />
               </Suspense>
               </PanelErrorBoundary>
+              </>
             )}
 
             </div>
