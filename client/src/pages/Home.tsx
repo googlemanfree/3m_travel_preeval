@@ -1,5 +1,7 @@
 import { scrollBehavior } from "@/lib/motion";
 import React, { useEffect, useState } from "react";
+import { lazyWithTimeout } from "@/lib/lazyWithTimeout";
+import { DeferredSection } from "@/components/DeferredSection";
 import { motion } from "framer-motion";
 import {
   Plane,
@@ -13,18 +15,18 @@ import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import HeroSectionVIP from "@/components/HeroSectionVIP";
 import HomeSearchBar from "@/components/HomeSearchBar";
 import { PublicFAQ } from "@/components/PublicFAQ";
-import ApprovedReviewsSection from "@/components/ApprovedReviewsSection";
+const ApprovedReviewsSection = lazyWithTimeout(() => import("@/components/ApprovedReviewsSection"));
 import { ReviewsErrorBoundary } from "@/components/ReviewsErrorBoundary";
-import ProofGallerySection from "@/components/ProofGallerySection";
+const ProofGallerySection = lazyWithTimeout(() => import("@/components/ProofGallerySection"));
 import HomeLiveStrips from "@/components/HomeLiveStrips";
 import ServicesOverviewSection from "@/components/ServicesOverviewSection";
 import QuickActionsSection from "@/components/QuickActionsSection";
 import HomePrimaryPathsSection from "@/components/HomePrimaryPathsSection";
 import DestinationsShowcaseSection from "@/components/DestinationsShowcaseSection";
-import { SimpleMultiProjectForm } from "@/components/SimpleMultiProjectForm";
-import { FlightBookingFAQ } from "@/components/FlightBookingFAQ";
+const SimpleMultiProjectForm = lazyWithTimeout(() => import("@/components/SimpleMultiProjectForm").then((module) => ({ default: module.SimpleMultiProjectForm })));
+const FlightBookingFAQ = lazyWithTimeout(() => import("@/components/FlightBookingFAQ").then((module) => ({ default: module.FlightBookingFAQ })));
 
-import { EvaluationFormModal } from "@/components/EvaluationFormModal";
+const EvaluationFormModal = lazyWithTimeout(() => import("@/components/EvaluationFormModal").then((module) => ({ default: module.EvaluationFormModal })));
 import ProfileVerificationModule from "@/components/ProfileVerificationModule";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -175,12 +177,12 @@ export default function Home() {
 
       {/* Preuves + avis tôt : confiance avant le détail B2B. */}
       <motion.div {...sectionReveal} className="mobile-section-transition">
-        <ProofGallerySection />
+        <DeferredSection minHeight={360}><ProofGallerySection /></DeferredSection>
       </motion.div>
 
       <motion.div {...sectionReveal} className="mobile-section-transition">
         <ReviewsErrorBoundary>
-          <ApprovedReviewsSection />
+          <DeferredSection minHeight={320}><ApprovedReviewsSection /></DeferredSection>
         </ReviewsErrorBoundary>
       </motion.div>
 
@@ -383,7 +385,7 @@ export default function Home() {
               Délai indicatif de réponse : <strong>sous 24 heures ouvrées</strong> après envoi. Compte ensuite pour le suivi dans Mon espace.
             </p>
           </motion.div>
-          <SimpleMultiProjectForm />
+          <DeferredSection minHeight={480} label="Chargement du formulaire"><SimpleMultiProjectForm /></DeferredSection>
         </div>
       </section>
 
@@ -581,7 +583,7 @@ export default function Home() {
 
       <PricingSection />
 
-      <FlightBookingFAQ />
+      <DeferredSection minHeight={200}><FlightBookingFAQ /></DeferredSection>
 
       <section className="section-pad relative overflow-hidden" style={{ background: "linear-gradient(135deg, #061a36 0%, #0a3264 48%, #165dff 100%)" }} data-testid="home-final-cta" aria-labelledby="home-final-cta-title">
         <div className="fx-aurora" aria-hidden="true" />
@@ -623,7 +625,7 @@ export default function Home() {
         </div>
       </section>
 
-      <EvaluationFormModal isOpen={showEvalModal} onClose={() => setShowEvalModal(false)} />
+      {showEvalModal && <DeferredSection minHeight={0}><EvaluationFormModal isOpen={showEvalModal} onClose={() => setShowEvalModal(false)} /></DeferredSection>}
 
       {showStickyCta && (
         <div
