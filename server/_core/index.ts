@@ -35,6 +35,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { getDb } from "../db";
+import { sql } from "drizzle-orm";
 import { applications, evaluationEmails } from "../../drizzle/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { verifyEvaluationEmailTrackingToken } from "../services/evaluationEmailCommunication";
@@ -224,6 +225,16 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    // État du schéma au démarrage (une requête) : repère tout de suite une base vide ou non migrée.
+    void getDb().then(async (database) => {
+      if (!database) { console.warn("[db] aucune base configurée (DATABASE_URL absente)."); return; }
+      try {
+        const [rows] = (await database.execute(sql`SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE()`)) as unknown as [Array<{ n: number | string }>];
+        console.log(`[db] schéma : ${Number(rows?.[0]?.n ?? 0)} table(s).`);
+      } catch (error) {
+        console.warn("[db] état du schéma illisible :", error instanceof Error ? error.message : error);
+      }
+    });
     // Listes de pièces relues par les conseillers : rechargées toutes les minutes, sur toutes les instances.
     void import("../services/countryGridOverrides").then(({ startGridOverrideSync }) => startGridOverrideSync(getDb));
     if (!backgroundJobsEnabled()) {
