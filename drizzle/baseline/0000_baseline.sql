@@ -1824,7 +1824,7 @@ CREATE TABLE `external_link_checks` (
 	`createdAt` timestamp NOT NULL DEFAULT (now()),
 	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
 	CONSTRAINT `external_link_checks_id` PRIMARY KEY(`id`),
-	CONSTRAINT `external_link_checks_url_unique` UNIQUE(`url`)
+	CONSTRAINT `external_link_checks_url_unique` UNIQUE(`url`(512))
 );
 --> statement-breakpoint
 CREATE TABLE `route_404_events` (
