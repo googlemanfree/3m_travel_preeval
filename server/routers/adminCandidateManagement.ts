@@ -2295,6 +2295,21 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Import en masse : parmi ces adresses, lesquelles ont déjà un dossier (agence ou en ligne, hors corbeille) pour ce pays ? Clés « e-mail|pays ». Lecture seule. */
+  existingDossierKeys: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), emails: z.array(z.string().email().max(320)).min(1).max(200) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const emails = Array.from(new Set(input.emails.map((email) => email.trim().toLowerCase())));
+      const [agency, online] = await Promise.all([
+        db.select({ email: agencyDossiers.email, destination: agencyDossiers.destination }).from(agencyDossiers).where(and(isNull(agencyDossiers.deletedAt), inArray(sql`LOWER(${agencyDossiers.email})`, emails))),
+        db.select({ email: applications.email, destination: applications.destination }).from(applications).where(and(isNull(applications.deletedAt), inArray(sql`LOWER(${applications.email})`, emails))),
+      ]);
+      return { keys: Array.from(new Set([...agency, ...online].map((row) => `${row.email.trim().toLowerCase()}|${String(row.destination ?? "").trim().toLowerCase()}`))) };
+    }),
+
   /** Accès ouverts par l'agence que le client n'a pas encore finalisés (mot de passe provisoire jamais remplacé). Lecture seule. */
   unusedAccesses: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);

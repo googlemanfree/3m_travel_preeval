@@ -23,6 +23,7 @@ import {
   Bookmark,
   Copy,
   ClipboardCheck,
+  FileUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,6 +63,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
+import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
 import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
 import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
 import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
@@ -496,6 +498,7 @@ export default function CandidatesManager() {
   const duplicates = useDuplicateGroups();
   const unused = useUnusedAccesses();
   const [unusedOpen, setUnusedOpen] = useState(false);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -1106,6 +1109,9 @@ export default function CandidatesManager() {
               <Button variant="outline" size="sm" onClick={() => void sendCountryFormsToRegistered()} disabled={countryFormsBackfillMutation.isPending} data-testid="send-country-forms-backfill">
                 {countryFormsBackfillMutation.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Mail className="w-4 h-4 mr-2" />}Envoyer les formulaires pays
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setBulkImportOpen(true)} data-testid="bulk-import-open">
+                <FileUp className="w-4 h-4 mr-2" />Importer un fichier
+              </Button>
               <Button variant="outline" size="sm" onClick={() => exportMutation.mutate(filterInput)} disabled={exportMutation.isPending || isLoading}>
                 <Download className="w-4 h-4 mr-2" />{exportMutation.isPending ? "Export en cours..." : "Exporter"}
               </Button>
@@ -1372,6 +1378,7 @@ export default function CandidatesManager() {
         }}
       />
 
+      <DossierBulkImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} onImported={() => { void refetch(); }} />
       <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
       <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />
       <RelanceBatchDialog rows={selectedRows as never} open={relanceOpen} onOpenChange={setRelanceOpen} lastByRef={relanceLog.data ?? {}} />
