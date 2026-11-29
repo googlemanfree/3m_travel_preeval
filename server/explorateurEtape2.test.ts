@@ -111,3 +111,11 @@ describe("branchement", () => {
     expect(view).toMatch(/adminDocumentFolders\.set/);
   });
 });
+
+describe("archive ZIP : récupération des fichiers par le serveur", () => {
+  it("passe par l'adresse de téléchargement relayée (jamais la redirection vers le stockage, bloquée par CORS)", () => {
+    const explorer = readFileSync("client/src/components/DocumentExplorer.tsx", "utf8");
+    expect(explorer).toMatch(/fetch\(downloadHrefFor\(item\.url, item\.name\)/);
+    expect(explorer).not.toMatch(/fetch\(item\.url as string/);
+  });
+});
