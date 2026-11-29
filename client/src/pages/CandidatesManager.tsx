@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Bookmark,
   Copy,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,6 +61,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
+import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
 import {
   CANDIDATE_PAGE_SIZES,
   type CandidateCvFilter,
@@ -713,6 +715,16 @@ export default function CandidatesManager() {
     setIsDetailOpen(true);
   };
 
+  /** Ouvre la fiche du dossier avec l'éditeur d'évaluation prêt (compte sans dossier, dossier ouvert, ou évaluation reçue sans compte). */
+  const handleOpenAndEvaluate = (candidate: Candidate) => {
+    const url = openAndEvaluateUrl(candidate.id);
+    if (!url) {
+      toast.error("Référence de dossier non prise en charge pour cette action.");
+      return;
+    }
+    window.location.assign(url);
+  };
+
   const handleArchiveCandidate = (candidate: Candidate) => {
     const candidateId = String(candidate.id);
     if (!/^(online|agency|account)_\d+$/.test(candidateId)) {
@@ -1140,6 +1152,18 @@ export default function CandidatesManager() {
                       <div className="flex gap-2">
                         <Button
                           size="sm"
+                          variant="outline"
+                          className="border-blue-300 text-blue-900 hover:bg-blue-50"
+                          onClick={() => handleOpenAndEvaluate(candidate)}
+                          aria-label={`Ouvrir le dossier et commencer l’évaluation de ${candidate.fullName}`}
+                          title="Ouvrir le dossier et commencer l’évaluation"
+                          data-testid="open-and-evaluate"
+                        >
+                          <ClipboardCheck className="mr-1 h-4 w-4" aria-hidden="true" />
+                          {candidate.evaluated ? "Rouvrir l’évaluation" : "Ouvrir & évaluer"}
+                        </Button>
+                        <Button
+                          size="sm"
                           variant="ghost"
                           onClick={() => handleViewDetails(candidate)}
                           aria-label={`Ouvrir la fiche de ${candidate.fullName}`}
@@ -1164,6 +1188,10 @@ export default function CandidatesManager() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleOpenAndEvaluate(candidate)}>
+                              <ClipboardCheck className="w-4 h-4 mr-2" />
+                              Ouvrir le dossier et commencer l’évaluation
+                            </DropdownMenuItem>
                             <DropdownMenuItem disabled={candidate.source === "compte"} onClick={() => handleViewDetails(candidate, "info")}>
                               <Edit className="w-4 h-4 mr-2" />
                               Modifier
