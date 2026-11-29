@@ -56,6 +56,10 @@ describe("rapport hebdomadaire : sûreté", () => {
     expect(router).toMatch(/TOO_MANY_REQUESTS/);
     expect((router.match(/await requireValidAdminSession/g) ?? []).length).toBe(3);
   });
+  it("un échec d'envoi d'essai garde un message lisible (pas INTERNAL_SERVER_ERROR, que le formateur masque)", () => {
+    const router = readFileSync("server/routers/adminWeeklyReport.ts", "utf8");
+    expect(router).toMatch(/SERVICE_UNAVAILABLE", message: "L'e-mail n'a pas pu être envoyé/);
+  });
   it("la minuterie est démarrée avec les tâches automatiques et peut être coupée", () => {
     expect(readFileSync("server/_core/index.ts", "utf8")).toMatch(/startWeeklyReportAuto\(\)/);
     expect(service).toMatch(/WEEKLY_REPORT_AUTO/);
