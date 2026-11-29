@@ -220,7 +220,9 @@ export async function getOrCreateCandidateForPlatformUser(user: { id: number; na
 // ─── Procédure protégée pour les candidats ───────────────────────────────────
 // Le portrait est une barrière serveur : seules les mutations d’onboarding
 // peuvent être appelées avant la vérification humaine.
-const PORTRAIT_ONBOARDING_PATHS = new Set(["candidate.getProfile", "candidate.updateProfile", "candidate.updateAvatar"]);
+// candidate.changePassword : un compte ouvert par l'agence arrive avec un mot de passe provisoire et AUCUN portrait ; le changement
+// obligatoire du mot de passe doit être possible avant le portrait (sinon le client reste bloqué sur « Choisissez votre mot de passe »).
+const PORTRAIT_ONBOARDING_PATHS = new Set(["candidate.getProfile", "candidate.updateProfile", "candidate.updateAvatar", "candidate.changePassword"]);
 // Le tableau de bord doit rester accessible pour afficher l’avertissement et permettre
 // la reprise de l’onboarding ; les ressources documentaires restent protégées.
 const PORTRAIT_DASHBOARD_PATHS = new Set(["candidate.getClientDashboardSummary", "candidate.getMyDossierData"]);
