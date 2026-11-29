@@ -1,31 +1,32 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { bootstrapTestInstance, MIN_TEST_TOKEN_LENGTH, testInstanceEnabled } from "./services/testInstanceBootstrap";
 
-describe("étape de déploiement Railway (migrations)", () => {
-  it("ne touche à aucune base sans RUN_MIGRATIONS=1", () => {
-    const run = spawnSync("node", ["scripts/railway-predeploy.mjs"], { encoding: "utf8", env: { PATH: process.env.PATH, DATABASE_URL: "mysql://x:y@127.0.0.1:1/z" } });
-    expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(/aucune migration appliquée/);
-  });
-  it("refuse de migrer sans DATABASE_URL", () => {
-    const run = spawnSync("node", ["scripts/railway-predeploy.mjs"], { encoding: "utf8", env: { PATH: process.env.PATH, RUN_MIGRATIONS: "1" } });
-    expect(run.status).toBe(1);
-  });
-  it("railway.toml appelle l'étape avant le démarrage", () => {
-    expect(readFileSync("railway.toml", "utf8")).toMatch(/preDeployCommand = \["node scripts\/railway-predeploy\.mjs"\]/);
-  });
-});
+const migrateMock = vi.fn(async () => undefined);
+vi.mock("drizzle-orm/mysql2/migrator", () => ({ migrate: (...args: unknown[]) => migrateMock(...(args as [])) }));
 
-describe("compte administrateur de test (instance de test seulement)", () => {
-  const script = readFileSync("scripts/railway-predeploy.mjs", "utf8");
-  it("n'est créé que derrière RUN_MIGRATIONS=1, avec un jeton long, sur une adresse non réelle", () => {
-    expect(script.indexOf("RUN_MIGRATIONS")).toBeLessThan(script.indexOf("TEST_ADMIN_SESSION_TOKEN"));
-    expect(script).toMatch(/token\.length < 40/);
-    expect(script).toMatch(/admin-test@instance-de-test\.invalid/);
-    expect(script).toMatch(/INTERVAL 7 DAY/);
+describe("instance de test : migrations et compte de test au démarrage", () => {
+  it("ne touche à rien sans RUN_MIGRATIONS=1 (production)", async () => {
+    const db = { execute: vi.fn() };
+    expect(testInstanceEnabled(undefined)).toBe(false);
+    expect(await bootstrapTestInstance(db as never, {})).toEqual({ migrated: false, adminReady: false });
+    expect(migrateMock).not.toHaveBeenCalled();
+    expect(db.execute).not.toHaveBeenCalled();
   });
-  it("le serveur journalise l'état du schéma au démarrage", () => {
-    expect(readFileSync("server/_core/index.ts", "utf8")).toMatch(/\[db\] schéma/);
+
+  it("migre, puis crée le compte de test seulement avec un jeton assez long", async () => {
+    const db = { execute: vi.fn(async () => undefined) };
+    expect(await bootstrapTestInstance(db as never, { RUN_MIGRATIONS: "1" })).toEqual({ migrated: true, adminReady: false });
+    expect(await bootstrapTestInstance(db as never, { RUN_MIGRATIONS: "1", TEST_ADMIN_SESSION_TOKEN: "court" })).toEqual({ migrated: true, adminReady: false });
+    expect(db.execute).not.toHaveBeenCalled();
+    expect(await bootstrapTestInstance(db as never, { RUN_MIGRATIONS: "1", TEST_ADMIN_SESSION_TOKEN: "x".repeat(MIN_TEST_TOKEN_LENGTH) })).toEqual({ migrated: true, adminReady: true });
+    expect(db.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("est appelé au démarrage du serveur, avant d'accepter du trafic, et jamais par railway.toml", () => {
+    const index = readFileSync("server/_core/index.ts", "utf8");
+    expect(index.indexOf("bootstrapTestInstance")).toBeLessThan(index.indexOf("findAvailablePort(preferredPort)"));
+    expect(readFileSync("railway.toml", "utf8")).not.toMatch(/preDeployCommand/);
+    expect(readFileSync("server/services/testInstanceBootstrap.ts", "utf8")).toMatch(/instance-de-test\.invalid/);
   });
 });

@@ -217,6 +217,16 @@ async function startServer() {
   }
 
   const preferredPort = parseInt(process.env.PORT || "3000");
+  // Instance de test seulement (RUN_MIGRATIONS=1) : base migrée et compte de test prêts AVANT d'accepter du trafic.
+  try {
+    const database = await getDb();
+    if (database) {
+      const { bootstrapTestInstance } = await import("../services/testInstanceBootstrap");
+      await bootstrapTestInstance(database);
+    }
+  } catch (error) {
+    console.error("[instance-de-test] préparation impossible :", error instanceof Error ? error.message : error);
+  }
   const port = await findAvailablePort(preferredPort);
 
   if (port !== preferredPort) {
