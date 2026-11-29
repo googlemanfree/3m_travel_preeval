@@ -56,3 +56,20 @@ describe("traductions composées (anglais)", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("traductions composées : résumés de guides et phrases par pays", () => {
+  it("résumé opérationnel d'un guide : type de visa, pays et accroche traduits par règle", () => {
+    const fr = "Résumé opérationnel du guide « Visa de travail pour la France - Accès au marché du travail européen » pour France (travail) : 5 étape(s) pays/visa et 15 pièce(s) de référence. Chaque étape doit être confirmée sur le portail institutionnel avant dépôt. Visa de travail pour la France - Accès au marché du travail européen";
+    expect(t(fr)).toBe("Operational summary of the guide “Work visa for France - Access to the European job market” for France (work): 5 country/visa step(s) and 15 reference document(s). Each step must be confirmed on the institutional portal before filing. Work visa for France - Access to the European job market");
+    expect(t("Résumé opérationnel du guide « Visa d'études pour la Rép. Tchèque - Universités abordables » pour Rép. Tchèque (études) : 5 étape(s) pays/visa et plusieurs pièce(s) de référence. Chaque étape doit être confirmée sur le portail institutionnel avant dépôt. Visa d'études pour la Rép. Tchèque - Universités abordables")).toContain("Student visa for Czech Republic - Affordable universities");
+  });
+
+  it("jamais de traduction partielle : accroche ou pays inconnu laisse la phrase en français", () => {
+    expect(t("Résumé opérationnel du guide « Visa de travail pour la France - Accroche inconnue » pour France (travail) : 5 étape(s) pays/visa et 15 pièce(s) de référence. Chaque étape doit être confirmée sur le portail institutionnel avant dépôt. Visa de travail pour la France - Accroche inconnue")).toBeNull();
+  });
+
+  it("phrases par pays : « Émirats Arabes Unis », « Arabie Saoudite » reconnus avec leur majuscule", () => {
+    expect(t("Commencer sur www.3mtravelagency.com. L’évaluation gratuite s’envoie depuis un compte candidat gratuit : indiquez votre métier, votre projet et Arabie Saoudite comme destination, déposez votre CV à jour et utilisez une adresse email personnelle et un numéro joignable. [S1]")).toContain("Saudi Arabia as your destination");
+    expect(t("Chaque pays propose un ensemble de programmes, sous des noms qui lui sont propres. Dites-nous lequel vous intéresse : nous vérifions s’il existe pour Tanzanie & Zanzibar et sur quelle source officielle il s’appuie, avant tout dépôt.")).toContain("Tanzania & Zanzibar");
+  });
+});

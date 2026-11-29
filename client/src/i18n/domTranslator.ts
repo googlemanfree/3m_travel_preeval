@@ -41,6 +41,7 @@ export const COUNTRIES_FR_EN: Record<string, string> = {
   Malaisie: "Malaysia", Malte: "Malta", Maroc: "Morocco", Maurice: "Mauritius", Mexique: "Mexico", Nigéria: "Nigeria", Norvège: "Norway", "Nouvelle-Zélande": "New Zealand", Oman: "Oman",
   Ouganda: "Uganda", "Pays-Bas": "Netherlands", Philippines: "Philippines", Pologne: "Poland", Portugal: "Portugal", Qatar: "Qatar", RDC: "DR Congo", Roumanie: "Romania",
   "Royaume-Uni": "United Kingdom", Russie: "Russia", Rwanda: "Rwanda", "Rép. Tchèque": "Czech Republic", Sénégal: "Senegal", Singapour: "Singapore", Slovaquie: "Slovakia", Slovénie: "Slovenia",
+  "Émirats Arabes Unis": "United Arab Emirates", "Arabie Saoudite": "Saudi Arabia", "Tanzanie & Zanzibar": "Tanzania & Zanzibar",
   "Sri Lanka": "Sri Lanka", Suède: "Sweden", Suisse: "Switzerland", Tanzanie: "Tanzania", Tchad: "Chad", Thaïlande: "Thailand", Tunisie: "Tunisia", Turquie: "Türkiye", Ukraine: "Ukraine", "Viêt Nam": "Vietnam",
 };
 const COUNTRY_NAMES = Object.keys(COUNTRIES_FR_EN).sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -55,6 +56,37 @@ const sourceCitation = (key: string): string | null => {
   const match = SOURCE_CITATION_RE.exec(key);
   return match ? `Official source: ${match[1]} (to be confirmed before filing).` : null;
 };
+
+/**
+ * Titres de guides générés (« Visa de travail pour la France - Accès au marché du travail européen ») : type de visa et pays traduits par règle,
+ * accroche cherchée dans le dictionnaire. Null si le pays ou l'accroche est inconnu (jamais de traduction partielle).
+ */
+const GUIDE_TITLE_RE = /^Visa (de travail|d['’]études|visiteur) pour (?:le |la |l['’]|les )?(.+?) - (.+)$/;
+const GUIDE_KIND_EN: Record<string, string> = { "de travail": "Work visa", "d'études": "Student visa", "d’études": "Student visa", visiteur: "Visitor visa" };
+function guideTitle(title: string, dictionary: Dictionary): string | null {
+  const direct = dictionary.get(normalizeKey(title));
+  if (direct !== undefined) return direct;
+  const match = GUIDE_TITLE_RE.exec(normalizeKey(title));
+  if (!match) return null;
+  const country = COUNTRIES_FR_EN[match[2]];
+  const tagline = dictionary.get(normalizeKey(match[3]));
+  if (!country || tagline === undefined) return null;
+  return `${GUIDE_KIND_EN[match[1]]} for ${country} - ${tagline}`;
+}
+
+const GUIDE_SUMMARY_RE = /^Résumé opérationnel du guide « (.+?) » pour (.+?) \((travail|études|visiteur|famille|résidence|e-visa)\) : (\d+|plusieurs) étape\(s\) pays\/visa et (\d+|plusieurs) pièce\(s\) de référence\. Chaque étape doit être confirmée sur le portail institutionnel avant dépôt\.(?: (.+))?$/;
+const GUIDE_SUMMARY_KIND_EN: Record<string, string> = { travail: "work", études: "study", visiteur: "visitor", famille: "family", résidence: "residence", "e-visa": "e-visa" };
+function guideSummary(key: string, dictionary: Dictionary): string | null {
+  const match = GUIDE_SUMMARY_RE.exec(key);
+  if (!match) return null;
+  const title = guideTitle(match[1], dictionary);
+  const country = COUNTRIES_FR_EN[match[2]];
+  if (title === null || !country) return null;
+  const trailing = match[6] ? guideTitle(match[6], dictionary) : "";
+  if (trailing === null) return null;
+  const count = (value: string) => (value === "plusieurs" ? "several" : value);
+  return `Operational summary of the guide “${title}” for ${country} (${GUIDE_SUMMARY_KIND_EN[match[3]]}): ${count(match[4])} country/visa step(s) and ${count(match[5])} reference document(s). Each step must be confirmed on the institutional portal before filing.${trailing ? ` ${trailing}` : ""}`;
+}
 
 /**
  * Phrase composée de plusieurs phrases connues (explication + mention de source, par exemple) : traduite seulement si CHAQUE phrase l'est.
@@ -89,9 +121,9 @@ export function translateString(text: string, dictionary: Dictionary): string | 
     // Une valeur entre « » qui est elle-même une chaîne du dictionnaire (libellé d'étape, de pièce) est traduite par son entrée ; sinon, seules les unités le sont.
     .replace(QUOTE_RE, (_match, value: string) => { quotes.push(dictionary.get(normalizeKey(value)) ?? translateQuoted(value)); return "«{q}»"; })
     .replace(COUNTRY_RE, (match) => { countries.push(COUNTRIES_FR_EN[match] ?? match); return "{c}"; });
-  if (template === key) return sourceCitation(key) ?? bySentence(key, dictionary);
+  if (template === key) return sourceCitation(key) ?? guideSummary(key, dictionary) ?? guideTitle(key, dictionary) ?? bySentence(key, dictionary);
   const hit = dictionary.get(template);
-  if (hit === undefined) return sourceCitation(key) ?? bySentence(key, dictionary);
+  if (hit === undefined) return sourceCitation(key) ?? guideSummary(key, dictionary) ?? guideTitle(key, dictionary) ?? bySentence(key, dictionary);
   const take = (list: string[]) => { let index = 0; return () => list[index++] ?? list[list.length - 1] ?? ""; };
   const nextDate = take(dates), nextQuote = take(quotes), nextCountry = take(countries);
   return hit.replace(/\{date\}/g, nextDate).replace(/\{q\}/g, nextQuote).replace(/\{c\}/g, nextCountry);
