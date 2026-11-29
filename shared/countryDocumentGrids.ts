@@ -20,6 +20,28 @@ export type CountryGrid = {
 
 const fold = (value: string | null | undefined) => (value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+/** Relecture par un conseiller : date et auteur ; elle remplace la mention « à confirmer avant dépôt » par « relu par l'agence le … ». */
+export type GridReview = { reviewedAt: string; reviewedBy?: string; note?: string };
+export type GridOverride = { lines?: GridLine[]; review?: GridReview };
+/** Clé d'un réglage : « <sourceKey>:<procédure> » (ex. « allemagne:etudes »). */
+export type GridOverrides = Record<string, GridOverride>;
+export const gridOverrideKey = (sourceKey: string, kind: string) => `${sourceKey}:${kind}`;
+
+/** Réglages chargés depuis la base (serveur : minuterie ; navigateur : requête publique). Vide par défaut : sans réglage, rien ne change. */
+let overrides: GridOverrides = {};
+export const setGridOverrides = (next: GridOverrides | null | undefined) => { overrides = next ?? {}; };
+export const getGridOverrides = (): GridOverrides => overrides;
+
+/** Nom d'affichage de chaque grille (pour l'écran de relecture). */
+export const GRID_LABELS: Record<string, string> = {
+  "royaume uni": "Royaume-Uni", "etats unis": "États-Unis", irlande: "Irlande", suisse: "Suisse", "pays bas": "Pays-Bas", "emirats arabes unis": "Émirats arabes unis",
+  allemagne: "Allemagne", france: "France", italie: "Italie", australie: "Australie", "nouvelle zelande": "Nouvelle-Zélande", qatar: "Qatar", turkiye: "Türkiye", maroc: "Maroc",
+  japon: "Japon", "coree du sud": "Corée du Sud", malaisie: "Malaisie", inde: "Inde", "afrique du sud": "Afrique du Sud", chypre: "Chypre", serbie: "Serbie", rwanda: "Rwanda",
+};
+export const GRID_KIND_LABELS: Record<string, string> = { travail: "Travail", etudes: "Études", visiteur: "Visite", famille: "Regroupement familial", residence: "Résidence", evisa: "e-Visa" };
+
+const formatFrDate = (iso: string) => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? "" : `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${date.getUTCFullYear()}`; };
+
 const SCHENGEN_MEMBERS = ["allemagne", "autriche", "belgique", "bulgarie", "croatie", "danemark", "espagne", "estonie", "finlande", "france", "grece", "hongrie", "islande", "italie", "lettonie", "liechtenstein", "lituanie", "luxembourg", "malte", "norvege", "pays bas", "pologne", "portugal", "republique tcheque", "roumanie", "slovaquie", "slovenie", "suede", "suisse"];
 
 /** Pièces communes aux visas de l'espace Schengen (famille), complétées par les grilles propres à chaque pays. */
@@ -442,10 +464,12 @@ const KIND_SOURCE_HINT: Partial<Record<ProcedureKind, RegExp>> = {
 };
 
 /** Cite la source officielle la plus proche de la procédure (études, travail, visite), à défaut la première enregistrée pour le pays. */
-const sourceCitation = (sourceKey: string | null, kind: ProcedureKind): string => {
+const sourceCitation = (sourceKey: string | null, kind: ProcedureKind, review?: GridReview | null): string => {
   const record = sourceKey ? (OFFICIAL_SOURCE_CATALOG as Record<string, { sources: Array<{ label: string; url: string }> }>)[sourceKey] : null;
   const hint = KIND_SOURCE_HINT[kind];
   const source = (hint ? record?.sources.find((item) => hint.test(`${item.label} ${item.url}`)) : null) ?? record?.sources[0];
+  const reviewedOn = review ? formatFrDate(review.reviewedAt) : "";
+  if (reviewedOn) return source?.label ? ` Source officielle : ${source.label} (relu par l'agence le ${reviewedOn}).` : ` Relu par l'agence le ${reviewedOn}.`;
   return source?.label ? ` Source officielle : ${source.label} (à confirmer avant dépôt).` : " À confirmer sur la source officielle avant dépôt.";
 };
 
@@ -455,8 +479,9 @@ export function gridLinesFor(destination: string | null | undefined, procedureLa
   if (kind === "autre") return [];
   const { country, schengen } = gridsForDestination(destination);
   const lines: GridLine[] = [];
-  const citation = sourceCitation(country?.sourceKey ?? (schengen ? fold(destination) : null), kind);
-  for (const line of country?.byKind[kind] ?? []) lines.push({ ...line, comment: `${line.comment}${citation}` });
+  const override = country ? overrides[gridOverrideKey(country.sourceKey, kind)] : undefined;
+  const citation = sourceCitation(country?.sourceKey ?? (schengen ? fold(destination) : null), kind, override?.review);
+  for (const line of override?.lines ?? country?.byKind[kind] ?? []) lines.push({ ...line, comment: `${line.comment}${citation}` });
   if (schengen) for (const line of SCHENGEN_FAMILY.byKind[kind] ?? []) lines.push({ ...line, comment: `${line.comment}${sourceCitation(fold(destination), kind)}` });
   return lines;
 }

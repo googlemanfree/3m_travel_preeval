@@ -6,6 +6,7 @@ import { buildCountryProcedureDocumentChecklist } from "@shared/countryProcedure
 import { guideSlugForCode } from "@shared/countryGuides";
 import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
 import { setPageSeo } from "@/lib/pageSeo";
+import { loadPublicGridOverrides } from "@/lib/countryGridOverrides";
 import { trackEvent } from "@/lib/analytics";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { PrintBrandedButton } from "@/components/PrintBrandedButton";
@@ -36,6 +37,7 @@ export default function DocumentChecklistTool() {
   const [code, setCode] = useState("CA");
   const [project, setProject] = useState<(typeof PROJECTS)[number]["value"]>("travail");
   const [done, setDone] = useState<Saved>({});
+  const [gridsVersion, setGridsVersion] = useState(0);
   const country = WORLD_COUNTRY_ROWS.find((row) => row[0] === code)?.[1] ?? "";
 
   useEffect(() => {
@@ -44,10 +46,12 @@ export default function DocumentChecklistTool() {
       description: "Choisissez un pays et un projet (travail, études, visiteur) : la liste des pièces à préparer, à cocher et à copier, gratuite et sans compte.",
     });
     setDone(readSaved());
+    // Listes relues par l'agence : si elles existent, la liste affichée se met à jour.
+    void loadPublicGridOverrides().then((changed) => { if (changed) setGridsVersion((value) => value + 1); });
   }, []);
 
   const key = `${code}|${project}`;
-  const checklist = useMemo(() => buildCountryProcedureDocumentChecklist({ destination: country, procedureType: project }), [country, project]);
+  const checklist = useMemo(() => buildCountryProcedureDocumentChecklist({ destination: country, procedureType: project }), [country, project, gridsVersion]);
   const checked = new Set(done[key] ?? []);
   const guideSlug = guideSlugForCode(code);
 

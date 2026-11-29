@@ -223,6 +223,8 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    // Listes de pièces relues par les conseillers : rechargées toutes les minutes, sur toutes les instances.
+    void import("../services/countryGridOverrides").then(({ startGridOverrideSync }) => startGridOverrideSync(getDb));
     if (!backgroundJobsEnabled()) {
       console.log("[taches-automatiques] JOBS_ENABLED=off : aucune tâche automatique ni envoi planifié sur cette instance.");
       return;
