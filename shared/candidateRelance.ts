@@ -35,3 +35,13 @@ export function whatsappLink(phone: string | null | undefined, message: string):
   const number = normalizeWhatsappNumber(phone);
   return number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : null;
 }
+
+/** Rappel d'un accès ouvert par l'agence mais jamais finalisé. Ne contient JAMAIS de mot de passe : il faut le redemander à l'agence. */
+export function buildAccessReminderMessage(input: { fullName: string; loginEmail: string; url: string; expired: boolean }): string {
+  const first = firstNameOf(input.fullName);
+  const hello = first ? `Bonjour ${first},` : "Bonjour,";
+  const body = input.expired
+    ? "Votre espace candidat 3M TRAVEL AGENCY a été ouvert, mais le mot de passe provisoire que nous vous avons remis a expiré. Répondez à ce message et nous vous en envoyons un nouveau."
+    : "Votre espace candidat 3M TRAVEL AGENCY a été ouvert, mais vous ne l’avez pas encore finalisé. Connectez-vous avec le mot de passe provisoire que nous vous avons remis, puis choisissez votre propre mot de passe. S’il vous manque, répondez-nous et nous vous en renvoyons un.";
+  return `${hello}\n\n${body}\nLien : ${input.url}\nIdentifiant : ${input.loginEmail}\n\nMerci, l’équipe 3M TRAVEL AGENCY.`;
+}

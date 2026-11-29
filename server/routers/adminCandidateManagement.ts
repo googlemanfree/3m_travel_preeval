@@ -2295,6 +2295,16 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Accès ouverts par l'agence que le client n'a pas encore finalisés (mot de passe provisoire jamais remplacé). Lecture seule. */
+  unusedAccesses: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) return { items: [], total: 0 };
+    const { loadUnusedAgencyAccesses } = await import("../services/unusedAgencyAccesses");
+    const items = await loadUnusedAgencyAccesses(db);
+    return { items: items.slice(0, 200), total: items.length };
+  }),
+
   /** Doublons probables (même dossier / même personne). Lecture seule : l'archivage passe par la corbeille réversible existante. */
   duplicateGroups: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);
@@ -2317,7 +2327,7 @@ export const adminCandidateManagementRouter = router({
 
   /** Note qu'une relance WhatsApp a été ouverte pour ce candidat (le message lui-même n'est pas conservé). */
   logRelance: publicProcedure
-    .input(z.object({ refs: z.array(z.string().max(40)).min(1).max(100), action: z.enum(NEXT_ACTION_KEYS) }))
+    .input(z.object({ refs: z.array(z.string().max(40)).min(1).max(100), action: z.enum([...NEXT_ACTION_KEYS, "access_unused"]) }))
     .mutation(async ({ input, ctx }) => {
       const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
       const db = await getDb();

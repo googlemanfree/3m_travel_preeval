@@ -62,6 +62,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
+import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
 import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
 import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
@@ -493,6 +494,8 @@ export default function CandidatesManager() {
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [duplicateFocus, setDuplicateFocus] = useState<string | null>(null);
   const duplicates = useDuplicateGroups();
+  const unused = useUnusedAccesses();
+  const [unusedOpen, setUnusedOpen] = useState(false);
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -914,8 +917,13 @@ export default function CandidatesManager() {
                 );
               })}
               {actionFilter !== "all" && <button type="button" onClick={() => { setActionFilter("all"); resetToFirstPage(); }} className="text-sm text-blue-800 underline" data-testid="action-clear">Toutes les actions</button>}
+              {unused.total > 0 && (
+                <button type="button" onClick={() => setUnusedOpen(true)} data-testid="unused-accesses-open" className="ml-auto inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-100">
+                  Accès jamais finalisés <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{unused.total}</span>
+                </button>
+              )}
               {duplicates.total > 0 && (
-                <button type="button" onClick={() => { setDuplicateFocus(null); setDuplicatesOpen(true); }} data-testid="duplicates-open" className="ml-auto inline-flex items-center gap-2 rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-900 hover:bg-rose-100">
+                <button type="button" onClick={() => { setDuplicateFocus(null); setDuplicatesOpen(true); }} data-testid="duplicates-open" className={`${unused.total > 0 ? "" : "ml-auto "}inline-flex items-center gap-2 rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-900 hover:bg-rose-100`}>
                   Doublons probables <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{duplicates.total}</span>
                 </button>
               )}
@@ -1364,6 +1372,7 @@ export default function CandidatesManager() {
         }}
       />
 
+      <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
       <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />
       <RelanceBatchDialog rows={selectedRows as never} open={relanceOpen} onOpenChange={setRelanceOpen} lastByRef={relanceLog.data ?? {}} />
       <Dialog open={Boolean(csvPreview)} onOpenChange={(open) => { if (!open) setCsvPreview(null); }}>
