@@ -62,6 +62,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
+import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
 import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 import {
@@ -489,6 +490,9 @@ export default function CandidatesManager() {
   const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>("all");
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [relanceOpen, setRelanceOpen] = useState(false);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
+  const [duplicateFocus, setDuplicateFocus] = useState<string | null>(null);
+  const duplicates = useDuplicateGroups();
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -910,6 +914,11 @@ export default function CandidatesManager() {
                 );
               })}
               {actionFilter !== "all" && <button type="button" onClick={() => { setActionFilter("all"); resetToFirstPage(); }} className="text-sm text-blue-800 underline" data-testid="action-clear">Toutes les actions</button>}
+              {duplicates.total > 0 && (
+                <button type="button" onClick={() => { setDuplicateFocus(null); setDuplicatesOpen(true); }} data-testid="duplicates-open" className="ml-auto inline-flex items-center gap-2 rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-900 hover:bg-rose-100">
+                  Doublons probables <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{duplicates.total}</span>
+                </button>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -1175,6 +1184,7 @@ export default function CandidatesManager() {
                           return <p className={`mt-1 text-xs font-semibold ${tone}`} data-testid="next-action">→ {action.label}</p>;
                         })()}
                         <RelanceButton row={candidate as never} lastAt={relanceLog.data?.[String(candidate.id)]?.at} />
+                        {duplicates.index[String(candidate.id)] && <DuplicateBadge onOpen={() => { setDuplicateFocus(duplicates.index[String(candidate.id)]); setDuplicatesOpen(true); }} />}
                         {(candidate.evaluationWithCv || candidate.cvReceived) && (
                           <a href={`/admin/bilans?q=${encodeURIComponent(candidate.email)}`} className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${candidate.evaluated ?? candidate.bilanSent ? "bg-slate-100 text-slate-700" : "bg-emerald-100 text-emerald-900"}`} data-testid="cv-badge" title={candidate.evaluated ?? candidate.bilanSent ? "CV reçu, déjà évalué — ouvrir le bilan" : "CV reçu, bilan à préparer — ouvrir le bilan"}>
                             {candidate.bilanSent ? "CV reçu · bilan envoyé" : (candidate.evaluated ?? false) ? "CV reçu · évalué" : "CV reçu"}
@@ -1354,6 +1364,7 @@ export default function CandidatesManager() {
         }}
       />
 
+      <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />
       <RelanceBatchDialog rows={selectedRows as never} open={relanceOpen} onOpenChange={setRelanceOpen} lastByRef={relanceLog.data ?? {}} />
       <Dialog open={Boolean(csvPreview)} onOpenChange={(open) => { if (!open) setCsvPreview(null); }}>
         <DialogContent className="max-w-3xl">

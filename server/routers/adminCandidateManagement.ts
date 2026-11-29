@@ -2295,6 +2295,15 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Doublons probables (même dossier / même personne). Lecture seule : l'archivage passe par la corbeille réversible existante. */
+  duplicateGroups: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const records = await loadCandidateRecords();
+    const { findDuplicateGroups } = await import("../../shared/candidateDuplicates");
+    const groups = findDuplicateGroups(records.map((record) => ({ id: record.id, source: record.source, fullName: record.fullName, email: record.email, phone: record.phone, destination: record.destination, visaType: record.visaType, paymentStatus: record.paymentStatus, documentsCount: record.documentsCount, createdAt: record.createdAt, applicationNumber: record.applicationNumber, isTest: record.isTest })));
+    return { groups: groups.slice(0, 100), total: groups.length };
+  }),
+
   /** Dernières relances WhatsApp des candidats affichés (journal partagé entre conseillers). */
   relanceLog: publicProcedure
     .input(z.object({ refs: z.array(z.string().max(40)).max(200) }))
