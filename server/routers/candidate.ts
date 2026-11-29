@@ -562,6 +562,8 @@ export const candidateRouter = router({
         cvFileName: z.string().trim().min(3).max(255).optional(),
         portraitVerificationToken: portraitVerificationTokenSchema,
         evaluationAlreadyCompleted: z.boolean().default(false),
+        /** Canal d'arrivée (lien Facebook, WhatsApp, campagne) : sert uniquement aux statistiques. */
+        acquisition: z.object({ source: z.enum(["facebook", "whatsapp", "direct", "other"]), campaign: z.string().trim().max(160).optional() }).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -655,6 +657,8 @@ export const candidateRouter = router({
           languageLevel: input.languageLevel || null,
           dossierStatus: "nouveau",
           ...priorEvaluationFields,
+          acquisitionSource: input.acquisition?.source ?? "direct",
+          acquisitionCampaign: input.acquisition?.campaign || null,
           emailVerified: false,
           avatarUrl: portraitProof.url,
           avatarVerificationStatus: "verified",

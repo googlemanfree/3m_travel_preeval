@@ -45,3 +45,24 @@ describe("entonnoir d'inscription", () => {
     expect(router).toMatch(/registrationFunnel: publicProcedure[\s\S]{0,700}requireValidAdminSession\(input\.sessionToken\)/);
   });
 });
+
+describe("entonnoir par canal d'arrivée", () => {
+  const now = new Date("2026-11-29T12:00:00Z");
+  const base = { createdAt: "2026-11-20T10:00:00Z", country: "France", procedure: "Études", evaluated: false, bilan: false, opened: false, signed: false };
+  const accounts = [
+    { ...base, source: "facebook", campaign: "rentree-2026", activated: true, opened: true },
+    { ...base, source: "facebook", campaign: "rentree-2026", activated: false },
+    { ...base, source: "whatsapp", activated: true },
+    { ...base, source: null, activated: false },
+  ];
+
+  it("ventile la cohorte par canal et par campagne, sans appliquer le filtre canal à la comparaison", () => {
+    const all = computeRegistrationFunnel(accounts, { days: 30, now });
+    expect(all.bySource.map((row) => [row.source, row.registered, row.activated, row.opened])).toEqual([["facebook", 2, 1, 1], ["whatsapp", 1, 1, 0], ["direct", 1, 0, 0]]);
+    expect(all.bySource[0].openedRate).toBe(50);
+    expect(all.byCampaign).toEqual([{ campaign: "rentree-2026", source: "facebook", registered: 2, activated: 1, opened: 1, openedRate: 50 }]);
+    const fb = computeRegistrationFunnel(accounts, { days: 30, now, source: "facebook" });
+    expect(fb.total).toBe(2);
+    expect(fb.bySource).toHaveLength(3);
+  });
+});

@@ -24,13 +24,20 @@ export type FunnelAccount = {
   bilan: boolean;
   opened: boolean;
   signed: boolean;
+  /** Canal d'arrivée (facebook | whatsapp | direct | other) et campagne éventuelle. */
+  source?: string | null;
+  campaign?: string | null;
   /** Date d'activation (jours entre l'inscription et l'activation). */
   activatedAt?: string | Date | null;
 };
 
-export type FunnelFilters = { days: number; country?: string | null; kind?: ProcedureKind | "all" | null; now?: Date };
+export type FunnelFilters = { days: number; country?: string | null; source?: string | null; kind?: ProcedureKind | "all" | null; now?: Date };
 
 export type FunnelStageRow = { key: FunnelStageKey; label: string; count: number; percentOfRegistered: number; percentOfPrevious: number; lost: number };
+export const SOURCE_LABELS: Record<string, string> = { facebook: "Facebook", whatsapp: "WhatsApp", direct: "Accès direct", other: "Autre canal" };
+export type FunnelSourceRow = { source: string; label: string; registered: number; activated: number; evaluated: number; opened: number; signed: number; activationRate: number; openedRate: number };
+export type FunnelCampaignRow = { campaign: string; source: string; registered: number; activated: number; opened: number; openedRate: number };
+
 export type FunnelResult = {
   total: number;
   stages: FunnelStageRow[];
@@ -38,6 +45,9 @@ export type FunnelResult = {
   biggestLoss: { from: string; to: string; lost: number; percent: number } | null;
   medianActivationHours: number | null;
   byCountry: Array<{ country: string; registered: number; activated: number; opened: number }>;
+  /** Même cohorte, ventilée par canal d'arrivée (le filtre canal n'est pas appliqué ici, pour comparer les canaux entre eux). */
+  bySource: FunnelSourceRow[];
+  byCampaign: FunnelCampaignRow[];
 };
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -47,21 +57,25 @@ export function computeRegistrationFunnel(accounts: FunnelAccount[], filters: Fu
   const since = now.getTime() - Math.max(1, filters.days) * 86_400_000;
   const country = filters.country?.trim().toLowerCase() || null;
   const kind = filters.kind && filters.kind !== "all" ? filters.kind : null;
-  const cohort = accounts.filter((account) => {
+  const source = filters.source?.trim().toLowerCase() || null;
+  const baseCohort = accounts.filter((account) => {
     if (new Date(account.createdAt).getTime() < since) return false;
     if (country && (account.country ?? "").trim().toLowerCase() !== country) return false;
     if (kind && resolveProcedureKind(account.procedure) !== kind) return false;
     return true;
   });
-  // Une étape atteinte implique les précédentes : un dossier ouvert est forcément un compte activé, même si un champ manque.
-  const reached = cohort.map((account) => {
+  const sourceOf = (account: FunnelAccount) => (account.source ?? "").trim().toLowerCase() || "direct";
+  const cohort = source ? baseCohort.filter((account) => sourceOf(account) === source) : baseCohort;
+  const reachedOf = (account: FunnelAccount) => {
     const signed = account.signed;
     const opened = account.opened || signed;
     const bilan = account.bilan || opened;
     const evaluated = account.evaluated || bilan;
     const activated = account.activated || evaluated;
     return { registered: true, activated, evaluated, bilan, opened, signed };
-  });
+  };
+  // Une étape atteinte implique les précédentes : un dossier ouvert est forcément un compte activé, même si un champ manque.
+  const reached = cohort.map(reachedOf);
   const counts = FUNNEL_STAGES.map((stage) => reached.filter((entry) => entry[stage.key]).length);
   const stages = FUNNEL_STAGES.map((stage, index) => ({
     key: stage.key,
@@ -92,5 +106,34 @@ export function computeRegistrationFunnel(accounts: FunnelAccount[], filters: Fu
     byCountryMap.set(name, row);
   });
   const byCountry = Array.from(byCountryMap.values()).sort((a, b) => b.registered - a.registered).slice(0, 12);
-  return { total: counts[0], stages, biggestLoss, medianActivationHours, byCountry };
+  const bySourceMap = new Map<string, FunnelSourceRow>();
+  const byCampaignMap = new Map<string, FunnelCampaignRow>();
+  for (const account of baseCohort) {
+    const r = reachedOf(account);
+    const key = sourceOf(account);
+    const row = bySourceMap.get(key) ?? { source: key, label: SOURCE_LABELS[key] ?? "Autre canal", registered: 0, activated: 0, evaluated: 0, opened: 0, signed: 0, activationRate: 0, openedRate: 0 };
+    row.registered += 1;
+    if (r.activated) row.activated += 1;
+    if (r.evaluated) row.evaluated += 1;
+    if (r.opened) row.opened += 1;
+    if (r.signed) row.signed += 1;
+    bySourceMap.set(key, row);
+    const campaign = (account.campaign ?? "").trim();
+    if (campaign) {
+      const campaignKey = `${key}|${campaign.toLowerCase()}`;
+      const entry = byCampaignMap.get(campaignKey) ?? { campaign, source: key, registered: 0, activated: 0, opened: 0, openedRate: 0 };
+      entry.registered += 1;
+      if (r.activated) entry.activated += 1;
+      if (r.opened) entry.opened += 1;
+      byCampaignMap.set(campaignKey, entry);
+    }
+  }
+  const bySource = Array.from(bySourceMap.values())
+    .map((row) => ({ ...row, activationRate: pct(row.activated, row.registered), openedRate: pct(row.opened, row.registered) }))
+    .sort((a, b) => b.registered - a.registered);
+  const byCampaign = Array.from(byCampaignMap.values())
+    .map((row) => ({ ...row, openedRate: pct(row.opened, row.registered) }))
+    .sort((a, b) => b.registered - a.registered)
+    .slice(0, 10);
+  return { total: counts[0], stages, biggestLoss, medianActivationHours, byCountry, bySource, byCampaign };
 }

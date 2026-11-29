@@ -592,13 +592,14 @@ export const adminCandidateManagementRouter = router({
       days: z.number().int().min(1).max(365).default(30),
       country: z.string().trim().max(100).optional(),
       kind: z.enum(["all", "travail", "etudes", "visiteur", "famille", "residence", "evisa", "autre"]).default("all"),
+      source: z.enum(["facebook", "whatsapp", "direct", "other"]).optional(),
     }))
     .query(async ({ input }) => {
       await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
       const { loadRegistrationFunnel } = await import("../services/registrationFunnel");
-      return loadRegistrationFunnel(db, { days: input.days, country: input.country || null, kind: input.kind });
+      return loadRegistrationFunnel(db, { days: input.days, country: input.country || null, kind: input.kind, source: input.source ?? null });
     }),
   /** Réinitialise le mot de passe du candidat : mot de passe provisoire (généré ou saisi) affiché une seule fois, changement exigé à la connexion. */
   resetCandidatePassword: publicProcedure

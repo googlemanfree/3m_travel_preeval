@@ -10,7 +10,7 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const MAX_ACCOUNTS = 5000;
 const CHUNK = 400;
 
-export async function loadRegistrationFunnel(db: Db, filters: FunnelFilters & { country?: string | null }) {
+export async function loadRegistrationFunnel(db: Db, filters: FunnelFilters & { country?: string | null; source?: string | null }) {
   const now = filters.now ?? new Date();
   const since = new Date(now.getTime() - Math.max(1, filters.days) * 86_400_000);
   const accounts = await db
@@ -18,6 +18,7 @@ export async function loadRegistrationFunnel(db: Db, filters: FunnelFilters & { 
       id: candidates.id, email: candidates.email, createdAt: candidates.createdAt, emailVerified: candidates.emailVerified, visaType: candidates.visaType,
       destination: candidates.destination, preferredDestinations: candidates.preferredDestinations, dossierStatus: candidates.dossierStatus,
       evaluationDeclarationStatus: candidates.evaluationDeclarationStatus,
+      acquisitionSource: candidates.acquisitionSource, acquisitionCampaign: candidates.acquisitionCampaign,
     })
     .from(candidates)
     .where(and(isNull(candidates.deletedAt), gt(candidates.createdAt, since)))
@@ -53,6 +54,8 @@ export async function loadRegistrationFunnel(db: Db, filters: FunnelFilters & { 
       createdAt: account.createdAt as Date,
       country: parsePreferredDestinations(account.preferredDestinations)[0] ?? null,
       procedure: account.visaType ?? null,
+      source: account.acquisitionSource ?? null,
+      campaign: account.acquisitionCampaign ?? null,
       activated: Boolean(account.emailVerified),
       evaluated: evaluated.has(key) || declared,
       bilan: bilan.has(key) || account.evaluationDeclarationStatus === "validated",

@@ -1,3 +1,4 @@
+import { readAcquisition } from "@/lib/acquisition";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
@@ -307,6 +308,7 @@ export default function Register() {
         ...visibleProjectFields,
         cvBase64,
         cvFileName,
+        acquisition: readAcquisition(),
       });
     } catch (error) {
       const offline = error instanceof TypeError || (error instanceof Error && /failed to fetch|network|load failed/i.test(error.message));
