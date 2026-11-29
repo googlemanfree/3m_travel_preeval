@@ -62,6 +62,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
+import { CHANNEL_LABELS, nextActionFor, type AcquisitionChannel } from "@shared/candidateListMeta";
 import {
   CANDIDATE_PAGE_SIZES,
   type CandidateCvFilter,
@@ -100,6 +101,10 @@ interface Candidate {
   evaluationWithCv?: boolean;
   bilanSent?: boolean;
   evaluated?: boolean;
+  scoreKnown?: boolean;
+  channel?: AcquisitionChannel;
+  campaign?: string | null;
+  isTest?: boolean;
 }
 
 // ─── MOCK DATA ───────────────────────────────────────────────────────────────
@@ -477,6 +482,9 @@ export default function CandidatesManager() {
   const [paymentFilter, setPaymentFilter] = useState(initialUrlState.paymentFilter);
   const [scoreFilter, setScoreFilter] = useState(initialUrlState.scoreFilter);
   const [destinationFilter, setDestinationFilter] = useState(initialUrlState.destinationFilter);
+  // Canal d'arrivée et données de test (masquées par défaut) : réglages de cet écran, non repris dans l'adresse.
+  const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>("tous");
+  const [showTestRecords, setShowTestRecords] = useState(false);
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -500,12 +508,14 @@ export default function CandidatesManager() {
       portraitStatus: "all" as const,
       cvStatus: cvFilter,
       evaluationStatus: evaluationFilter,
+      channel: channelFilter === "tous" ? ("all" as const) : channelFilter,
+      includeTest: showTestRecords,
       sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission",
       sortDirection: "desc" as const,
       page,
       pageSize,
     };
-  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, sortBy, page, pageSize]);
+  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
@@ -972,6 +982,21 @@ export default function CandidatesManager() {
             </div>
 
             <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Canal d’arrivée</p>
+            <Select value={channelFilter} onValueChange={(value) => { setChannelFilter(value as "tous" | AcquisitionChannel); resetToFirstPage(); }}>
+              <SelectTrigger aria-label="Filtrer par canal d’arrivée" data-testid="channel-filter"><SelectValue placeholder="Canal" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="tous">Tous les canaux</SelectItem>
+                {(Object.keys(CHANNEL_LABELS) as AcquisitionChannel[]).map((channel) => <SelectItem key={channel} value={channel}>{CHANNEL_LABELS[channel]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <label className="mt-2 flex items-center gap-2 text-xs text-gray-600">
+              <input type="checkbox" checked={showTestRecords} onChange={(event) => { setShowTestRecords(event.target.checked); resetToFirstPage(); }} data-testid="show-test-records" />
+              Afficher les données de test
+            </label>
+            </div>
+
+            <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Tri</p>
             <Select value={sortBy} onValueChange={(value) => { setSortBy(value as "createdAt" | "fullName" | "score" | "priorite" | "soumission"); resetToFirstPage(); }}>
               <SelectTrigger aria-label="Trier les candidats"><SelectValue placeholder="Trier" /></SelectTrigger>
@@ -1090,12 +1115,15 @@ export default function CandidatesManager() {
                             N° {(page - 1) * pageSize + idx + 1} dans la file · soumis le {new Date(candidate.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                           </p>
                         )}
-                        {candidate.evaluationWithCv && (
-                          <span className="mr-1 mt-1 inline-block rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-900" data-testid="badge-evaluation-cv">Évaluation + CV</span>
-                        )}
-                        {candidate.cvReceived && (
-                          <a href={`/admin/bilans?q=${encodeURIComponent(candidate.email)}`} className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${candidate.evaluated ?? candidate.bilanSent ? "bg-slate-100 text-slate-700" : "bg-emerald-100 text-emerald-900"}`} data-testid="cv-badge" title={candidate.evaluated ?? candidate.bilanSent ? "CV reçu, déjà évalué — ouvrir le bilan" : "CV reçu : bilan à traiter — ouvrir le bilan"}>
-                            {candidate.bilanSent ? "CV reçu · bilan envoyé" : (candidate.evaluated ?? false) ? "CV reçu · évalué" : "CV reçu · à traiter"}
+                        {(() => {
+                          const action = nextActionFor(candidate);
+                          const tone = action.tone === "urgent" ? "text-red-700" : action.tone === "todo" ? "text-blue-800" : action.tone === "wait" ? "text-amber-700" : "text-emerald-700";
+                          return <p className={`mt-1 text-xs font-semibold ${tone}`} data-testid="next-action">→ {action.label}</p>;
+                        })()}
+                        {(candidate.evaluationWithCv || candidate.cvReceived) && (
+                          <a href={`/admin/bilans?q=${encodeURIComponent(candidate.email)}`} className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${candidate.evaluated ?? candidate.bilanSent ? "bg-slate-100 text-slate-700" : "bg-emerald-100 text-emerald-900"}`} data-testid="cv-badge" title={candidate.evaluated ?? candidate.bilanSent ? "CV reçu, déjà évalué — ouvrir le bilan" : "CV reçu, bilan à préparer — ouvrir le bilan"}>
+                            {candidate.bilanSent ? "CV reçu · bilan envoyé" : (candidate.evaluated ?? false) ? "CV reçu · évalué" : "CV reçu"}
+                            {candidate.evaluationWithCv ? <span data-testid="badge-evaluation-cv"> · avec l’évaluation</span> : null}
                           </a>
                         )}
                         <span className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${candidate.evaluated ? "bg-sky-100 text-sky-900" : "bg-amber-100 text-amber-900"}`} data-testid="evaluation-badge" title={candidate.evaluated ? "Évaluation faite (bilan envoyé ou validation conseiller)" : "Pas encore évalué"}>
@@ -1111,17 +1139,26 @@ export default function CandidatesManager() {
                             Compte sans dossier
                           </span>
                         )}
+                        {candidate.channel && candidate.channel !== "direct" && (
+                          <span className="ml-1 mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-900" title={candidate.campaign ? `Campagne : ${candidate.campaign}` : "Canal d’arrivée"} data-testid="channel-badge">
+                            {CHANNEL_LABELS[candidate.channel]}{candidate.campaign ? ` · ${candidate.campaign}` : ""}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-700">
                       {formatDestinationLabel(candidate.destination)}
                     </td>
                     <td className="px-6 py-4">
-                      <div
-                        className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${getScoreColor(candidate.scoringBadge)}`}
-                      >
-                        {candidate.scoringTotal}
-                      </div>
+                      {candidate.scoreKnown === false ? (
+                        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400" title="Score non calculé pour ce candidat" data-testid="score-unknown">—</span>
+                      ) : (
+                        <div
+                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${getScoreColor(candidate.scoringBadge)}`}
+                        >
+                          {candidate.scoringTotal}
+                        </div>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <span

@@ -534,6 +534,8 @@ export function CandidateDetailModal({
   onNavigateToCandidate,
   onOpenFullActivation,
   openEvaluationEditor = false,
+  onEvaluateNext,
+  seriesSkip = [],
 }: {
   candidateId: string;
   sessionToken: string;
@@ -544,6 +546,9 @@ export function CandidateDetailModal({
   /** Ouvre l’assistant d’activation complet (liste Pré-dossiers) pour ce compte. */
   onOpenFullActivation?: (accountId: number) => void;
   openEvaluationEditor?: boolean;
+  /** Évaluer en série : ouvre le candidat suivant avec l'éditeur d'évaluation. */
+  onEvaluateNext?: () => void;
+  seriesSkip?: string[];
 }) {
   const { toast } = useToast();
   const [notifyClient, setNotifyClient] = useState(true);
@@ -555,6 +560,11 @@ export function CandidateDetailModal({
   const [preDossierActivationError, setPreDossierActivationError] = useState<string | null>(null);
   const [paymentConfirmedOptimistically, setPaymentConfirmedOptimistically] = useState(false);
   const [evaluationEditorOpen, setEvaluationEditorOpen] = useState(false);
+  // File d'évaluation : prochain candidat (CV reçu d'abord), sans le dossier ouvert ni ceux déjà passés.
+  const nextToEvaluateQuery = trpc.adminCandidateManagement.nextToEvaluate.useQuery(
+    { sessionToken, skip: Array.from(new Set([...seriesSkip, candidateId])) },
+    { enabled: Boolean(sessionToken && onEvaluateNext && evaluationEditorOpen), staleTime: 15_000 },
+  );
   const [candidate360Tab, setCandidate360Tab] = useState<"overview" | "evaluation" | "documents" | "payments" | "messages" | "history">("overview");
   // Ouvre un onglet de la fiche 360° depuis le panneau latéral et y amène l'écran : la fiche est plus bas que les boutons.
   const open360Tab = (tab: typeof candidate360Tab) => {
@@ -1725,7 +1735,9 @@ export function CandidateDetailModal({
             sourceType={evaluationEditorSourceType}
             open={evaluationEditorOpen}
             onOpenChange={setEvaluationEditorOpen}
-            onCompleted={() => { void refetch(); onStatusUpdated(); }}
+            onCompleted={() => { void refetch(); onStatusUpdated(); void nextToEvaluateQuery.refetch(); }}
+            onNext={onEvaluateNext ? () => { setEvaluationEditorOpen(false); onEvaluateNext(); } : undefined}
+            nextInfo={nextToEvaluateQuery.data?.next ? { label: `${nextToEvaluateQuery.data.next.fullName}${nextToEvaluateQuery.data.next.cvReceived ? " (CV reçu)" : ""}`, remaining: nextToEvaluateQuery.data.remaining } : null}
           />
         </Suspense>
       )}
@@ -2065,6 +2077,8 @@ export default function AdminDashboard() {
     if (selectedCandidateId?.startsWith("evaluation_")) window.location.assign(`/admin/ai-evaluations?q=${encodeURIComponent(selectedCandidateId)}`);
   }, [selectedCandidateId]);
   const [openEvaluationEditor, setOpenEvaluationEditor] = useState(false);
+  // Évaluer en série : dossiers déjà passés pendant cette session (ils ne reviennent pas dans la file).
+  const [seriesSkip, setSeriesSkip] = useState<string[]>([]);
   // Lien direct depuis la liste des candidatures (?open=<référence>&evaluation=1) : fiche 360° ouverte, éditeur d'évaluation prêt.
   useEffect(() => {
     const request = parseOpenRequest(window.location.search);
@@ -2103,6 +2117,24 @@ export default function AdminDashboard() {
   const [selectedCandidateIds, setSelectedCandidateIds] = useState<Set<string>>(new Set());
   const [showPendingSaveConfirm, setShowPendingSaveConfirm] = useState(false);
   const { toast } = useToast();
+  const seriesUtils = trpc.useUtils();
+  const evaluateNext = useCallback(async () => {
+    if (!selectedCandidateId) return;
+    const skip = Array.from(new Set([...seriesSkip, selectedCandidateId]));
+    setSeriesSkip(skip);
+    try {
+      const result = await seriesUtils.adminCandidateManagement.nextToEvaluate.fetch({ sessionToken: sessionToken || "", skip });
+      if (!result.next) {
+        setOpenEvaluationEditor(false);
+        toast({ title: "File d’évaluation terminée", description: "Plus aucun candidat à évaluer." });
+        return;
+      }
+      setOpenEvaluationEditor(true);
+      setSelectedCandidateId(result.next.id);
+    } catch (error) {
+      toast({ title: "Candidat suivant introuvable", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" });
+    }
+  }, [selectedCandidateId, seriesSkip, seriesUtils, sessionToken, toast]);
   const updateDossierPaymentStateMutation = trpc.admin.updateDossierPaymentState.useMutation();
   const updateInlineProcedureMutation = trpc.admin.updateCandidateStatus.useMutation();
   const confirmInlinePaymentMutation = trpc.adminCandidateManagement.confirmPaymentForCandidate.useMutation();
@@ -4242,6 +4274,8 @@ export default function AdminDashboard() {
           onClose={() => { setSelectedCandidateId(null); setOpenEvaluationEditor(false); }}
           onStatusUpdated={handleRefresh}
           openEvaluationEditor={openEvaluationEditor}
+          onEvaluateNext={evaluateNext}
+          seriesSkip={seriesSkip}
           onNavigateToCandidate={(nextCandidateId) => {
             setOpenEvaluationEditor(false);
             setSelectedCandidateId(nextCandidateId);
