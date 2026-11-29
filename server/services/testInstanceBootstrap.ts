@@ -20,9 +20,16 @@ const run = promisify(execFile);
 
 /** Crée (ou complète) les tables d'après le schéma du code. Sur une base de test, « --force » accepte toute modification. */
 export async function pushSchema(env: NodeJS.ProcessEnv = process.env): Promise<void> {
-  const { stdout, stderr } = await run("npx", ["drizzle-kit", "push", "--force"], { env: { ...env }, timeout: 300_000, maxBuffer: 20 * 1024 * 1024 });
-  const tail = `${stdout}\n${stderr}`.split("\n").filter(Boolean).slice(-4).join(" | ");
-  console.log(`[instance-de-test] schéma créé : ${tail.slice(0, 300)}`);
+  const tailOf = (text: string) => text.split("\n").filter(Boolean).slice(-6).join(" | ").replace(/mysql:\/\/[^\s|]+/g, "mysql://***").slice(0, 600);
+  try {
+    const { stdout, stderr } = await run("npx", ["drizzle-kit", "push", "--force"], { env: { ...env }, timeout: 300_000, maxBuffer: 20 * 1024 * 1024 });
+    console.log(`[instance-de-test] schéma créé : ${tailOf(`${stdout}\n${stderr}`)}`);
+  } catch (error) {
+    const failure = error as { stdout?: string; stderr?: string; code?: unknown; signal?: unknown };
+    // Le détail de l'échec (sortie de drizzle-kit, sans adresse de base) est ce qui permet de corriger : il doit être dans les journaux.
+    console.error(`[instance-de-test] drizzle-kit push a échoué (code ${String(failure.code)}) : ${tailOf(`${failure.stdout ?? ""}\n${failure.stderr ?? ""}`)}`);
+    throw error;
+  }
 }
 
 export const testInstanceEnabled = (value: string | undefined = process.env.RUN_MIGRATIONS) => value === "1";
