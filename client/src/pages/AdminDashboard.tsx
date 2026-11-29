@@ -172,20 +172,20 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useLocation } from "wouter";
-import { AdminPaymentManagement } from "@/components/AdminPaymentManagement";
-import { AdminPaymentInstructions } from "@/components/AdminPaymentInstructions";
+const AdminPaymentManagement = lazy(() => import("@/components/AdminPaymentManagement").then((module) => ({ default: module.AdminPaymentManagement })));
+const AdminPaymentInstructions = lazy(() => import("@/components/AdminPaymentInstructions").then((module) => ({ default: module.AdminPaymentInstructions })));
 import { AdminReservationPayments } from "@/components/AdminReservationPayments";
-import { AdminDocumentsManagement } from "@/components/AdminDocumentsManagement";
+const AdminDocumentsManagement = lazy(() => import("@/components/AdminDocumentsManagement").then((module) => ({ default: module.AdminDocumentsManagement })));
 import AdminEmailDeliveryManagement from "@/components/AdminEmailDeliveryManagement";
 import AdminNotificationBell from "@/components/AdminNotificationBell";
 import AdminAuditLogPanel from "@/components/AdminAuditLogPanel";
 import AdminCandidateActivationPanel from "@/components/AdminCandidateActivationPanel";
-import AdminContractsReceiptsDesk from "@/components/AdminContractsReceiptsDesk";
-import AdminNoEvaluationOutreachPanel from "@/components/AdminNoEvaluationOutreachPanel";
-import AdminPreDossierAccountsPanel from "@/components/AdminPreDossierAccountsPanel";
+const AdminContractsReceiptsDesk = lazy(() => import("@/components/AdminContractsReceiptsDesk"));
+const AdminNoEvaluationOutreachPanel = lazy(() => import("@/components/AdminNoEvaluationOutreachPanel"));
+const AdminPreDossierAccountsPanel = lazy(() => import("@/components/AdminPreDossierAccountsPanel"));
 import AdminRedundantPreAccountsPanel from "@/components/AdminRedundantPreAccountsPanel";
 import AdminGuichetPanel from "@/components/AdminGuichetPanel";
-import AdminCockpitControlBoard from "@/components/AdminCockpitControlBoard";
+const AdminCockpitControlBoard = lazy(() => import("@/components/AdminCockpitControlBoard"));
 import AdminCandidateCockpitStrip from "@/components/AdminCandidateCockpitStrip";
 import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
@@ -206,41 +206,44 @@ import {
 import { isOpenableStoredUrl } from "@shared/storedFileUrl";
 import AdminPilotageQueue from "@/components/AdminPilotageQueue";
 import AdminDelayStats from "@/components/AdminDelayStats";
-import { AdminTourismRequests } from "@/components/AdminTourismRequests";
-import { AdminConsularRegistry } from "@/components/AdminConsularRegistry";
+const AdminTourismRequests = lazy(() => import("@/components/AdminTourismRequests").then((module) => ({ default: module.AdminTourismRequests })));
+const AdminConsularRegistry = lazy(() => import("@/components/AdminConsularRegistry").then((module) => ({ default: module.AdminConsularRegistry })));
 import { AdminDestinationAnalytics } from "@/components/AdminDestinationAnalytics";
 import AdminRegistrationProfile from "@/components/AdminRegistrationProfile";
 import { AdminCurrencyRates } from "@/components/AdminCurrencyRates";
 import { AdminPassportCorrectionHistory } from "@/components/AdminPassportCorrectionHistory";
-import { AdminEvisaCatalogueManager } from "@/components/AdminEvisaCatalogueManager";
-import { AdminRouteHealthManager } from "@/components/AdminRouteHealthManager";
+const AdminEvisaCatalogueManager = lazy(() => import("@/components/AdminEvisaCatalogueManager").then((module) => ({ default: module.AdminEvisaCatalogueManager })));
+const AdminRouteHealthManager = lazy(() => import("@/components/AdminRouteHealthManager").then((module) => ({ default: module.AdminRouteHealthManager })));
 import { AdminSystemStatus } from "@/components/AdminSystemStatus";
 import { AdminSchedulerPanel, SchedulerDryRunBanner, SchedulerModeBadge } from "@/components/AdminSchedulerPanel";
 import { AdminSimulatorHealth } from "@/components/AdminSimulatorHealth";
 import { AdminFooterEngagement } from "@/components/AdminFooterEngagement";
-import { AdminPlacementPipeline } from "@/components/AdminPlacementPipeline";
+const AdminPlacementPipeline = lazy(() => import("@/components/AdminPlacementPipeline").then((module) => ({ default: module.AdminPlacementPipeline })));
 import { AdminPartnerModule } from "@/components/AdminPartnerModule";
-import { AdminPartnership } from "@/components/AdminPartnership";
+const AdminPartnership = lazy(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));
 import { AdminCvthequeReview } from "@/components/AdminCvthequeReview";
-import { AdminRecruitmentInbox } from "@/components/AdminRecruitmentInbox";
+const AdminRecruitmentInbox = lazy(() => import("@/components/AdminRecruitmentInbox").then((module) => ({ default: module.AdminRecruitmentInbox })));
 import { AdminEvaluationJourneyBoard } from "@/components/AdminEvaluationJourneyBoard";
-import { AdminEvaluationFormEditor } from "@/components/AdminEvaluationFormEditor";
-import { AdminCountryCatalog } from "@/components/AdminCountryCatalog";
-import { AdminStudyCatalog } from "@/components/AdminStudyCatalog";
-import { AdminJobOffers } from "@/components/AdminJobOffers";
-import { AdminStayPrograms } from "@/components/AdminStayPrograms";
-import { AdminActivationSafety } from "@/components/AdminActivationSafety";
-import { AdminRemoteSupport } from "@/components/AdminRemoteSupport";
-import { AdminInsights } from "@/components/AdminInsights";
-import { AdminOps } from "@/components/AdminOps";
-import { AdminContent } from "@/components/AdminContent";
-import { AdminPrivacyCenter } from "@/components/AdminPrivacyCenter";
+const AdminEvaluationFormEditor = lazy(() => import("@/components/AdminEvaluationFormEditor").then((module) => ({ default: module.AdminEvaluationFormEditor })));
+const AdminCountryCatalog = lazy(() => import("@/components/AdminCountryCatalog").then((module) => ({ default: module.AdminCountryCatalog })));
+const AdminStudyCatalog = lazy(() => import("@/components/AdminStudyCatalog").then((module) => ({ default: module.AdminStudyCatalog })));
+const AdminJobOffers = lazy(() => import("@/components/AdminJobOffers").then((module) => ({ default: module.AdminJobOffers })));
+const AdminStayPrograms = lazy(() => import("@/components/AdminStayPrograms").then((module) => ({ default: module.AdminStayPrograms })));
+const AdminActivationSafety = lazy(() => import("@/components/AdminActivationSafety").then((module) => ({ default: module.AdminActivationSafety })));
+const AdminRemoteSupport = lazy(() => import("@/components/AdminRemoteSupport").then((module) => ({ default: module.AdminRemoteSupport })));
+const AdminInsights = lazy(() => import("@/components/AdminInsights").then((module) => ({ default: module.AdminInsights })));
+const AdminOps = lazy(() => import("@/components/AdminOps").then((module) => ({ default: module.AdminOps })));
+const AdminContent = lazy(() => import("@/components/AdminContent").then((module) => ({ default: module.AdminContent })));
+const AdminPrivacyCenter = lazy(() => import("@/components/AdminPrivacyCenter").then((module) => ({ default: module.AdminPrivacyCenter })));
 import { AdminOperationsControlCenter } from "@/components/AdminOperationsControlCenter";
 import AdminTodayDashboard, { type TodayCandidate } from "@/components/AdminTodayDashboard";
 import { AdminCandidateKanban, getNextKanbanStatus, type KanbanCandidate } from "@/components/AdminCandidateKanban";
-import { AdminCalendarView } from "@/components/AdminCalendarView";
-import { UnifiedRequestInbox } from "@/components/UnifiedRequestInbox";
+const AdminCalendarView = lazy(() => import("@/components/AdminCalendarView").then((module) => ({ default: module.AdminCalendarView })));
+const UnifiedRequestInbox = lazy(() => import("@/components/UnifiedRequestInbox").then((module) => ({ default: module.UnifiedRequestInbox })));
 // Chargée à l'ouverture d'une fiche seulement : ce composant d'environ 2 500 lignes alourdissait chaque ouverture du tableau de bord.
+/** Repli affiché pendant le chargement d'un onglet (chargé à la demande pour alléger l'ouverture de l'administration). */
+const AdminTabFallback = () => <div role="status" aria-live="polite" className="space-y-3 p-4" data-testid="admin-tab-chargement"><div className="h-6 w-1/3 animate-pulse rounded bg-slate-200" /><div className="h-24 animate-pulse rounded bg-slate-100" /><span className="sr-only">Chargement de l'onglet…</span></div>;
+
 const Candidate360Workspace = lazy(() => import("@/components/Candidate360Workspace").then(({ Candidate360Workspace: Workspace }) => ({ default: Workspace })));
 import { adminLoginUrl, clearAdminSession, isAdminSessionError } from "@/lib/adminSession";
 import FlightAgentDashboard from "@/pages/FlightAgentDashboard";
@@ -253,8 +256,8 @@ import { AdminProfileUndo } from "@/components/AdminProfileUndo";
 import type { EvaluationDeclarationStatus } from "@shared/evaluationDeclaration";
 import { AdminWorkQueueBar } from "@/components/AdminWorkQueueBar";
 import { AdminCommunicationDesk } from "@/components/AdminCommunicationDesk";
-import { AdminTasksBoard } from "@/components/AdminTasksBoard";
-import AdminRegistrationFunnel from "@/components/AdminRegistrationFunnel";
+const AdminTasksBoard = lazy(() => import("@/components/AdminTasksBoard").then((module) => ({ default: module.AdminTasksBoard })));
+const AdminRegistrationFunnel = lazy(() => import("@/components/AdminRegistrationFunnel"));
 import AdminEmailHealth from "@/components/AdminEmailHealth";
 import AdminCountryGrids from "@/components/AdminCountryGrids";
 import AdminWeeklyReport from "@/components/AdminWeeklyReport";
@@ -2903,7 +2906,7 @@ export default function AdminDashboard() {
           </div>
           <div id="admin-workspace" className="mb-4 flex scroll-mt-44 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-xs text-slate-600"><span>Section active : <strong className="text-slate-950" data-testid="admin-active-section">{ADMIN_TAB_LABELS[activeAdminTab] ?? activeAdminTab}</strong></span><div className="flex items-center gap-2"><SchedulerModeBadge compact /><span className="hidden sm:inline">Les changements sensibles nécessitent une validation humaine.</span></div></div>
 
-          <TabsContent value="pilotage" className="space-y-6">
+          <TabsContent value="pilotage" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             {guichetMode ? (
               <AdminGuichetPanel
                 candidates={candidates as TodayCandidate[]}
@@ -3014,61 +3017,61 @@ export default function AdminDashboard() {
               </a>
             </div>
 
-          </TabsContent>
-          <TabsContent value="partners" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="partners" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <div id="admin-placement-pipeline"><AdminPlacementPipeline sessionToken={sessionToken} onOpenCandidate={(adminCandidateRef) => setSelectedCandidateId(adminCandidateRef)} /></div>
             <div id="admin-partnership"><AdminPartnership sessionToken={sessionToken} /></div>
             <div id="admin-partner-module"><AdminPartnerModule sessionToken={sessionToken} /></div>
             <div id="admin-cvtheque-review"><AdminCvthequeReview sessionToken={sessionToken} /></div>
             <div id="admin-recruitment-inbox"><AdminRecruitmentInbox sessionToken={sessionToken} /></div>
-          </TabsContent>
-          <TabsContent value="evaluation-config" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="evaluation-config" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <div id="admin-evaluation-journeys"><AdminEvaluationJourneyBoard sessionToken={sessionToken} /></div>
             <div id="admin-evaluation-form-editor"><AdminEvaluationFormEditor sessionToken={sessionToken} /></div>
             <div id="admin-country-catalog"><AdminCountryCatalog sessionToken={sessionToken} /></div>
-          </TabsContent>
-          <TabsContent value="study-catalog" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="study-catalog" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminStudyCatalog sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="stay-programs" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="stay-programs" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminStayPrograms sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="activation-safety" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="activation-safety" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminActivationSafety sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="remote-support" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="remote-support" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminRemoteSupport sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="insights" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="insights" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminInsights sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="ops" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="ops" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminOps sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="content" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="content" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminContent sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="job-offers" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="job-offers" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminJobOffers sessionToken={sessionToken} />
-          </TabsContent>
-          <TabsContent value="privacy" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="privacy" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <div id="admin-privacy-center"><AdminPrivacyCenter sessionToken={sessionToken} /></div>
-          </TabsContent>
-          <TabsContent value="tourism" className="space-y-6">
+          </Suspense></TabsContent>
+          <TabsContent value="tourism" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminTourismRequests />
-          </TabsContent>
-          <TabsContent value="evisa-catalogue" className="space-y-6"><AdminEvisaCatalogueManager sessionToken={sessionToken} /></TabsContent>
-          <TabsContent value="route-health" className="space-y-6"><AdminRouteHealthManager sessionToken={sessionToken} /></TabsContent>
-          <TabsContent value="simulator-health" className="space-y-6"><AdminSimulatorHealth sessionToken={sessionToken} /></TabsContent>
-          <TabsContent value="system-status" className="space-y-6"><AdminSystemStatus /></TabsContent>
-          <TabsContent value="scheduler" className="space-y-6"><AdminSchedulerPanel /></TabsContent>
-          <TabsContent value="footer-engagement" className="space-y-6"><AdminFooterEngagement sessionToken={sessionToken} /></TabsContent>
+          </Suspense></TabsContent>
+          <TabsContent value="evisa-catalogue" className="space-y-6"><Suspense fallback={<AdminTabFallback />}><AdminEvisaCatalogueManager sessionToken={sessionToken} /></Suspense></TabsContent>
+          <TabsContent value="route-health" className="space-y-6"><Suspense fallback={<AdminTabFallback />}><AdminRouteHealthManager sessionToken={sessionToken} /></Suspense></TabsContent>
+          <TabsContent value="simulator-health" className="space-y-6"><Suspense fallback={<AdminTabFallback />}><AdminSimulatorHealth sessionToken={sessionToken} /></Suspense></TabsContent>
+          <TabsContent value="system-status" className="space-y-6"><Suspense fallback={<AdminTabFallback />}><AdminSystemStatus /></Suspense></TabsContent>
+          <TabsContent value="scheduler" className="space-y-6"><Suspense fallback={<AdminTabFallback />}><AdminSchedulerPanel /></Suspense></TabsContent>
+          <TabsContent value="footer-engagement" className="space-y-6"><Suspense fallback={<AdminTabFallback />}><AdminFooterEngagement sessionToken={sessionToken} /></Suspense></TabsContent>
 
-          <TabsContent value="consular" className="space-y-6">
+          <TabsContent value="consular" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminConsularRegistry sessionToken={sessionToken} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="destination-analytics" className="space-y-6">
+          <TabsContent value="destination-analytics" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminDestinationAnalytics sessionToken={sessionToken} />
             {/* Widget : répartition des candidats par pays */}
             <Card className="border-0 shadow-sm overflow-hidden hover:-translate-y-0.5">
@@ -3113,13 +3116,13 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
 
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="calendar" className="space-y-6">
+          <TabsContent value="calendar" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminCalendarView />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="flights" className="space-y-6">
+          <TabsContent value="flights" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <nav aria-label="Raccourcis de l’onglet vols" className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-sky-100 bg-white/95 p-3 shadow-sm backdrop-blur">
               <span className="mr-1 text-xs font-black uppercase tracking-wide text-slate-500">Accès rapide</span>
               <a href="#flight-queue" className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-bold text-sky-800 underline-offset-2 hover:bg-sky-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600">File des demandes</a>
@@ -3151,46 +3154,46 @@ export default function AdminDashboard() {
                 </Card>
               </div>
             </div>
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="evaluation-review" className="space-y-6">
+          <TabsContent value="evaluation-review" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdvisorEvaluationReviewQueue sessionToken={sessionToken} onOpenDossier={(dossierNumber, candidateId) => { setSearch(dossierNumber); setOpenEvaluationEditor(true); setSelectedCandidateId(candidateId); setActiveAdminTab("candidates"); toast({ title: "Dossier ouvert", description: `${dossierNumber} est ouvert dans la fiche 360° pour préparer et relire le bilan.` }); }} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="agency-evaluations" className="space-y-6">
+          <TabsContent value="agency-evaluations" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminEvaluationsBoard sessionToken={sessionToken || ""} onOpenCandidate={(dossier) => setSelectedCandidateId(dossier)} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="circuit-board" className="space-y-6">
+          <TabsContent value="circuit-board" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminProcedureBoard sessionToken={sessionToken || ""} onOpenCandidate={(dossier) => setSelectedCandidateId(dossier)} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="country-grids" className="space-y-6">
+          <TabsContent value="country-grids" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminCountryGrids sessionToken={sessionToken || ""} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="email-health" className="space-y-6">
+          <TabsContent value="email-health" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminEmailHealth sessionToken={sessionToken || ""} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="funnel" className="space-y-6">
+          <TabsContent value="funnel" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminRegistrationFunnel sessionToken={sessionToken || ""} />
             <AdminWeeklyReport sessionToken={sessionToken || ""} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="tasks" className="space-y-6">
+          <TabsContent value="tasks" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminTasksBoard sessionToken={sessionToken || ""} onOpenCandidate={(candidateId) => setSelectedCandidateId(candidateId)} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="communication" className="space-y-6">
+          <TabsContent value="communication" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminCommunicationDesk sessionToken={sessionToken || ""} onOpenCandidate={(candidateId) => setSelectedCandidateId(candidateId)} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="evaluation-reminders" className="space-y-6">
+          <TabsContent value="evaluation-reminders" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <BilanReminderDashboard sessionToken={sessionToken} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="rag" className="space-y-6">
+          <TabsContent value="rag" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <Card className="border-0 shadow-sm overflow-hidden p-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b">
                 <div>
@@ -3292,9 +3295,9 @@ export default function AdminDashboard() {
                 )}
               </div>
             </Card>
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="faq" className="space-y-6">
+          <TabsContent value="faq" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <Card className="border-0 shadow-sm overflow-hidden p-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b">
                 <div>
@@ -3455,9 +3458,9 @@ export default function AdminDashboard() {
                 </div>
               )}
             </Card>
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="candidates" className="space-y-6">
+          <TabsContent value="candidates" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             {/* Filtres & Recherche */}
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 xl:flex-row">
@@ -4141,9 +4144,9 @@ export default function AdminDashboard() {
             </div>
           )}
         </Card>
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="pre-dossiers" className="space-y-6">
+          <TabsContent value="pre-dossiers" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminPreDossierAccountsPanel
               sessionToken={sessionToken}
               onOpenCandidate={(openId) => setSelectedCandidateId(openId)}
@@ -4151,22 +4154,22 @@ export default function AdminDashboard() {
               onActivateAccountConsumed={() => setPreDossierActivateAccountId(null)}
             />
             <AdminNoEvaluationOutreachPanel sessionToken={sessionToken} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="audit" className="space-y-6">
+          <TabsContent value="audit" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminAuditLogPanel sessionToken={sessionToken} />
             <AdminRedundantPreAccountsPanel sessionToken={sessionToken} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="rates" className="space-y-6">
+          <TabsContent value="rates" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminCurrencyRates />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="passport-history" className="space-y-6">
+          <TabsContent value="passport-history" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminPassportCorrectionHistory />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="payments" className="space-y-6">
+          <TabsContent value="payments" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminContractsReceiptsDesk sessionToken={sessionToken || ""} onOpenCandidate={(candidateId) => setSelectedCandidateId(candidateId)} />
             <AdminPaymentInstructions sessionToken={sessionToken || ""} />
             <AdminPaymentManagement
@@ -4177,17 +4180,17 @@ export default function AdminDashboard() {
                 void trpcUtils.application.listApplications.invalidate();
               }}
             />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="inbox" className="space-y-6">
+          <TabsContent value="inbox" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <UnifiedRequestInbox sessionToken={sessionToken} />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="documents" className="space-y-6">
+          <TabsContent value="documents" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminDocumentsManagement />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="emails" className="space-y-6">
+          <TabsContent value="emails" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <section className="premium-surface rounded-2xl p-4" aria-label="Supervision des remises SMTP">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
@@ -4210,11 +4213,11 @@ export default function AdminDashboard() {
             </section>
 
             <AdminEmailDeliveryManagement />
-          </TabsContent>
+          </Suspense></TabsContent>
 
-          <TabsContent value="activations" className="space-y-6">
+          <TabsContent value="activations" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminCandidateActivationPanel sessionToken={sessionToken} />
-          </TabsContent>
+          </Suspense></TabsContent>
         </Tabs>
       </div>
 

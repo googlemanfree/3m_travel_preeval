@@ -9,7 +9,7 @@ describe("password reset email CTA visible", () => {
   it("candidat : bouton table, couleur solide, lien texte de secours", () => {
     const email = read("server/emailService.ts");
     const fn = email.slice(email.indexOf("export async function sendPasswordResetEmail"), email.indexOf("type EmailChangeConfirmationInput"));
-    const shell = read("shared/brandLetterhead.ts");
+    const shell = read("shared/brandHtml.ts");
     expect(shell).toContain('bgcolor="${navy}"');
     expect(shell).toContain("color:#ffffff !important");
     expect(fn).toContain("renderBrandedEmailHtml");

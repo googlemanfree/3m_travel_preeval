@@ -1,5 +1,5 @@
 import { LEGAL_DISCLAIMER, findForbiddenTerms, findSensitiveValues } from "./evaluationValidation";
-import { BRAND, escapeBrandHtml, frameBrandedDocument } from "./brandLetterhead";
+import { BRAND, escapeBrandHtml, frameBrandedDocument } from "./brandHtml";
 import { BILAN_CALLOUTS, alignFromAttributes, calloutFromAttributes, dropBareSpans, inlineStyleFromDesign, spanAttributesFrom, tableDesignFromAttributes, type BilanTableDesign } from "./bilanDesign";
 
 /**

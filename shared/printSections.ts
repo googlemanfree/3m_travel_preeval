@@ -2,7 +2,7 @@
  * Documents imprimables des outils publics (liste de pièces, orientation, budget, guides) : même papier à en-tête que les bilans et les
  * e-mails, imprimable ou enregistrable en PDF depuis le navigateur. Module pur : texte échappé, aucun script, aucune donnée envoyée au serveur.
  */
-import { escapeBrandHtml, renderBrandedEmailHtml } from "./brandLetterhead";
+import { escapeBrandHtml, renderBrandedEmailHtml } from "./brandHtml";
 import { makePrintableDocument } from "./bilanPrint";
 
 export type PrintSection = {

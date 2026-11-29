@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { buildDocumentBilan, documentBilanFileName } from "@/lib/documentBilan";
-import { downloadDocumentBilanPdf } from "@/lib/documentBilanPdf";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,6 +95,8 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
     setBilanBusy(true);
     try {
       const bilan = buildDocumentBilan({ ...bilanContext, requirements, documents });
+      // Le générateur PDF (et le papier à en-tête, ~265 Ko) ne se charge qu'au clic.
+      const { downloadDocumentBilanPdf } = await import("@/lib/documentBilanPdf");
       await downloadDocumentBilanPdf(bilan, documentBilanFileName(bilanContext.reference));
     } catch {
       toast.error("Le bilan PDF n'a pas pu être créé.");
