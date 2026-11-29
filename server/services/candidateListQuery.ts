@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { isTestRecord, type AcquisitionChannel } from "../../shared/candidateListMeta";
+import { isTestRecord, NEXT_ACTION_KEYS, type AcquisitionChannel, type NextActionKey } from "../../shared/candidateListMeta";
 import { NOT_ARCHIVED_EVALUATION_SQL } from "./evaluationArchive";
 import { PAID_APPLICATION_STATUSES } from "../../shared/evaluationReference";
 import { DOSSIER_STAGE_IDS, DOSSIER_STATUS_STAGE, dossierStageOf, dossierStatusLabel, isDossierStage, type DossierStage } from "../../shared/dossierStages";
@@ -24,6 +24,8 @@ export type ListFilter = {
   evaluationStatus: "all" | "evalue" | "non_evalue";
   /** Canal d'arrivée (facebook, whatsapp, direct, other) ; « all » ou absent : tous. */
   channel?: "all" | AcquisitionChannel;
+  /** Prochaine action à mener (voir nextActionFor) ; « all » ou absent : toutes. */
+  action?: "all" | NextActionKey;
   /** Inclure les enregistrements de test ou de démonstration (masqués par défaut). */
   includeTest?: boolean;
   sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
@@ -47,6 +49,8 @@ export type ListResult = {
   candidates: ListedCandidate[];
   stats: { scopeTotal: number; stageCounts: Record<DossierStage, number>; paidCount: number; withoutDossierCount: number; evaluationOnlyCount: number; cvToProcessCount: number; cvReceivedCount: number; evaluatedCount: number; notEvaluatedCount: number };
   /** Effectifs des classements rapides : calculés avec la recherche et les filtres actifs, mais SANS le choix de classement lui-même (ils ne bougent pas quand on change d'onglet). */
+  /** Effectifs par prochaine action : recherche et filtres actifs appliqués, SAUF le choix de l'action elle-même. */
+  actionCounts: Record<NextActionKey, number>;
   tabCounts: { all: number; cvToProcess: number; cvReceived: number; evaluated: number; notEvaluated: number; evalCv: number; evalCvToProcess: number };
   total: number; page: number; pageSize: number; totalPages: number;
 };
@@ -155,6 +159,16 @@ function evaluationWithCvExpression(def: ReturnType<typeof definition>): SQL {
   return sql`(${evaluationRequestedExpression(def)} AND (${def.ownCv} OR cvx.em IS NOT NULL))`;
 }
 
+/** Prochaine action (même règle que nextActionFor, shared/candidateListMeta.ts). */
+function actionExpression(source: Source, def: ReturnType<typeof definition>): SQL {
+  if (source === "evaluation") return sql`'evaluate_account_free'`;
+  const hasCv = sql`(${def.ownCv} OR cvx.em IS NOT NULL)`;
+  const afterEvaluation = source === "compte"
+    ? sql`'open_dossier'`
+    : sql`CASE ${def.payment} WHEN 'paye' THEN 'follow' WHEN 'en_attente' THEN 'validate_payment' ELSE 'relaunch_payment' END`;
+  return sql`CASE WHEN ${evaluatedExpression(def)} THEN ${afterEvaluation} WHEN ${hasCv} THEN 'evaluate_cv' ELSE 'evaluate' END`;
+}
+
 /** Conditions communes à tous les compteurs (le filtre d'étape en est exclu : les compteurs par étape l'ignorent). */
 function scopeConditions(source: Source, filter: ListFilter): SQL[] {
   const def = definition(source);
@@ -175,6 +189,7 @@ function scopeConditions(source: Source, filter: ListFilter): SQL[] {
     // « direct » = aucune source autre que direct ; un autre canal = au moins une inscription ou évaluation venue de ce canal.
     conditions.push(filter.channel === "direct" ? sql`LOWER(${def.email}) NOT IN ${anyOther}` : sql`LOWER(${def.email}) IN ${withSource}`);
   }
+  if (filter.action && filter.action !== "all") conditions.push(sql`${actionExpression(source, def)} = ${filter.action}`);
   if (filter.paymentStatus !== "all") conditions.push(sql`${def.payment} = ${filter.paymentStatus}`);
   if (filter.scoreBand !== "all") conditions.push(sql`${def.band} = ${filter.scoreBand}`);
   if (filter.destination !== "all") conditions.push(sql`LOWER(${def.destination}) = ${filter.destination.toLowerCase()}`);
@@ -242,6 +257,15 @@ async function tabCountsFor(db: Db, source: Source, filter: ListFilter, options:
   return { n: Number(row?.n ?? 0), todo: Number(row?.todo ?? 0), cv: Number(row?.cv ?? 0), ev: Number(row?.ev ?? 0), evcv: Number(row?.evcv ?? 0), evcvtodo: Number(row?.evcvtodo ?? 0) };
 }
 
+/** Effectifs par prochaine action (le choix de l'action est ignoré : les pastilles ne bougent pas quand on en choisit une). */
+async function actionCountsFor(db: Db, source: Source, filter: ListFilter, options: Options) {
+  const def = definition(source);
+  const neutral: ListFilter = { ...filter, action: "all" };
+  const where = sql.join(scopeConditions(source, neutral), sql` AND `);
+  const query = sql`SELECT ${actionExpression(source, def)} AS act, COUNT(*) AS n FROM ${def.table} s${joins(options, neutral.portraitStatus !== "all")} WHERE ${where} GROUP BY act`;
+  return rowsOf(await db.execute(query)).map((row) => ({ action: String(row.act), n: Number(row.n) }));
+}
+
 async function pageRows(db: Db, source: Source, filter: ListFilter, options: Options, limit: number) {
   const def = definition(source);
   const needPortrait = filter.portraitStatus !== "all";
@@ -261,7 +285,7 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
     // Compteurs et lignes de la page demandée partent ensemble (un seul aller-retour) ; si la page demandée dépasse la dernière, on relit la bonne.
     const fetchWindow = (page: number) => Promise.all(sources.map(async (source) => (await pageRows(db, source, filter, options, page * filter.pageSize)).map((row) => ({ source, row }))));
     const speculative = filter.page <= 20; // une page très lointaine n'est pas lue avant de savoir qu'elle existe
-    const [groups, firstTry, tabs] = await Promise.all([Promise.all(sources.map((source) => counts(db, source, filter, options))), speculative ? fetchWindow(filter.page) : Promise.resolve(null), Promise.all(sources.map((source) => tabCountsFor(db, source, filter, options)))]);
+    const [groups, firstTry, tabs, actionGroups] = await Promise.all([Promise.all(sources.map((source) => counts(db, source, filter, options))), speculative ? fetchWindow(filter.page) : Promise.resolve(null), Promise.all(sources.map((source) => tabCountsFor(db, source, filter, options))), Promise.all(sources.map((source) => actionCountsFor(db, source, filter, options)))]);
     const stageCounts = Object.fromEntries(DOSSIER_STAGE_IDS.map((stage) => [stage, 0])) as Record<DossierStage, number>;
     let scopeTotal = 0, paid = 0, cvReceived = 0, cvToProcess = 0, evaluatedTotal = 0, total = 0;
     const matches = (status: string | null) => filter.status === "all" || (isDossierStage(filter.status) ? dossierStageOf(status) === filter.status : (status ?? "") === filter.status);
@@ -328,7 +352,9 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
         scoreKnown: Number(row.scoreknown) > 0, channel: channelByEmail.get(email.toLowerCase())?.channel ?? "direct", campaign: channelByEmail.get(email.toLowerCase())?.campaign ?? null, isTest: isTestRecord({ fullName: String(row.name), email }),
       };
     });
-    return { candidates, stats: { scopeTotal, stageCounts, paidCount: paid, withoutDossierCount, evaluationOnlyCount, cvToProcessCount: cvToProcess, cvReceivedCount: cvReceived, evaluatedCount: evaluatedTotal, notEvaluatedCount: scopeTotal - evaluatedTotal }, tabCounts: { all: tabs.reduce((sum, t) => sum + t.n, 0), cvToProcess: tabs.reduce((sum, t) => sum + t.todo, 0), cvReceived: tabs.reduce((sum, t) => sum + t.cv, 0), evaluated: tabs.reduce((sum, t) => sum + t.ev, 0), notEvaluated: tabs.reduce((sum, t) => sum + t.n - t.ev, 0), evalCv: tabs.reduce((sum, t) => sum + t.evcv, 0), evalCvToProcess: tabs.reduce((sum, t) => sum + t.evcvtodo, 0) }, total, page, pageSize: filter.pageSize, totalPages };
+    const actionCounts = Object.fromEntries(NEXT_ACTION_KEYS.map((key) => [key, 0])) as Record<NextActionKey, number>;
+    for (const rows of actionGroups) for (const row of rows) if (row.action in actionCounts) actionCounts[row.action as NextActionKey] += row.n;
+    return { candidates, stats: { scopeTotal, stageCounts, paidCount: paid, withoutDossierCount, evaluationOnlyCount, cvToProcessCount: cvToProcess, cvReceivedCount: cvReceived, evaluatedCount: evaluatedTotal, notEvaluatedCount: scopeTotal - evaluatedTotal }, actionCounts, tabCounts: { all: tabs.reduce((sum, t) => sum + t.n, 0), cvToProcess: tabs.reduce((sum, t) => sum + t.todo, 0), cvReceived: tabs.reduce((sum, t) => sum + t.cv, 0), evaluated: tabs.reduce((sum, t) => sum + t.ev, 0), notEvaluated: tabs.reduce((sum, t) => sum + t.n - t.ev, 0), evalCv: tabs.reduce((sum, t) => sum + t.evcv, 0), evalCvToProcess: tabs.reduce((sum, t) => sum + t.evcvtodo, 0) }, total, page, pageSize: filter.pageSize, totalPages };
   };
 
   // La table du parcours de validation peut manquer sur une base non migrée : la liste continue de fonctionner sans « bilan publié ».

@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { parsePreferredDestinations } from "../../shared/candidateDestinationOptions";
-import { isTestRecord, pickNextToEvaluate, type AcquisitionChannel } from "../../shared/candidateListMeta";
+import { isTestRecord, NEXT_ACTION_KEYS, nextActionFor, pickNextToEvaluate, type AcquisitionChannel } from "../../shared/candidateListMeta";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { and, desc, eq, inArray, isNull, isNotNull, like, or, sql } from "drizzle-orm";
 import { checkNoProofReason, checkPaymentReference, referenceKey } from "../../shared/openingPaymentReference";
@@ -92,6 +92,8 @@ const candidateFilterSchema = z.object({
   evaluationStatus: z.enum(["all", "evalue", "non_evalue"]).default("all"),
   /** Canal d'arrivée (Facebook, WhatsApp, accès direct, autre). */
   channel: z.enum(["all", "facebook", "whatsapp", "direct", "other"]).default("all"),
+  /** Prochaine action à mener (voir nextActionFor). */
+  action: z.enum(["all", ...NEXT_ACTION_KEYS]).default("all"),
   /** Les enregistrements de test ou de démonstration sont masqués par défaut. */
   includeTest: z.boolean().default(false),
   sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission"]).default("createdAt"),
@@ -538,6 +540,7 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   if (filter.scoreBand !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.scoringBadge === filter.scoreBand);
   if (!filter.includeTest) candidateRecords = candidateRecords.filter(candidate => !candidate.isTest);
   if (filter.channel && filter.channel !== "all") candidateRecords = candidateRecords.filter(candidate => (candidate.channel ?? "direct") === filter.channel);
+  if (filter.action && filter.action !== "all") candidateRecords = candidateRecords.filter(candidate => nextActionFor(candidate).key === filter.action);
   if (filter.destination !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.destination.toLowerCase() === filter.destination.toLowerCase());
   if (filter.portraitStatus !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.avatarVerificationStatus === filter.portraitStatus);
   if (filter.cvStatus === "a_traiter") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived && !candidate.evaluated);
@@ -2290,6 +2293,67 @@ export const adminCandidateManagementRouter = router({
       const records = await loadCandidateRecords();
       const { next, remaining } = pickNextToEvaluate(records.filter((record) => !record.isTest), input.skip);
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
+    }),
+
+  /** Import en masse : parmi ces adresses, lesquelles ont déjà un dossier (agence ou en ligne, hors corbeille) pour ce pays ? Clés « e-mail|pays ». Lecture seule. */
+  existingDossierKeys: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), emails: z.array(z.string().email().max(320)).min(1).max(200) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const emails = Array.from(new Set(input.emails.map((email) => email.trim().toLowerCase())));
+      const [agency, online] = await Promise.all([
+        db.select({ email: agencyDossiers.email, destination: agencyDossiers.destination }).from(agencyDossiers).where(and(isNull(agencyDossiers.deletedAt), inArray(sql`LOWER(${agencyDossiers.email})`, emails))),
+        db.select({ email: applications.email, destination: applications.destination }).from(applications).where(and(isNull(applications.deletedAt), inArray(sql`LOWER(${applications.email})`, emails))),
+      ]);
+      return { keys: Array.from(new Set([...agency, ...online].map((row) => `${row.email.trim().toLowerCase()}|${String(row.destination ?? "").trim().toLowerCase()}`))) };
+    }),
+
+  /** Accès ouverts par l'agence que le client n'a pas encore finalisés (mot de passe provisoire jamais remplacé). Lecture seule. */
+  unusedAccesses: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) return { items: [], total: 0 };
+    const { loadUnusedAgencyAccesses } = await import("../services/unusedAgencyAccesses");
+    const items = await loadUnusedAgencyAccesses(db);
+    return { items: items.slice(0, 200), total: items.length };
+  }),
+
+  /** Doublons probables (même dossier / même personne). Lecture seule : l'archivage passe par la corbeille réversible existante. */
+  duplicateGroups: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const records = await loadCandidateRecords();
+    const { findDuplicateGroups } = await import("../../shared/candidateDuplicates");
+    const groups = findDuplicateGroups(records.map((record) => ({ id: record.id, source: record.source, fullName: record.fullName, email: record.email, phone: record.phone, destination: record.destination, visaType: record.visaType, paymentStatus: record.paymentStatus, documentsCount: record.documentsCount, createdAt: record.createdAt, applicationNumber: record.applicationNumber, isTest: record.isTest })));
+    return { groups: groups.slice(0, 100), total: groups.length };
+  }),
+
+  /** Dernières relances WhatsApp des candidats affichés (journal partagé entre conseillers). */
+  relanceLog: publicProcedure
+    .input(z.object({ refs: z.array(z.string().max(40)).max(200) }))
+    .query(async ({ input, ctx }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) return {};
+      const { readRelanceLog } = await import("../services/candidateRelanceLog");
+      return readRelanceLog(db, input.refs);
+    }),
+
+  /** Note qu'une relance WhatsApp a été ouverte pour ce candidat (le message lui-même n'est pas conservé). */
+  logRelance: publicProcedure
+    .input(z.object({ refs: z.array(z.string().max(40)).min(1).max(100), action: z.enum([...NEXT_ACTION_KEYS, "access_unused"]) }))
+    .mutation(async ({ input, ctx }) => {
+      const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { recordRelance, isValidCandidateRef } = await import("../services/candidateRelanceLog");
+      const refs = Array.from(new Set(input.refs.filter(isValidCandidateRef)));
+      const at = new Date().toISOString();
+      for (const ref of refs) await recordRelance(db, ref, { at, action: input.action, by: admin.email });
+      const { recordAdminAuditFromContext } = await import("../services/adminAudit");
+      await recordAdminAuditFromContext(ctx as any, { adminAccountId: admin.id ?? null, adminEmail: admin.email, action: "candidate_whatsapp_relance", category: "access", resourceType: "candidate", resourceId: refs.length === 1 ? refs[0] : null, details: { count: refs.length, nextAction: input.action } } as any);
+      return { success: true, at, count: refs.length };
     }),
 
   list: publicProcedure.input(candidateFilterSchema).query(async ({ input, ctx }) => {

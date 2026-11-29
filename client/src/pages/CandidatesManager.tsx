@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Users,
@@ -23,6 +23,7 @@ import {
   Bookmark,
   Copy,
   ClipboardCheck,
+  FileUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,7 +63,11 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
-import { CHANNEL_LABELS, nextActionFor, type AcquisitionChannel } from "@shared/candidateListMeta";
+import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
+import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
+import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
+import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
+import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 import {
   CANDIDATE_PAGE_SIZES,
   type CandidateCvFilter,
@@ -485,6 +490,15 @@ export default function CandidatesManager() {
   // Canal d'arrivée et données de test (masquées par défaut) : réglages de cet écran, non repris dans l'adresse.
   const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>("tous");
   const [showTestRecords, setShowTestRecords] = useState(false);
+  const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>("all");
+  const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
+  const [relanceOpen, setRelanceOpen] = useState(false);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
+  const [duplicateFocus, setDuplicateFocus] = useState<string | null>(null);
+  const duplicates = useDuplicateGroups();
+  const unused = useUnusedAccesses();
+  const [unusedOpen, setUnusedOpen] = useState(false);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -510,12 +524,13 @@ export default function CandidatesManager() {
       evaluationStatus: evaluationFilter,
       channel: channelFilter === "tous" ? ("all" as const) : channelFilter,
       includeTest: showTestRecords,
+      action: actionFilter,
       sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission",
       sortDirection: "desc" as const,
       page,
       pageSize,
     };
-  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, sortBy, page, pageSize]);
+  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
@@ -617,6 +632,10 @@ export default function CandidatesManager() {
     createdAt: new Date(candidate.createdAt).toISOString(),
   })) as Candidate[];
   const filteredCandidates = candidates;
+  const relanceLog = useRelanceLog(useMemo(() => filteredCandidates.map((candidate) => String(candidate.id)), [filteredCandidates]));
+  const selectedRows = useMemo(() => filteredCandidates.filter((candidate) => selectedRefs.includes(String(candidate.id))), [filteredCandidates, selectedRefs]);
+  const relancableSelected = selectedRows.filter((candidate) => relancePlan(candidate as never).href).length;
+  const toggleSelected = (ref: string) => setSelectedRefs((current) => (current.includes(ref) ? current.filter((value) => value !== ref) : [...current, ref]));
   const destinations = React.useMemo(() => Array.from(new Set(candidates.map(candidate => candidate.destination))).sort((a, b) => a.localeCompare(b, "fr")), [candidates]);
   const totalPages = data?.totalPages ?? 1;
   const totalCandidates = data?.total ?? 0;
@@ -879,6 +898,40 @@ export default function CandidatesManager() {
               })}
             </div>
           </div>
+          <div className="mb-5" data-testid="filtre-prochaine-action" role="group" aria-label="Filtrer par prochaine action">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Prochaine action à mener</p>
+            <div className="flex flex-wrap gap-2">
+              {NEXT_ACTION_KEYS.map((key) => {
+                const active = actionFilter === key;
+                const count = data?.actionCounts?.[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`action-${key}`}
+                    disabled={!active && count === 0}
+                    onClick={() => { setActionFilter(active ? "all" : key); resetToFirstPage(); }}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-40 ${active ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}`}
+                  >
+                    {NEXT_ACTION_CHIP_LABELS[key]}
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${active ? "bg-white/25 text-white" : "bg-slate-100 text-slate-700"}`}>{count ?? "…"}</span>
+                  </button>
+                );
+              })}
+              {actionFilter !== "all" && <button type="button" onClick={() => { setActionFilter("all"); resetToFirstPage(); }} className="text-sm text-blue-800 underline" data-testid="action-clear">Toutes les actions</button>}
+              {unused.total > 0 && (
+                <button type="button" onClick={() => setUnusedOpen(true)} data-testid="unused-accesses-open" className="ml-auto inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-100">
+                  Accès jamais finalisés <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{unused.total}</span>
+                </button>
+              )}
+              {duplicates.total > 0 && (
+                <button type="button" onClick={() => { setDuplicateFocus(null); setDuplicatesOpen(true); }} data-testid="duplicates-open" className={`${unused.total > 0 ? "" : "ml-auto "}inline-flex items-center gap-2 rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-900 hover:bg-rose-100`}>
+                  Doublons probables <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{duplicates.total}</span>
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="relative lg:col-span-2">
               <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
@@ -1056,6 +1109,9 @@ export default function CandidatesManager() {
               <Button variant="outline" size="sm" onClick={() => void sendCountryFormsToRegistered()} disabled={countryFormsBackfillMutation.isPending} data-testid="send-country-forms-backfill">
                 {countryFormsBackfillMutation.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Mail className="w-4 h-4 mr-2" />}Envoyer les formulaires pays
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setBulkImportOpen(true)} data-testid="bulk-import-open">
+                <FileUp className="w-4 h-4 mr-2" />Importer un fichier
+              </Button>
               <Button variant="outline" size="sm" onClick={() => exportMutation.mutate(filterInput)} disabled={exportMutation.isPending || isLoading}>
                 <Download className="w-4 h-4 mr-2" />{exportMutation.isPending ? "Export en cours..." : "Exporter"}
               </Button>
@@ -1069,10 +1125,28 @@ export default function CandidatesManager() {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-lg shadow-md overflow-hidden"
         >
+          {selectedRefs.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm" data-testid="selection-bar" role="status">
+              <span className="font-semibold text-green-900">{selectedRefs.length} sélectionné(s)</span>
+              <Button type="button" size="sm" className="bg-green-600 text-white hover:bg-green-700" disabled={relancableSelected === 0} onClick={() => setRelanceOpen(true)} data-testid="relance-batch-open">
+                Relancer par WhatsApp ({relancableSelected})
+              </Button>
+              <button type="button" className="text-green-900 underline" onClick={() => setSelectedRefs([])} data-testid="selection-clear">Tout désélectionner</button>
+            </div>
+          )}
           <div className="overflow-x-auto" role="region" aria-label="Liste des candidats (défilement horizontal)" tabIndex={0}>
             <table className="w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
+                  <th className="w-10 px-3 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Sélectionner tous les candidats de la page"
+                      data-testid="select-all"
+                      checked={filteredCandidates.length > 0 && filteredCandidates.every((candidate) => selectedRefs.includes(String(candidate.id)))}
+                      onChange={(event) => setSelectedRefs(event.target.checked ? filteredCandidates.map((candidate) => String(candidate.id)) : [])}
+                    />
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700">
                     Candidat
                   </th>
@@ -1102,6 +1176,9 @@ export default function CandidatesManager() {
                     transition={{ delay: idx * 0.05 }}
                     className="border-b hover:bg-gray-50 transition-colors"
                   >
+                    <td className="px-3 py-4">
+                      <input type="checkbox" aria-label={`Sélectionner ${candidate.fullName}`} data-testid="select-row" checked={selectedRefs.includes(String(candidate.id))} onChange={() => toggleSelected(String(candidate.id))} />
+                    </td>
                     <td className="px-6 py-4">
                       <div>
                         <p className="font-semibold text-gray-900">
@@ -1120,6 +1197,8 @@ export default function CandidatesManager() {
                           const tone = action.tone === "urgent" ? "text-red-700" : action.tone === "todo" ? "text-blue-800" : action.tone === "wait" ? "text-amber-700" : "text-emerald-700";
                           return <p className={`mt-1 text-xs font-semibold ${tone}`} data-testid="next-action">→ {action.label}</p>;
                         })()}
+                        <RelanceButton row={candidate as never} lastAt={relanceLog.data?.[String(candidate.id)]?.at} />
+                        {duplicates.index[String(candidate.id)] && <DuplicateBadge onOpen={() => { setDuplicateFocus(duplicates.index[String(candidate.id)]); setDuplicatesOpen(true); }} />}
                         {(candidate.evaluationWithCv || candidate.cvReceived) && (
                           <a href={`/admin/bilans?q=${encodeURIComponent(candidate.email)}`} className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${candidate.evaluated ?? candidate.bilanSent ? "bg-slate-100 text-slate-700" : "bg-emerald-100 text-emerald-900"}`} data-testid="cv-badge" title={candidate.evaluated ?? candidate.bilanSent ? "CV reçu, déjà évalué — ouvrir le bilan" : "CV reçu, bilan à préparer — ouvrir le bilan"}>
                             {candidate.bilanSent ? "CV reçu · bilan envoyé" : (candidate.evaluated ?? false) ? "CV reçu · évalué" : "CV reçu"}
@@ -1299,6 +1378,10 @@ export default function CandidatesManager() {
         }}
       />
 
+      <DossierBulkImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} onImported={() => { void refetch(); }} />
+      <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
+      <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />
+      <RelanceBatchDialog rows={selectedRows as never} open={relanceOpen} onOpenChange={setRelanceOpen} lastByRef={relanceLog.data ?? {}} />
       <Dialog open={Boolean(csvPreview)} onOpenChange={(open) => { if (!open) setCsvPreview(null); }}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
