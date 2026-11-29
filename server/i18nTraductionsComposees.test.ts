@@ -82,3 +82,13 @@ describe("traductions : lot 23 (phrases de guides par pays)", () => {
     expect(t("CV, qualifications, attestations et passeport. Les autres pièces (casier, contrat, assurance, preuves financières, traductions assermentées) dépendent du dispositif de Émirats Arabes Unis : liste officielle à confirmer. [S2]")).toContain("depend on the United Arab Emirates scheme");
   });
 });
+
+describe("traductions : lot 24 et liens « Consulter : »", () => {
+  it("« Consulter : <source officielle> » garde le nom de la source", () => {
+    expect(t("Consulter : Page officielle inventée du ministère - Étape 7")).toBe("See: Page officielle inventée du ministère - Étape 7");
+  });
+  it("phrases-modèles par pays et paragraphes de présentation", () => {
+    expect(t("Formalités locales Déclaration de résidence, titre de séjour, santé : délais et lieux propres à Corée du Sud, à confirmer. [S2]")).toContain("specific to South Korea");
+    expect(t("Depuis le Cameroun, le Gabon, le Congo, la RDC, le Tchad ou ailleurs : vous avancez par WhatsApp et dans votre espace personnel, sans déplacement obligatoire. Bureaux à Yaoundé et Ottawa.")).toContain("Offices in Yaoundé and Ottawa");
+  });
+});
