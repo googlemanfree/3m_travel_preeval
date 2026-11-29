@@ -48,3 +48,9 @@ export function pickNextToEvaluate<T extends { id: string; evaluated?: boolean; 
     .sort((a, b) => Number(Boolean(b.cvReceived)) - Number(Boolean(a.cvReceived)) || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   return { next: queue[0] ?? null, remaining: queue.length };
 }
+
+/** Contrôle des pièces en série : prochain dossier avec des pièces à contrôler, la plus ancienne attente d'abord, sans ceux déjà passés. */
+export function pickNextToReview<T extends { openId: string; ageDays: number }>(items: T[], skip: string[] = []): { next: T | null; remaining: number } {
+  const queue = items.filter((item) => /^(account|agency|online)_\d+$/.test(item.openId) && !skip.includes(item.openId)).sort((a, b) => b.ageDays - a.ageDays);
+  return { next: queue[0] ?? null, remaining: queue.length };
+}

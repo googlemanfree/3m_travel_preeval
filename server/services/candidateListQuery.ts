@@ -26,9 +26,11 @@ export type ListFilter = {
   channel?: "all" | AcquisitionChannel;
   /** Prochaine action à mener (voir nextActionFor) ; « all » ou absent : toutes. */
   action?: "all" | NextActionKey;
+  /** Responsable : « all » ou absent = tous ; « none » = dossiers ouverts sans responsable ; sinon l'e-mail du conseiller. */
+  assignee?: string;
   /** Inclure les enregistrements de test ou de démonstration (masqués par défaut). */
   includeTest?: boolean;
-  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
+  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
 };
 
 export type ListedCandidate = {
@@ -40,6 +42,10 @@ export type ListedCandidate = {
   evaluationWithCv: boolean;
   /** Le score a réellement été calculé (dossier en ligne évalué) ; sinon l'écran affiche « — ». */
   scoreKnown: boolean;
+  /** Conseiller responsable (dossiers en ligne et agence), sinon null. */
+  assignedTo: string | null;
+  /** Dernier mouvement du dossier (changement d'étape, sinon création) : sert au délai de traitement. */
+  lastMovementAt: Date;
   channel: AcquisitionChannel;
   campaign: string | null;
   isTest: boolean;
@@ -83,7 +89,7 @@ function definition(source: Source) {
       band: sql.raw("CASE s.scoringBadge WHEN 'eligible' THEN 'excellent' WHEN 'admissible' THEN 'bon' ELSE 'faible' END"),
       payment: sql.raw("CASE s.paymentStatus WHEN 'SUCCESS' THEN 'paye' WHEN 'PENDING' THEN 'en_attente' ELSE 'non_paye' END"),
       ownCv: sql.raw("(s.cvUrl IS NOT NULL AND TRIM(s.cvUrl) <> '')"), ownBilan: sql.raw("(s.evaluationDeliveryStatus = 'sent')"),
-      base: sql.raw("1 = 1"), ownRequest: sql.raw("(1 = 1)"),
+      base: sql.raw("1 = 1"), ownRequest: sql.raw("(1 = 1)"), assignee: sql.raw("NULLIF(TRIM(s.adminAssignedTo), '')"), lastMovement: sql.raw("COALESCE(s.lastStatusUpdateAt, s.createdAt)"),
     };
   }
   if (source === "agence") {
@@ -96,7 +102,7 @@ function definition(source: Source) {
       status: sql.raw("s.status"),
       destination: sql.raw("COALESCE(NULLIF(s.destination, ''), 'Non spécifiée')"), visa: sql.raw("COALESCE(NULLIF(s.visaType, ''), 'Non spécifié')"),
       score: sql.raw("0"), scoreKnown: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"), ownCv: sql.raw("0"), ownBilan: sql.raw("0"),
-      base: sql.raw("1 = 1"), ownRequest: sql.raw("(1 = 0)"),
+      base: sql.raw("1 = 1"), ownRequest: sql.raw("(1 = 0)"), assignee: sql.raw("NULLIF(TRIM(s.assignedToAdmin), '')"), lastMovement: sql.raw("COALESCE(s.lastStatusChangeAt, s.createdAt)"),
     };
   }
   if (source === "evaluation") {
@@ -111,7 +117,7 @@ function definition(source: Source) {
       ownCv: sql.raw("(s.cvFileUrl IS NOT NULL AND TRIM(s.cvFileUrl) <> '')"), ownBilan: sql.raw("(s.finalResponseSentAt IS NOT NULL)"),
       // évaluation faite par une personne qui n'a NI compte, NI dossier en ligne, NI dossier agence (la dernière de chaque adresse) :
       // sans cette source, son CV et ses documents n'apparaissaient dans aucune liste de candidats. Les comptes supprimés comptent comme des comptes.
-      base: sql.raw(NOT_ARCHIVED_EVALUATION_SQL + " AND s.id IN (SELECT MAX(xe.id) FROM evaluations xe GROUP BY LOWER(xe.email)) AND LOWER(s.email) NOT IN (SELECT LOWER(xa.email) FROM applications xa) AND LOWER(s.email) NOT IN (SELECT LOWER(xg.email) FROM agency_dossiers xg) AND LOWER(s.email) NOT IN (SELECT LOWER(xc.email) FROM candidates xc)"), ownRequest: sql.raw("(1 = 1)"),
+      base: sql.raw(NOT_ARCHIVED_EVALUATION_SQL + " AND s.id IN (SELECT MAX(xe.id) FROM evaluations xe GROUP BY LOWER(xe.email)) AND LOWER(s.email) NOT IN (SELECT LOWER(xa.email) FROM applications xa) AND LOWER(s.email) NOT IN (SELECT LOWER(xg.email) FROM agency_dossiers xg) AND LOWER(s.email) NOT IN (SELECT LOWER(xc.email) FROM candidates xc)"), ownRequest: sql.raw("(1 = 1)"), assignee: sql.raw("NULL"), lastMovement: sql.raw("s.createdAt"),
     };
   }
   return {
@@ -123,7 +129,7 @@ function definition(source: Source) {
     score: sql.raw("0"), scoreKnown: sql.raw("0"), band: sql.raw("'faible'"), payment: sql.raw("'non_paye'"), ownCv: sql.raw("0"), ownBilan: sql.raw("0"),
     // compte sans dossier : ni en ligne ni agence, et non supprimé. « NOT IN (sous-requête) » est matérialisé une fois par la base :
     // mesuré 40 fois plus rapide que les formes « NOT EXISTS corrélé » ou « jointure sur sous-requête » (les adresses ne sont jamais nulles).
-    base: sql.raw("s.deletedAt IS NULL AND LOWER(s.email) NOT IN (SELECT LOWER(xa.email) FROM applications xa) AND LOWER(s.email) NOT IN (SELECT LOWER(xg.email) FROM agency_dossiers xg)"), ownRequest: sql.raw("(1 = 0)"),
+    base: sql.raw("s.deletedAt IS NULL AND LOWER(s.email) NOT IN (SELECT LOWER(xa.email) FROM applications xa) AND LOWER(s.email) NOT IN (SELECT LOWER(xg.email) FROM agency_dossiers xg)"), ownRequest: sql.raw("(1 = 0)"), assignee: sql.raw("NULL"), lastMovement: sql.raw("s.createdAt"),
   };
 }
 
@@ -190,6 +196,10 @@ function scopeConditions(source: Source, filter: ListFilter): SQL[] {
     conditions.push(filter.channel === "direct" ? sql`LOWER(${def.email}) NOT IN ${anyOther}` : sql`LOWER(${def.email}) IN ${withSource}`);
   }
   if (filter.action && filter.action !== "all") conditions.push(sql`${actionExpression(source, def)} = ${filter.action}`);
+  if (filter.assignee && filter.assignee !== "all") {
+    if (filter.assignee === "none") conditions.push(source === "web" || source === "agence" ? sql`${def.assignee} IS NULL` : sql`1 = 0`);
+    else conditions.push(sql`LOWER(${def.assignee}) = ${filter.assignee.toLowerCase()}`);
+  }
   if (filter.paymentStatus !== "all") conditions.push(sql`${def.payment} = ${filter.paymentStatus}`);
   if (filter.scoreBand !== "all") conditions.push(sql`${def.band} = ${filter.scoreBand}`);
   if (filter.destination !== "all") conditions.push(sql`LOWER(${def.destination}) = ${filter.destination.toLowerCase()}`);
@@ -223,6 +233,12 @@ function orderBy(source: Source, filter: ListFilter): SQL {
   const def = definition(source);
   // Ordre de soumission : le dossier déposé en premier est en tête (file de traitement, premier arrivé, premier évalué).
   if (filter.sortBy === "soumission") return sql` ORDER BY ${def.createdAt} ASC, ${def.id} ASC`;
+  // Retard : dossiers en cours d'abord, le dernier mouvement le plus ancien en tête ; comptes sans dossier et dossiers décidés ensuite.
+  if (filter.sortBy === "retard") {
+    const decided = inList([...statusesOfStage("approuve"), ...statusesOfStage("refuse")]);
+    const later = source === "compte" ? sql`1` : sql`CASE WHEN ${def.status} IN (${decided}) THEN 1 ELSE 0 END`;
+    return sql` ORDER BY ${later} ASC, ${def.lastMovement} ASC, ${def.id} ASC`;
+  }
   // Priorité : CV reçu et bilan à faire d'abord (le plus ancien en tête), puis tous les autres du plus récent au plus ancien.
   if (filter.sortBy === "priorite") {
     const todo = sql`(${def.ownCv} OR cvx.em IS NOT NULL) AND NOT ${evaluatedExpression(def)}`;
@@ -273,7 +289,7 @@ async function pageRows(db: Db, source: Source, filter: ListFilter, options: Opt
   const stage = stageCondition(source, filter.status);
   if (stage) conditions.push(stage);
   const where = sql.join(conditions, sql` AND `);
-  const query = sql`SELECT ${def.id} AS id, ${def.number} AS number, ${def.name} AS name, ${def.email} AS email, ${def.phone} AS phone, ${def.destination} AS destination, ${def.visa} AS visa, ${def.score} AS score, ${def.scoreKnown} AS scoreknown, ${def.band} AS band, ${def.status} AS st, ${def.payment} AS pay, ${def.createdAt} AS createdAt, (${def.ownCv} OR cvx.em IS NOT NULL) AS cv, (${def.ownBilan} OR pubx.em IS NOT NULL) AS bilan, ${evaluatedExpression(def)} AS evaluated, (((${def.ownCv}) OR cvx.em IS NOT NULL) AND NOT ${evaluatedExpression(def)}) AS todo, ${evaluationWithCvExpression(def)} AS evcv FROM ${def.table} s${joins(options, needPortrait)} WHERE ${where}${orderBy(source, filter)} LIMIT ${limit}`;
+  const query = sql`SELECT ${def.id} AS id, ${def.number} AS number, ${def.name} AS name, ${def.email} AS email, ${def.phone} AS phone, ${def.destination} AS destination, ${def.visa} AS visa, ${def.score} AS score, ${def.scoreKnown} AS scoreknown, ${def.assignee} AS assignee, ${def.lastMovement} AS lastmovement, ${def.band} AS band, ${def.status} AS st, ${def.payment} AS pay, ${def.createdAt} AS createdAt, (${def.ownCv} OR cvx.em IS NOT NULL) AS cv, (${def.ownBilan} OR pubx.em IS NOT NULL) AS bilan, ${evaluatedExpression(def)} AS evaluated, (((${def.ownCv}) OR cvx.em IS NOT NULL) AND NOT ${evaluatedExpression(def)}) AS todo, ${evaluationWithCvExpression(def)} AS evcv FROM ${def.table} s${joins(options, needPortrait)} WHERE ${where}${orderBy(source, filter)} LIMIT ${limit}`;
   return rowsOf(await db.execute(query));
 }
 
@@ -306,6 +322,11 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
     const direction = filter.sortDirection === "asc" ? 1 : -1;
     const merged = perSource.flat().sort((a, b) => {
       if (filter.sortBy === "soumission") return new Date(a.row.createdAt as string).getTime() - new Date(b.row.createdAt as string).getTime();
+      if (filter.sortBy === "retard") {
+        const decided = new Set([...statusesOfStage("approuve"), ...statusesOfStage("refuse")]);
+        const later = (item: typeof a) => (item.source === "compte" || decided.has(String(item.row.st ?? "")) ? 1 : 0);
+        return later(a) - later(b) || new Date(a.row.lastmovement as string).getTime() - new Date(b.row.lastmovement as string).getTime() || Number(a.row.id) - Number(b.row.id);
+      }
       if (filter.sortBy === "priorite") {
         const todoA = Number(a.row.todo) > 0, todoB = Number(b.row.todo) > 0;
         const timeDiff = new Date(a.row.createdAt as string).getTime() - new Date(b.row.createdAt as string).getTime();
@@ -349,7 +370,7 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
         avatarUrl: (avatar?.avatarUrl as string | null | undefined) ?? null, avatarVerificationStatus: (avatar?.st as string | null | undefined) ?? "missing",
         avatarVerificationReason: (avatar?.reason as string | null | undefined) ?? null, avatarFaceCount: Number(avatar?.faces ?? 0),
         cvReceived: Number(row.cv) > 0, bilanSent: Number(row.bilan) > 0, evaluated: Number(row.evaluated) > 0, evaluationWithCv: Number(row.evcv) > 0,
-        scoreKnown: Number(row.scoreknown) > 0, channel: channelByEmail.get(email.toLowerCase())?.channel ?? "direct", campaign: channelByEmail.get(email.toLowerCase())?.campaign ?? null, isTest: isTestRecord({ fullName: String(row.name), email }),
+        scoreKnown: Number(row.scoreknown) > 0, assignedTo: row.assignee ? String(row.assignee).trim().toLowerCase() || null : null, lastMovementAt: new Date((row.lastmovement ?? row.createdAt) as string), channel: channelByEmail.get(email.toLowerCase())?.channel ?? "direct", campaign: channelByEmail.get(email.toLowerCase())?.campaign ?? null, isTest: isTestRecord({ fullName: String(row.name), email }),
       };
     });
     const actionCounts = Object.fromEntries(NEXT_ACTION_KEYS.map((key) => [key, 0])) as Record<NextActionKey, number>;

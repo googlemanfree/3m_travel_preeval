@@ -189,6 +189,7 @@ import AdminRedundantPreAccountsPanel from "@/components/AdminRedundantPreAccoun
 import AdminGuichetPanel from "@/components/AdminGuichetPanel";
 const AdminCockpitControlBoard = lazyWithTimeout(() => import("@/components/AdminCockpitControlBoard"));
 import AdminCandidateCockpitStrip from "@/components/AdminCandidateCockpitStrip";
+import { ActiveDossierCockpit } from "@/components/ActiveDossierCockpit";
 import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
 import {
@@ -536,6 +537,9 @@ export function CandidateDetailModal({
   openEvaluationEditor = false,
   onEvaluateNext,
   seriesSkip = [],
+  reviewSeries = false,
+  onReviewNext,
+  onEndReviewSeries,
 }: {
   candidateId: string;
   sessionToken: string;
@@ -549,6 +553,10 @@ export function CandidateDetailModal({
   /** Évaluer en série : ouvre le candidat suivant avec l'éditeur d'évaluation. */
   onEvaluateNext?: () => void;
   seriesSkip?: string[];
+  /** Contrôler les pièces en série : barre « dossier suivant » et onglet des documents ouvert. */
+  reviewSeries?: boolean;
+  onReviewNext?: () => void;
+  onEndReviewSeries?: () => void;
 }) {
   const { toast } = useToast();
   const [notifyClient, setNotifyClient] = useState(true);
@@ -571,6 +579,11 @@ export function CandidateDetailModal({
     setCandidate360Tab(tab);
     window.setTimeout(() => document.getElementById("candidate-360-tabs")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }), 60);
   };
+  // Série de contrôle : chaque dossier s'ouvre directement sur ses pièces.
+  useEffect(() => {
+    if (reviewSeries && candidateId) open360Tab("documents");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewSeries, candidateId]);
   const [rollbackDialogOpen, setRollbackDialogOpen] = useState(false);
   const [rollbackReason, setRollbackReason] = useState("");
   const [portraitPreviewOpen, setPortraitPreviewOpen] = useState(false);
@@ -612,6 +625,24 @@ export function CandidateDetailModal({
     secondProtocolSigned: Boolean((candidate as any)?.secondProtocolSigned),
     checklistPercent: (candidate as any)?.checklistPercent ?? null,
   });
+  const activeCockpitInput = useMemo(() => {
+    const details = data as unknown as {
+      evaluationClientConfirmed?: boolean; agreement?: { signed?: boolean } | null; documents?: Array<{ reviewStatus?: string | null }>;
+      countryProcedureChecklist?: { total: number; missing: number; replace: number; received: number; verified: number; lines: Array<{ documentType: string; state: string }> } | null;
+      journeySla?: { tone?: string; label?: string } | null;
+    } | undefined;
+    if (!details) return null;
+    const checklist = details.countryProcedureChecklist;
+    return {
+      evaluationConfirmed: Boolean(details.evaluationClientConfirmed),
+      paymentConfirmed: paymentAlreadyConfirmed,
+      protocolSigned: details.agreement ? Boolean(details.agreement.signed) : null,
+      checklist: checklist ? { total: checklist.total, missing: checklist.missing, replace: checklist.replace, received: checklist.received, verified: checklist.verified, missingNames: checklist.lines.filter((line) => line.state === "missing").map((line) => line.documentType), replaceNames: checklist.lines.filter((line) => line.state === "replace").map((line) => line.documentType) } : null,
+      pendingDocuments: (details.documents ?? []).filter((document) => ["pending", "received", "uploaded"].includes(String(document.reviewStatus ?? "").toLowerCase())).length,
+      guided: guidedNext ? { canAdvance: guidedNext.canAdvance, reason: guidedNext.reason, buttonLabel: guidedNext.buttonLabel, focusTab: guidedNext.focusTab ?? null } : null,
+      sla: details.journeySla?.label ? { tone: String(details.journeySla.tone ?? ""), label: details.journeySla.label } : null,
+    };
+  }, [data, paymentAlreadyConfirmed, guidedNext]);
   const isPreDossierAccount = candidate?.source === "ACCOUNT_ONLY";
   const evaluationBlocksActivation = isPreDossierAccount
     && candidate?.evaluationDeclarationStatus !== "not_declared"
@@ -1105,6 +1136,14 @@ export function CandidateDetailModal({
               </div>
             )}
 
+            {reviewSeries && onReviewNext && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-300 bg-blue-50 px-4 py-3" role="status" data-testid="review-series-bar">
+                <p className="min-w-0 flex-1 text-sm font-semibold text-blue-950">Contrôle des pièces en série : validez ou refusez chaque pièce, puis passez au dossier suivant.</p>
+                <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => open360Tab("documents")} data-testid="review-series-docs">Aller aux pièces</Button>
+                <Button type="button" size="sm" className="bg-blue-700 text-white hover:bg-blue-800" onClick={onReviewNext} data-testid="review-series-next">Dossier suivant →</Button>
+                <button type="button" className="text-sm text-blue-900 underline" onClick={() => onEndReviewSeries?.()} data-testid="review-series-end">Terminer</button>
+              </div>
+            )}
             {isPreDossierAccount ? (
               <>
                 {(data as any)?.cockpit ? (
@@ -1366,6 +1405,8 @@ export function CandidateDetailModal({
                 )}
               </>
             ) : (
+              <>
+              {activeCockpitInput && <ActiveDossierCockpit input={activeCockpitInput} onGoTo={(tab) => open360Tab(tab === "history" ? "history" : tab)} />}
               <PanelErrorBoundary label="fiche candidat" resetKey={(candidate as any)?.id}>
               <Suspense fallback={<div role="status" aria-live="polite" className="space-y-3 p-4" data-testid="fiche-360-chargement"><div className="h-20 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><div className="h-40 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><span className="sr-only">Chargement de la fiche…</span></div>}>
               <Candidate360Workspace
@@ -1392,6 +1433,7 @@ export function CandidateDetailModal({
               />
               </Suspense>
               </PanelErrorBoundary>
+              </>
             )}
 
             </div>
@@ -2079,15 +2121,19 @@ export default function AdminDashboard() {
   const [openEvaluationEditor, setOpenEvaluationEditor] = useState(false);
   // Évaluer en série : dossiers déjà passés pendant cette session (ils ne reviennent pas dans la file).
   const [seriesSkip, setSeriesSkip] = useState<string[]>([]);
+  // Contrôle des pièces en série : barre « dossier suivant » dans la fiche, onglet des documents ouvert.
+  const [reviewSeries, setReviewSeries] = useState(false);
   // Lien direct depuis la liste des candidatures (?open=<référence>&evaluation=1) : fiche 360° ouverte, éditeur d'évaluation prêt.
   useEffect(() => {
     const request = parseOpenRequest(window.location.search);
     if (!request) return;
     setSelectedCandidateId(request.candidateId);
     setOpenEvaluationEditor(request.evaluation);
+    setReviewSeries(request.review);
     const url = new URL(window.location.href);
     url.searchParams.delete("open");
     url.searchParams.delete("evaluation");
+    url.searchParams.delete("review");
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }, []);
   const [preDossierActivateAccountId, setPreDossierActivateAccountId] = useState<number | null>(null);
@@ -2133,6 +2179,22 @@ export default function AdminDashboard() {
       setSelectedCandidateId(result.next.id);
     } catch (error) {
       toast({ title: "Candidat suivant introuvable", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" });
+    }
+  }, [selectedCandidateId, seriesSkip, seriesUtils, sessionToken, toast]);
+  const reviewNext = useCallback(async () => {
+    if (!selectedCandidateId) return;
+    const skip = Array.from(new Set([...seriesSkip, selectedCandidateId]));
+    setSeriesSkip(skip);
+    try {
+      const result = await seriesUtils.adminCandidateManagement.nextDocumentsToReview.fetch({ sessionToken: sessionToken || "", skip });
+      if (!result.next) {
+        setReviewSeries(false);
+        toast({ title: "Contrôle terminé", description: "Plus aucune pièce à contrôler." });
+        return;
+      }
+      setSelectedCandidateId(result.next.id);
+    } catch (error) {
+      toast({ title: "Dossier suivant introuvable", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" });
     }
   }, [selectedCandidateId, seriesSkip, seriesUtils, sessionToken, toast]);
   const updateDossierPaymentStateMutation = trpc.admin.updateDossierPaymentState.useMutation();
@@ -4271,11 +4333,14 @@ export default function AdminDashboard() {
         <CandidateDetailModal
           candidateId={selectedCandidateId}
           sessionToken={sessionToken}
-          onClose={() => { setSelectedCandidateId(null); setOpenEvaluationEditor(false); }}
+          onClose={() => { setSelectedCandidateId(null); setOpenEvaluationEditor(false); setReviewSeries(false); setSeriesSkip([]); }}
           onStatusUpdated={handleRefresh}
           openEvaluationEditor={openEvaluationEditor}
           onEvaluateNext={evaluateNext}
           seriesSkip={seriesSkip}
+          reviewSeries={reviewSeries}
+          onReviewNext={reviewNext}
+          onEndReviewSeries={() => setReviewSeries(false)}
           onNavigateToCandidate={(nextCandidateId) => {
             setOpenEvaluationEditor(false);
             setSelectedCandidateId(nextCandidateId);

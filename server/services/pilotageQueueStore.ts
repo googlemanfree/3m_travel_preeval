@@ -45,7 +45,7 @@ async function loadReadyToActivate(db: Db, now: Date): Promise<PilotageItem[]> {
 }
 
 /** Pièces en attente de vérification, regroupées par candidat (pièces en ligne) ou par dossier agence. */
-async function loadDocumentsToReview(db: Db, now: Date): Promise<PilotageItem[]> {
+export async function loadDocumentsToReview(db: Db, now: Date): Promise<PilotageItem[]> {
   const [online, agency] = await Promise.all([
     db.select({ candidateId: candidateFiles.candidateId, count: sql<number>`COUNT(*)`, oldest: sql<Date>`MIN(${candidateFiles.uploadedAt})` }).from(candidateFiles).where(eq(candidateFiles.status, "uploaded")).groupBy(candidateFiles.candidateId).limit(LIMIT),
     db.select({ dossierId: agencyDossierDocuments.dossierId, count: sql<number>`COUNT(*)`, oldest: sql<Date>`MIN(${agencyDossierDocuments.createdAt})` }).from(agencyDossierDocuments).where(eq(agencyDossierDocuments.verificationStatus, "pending")).groupBy(agencyDossierDocuments.dossierId).limit(LIMIT),
