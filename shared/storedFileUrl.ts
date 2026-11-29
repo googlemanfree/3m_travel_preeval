@@ -57,3 +57,17 @@ export const portraitVerificationTokenSchema = z
   .trim()
   .min(20, "Portrait vérifié requis")
   .max(2048, "Jeton de vérification portrait invalide : reprenez une photo puis réessayez.");
+
+/**
+ * Toutes les clés de stockage citées dans un texte (colonne texte ou JSON) : « /manus-storage/<clé> » partout où l'adresse apparaît.
+ * Sert à dresser la liste des fichiers à copier lors d'un changement de stockage. Les clés suspectes sont ignorées.
+ */
+export function extractStorageKeys(text: string | null | undefined): string[] {
+  if (typeof text !== "string" || !text.includes(STORAGE_PROXY_PREFIX)) return [];
+  const keys = new Set<string>();
+  for (const match of Array.from(text.matchAll(/\/manus-storage\/([^\s"'<>\\?#)]+)/g))) {
+    const key = storageKeyFromStoredUrl(`${STORAGE_PROXY_PREFIX}${match[1]}`);
+    if (key) keys.add(key);
+  }
+  return Array.from(keys);
+}
