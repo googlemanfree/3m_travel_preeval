@@ -266,6 +266,161 @@ export const COUNTRY_GRIDS: CountryGrid[] = [
       travail: [{ documentType: "Contrat de travail visé", comment: "Contrat de travail visé par l'administration du travail marocaine, selon le poste." }],
     },
   },
+  {
+    countries: ["japon", "japan"], sourceKey: "japon",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide pour la durée du séjour." }, { documentType: "Photo d'identité", comment: "Photo récente aux normes du formulaire de visa japonais." }],
+    byKind: {
+      etudes: [
+        { documentType: "Certificat d'éligibilité (COE)", comment: "Certificat d'éligibilité délivré par l'immigration japonaise, généralement demandé par l'établissement d'accueil." },
+        { documentType: "Lettre d'admission", comment: "Admission d'un établissement japonais reconnu." },
+        { documentType: "Preuve de ressources", comment: "Moyens financiers pour les frais de scolarité et la vie courante." },
+        { documentType: "Preuve de langue", comment: "Niveau de japonais (JLPT) ou d'anglais exigé par le programme." },
+      ],
+      travail: [
+        { documentType: "Certificat d'éligibilité (COE)", comment: "Certificat d'éligibilité demandé par l'entreprise d'accueil auprès de l'immigration japonaise avant la demande de visa." },
+        { documentType: "Diplômes et attestations d'expérience", comment: "Diplômes et preuves d'expérience correspondant au statut de résidence visé." },
+      ],
+      visiteur: [
+        { documentType: "Programme du séjour", comment: "Calendrier du séjour et réservations de voyage." },
+        { documentType: "Justificatifs de ressources", comment: "Relevés bancaires et preuve de moyens pour la durée du séjour." },
+      ],
+    },
+  },
+  {
+    countries: ["coree du sud", "south korea", "coree", "korea"], sourceKey: "coree du sud",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins six mois après l'entrée prévue." }, { documentType: "Photo d'identité", comment: "Photo récente conforme aux exigences de la mission coréenne." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission d'une université ou d'un institut de langue coréen reconnu." },
+        { documentType: "Certificat de solde bancaire", comment: "Attestation de fonds suffisants pour la première année d'études." },
+        { documentType: "Preuve de langue", comment: "Résultat TOPIK ou preuve d'anglais selon le programme." },
+      ],
+      travail: [
+        { documentType: "Contrat de travail", comment: "Contrat d'une entreprise coréenne ; certaines voies passent par des accords bilatéraux et un test de langue." },
+        { documentType: "Numéro de confirmation d'émission du visa", comment: "Confirmation d'émission du visa obtenue par l'entreprise auprès de l'immigration coréenne, selon le statut." },
+        { documentType: "Diplômes légalisés", comment: "Diplômes authentifiés selon les exigences du poste." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Justificatifs de ressources", comment: "Relevés bancaires récents." },
+      ],
+    },
+  },
+  {
+    countries: ["malaisie", "malaysia"], sourceKey: "malaisie",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins six mois après l'entrée prévue." }, { documentType: "Photo d'identité", comment: "Photo récente conforme aux exigences de la mission malaisienne." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'offre d'un établissement agréé", comment: "Offre d'un établissement d'enseignement supérieur agréé en Malaisie." },
+        { documentType: "Lettre d'approbation de visa étudiant", comment: "Approbation de visa étudiant obtenue par l'établissement auprès des services d'éducation internationale." },
+        { documentType: "Examen médical", comment: "Examen médical exigé pour le visa étudiant." },
+      ],
+      travail: [
+        { documentType: "Offre d'emploi", comment: "Offre d'une entreprise en Malaisie, qui effectue la demande de permis d'emploi." },
+        { documentType: "Diplômes et attestations d'expérience", comment: "Qualifications et expérience correspondant au poste." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Justificatif d'hébergement", comment: "Hôtel ou lettre d'invitation." },
+      ],
+    },
+  },
+  {
+    countries: ["inde", "india"], sourceKey: "inde",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins six mois après l'entrée prévue." }, { documentType: "Photo d'identité", comment: "Photo récente aux dimensions exigées par le portail indien." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission d'un établissement d'enseignement reconnu en Inde." },
+        { documentType: "Preuve de ressources", comment: "Moyens financiers pour la durée des études." },
+      ],
+      travail: [
+        { documentType: "Contrat de travail", comment: "Contrat d'une entreprise en Inde, avec la rémunération exigée pour ce type de visa." },
+        { documentType: "Diplômes et attestations d'expérience", comment: "Qualifications et expérience correspondant au poste." },
+      ],
+      visiteur: [
+        { documentType: "Éligibilité à l'e-Visa", comment: "Vérification de l'éligibilité à l'e-Visa selon la nationalité et le motif." },
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+      ],
+    },
+  },
+  {
+    countries: ["afrique du sud", "south africa"], sourceKey: "afrique du sud",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide au moins trente jours après la fin du séjour prévu et avec des pages vierges." }, { documentType: "Photo d'identité", comment: "Photo d'identité récente." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'acceptation", comment: "Acceptation d'un établissement d'enseignement reconnu en Afrique du Sud." },
+        { documentType: "Assurance maladie", comment: "Couverture médicale auprès d'un assureur reconnu pour la durée du visa." },
+        { documentType: "Casier judiciaire", comment: "Certificat de police du pays de résidence, selon la durée du séjour." },
+        { documentType: "Preuve de ressources", comment: "Moyens financiers pour la durée des études." },
+      ],
+      travail: [
+        { documentType: "Évaluation du diplôme", comment: "Évaluation des qualifications étrangères par l'autorité sud-africaine compétente." },
+        { documentType: "Offre d'emploi ou contrat", comment: "Offre ou contrat d'une entreprise en Afrique du Sud, selon la catégorie de visa." },
+        { documentType: "Casier judiciaire", comment: "Certificat de police récent." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet de retour ou d'onward travel." },
+        { documentType: "Justificatifs de ressources", comment: "Relevés bancaires récents." },
+      ],
+    },
+  },
+  {
+    countries: ["chypre", "cyprus"], sourceKey: "chypre",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide pour la durée du séjour." }, { documentType: "Photo d'identité", comment: "Photo d'identité récente." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission d'un établissement reconnu à Chypre." },
+        { documentType: "Preuve de ressources", comment: "Moyens financiers pour la durée des études." },
+        { documentType: "Casier judiciaire", comment: "Certificat de police récent, légalisé ou apostillé." },
+        { documentType: "Certificat médical", comment: "Certificat médical ou résultats d'examens demandés pour le séjour." },
+      ],
+      travail: [
+        { documentType: "Offre d'emploi", comment: "Offre d'une entreprise à Chypre, qui effectue les démarches du permis auprès de l'administration compétente." },
+        { documentType: "Diplômes et attestations d'expérience", comment: "Qualifications et expérience correspondant au poste." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Justificatif d'hébergement", comment: "Hôtel ou lettre d'invitation." },
+      ],
+    },
+  },
+  {
+    countries: ["serbie", "serbia"], sourceKey: "serbie",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide pour la durée du séjour." }, { documentType: "Photo d'identité", comment: "Photo d'identité récente." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission d'un établissement reconnu en Serbie." },
+        { documentType: "Preuve de ressources", comment: "Moyens financiers pour la durée des études." },
+        { documentType: "Preuve de logement", comment: "Logement ou résidence universitaire pour le séjour." },
+      ],
+      travail: [
+        { documentType: "Offre d'emploi", comment: "Offre d'une entreprise en Serbie, qui demande le permis de travail et de séjour." },
+        { documentType: "Diplômes légalisés", comment: "Diplômes authentifiés selon les exigences du poste." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Justificatif d'hébergement", comment: "Hôtel ou lettre d'invitation." },
+      ],
+    },
+  },
+  {
+    countries: ["rwanda"], sourceKey: "rwanda",
+    base: [{ documentType: "Passeport valide", comment: "Passeport valide pour la durée du séjour." }, { documentType: "Photo d'identité", comment: "Photo d'identité récente." }],
+    byKind: {
+      etudes: [
+        { documentType: "Lettre d'admission", comment: "Admission d'un établissement reconnu au Rwanda." },
+        { documentType: "Preuve de ressources", comment: "Moyens financiers pour la durée des études." },
+      ],
+      travail: [
+        { documentType: "Offre d'emploi", comment: "Offre d'une entreprise au Rwanda, qui demande le permis de travail auprès de l'administration compétente." },
+        { documentType: "Diplômes et attestations d'expérience", comment: "Qualifications et expérience correspondant au poste." },
+      ],
+      visiteur: [
+        { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
+        { documentType: "Justificatif d'hébergement", comment: "Hôtel ou lettre d'invitation." },
+      ],
+    },
+  },
 ];
 
 /** Grilles applicables à une destination : celle du pays, puis la famille Schengen si le pays en est membre. */
