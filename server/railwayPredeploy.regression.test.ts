@@ -32,3 +32,19 @@ describe("instance de test : schéma et compte de test au démarrage", () => {
     expect(readFileSync("server/services/testInstanceBootstrap.ts", "utf8")).toMatch(/instance-de-test\.invalid/);
   });
 });
+
+describe("instance de test : un échec de création du schéma est lisible dans les journaux", () => {
+  it("journalise la sortie de drizzle-kit sans l'adresse de la base", async () => {
+    execMock.mockImplementationOnce((_f: string, _a: string[], _o: unknown, callback: (error: Error | null, result?: { stdout: string; stderr: string }) => void) => {
+      const error = Object.assign(new Error("Command failed"), { code: 1, stdout: "", stderr: "connect ECONNREFUSED mysql://root:secret@host:3306/railway" });
+      callback(error);
+    });
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((message: string) => { logged.push(String(message)); });
+    const { pushSchema } = await import("./services/testInstanceBootstrap");
+    await expect(pushSchema({})).rejects.toThrow("Command failed");
+    spy.mockRestore();
+    expect(logged.join(" ")).toMatch(/ECONNREFUSED/);
+    expect(logged.join(" ")).not.toMatch(/secret/);
+  });
+});
