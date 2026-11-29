@@ -13,6 +13,6 @@ describe("étape de déploiement Railway (migrations)", () => {
     expect(run.status).toBe(1);
   });
   it("railway.toml appelle l'étape avant le démarrage", () => {
-    expect(readFileSync("railway.toml", "utf8")).toMatch(/preDeployCommand = "node scripts\/railway-predeploy\.mjs"/);
+    expect(readFileSync("railway.toml", "utf8")).toMatch(/preDeployCommand = \["node scripts\/railway-predeploy\.mjs"\]/);
   });
 });

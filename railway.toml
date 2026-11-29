@@ -6,7 +6,7 @@ builder = "RAILPACK"
 buildCommand = "pnpm install --frozen-lockfile && pnpm run build"
 
 [deploy]
-preDeployCommand = "node scripts/railway-predeploy.mjs"
+preDeployCommand = ["node scripts/railway-predeploy.mjs"]
 startCommand = "pnpm start"
 healthcheckPath = "/"
 healthcheckTimeout = 300
