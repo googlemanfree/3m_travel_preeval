@@ -67,3 +67,12 @@ describe("instance de test : remise à zéro de la base, réservée au réseau i
     expect(db.execute).toHaveBeenCalledTimes(5);
   });
 });
+
+describe("instance de test : le schéma de référence n'est appliqué que sur une base vide", () => {
+  it("source : comptage des tables avant application", () => {
+    const source = readFileSync("server/services/testInstanceBootstrap.ts", "utf8");
+    expect(source).toMatch(/countTables\(db\)/);
+    expect(source).toMatch(/existing > 0/);
+    expect(source.indexOf("countTables(db)")).toBeLessThan(source.indexOf("applyBaselineSchema(db)"));
+  });
+});

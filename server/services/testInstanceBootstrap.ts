@@ -62,10 +62,16 @@ export async function bootstrapTestInstance(db: Db, env: NodeJS.ProcessEnv = pro
   await resetTestDatabase(db, env);
   if (env.BOOTSTRAP_MODE === "baseline") {
     // Schéma de référence appliqué instruction par instruction : les échecs sont listés avec leur message MySQL.
-    const { applyBaselineSchema } = await import("./baselineSchema");
-    const result = await applyBaselineSchema(db);
-    console.log(`[instance-de-test] schéma de référence : ${result.applied}/${result.total} instructions appliquées, ${result.failures.length} échec(s).`);
-    for (const failure of result.failures.slice(0, 40)) console.error(`[instance-de-test] échec : ${failure.statement} => ${failure.message}`);
+    const { applyBaselineSchema, countTables } = await import("./baselineSchema");
+    const existing = await countTables(db);
+    if (existing > 0) {
+      // Base déjà construite : on n'y touche pas (RESET_TEST_DB=1 pour repartir de zéro).
+      console.log(`[instance-de-test] schéma déjà présent (${existing} table(s)) : rien à appliquer.`);
+    } else {
+      const result = await applyBaselineSchema(db);
+      console.log(`[instance-de-test] schéma de référence : ${result.applied}/${result.total} instructions appliquées, ${result.failures.length} échec(s).`);
+      for (const failure of result.failures.slice(0, 40)) console.error(`[instance-de-test] échec : ${failure.statement} => ${failure.message}`);
+    }
   } else {
     console.log("[instance-de-test] création du schéma (drizzle-kit push)…");
     await pushSchema(env);
