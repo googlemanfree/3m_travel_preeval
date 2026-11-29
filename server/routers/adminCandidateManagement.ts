@@ -7,6 +7,8 @@ import { DOSSIER_STAGE_IDS, dossierStageOf, dossierStatusLabel, isDossierStage, 
 import { TRPCError } from "@trpc/server";
 import crypto from "node:crypto";
 import { z } from "zod";
+import { parsePreferredDestinations } from "../../shared/candidateDestinationOptions";
+import { isTestRecord, pickNextToEvaluate, type AcquisitionChannel } from "../../shared/candidateListMeta";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { and, desc, eq, inArray, isNull, isNotNull, like, or, sql } from "drizzle-orm";
 import { checkNoProofReason, checkPaymentReference, referenceKey } from "../../shared/openingPaymentReference";
@@ -88,6 +90,10 @@ const candidateFilterSchema = z.object({
   cvStatus: z.enum(["all", "a_traiter", "recu", "sans", "eval_cv"]).default("all"),
   /** Évaluation : « evalue » = bilan envoyé ou évaluation validée par un conseiller ; « non_evalue » = ni l'un ni l'autre. */
   evaluationStatus: z.enum(["all", "evalue", "non_evalue"]).default("all"),
+  /** Canal d'arrivée (Facebook, WhatsApp, accès direct, autre). */
+  channel: z.enum(["all", "facebook", "whatsapp", "direct", "other"]).default("all"),
+  /** Les enregistrements de test ou de démonstration sont masqués par défaut. */
+  includeTest: z.boolean().default(false),
   sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission"]).default("createdAt"),
   sortDirection: z.enum(["asc", "desc"]).default("desc"),
   page: z.number().int().min(1).default(1),
@@ -125,6 +131,13 @@ type AdminCandidate = {
   bilanSent: boolean;
   /** Bilan envoyé ou évaluation validée par un conseiller (appel, agence, e-mail). */
   evaluated: boolean;
+  /** Le score a réellement été calculé (sinon l'écran affiche « — » et non « 0 »). */
+  scoreKnown: boolean;
+  /** Canal d'arrivée et campagne (lien Facebook, WhatsApp…). */
+  channel: AcquisitionChannel;
+  campaign: string | null;
+  /** Enregistrement de test ou de démonstration. */
+  isTest: boolean;
 };
 
 function escapeAgreementHtml(value: string): string {
@@ -332,7 +345,7 @@ export async function requireAdminTreatmentSession(cookieHeader: string | undefi
  */
 const onlineListColumns = { id: applications.id, dossierNumber: applications.dossierNumber, fullName: applications.fullName, email: applications.email, whatsappNumber: applications.whatsappNumber, destination: applications.destination, visaType: applications.visaType, scoringTotal: applications.scoringTotal, evaluationScore: applications.evaluationScore, scoringBadge: applications.scoringBadge, dossierStatus: applications.dossierStatus, paymentStatus: applications.paymentStatus, createdAt: applications.createdAt, evaluationDeliveryStatus: applications.evaluationDeliveryStatus, cvUrl: applications.cvUrl };
 const agencyListColumns = { id: agencyDossiers.id, fullName: agencyDossiers.fullName, email: agencyDossiers.email, phone: agencyDossiers.phone, destination: agencyDossiers.destination, visaType: agencyDossiers.visaType, status: agencyDossiers.status, initialPaymentStatus: agencyDossiers.initialPaymentStatus, createdAt: agencyDossiers.createdAt };
-const candidateListColumns = { id: candidates.id, evaluationDeclarationStatus: candidates.evaluationDeclarationStatus, email: candidates.email, fullName: candidates.fullName, phone: candidates.phone, destination: candidates.destination, visaType: candidates.visaType, dossierStatus: candidates.dossierStatus, createdAt: candidates.createdAt, deletedAt: candidates.deletedAt, avatarUrl: candidates.avatarUrl, avatarVerificationStatus: candidates.avatarVerificationStatus, avatarVerificationReason: candidates.avatarVerificationReason, avatarFaceCount: candidates.avatarFaceCount };
+const candidateListColumns = { id: candidates.id, evaluationDeclarationStatus: candidates.evaluationDeclarationStatus, email: candidates.email, fullName: candidates.fullName, phone: candidates.phone, destination: candidates.destination, visaType: candidates.visaType, dossierStatus: candidates.dossierStatus, createdAt: candidates.createdAt, deletedAt: candidates.deletedAt, avatarUrl: candidates.avatarUrl, avatarVerificationStatus: candidates.avatarVerificationStatus, avatarVerificationReason: candidates.avatarVerificationReason, avatarFaceCount: candidates.avatarFaceCount, preferredDestinations: candidates.preferredDestinations, acquisitionSource: candidates.acquisitionSource, acquisitionCampaign: candidates.acquisitionCampaign };
 
 // Un même chargement sert les appels simultanés (tableau de bord, liste, compteurs) : une seule lecture de la base au lieu d'une par appel.
 let recordsInFlight: { limit: number; at: number; promise: Promise<AdminCandidate[]> } | null = null;
@@ -364,7 +377,7 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
     // CV déposé à l'évaluation (table des documents) : compte aussi comme « CV reçu »
     db.select({ email: clientDocuments.candidateEmail }).from(clientDocuments).where(eq(clientDocuments.documentType, "cv")).limit(10000),
     // évaluations (la dernière de chaque adresse est retenue plus bas) : celles de personnes sans compte ni dossier
-    db.select({ id: evaluations.id, email: evaluations.email, fullName: evaluations.fullName, phone: evaluations.phone, referenceCode: evaluations.referenceCode, destinationCountry: evaluations.destinationCountry, projectType: evaluations.projectType, visaType: evaluations.visaType, status: evaluations.status, cvFileUrl: evaluations.cvFileUrl, finalResponseSentAt: evaluations.finalResponseSentAt, createdAt: evaluations.createdAt }).from(evaluations).orderBy(desc(evaluations.id)).limit(10000),
+    db.select({ id: evaluations.id, email: evaluations.email, fullName: evaluations.fullName, phone: evaluations.phone, referenceCode: evaluations.referenceCode, destinationCountry: evaluations.destinationCountry, projectType: evaluations.projectType, visaType: evaluations.visaType, status: evaluations.status, cvFileUrl: evaluations.cvFileUrl, finalResponseSentAt: evaluations.finalResponseSentAt, createdAt: evaluations.createdAt, acquisitionSource: evaluations.acquisitionSource, acquisitionCampaign: evaluations.acquisitionCampaign }).from(evaluations).orderBy(desc(evaluations.id)).limit(10000),
   ]);
   const cvEmails = new Set([...cvEvaluationRows, ...cvDocumentRows].map(row => row.email.toLowerCase()));
   const cvCandidateIds = new Set(cvFileRows.map(row => row.candidateId));
@@ -387,6 +400,7 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       destination: application.destination || "Non spécifiée",
       visaType: application.visaType || "Non spécifié",
       scoringTotal: application.scoringTotal ?? application.evaluationScore ?? 0,
+      scoreKnown: application.scoringTotal != null || application.evaluationScore != null,
       scoringBadge: toUiScoreBand(application.scoringBadge),
       status: application.dossierStatus,
       stage: dossierStageOf(application.dossierStatus),
@@ -438,7 +452,8 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       fullName: candidate.fullName,
       email: candidate.email,
       phone: candidate.phone ?? "",
-      destination: candidate.destination || "Non spécifiée",
+      // Pays précis choisi par le candidat (Luxembourg, Belgique…) plutôt que la catégorie large (« europe »).
+      destination: parsePreferredDestinations(candidate.preferredDestinations)[0] || candidate.destination || "Non spécifiée",
       visaType: candidate.visaType || "Non spécifié",
       scoringTotal: 0,
       scoringBadge: "faible" as const,
@@ -493,7 +508,20 @@ async function loadCandidateRecordsFromDb(sourceLimit = 5000): Promise<AdminCand
       bilanSent: Boolean(row.finalResponseSentAt) || publishedEmails.has(row.email.toLowerCase()),
       evaluated: Boolean(row.finalResponseSentAt) || publishedEmails.has(row.email.toLowerCase()) || validatedEmails.has(row.email.toLowerCase()),
     }) as AdminCandidate);
-  return onlineCandidates.concat(agencyCandidates, accountOnlyCandidates, evaluationOnlyCandidates);
+  // Canal d'arrivée par adresse : on retient le premier canal autre que « accès direct » trouvé (compte ou évaluation), sinon « direct ».
+  const channelByEmail = new Map<string, { channel: AcquisitionChannel; campaign: string | null }>();
+  const rememberChannel = (email: string, source: string | null | undefined, campaign: string | null | undefined) => {
+    const key = email.toLowerCase();
+    const channel = (source === "facebook" || source === "whatsapp" || source === "other" ? source : "direct") as AcquisitionChannel;
+    const existing = channelByEmail.get(key);
+    if (!existing || (existing.channel === "direct" && channel !== "direct")) channelByEmail.set(key, { channel, campaign: campaign?.trim() || null });
+  };
+  for (const row of candidateRows as Array<{ email: string; acquisitionSource?: string | null; acquisitionCampaign?: string | null }>) rememberChannel(row.email, row.acquisitionSource, row.acquisitionCampaign);
+  for (const row of evaluationRowsAll as Array<{ email: string; acquisitionSource?: string | null; acquisitionCampaign?: string | null }>) rememberChannel(row.email, row.acquisitionSource, row.acquisitionCampaign);
+  return onlineCandidates.concat(agencyCandidates, accountOnlyCandidates, evaluationOnlyCandidates).map(row => {
+    const known = channelByEmail.get(row.email.toLowerCase());
+    return { ...row, scoreKnown: row.scoreKnown ?? false, channel: known?.channel ?? "direct", campaign: known?.campaign ?? null, isTest: isTestRecord(row) } as AdminCandidate;
+  });
 }
 
 /** Filtres et tri en mémoire. `skipStatus` sert aux compteurs par étape, qui ignorent le filtre d'étape. */
@@ -508,6 +536,8 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   }
   if (filter.paymentStatus !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.paymentStatus === filter.paymentStatus);
   if (filter.scoreBand !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.scoringBadge === filter.scoreBand);
+  if (!filter.includeTest) candidateRecords = candidateRecords.filter(candidate => !candidate.isTest);
+  if (filter.channel && filter.channel !== "all") candidateRecords = candidateRecords.filter(candidate => (candidate.channel ?? "direct") === filter.channel);
   if (filter.destination !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.destination.toLowerCase() === filter.destination.toLowerCase());
   if (filter.portraitStatus !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.avatarVerificationStatus === filter.portraitStatus);
   if (filter.cvStatus === "a_traiter") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived && !candidate.evaluated);
@@ -2252,6 +2282,16 @@ export const adminCandidateManagementRouter = router({
     }),
 
   /** Liste paginée par la base : filtres, compteurs et page sont calculés en SQL (voir services/candidateListQuery.ts). */
+  /** Évaluer en série : prochain candidat à évaluer (CV reçu d'abord, puis le plus ancien), sans les enregistrements de test ni ceux déjà passés (« skip »). */
+  nextToEvaluate: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), skip: z.array(z.string().max(40)).max(200).default([]) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const records = await loadCandidateRecords();
+      const { next, remaining } = pickNextToEvaluate(records.filter((record) => !record.isTest), input.skip);
+      return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
+    }),
+
   list: publicProcedure.input(candidateFilterSchema).query(async ({ input, ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);
     const db = await getDb();

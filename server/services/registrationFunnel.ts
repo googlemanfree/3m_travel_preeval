@@ -3,6 +3,7 @@
 import { and, gt, inArray, isNull } from "drizzle-orm";
 import { agencyDossiers, applications, candidates, evaluations } from "../../drizzle/schema";
 import { parsePreferredDestinations } from "../../shared/candidateDestinationOptions";
+import { isTestRecord } from "../../shared/candidateListMeta";
 import { computeRegistrationFunnel, type FunnelAccount, type FunnelFilters } from "../../shared/registrationFunnel";
 import type { getDb } from "../db";
 
@@ -13,9 +14,9 @@ const CHUNK = 400;
 export async function loadRegistrationFunnel(db: Db, filters: FunnelFilters & { country?: string | null; source?: string | null }) {
   const now = filters.now ?? new Date();
   const since = new Date(now.getTime() - Math.max(1, filters.days) * 86_400_000);
-  const accounts = await db
+  const allAccounts = await db
     .select({
-      id: candidates.id, email: candidates.email, createdAt: candidates.createdAt, emailVerified: candidates.emailVerified, visaType: candidates.visaType,
+      id: candidates.id, fullName: candidates.fullName, email: candidates.email, createdAt: candidates.createdAt, emailVerified: candidates.emailVerified, visaType: candidates.visaType,
       destination: candidates.destination, preferredDestinations: candidates.preferredDestinations, dossierStatus: candidates.dossierStatus,
       evaluationDeclarationStatus: candidates.evaluationDeclarationStatus,
       acquisitionSource: candidates.acquisitionSource, acquisitionCampaign: candidates.acquisitionCampaign,
@@ -24,6 +25,8 @@ export async function loadRegistrationFunnel(db: Db, filters: FunnelFilters & { 
     .where(and(isNull(candidates.deletedAt), gt(candidates.createdAt, since)))
     .limit(MAX_ACCOUNTS);
 
+  // Les comptes de test ou de démonstration ne comptent ni dans l'entonnoir ni dans le rapport du lundi.
+  const accounts = allAccounts.filter((account) => !isTestRecord(account));
   const emails = Array.from(new Set(accounts.map((account) => account.email.trim().toLowerCase())));
   const evaluated = new Set<string>();
   const bilan = new Set<string>();

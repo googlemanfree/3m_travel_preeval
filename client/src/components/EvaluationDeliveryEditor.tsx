@@ -24,6 +24,9 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCompleted: () => void;
+  /** Évaluer en série : passe au candidat suivant (nom et nombre restant à évaluer). Absent hors liste de traitement. */
+  onNext?: () => void;
+  nextInfo?: { label: string; remaining: number } | null;
 };
 
 const DESTINATIONS = ["canada", "luxembourg", "europe"] as const;
@@ -51,7 +54,7 @@ const PLACEHOLDER = "Saisissez ou collez le bilan ici (depuis Word, Google Docs,
  * Valider relit le texte (promesse de résultat, donnée sensible, zone à compléter, nom du candidat) et attribue le numéro de dossier ;
  * envoyer valide d'abord si nécessaire, puis publie dans l'espace client et envoie l'e-mail avec le PDF.
  */
-export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, sourceRecordId, sourceType = "application", open, onOpenChange, onCompleted }: Props) {
+export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, sourceRecordId, sourceType = "application", open, onOpenChange, onCompleted, onNext, nextInfo }: Props) {
   const { toast } = useToast();
   const utils = trpc.useUtils();
   const platformBootstrap = trpc.adminAuth.bootstrapPlatformSession.useQuery(undefined, { enabled: open && !providedSessionToken, retry: false, refetchOnWindowFocus: false });
@@ -392,6 +395,14 @@ export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, s
           <DialogDescription>
             {application ? `${(application as { displayReference?: string | null }).displayReference ? `Référence ${(application as { displayReference?: string | null }).displayReference}` : "Sans référence de compte"} · ${application.destination || "destination à préciser"} · ${projectLabel}` : "Saisissez le bilan, relisez l'aperçu, validez puis envoyez."}
           </DialogDescription>
+          {onNext && nextInfo ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="evaluation-series">
+              <Button type="button" size="sm" variant="outline" className="border-blue-300 text-blue-900" onClick={() => { if (!dirty || locked || window.confirm("Passer au suivant sans enregistrer ? Vos modifications seront perdues (une copie reste sur cet appareil).")) onNext(); }} data-testid="evaluation-next">
+                Candidat suivant à évaluer : {nextInfo.label}
+              </Button>
+              <span className="text-xs text-slate-500">{nextInfo.remaining} à évaluer dans la file (CV reçus d’abord)</span>
+            </div>
+          ) : onNext ? <p className="pt-1 text-xs text-emerald-800" data-testid="evaluation-series-done">Plus aucun autre candidat à évaluer dans la file.</p> : null}
         </DialogHeader>
 
         {!sessionToken ? centered(<><strong className="block text-base">Session administrateur introuvable</strong><p className="mt-2">Reconnectez-vous à l'espace admin puis rouvrez ce bilan.</p></>, "error")
