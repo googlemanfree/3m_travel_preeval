@@ -20,6 +20,12 @@ const NAME_HINTS: Array<{ type: string; label: string; pattern: RegExp }> = [
 
 const TYPE_LABEL: Record<string, string> = { passeport: "passeport", cv: "CV", releve_notes: "relevé de notes", diplome: "diplôme", extrait_naissance: "acte de naissance", casier_judiciaire: "casier judiciaire", justificatif_paiement: "justificatif de paiement", photo: "photo", justificatif_domicile: "justificatif de domicile", autre: "autre", document_remis_main_propre: "document remis en main propre" };
 
+/** Type de pièce que le NOM d'un fichier laisse entendre (null si rien de net) : sert à proposer un classement au dépôt. */
+export function impliedFileType(fileName: string): string | null {
+  const name = fold(fileName);
+  return NAME_HINTS.find((candidate) => candidate.pattern.test(name))?.type ?? null;
+}
+
 export function checkFileCoherence(files: CoherenceFile[]): string[] {
   const issues: string[] = [];
   const active = files.filter((file) => file.status !== "rejected");

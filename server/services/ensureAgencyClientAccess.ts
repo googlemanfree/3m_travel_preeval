@@ -29,6 +29,8 @@ export type EnsureAgencyClientAccessResult = {
   inviteSent: boolean;
   accessUrl: string;
   setPasswordUrl: string | null;
+  /** Le compte n'a pas encore de mot de passe utilisable (nouveau compte ou compte sans mot de passe) : à lui en donner un. */
+  needsPassword: boolean;
 };
 
 /**
@@ -138,5 +140,6 @@ export async function ensureAgencyClientAccess(
     inviteSent,
     accessUrl,
     setPasswordUrl,
+    needsPassword: needsPasswordInvite,
   };
 }

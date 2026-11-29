@@ -118,6 +118,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
+import { AdminClientHandover, type HandoverResult } from "@/components/AdminClientHandover";
 import {
   Search,
   RefreshCw,
@@ -1748,6 +1749,7 @@ function ImportAgencyModal({
     assignedToAdmin: "",
     depositDate: new Date().toISOString().slice(0, 10),
     initialStatus: "DOCUMENTS_CHECK" as AdminStatus,
+    accessMode: "temporary_password" as "temporary_password" | "invite",
   });
 
   const sessionToken = typeof window !== "undefined" ? localStorage.getItem("adminSessionToken") || sessionStorage.getItem("adminSessionToken") || "" : "";
@@ -1764,6 +1766,7 @@ function ImportAgencyModal({
     },
   );
 
+  const [handover, setHandover] = useState<HandoverResult | null>(null);
   const importMutation = trpc.admin.importAgencyDossier.useMutation({
     onSuccess: (result) => {
       const checklistHint = result.procedure?.checklistAdded
@@ -1784,7 +1787,16 @@ function ImportAgencyModal({
         description: `${result.message}${checklistHint}${whatsappHint}${accessHint} ${result.nextStep || ""}`.trim(),
       });
       onImported();
-      onClose();
+      // Étape 2 : remise des accès au client + dépôt des pièces qu'il a apportées.
+      setHandover({
+        fullName: form.fullName,
+        whatsapp: form.whatsapp,
+        folderCode: result.folderCode,
+        dossierId: result.dossierId,
+        linkedCandidateId: result.linkedCandidateId,
+        clientAccessUrl: result.clientAccessUrl,
+        clientCredentials: result.clientCredentials,
+      });
     },
     onError: (err) => {
       toast({ title: "Erreur", description: err.message, variant: "destructive" });
@@ -1810,6 +1822,7 @@ function ImportAgencyModal({
       depositDate: form.depositDate || undefined,
       initialPaymentStatus: form.initialPaymentStatus,
       initialStatus: form.initialStatus,
+      accessMode: form.accessMode,
     });
   };
 
@@ -1824,9 +1837,12 @@ function ImportAgencyModal({
             <Building2 className="w-5 h-5" />
             Ajouter un dossier déjà inscrit en agence
           </DialogTitle>
-          <p className="text-sm text-slate-600">Crée le dossier dynamique (pays × visa), rattache le compte client s’il existe, puis vous pourrez scanner et publier les pièces dans son espace.</p>
+          <p className="text-sm text-slate-600">{handover ? "Remettez ses accès au client et déposez les pièces qu’il a apportées." : "Crée le dossier dynamique (pays × visa), ouvre le compte client (identifiant = son e-mail) et permet de déposer les pièces remises en agence."}</p>
         </DialogHeader>
 
+        {handover ? (
+          <AdminClientHandover sessionToken={sessionToken} result={handover} onDone={onClose} />
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <div>
@@ -1853,6 +1869,18 @@ function ImportAgencyModal({
                 maxLength={320}
               />
               <p className="mt-1 text-xs text-slate-500">Même e-mail que le compte client : le dossier et les documents scannés y seront rattachés.</p>
+            </div>
+
+            <div>
+              <Label htmlFor="accessMode">Accès du client à son espace</Label>
+              <Select value={form.accessMode} onValueChange={(v) => setField("accessMode", v)}>
+                <SelectTrigger id="accessMode"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="temporary_password">Identifiant + mot de passe provisoire (je le remets au client)</SelectItem>
+                  <SelectItem value="invite">Lien d’activation envoyé par e-mail</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-slate-500">Identifiant = e-mail du client. Avec le mot de passe provisoire, rien ne dépend de la réception d’un e-mail ; le client le change à sa première connexion.</p>
             </div>
 
             <div>
@@ -1990,6 +2018,7 @@ function ImportAgencyModal({
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

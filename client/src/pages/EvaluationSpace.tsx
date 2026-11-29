@@ -50,6 +50,7 @@ import { accountReference, isUnspecifiedDestination } from "@shared/caseReferenc
 import DossierDocumentChecklist, { buildRequirementOptions, summarizeChecklist } from "@/components/DossierDocumentChecklist";
 import { DocumentClarificationHistoryPanel } from "@/components/DocumentClarificationHistoryPanel";
 import { DocumentUploader } from "@/components/DocumentUploader";
+import { DocumentExplorer } from "@/components/DocumentExplorer";
 import { AureolAssistantChat } from "@/components/AureolAssistantChat";
 import SavedDestinationComparisonsPanel from "@/components/SavedDestinationComparisonsPanel";
 import EvaluationHistoryPanel from "@/components/EvaluationHistoryPanel";
@@ -1745,6 +1746,16 @@ export default function EvaluationSpace() {
               <section aria-label="Checklist documentaire à préparer">
                 <DossierDocumentChecklist scope={checklistScope} destination={primaryDestination} projectType={latestEvaluation?.projectType} documents={checklistDocuments} customRequirements={customRequirements} clarifications={documentClarifications} onOpenDocuments={() => switchToSection("documents")} onRequestClarification={openDocumentClarification} onUploadClarification={setUploadClarification} onUploaded={refreshDocuments} />
               </section>
+
+              <DocumentExplorer
+                audience="candidate"
+                title="Mes fichiers"
+                rows={[
+                  ...((candidateFiles ?? []) as any[]),
+                  ...((agencyDocuments ?? []) as any[]).map((document) => ({ ...document, source: document.source ?? "agency_scan" })),
+                  ...caseVaultDocuments.map((document) => ({ id: document.id, fileName: document.fileName, documentType: document.documentType, reviewStatus: document.reviewStatus, uploadedAt: (document as any).uploadedAt ?? (document as any).createdAt })),
+                ]}
+              />
 
               <section aria-label="Statut de vos dépôts">
                 <ClientUploadedDocumentsStatus documents={[...(candidateFiles ?? []), ...(agencyDocuments ?? []), ...caseVaultDocuments.map((document) => ({ documentName: document.fileName, documentType: document.documentType, verificationStatus: document.reviewStatus, status: document.reviewStatus }))] as any[]} />

@@ -2996,6 +2996,8 @@ export const adminRouter = router({
       // Paiement de CE dossier uniquement — ne jamais hériter du statut d’un dossier frère du même e-mail.
       initialPaymentStatus: z.enum(["unknown", "pending", "paid"]).default("unknown"),
       initialStatus: z.enum(["PENDING_48H", "PUBLISHED", "DOCUMENTS_CHECK", "SUBMITTED", "APPROVED"]).default("DOCUMENTS_CHECK"),
+      /** « temporary_password » : l'agence donne au client son identifiant (e-mail) et un mot de passe provisoire ; « invite » : lien par e-mail. */
+      accessMode: z.enum(["temporary_password", "invite"]).default("temporary_password"),
     }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
@@ -3049,6 +3051,7 @@ export const adminRouter = router({
 
         // Compte client : création si besoin + lien d’activation / accès dossier.
         let linkedCandidateId: number | null = null;
+        let clientCredentials: { loginEmail: string; temporaryPassword: string; expiresAt: string } | null = null;
         let clientAccountCreated = false;
         let clientInviteSent = false;
         let clientAccessUrl = buildCandidateSpaceAccessUrl(folderCode);
@@ -3061,12 +3064,18 @@ export const adminRouter = router({
             visaType: procedure.visaType,
             preferredDestinations: procedure.preferredDestinations,
             dossierNumber: folderCode,
-            sendInviteEmail: true,
+            // Mot de passe provisoire : pas de lien envoyé (l'e-mail n'arrive pas toujours) ; l'agence remet l'accès elle-même.
+            sendInviteEmail: input.accessMode === "invite",
           });
           linkedCandidateId = access.candidateId;
           clientAccountCreated = access.created;
           clientInviteSent = access.inviteSent;
           clientAccessUrl = access.setPasswordUrl || access.accessUrl;
+          if (input.accessMode === "temporary_password" && access.needsPassword) {
+            const { resetCandidatePassword } = await import("../services/candidatePasswordReset");
+            const reset = await resetCandidatePassword(db, access.candidateId, admin.email || "admin");
+            clientCredentials = { loginEmail: reset.email, temporaryPassword: reset.password, expiresAt: reset.expiresAt };
+          }
         } catch (linkErr) {
           console.error("[Import Agency Dossier] Accès compte client:", linkErr);
         }
@@ -3161,6 +3170,8 @@ export const adminRouter = router({
           linkedCandidateId,
           clientAccountCreated,
           clientInviteSent,
+          /** Identifiant et mot de passe provisoire à remettre au client (affichés une seule fois ; jamais envoyés par e-mail). */
+          clientCredentials,
           // Lien de connexion public seulement : le lien de définition du mot de passe (secret) part uniquement au client.
           clientAccessUrl: buildCandidateSpaceAccessUrl(folderCode),
           whatsappSent,
@@ -4110,6 +4121,8 @@ export const adminRouter = router({
       recognition: z.object({
         documentType: z.enum(ADMIN_DOCUMENT_TYPES), confidence: z.number().min(0).max(100), suggestedFolder: z.string().max(120), summary: z.string().max(500), reviewRequired: z.literal(true),
       }).optional(),
+      /** false : le dépôt est publié sans prévenir le client (dépôt en série : seul le dernier fichier le prévient). */
+      notify: z.boolean().default(true),
     }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
@@ -4142,7 +4155,7 @@ export const adminRouter = router({
             actorAdminId: admin.id ?? null,
             actorEmail: admin.email || "admin",
             documentIds: [inserted.id],
-            notify: true,
+            notify: input.notify,
           });
           publishedToClient = published.published;
         } catch (publishErr) {
