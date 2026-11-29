@@ -1,6 +1,7 @@
 import type { Express, Response } from "express";
 import { Readable } from "node:stream";
 import { ENV } from "./env";
+import { s3Exists, s3SignedGetUrl, storageConfigured, storageDriver } from "../storageS3";
 import { storageKeyFromStoredUrl, STORAGE_PROXY_PREFIX } from "../../shared/storedFileUrl";
 
 /**
@@ -32,6 +33,16 @@ export function contentDisposition(name: string): string {
 }
 
 async function presignedUrl(key: string): Promise<{ url: string } | { status: number }> {
+  if (storageDriver() === "s3") {
+    try {
+      // Fichier réellement absent : 404 clair, plutôt qu'une page d'erreur du fournisseur après la redirection.
+      if ((await s3Exists(key)) === false) return { status: 404 };
+      return { url: await s3SignedGetUrl(key) };
+    } catch (error) {
+      console.error("[StorageProxy] stockage S3 injoignable :", error instanceof Error ? error.message : error);
+      return { status: 502 };
+    }
+  }
   const forgeUrl = new URL("v1/storage/presign/get", ENV.forgeApiUrl.replace(/\/+$/, "") + "/");
   forgeUrl.searchParams.set("path", key);
   let lastStatus = 502;
@@ -74,7 +85,7 @@ export function registerStorageProxy(app: Express) {
       return;
     }
 
-    if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
+    if (!storageConfigured(process.env, { url: ENV.forgeApiUrl, key: ENV.forgeApiKey })) {
       res.status(500).send("Storage proxy not configured");
       return;
     }
