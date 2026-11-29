@@ -26,11 +26,14 @@ describe("vitesse : l'espace admin et l'espace candidat ne téléchargent plus l
 
   it("l'administration charge ses onglets à la demande, chacun dans un repli de chargement", () => {
     const dashboard = read("client/src/pages/AdminDashboard.tsx");
-    const lazyTabs = (dashboard.match(/^const Admin\w+ = lazy\(|^const UnifiedRequestInbox = lazy\(/gm) ?? []).length;
+    const lazyTabs = (dashboard.match(/^const Admin\w+ = lazyWithTimeout\(|^const UnifiedRequestInbox = lazyWithTimeout\(/gm) ?? []).length;
     expect(lazyTabs).toBeGreaterThanOrEqual(25);
     const opens = (dashboard.match(/<TabsContent\b/g) ?? []).length;
     const wraps = (dashboard.match(/<Suspense fallback=\{<AdminTabFallback \/>\}>/g) ?? []).length;
     expect(wraps).toBe(opens);
     expect(dashboard).toMatch(/data-testid="admin-tab-chargement"/);
+    // Après une mise en ligne, un onglet dont le fichier a changé se recharge proprement (jamais d'écran blanc).
+    expect(dashboard).not.toMatch(/= lazy\(/);
+    expect(dashboard).toMatch(/import \{ lazyWithTimeout \} from "@\/lib\/lazyWithTimeout"/);
   });
 });
