@@ -1446,7 +1446,7 @@ export default function CandidatesManager() {
         }}
       />
 
-      <StageAdvanceDialog refs={selectedRefs} open={advanceOpen} onOpenChange={setAdvanceOpen} onDone={() => { void refetch(); }} />
+      <StageAdvanceDialog refs={selectedRefs} labels={Object.fromEntries(filteredCandidates.map((candidate) => [String(candidate.id), { fullName: candidate.fullName, reference: candidate.applicationNumber }]))} open={advanceOpen} onOpenChange={setAdvanceOpen} onDone={() => { void refetch(); }} />
       <DossierBulkImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} onImported={() => { void refetch(); }} />
       <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
       <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />

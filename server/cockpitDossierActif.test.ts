@@ -49,5 +49,8 @@ describe("cockpit d'un dossier actif", () => {
     expect(page).toContain("<ActiveDossierCockpit");
     expect(page.indexOf("<ActiveDossierCockpit")).toBeGreaterThan(page.indexOf(") : (\n              <>\n              {activeCockpitInput"));
     expect(read("client/src/components/ActiveDossierCockpit.tsx")).toContain('data-testid="active-dossier-cockpit"');
+    // les prérequis complets viennent de la fiche complète (getCandidate360), pas de la fiche courte
+    expect(page).toContain("trpc.admin.getCandidate360.useQuery");
+    expect(page).toContain("fullDossier.data");
   });
 });

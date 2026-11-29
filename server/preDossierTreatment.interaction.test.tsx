@@ -37,6 +37,7 @@ vi.mock("@/lib/trpc", () => ({
     },
     admin: {
       getCandidateDetails: { useQuery: (...args: unknown[]) => getCandidateDetails(...args) },
+      getCandidate360: { useQuery: () => ({ data: undefined, isLoading: false }) },
       archiveDuplicateRecord: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       updateCandidateStatus: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       revertCandidateStatus: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },

@@ -625,24 +625,31 @@ export function CandidateDetailModal({
     secondProtocolSigned: Boolean((candidate as any)?.secondProtocolSigned),
     checklistPercent: (candidate as any)?.checklistPercent ?? null,
   });
+  // Fiche complète (prérequis, pièces, délais) : même requête que la fiche 360° située dessous, donc une seule lecture.
+  const fullDossier = trpc.admin.getCandidate360.useQuery(
+    { sessionToken, candidateId: String((candidate as { id?: string } | undefined)?.id ?? "") },
+    { enabled: Boolean(sessionToken && candidate?.id && candidate?.source !== "ACCOUNT_ONLY"), placeholderData: (previous) => previous, retry: 1, staleTime: 15_000 },
+  );
   const activeCockpitInput = useMemo(() => {
-    const details = data as unknown as {
+    const details = fullDossier.data as unknown as {
       evaluationClientConfirmed?: boolean; agreement?: { signed?: boolean } | null; documents?: Array<{ reviewStatus?: string | null }>;
       countryProcedureChecklist?: { total: number; missing: number; replace: number; received: number; verified: number; lines: Array<{ documentType: string; state: string }> } | null;
       journeySla?: { tone?: string; label?: string } | null;
+      stageCoherence?: { guided?: GuidedNextAction | null } | null;
     } | undefined;
     if (!details) return null;
     const checklist = details.countryProcedureChecklist;
+    const guided = details.stageCoherence?.guided ?? guidedNext;
     return {
       evaluationConfirmed: Boolean(details.evaluationClientConfirmed),
       paymentConfirmed: paymentAlreadyConfirmed,
       protocolSigned: details.agreement ? Boolean(details.agreement.signed) : null,
       checklist: checklist ? { total: checklist.total, missing: checklist.missing, replace: checklist.replace, received: checklist.received, verified: checklist.verified, missingNames: checklist.lines.filter((line) => line.state === "missing").map((line) => line.documentType), replaceNames: checklist.lines.filter((line) => line.state === "replace").map((line) => line.documentType) } : null,
       pendingDocuments: (details.documents ?? []).filter((document) => ["pending", "received", "uploaded"].includes(String(document.reviewStatus ?? "").toLowerCase())).length,
-      guided: guidedNext ? { canAdvance: guidedNext.canAdvance, reason: guidedNext.reason, buttonLabel: guidedNext.buttonLabel, focusTab: guidedNext.focusTab ?? null } : null,
+      guided: guided ? { canAdvance: guided.canAdvance, reason: guided.reason, buttonLabel: guided.buttonLabel, focusTab: guided.focusTab ?? null } : null,
       sla: details.journeySla?.label ? { tone: String(details.journeySla.tone ?? ""), label: details.journeySla.label } : null,
     };
-  }, [data, paymentAlreadyConfirmed, guidedNext]);
+  }, [fullDossier.data, paymentAlreadyConfirmed, guidedNext]);
   const isPreDossierAccount = candidate?.source === "ACCOUNT_ONLY";
   const evaluationBlocksActivation = isPreDossierAccount
     && candidate?.evaluationDeclarationStatus !== "not_declared"

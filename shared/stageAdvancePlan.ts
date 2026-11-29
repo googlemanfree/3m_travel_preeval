@@ -8,8 +8,8 @@ export const BATCH_ADVANCE_MAX = 25;
 export const ADVANCE_TARGETS = ["PENDING_48H", "PUBLISHED", "DOCUMENTS_CHECK", "SUBMITTED"] as const;
 export type AdvanceTarget = (typeof ADVANCE_TARGETS)[number];
 
+/** Réponse de la fiche complète (getCandidate360) : seule « stageCoherence » est lue. */
 export type AdvanceDetails = {
-  candidate?: { fullName?: string | null; folderCode?: string | null } | null;
   stageCoherence?: { adminStatus?: string | null; guided?: { canAdvance?: boolean; nextStage?: string | null; reason?: string | null } | null } | null;
 } | null | undefined;
 
@@ -18,13 +18,15 @@ export type AdvanceLine = { ref: string; fullName: string; reference: string; fr
 const stageLabel = (stage: string | null | undefined) => (stage && stage in ADMIN_STAGE_CATALOG ? ADMIN_STAGE_CATALOG[stage as keyof typeof ADMIN_STAGE_CATALOG].label : stage ?? "—");
 export const advanceStageLabel = stageLabel;
 
-export function planStageAdvance(ref: string, details: AdvanceDetails, failure?: string): AdvanceLine {
-  const fullName = details?.candidate?.fullName?.trim() || ref;
-  const reference = details?.candidate?.folderCode?.trim() || ref;
+export function planStageAdvance(ref: string, details: AdvanceDetails, failure?: string, info?: { fullName?: string | null; reference?: string | null }): AdvanceLine {
+  const fullName = info?.fullName?.trim() || ref;
+  const reference = info?.reference?.trim() || ref;
   const base = { ref, fullName, reference, from: details?.stageCoherence?.adminStatus ?? null };
   if (!/^(online|agency)_\d+$/.test(ref)) return { ...base, to: null, canAdvance: false, reason: "Seuls les dossiers ouverts (en ligne ou agence) avancent par étape." };
   if (failure || !details) return { ...base, to: null, canAdvance: false, reason: failure || "Fiche illisible : réessayez." };
   const guided = details.stageCoherence?.guided;
+  // Sans le calcul des prérequis (fiche incomplète), on n'avance jamais « à l'aveugle ».
+  if (!guided) return { ...base, to: null, canAdvance: false, reason: "Prérequis non calculables pour ce dossier : ouvrez sa fiche pour l’avancer." };
   const next = guided?.nextStage ?? null;
   if (!guided?.canAdvance || !next) return { ...base, to: null, canAdvance: false, reason: guided?.reason?.trim() || "Aucune étape suivante possible." };
   if (!(ADVANCE_TARGETS as readonly string[]).includes(next)) return { ...base, to: null, canAdvance: false, reason: "La décision favorable se valide dossier par dossier." };
