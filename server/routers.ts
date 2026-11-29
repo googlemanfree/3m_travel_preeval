@@ -115,6 +115,7 @@ import { adminProcedureCircuitRouter } from "./routers/adminProcedureCircuit";
 import { candidateProcedureCircuitRouter } from "./routers/candidateProcedureCircuit";
 import { adminAgencyDeliverablesRouter } from "./routers/adminAgencyDeliverables";
 import { adminEmailHealthRouter } from "./routers/adminEmailHealth";
+import { adminCountryGridsRouter } from "./routers/adminCountryGrids";
 import { candidateAgencyDeliverablesRouter } from "./routers/candidateAgencyDeliverables";
 import { profileUndoRouter } from "./routers/profileUndo";
 import { consistencyRouter } from "./routers/consistency";
@@ -275,6 +276,7 @@ export const appRouter = router({
   candidateProcedureCircuit: candidateProcedureCircuitRouter,
   adminAgencyDeliverables: adminAgencyDeliverablesRouter,
   adminEmailHealth: adminEmailHealthRouter,
+  adminCountryGrids: adminCountryGridsRouter,
   candidateAgencyDeliverables: candidateAgencyDeliverablesRouter,
   profileUndo: profileUndoRouter,
   consistency: consistencyRouter,

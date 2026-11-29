@@ -52,9 +52,13 @@ const translateQuoted = (value: string): string => UNITS.reduce((text, [pattern,
 
 /** Mention de source des listes de pièces (« Source officielle : <nom> (à confirmer avant dépôt). ») : le nom de la source reste tel quel. */
 const SOURCE_CITATION_RE = /^Source officielle : (.+) \(à confirmer avant dépôt\)\.$/;
+const REVIEWED_CITATION_RE = /^Source officielle : (.+) \(relu par l['’]agence le (\d{2})\/(\d{2})\/(\d{4})\)\.$/;
 const sourceCitation = (key: string): string | null => {
   const match = SOURCE_CITATION_RE.exec(key);
-  return match ? `Official source: ${match[1]} (to be confirmed before filing).` : null;
+  if (match) return `Official source: ${match[1]} (to be confirmed before filing).`;
+  const reviewed = REVIEWED_CITATION_RE.exec(key);
+  const month = reviewed ? MONTH_NAMES_EN[Number(reviewed[3]) - 1] : null;
+  return reviewed && month ? `Official source: ${reviewed[1]} (reviewed by the agency on ${month} ${Number(reviewed[2])}, ${reviewed[4]}).` : null;
 };
 
 /**
