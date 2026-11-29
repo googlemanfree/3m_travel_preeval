@@ -63,3 +63,19 @@ Tant que le domaine ne pointe pas vers le nouvel hébergeur, le retour arrière 
 - Le fournisseur de base (MySQL 8) et de stockage de fichiers, et leur coût mensuel face aux crédits Manus.
 - Si la connexion Manus (OAuth) est réellement utilisée par quelqu'un.
 - La date de la fenêtre de bascule.
+
+## 7. Votre part (ce que je ne peux pas faire à votre place)
+
+Je n'ai aucun accès à la base ni au stockage de Manus : c'est voulu, et c'est ce qui garantit que je ne peux rien y casser. Les trois choses ci-dessous viennent donc de vous.
+
+1. **Récupérer l'adresse de connexion de la base** dans l'interface Manus (section « Base de données », informations de connexion). Si Manus n'en propose pas pour l'extérieur, demandez à leur assistance un export complet de la base : c'est le point qui décide de la suite. Ne collez jamais cette adresse dans une conversation.
+2. **Lancer la sauvegarde** (lecture seule, depuis un ordinateur qui a le client MySQL) :
+
+   ```bash
+   DATABASE_URL='mysql://utilisateur:motdepasse@hôte:port/base' bash scripts/backup-database.sh
+   ```
+
+   Le script écrit le dump compressé, son empreinte (`.sha256`) et le nombre de lignes par table (`.comptes.txt`). Il ne modifie rien dans la base (testé avec un compte qui n'a que le droit de lecture). Gardez les fichiers sur au moins deux supports, hors de Manus et hors de Railway.
+3. **Choisir** le fournisseur MySQL et le stockage de fichiers (voir §6), et la date de bascule.
+
+Une fois la sauvegarde faite, la suite (base de répétition, copie des fichiers, répétition générale) peut être dirigée par moi en vous demandant seulement une validation avant la bascule finale.
