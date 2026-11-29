@@ -85,3 +85,26 @@ describe("reconnaissance du pays : mots entiers uniquement", () => {
     expect(gridsForDestination("Royaume-Uni").country?.sourceKey).toBe("royaume uni");
   });
 });
+
+describe("grilles de pièces : Japon, Corée du Sud, Malaisie, Inde, Afrique du Sud, Chypre, Serbie, Rwanda", () => {
+  it("pièces propres à chaque pays", () => {
+    expect(types("Japon", "Visa d'études")).toContain("Certificat d'éligibilité (COE)");
+    expect(types("Corée du Sud", "Visa d'études")).toContain("Certificat de solde bancaire");
+    expect(types("Malaisie", "Visa d'études")).toContain("Lettre d'approbation de visa étudiant");
+    expect(types("Inde", "Visiteur")).toContain("Éligibilité à l'e-Visa");
+    expect(types("Afrique du Sud", "Travail")).toContain("Évaluation du diplôme");
+    expect(types("Chypre", "Visa d'études")).toContain("Certificat médical");
+    expect(types("Serbie", "Travail")).toContain("Offre d'emploi");
+    expect(types("Rwanda", "Visa d'études")).toContain("Lettre d'admission");
+  });
+  it("ni justificatif de domicile par défaut ni mot canadien, et « inde » ne capte pas l'Indonésie", () => {
+    for (const country of ["Japon", "Corée du Sud", "Malaisie", "Inde", "Afrique du Sud", "Chypre", "Serbie", "Rwanda"]) {
+      for (const kind of ["Visa d'études", "Travail", "Visiteur"]) {
+        const names = types(country, kind).join("|");
+        expect(names, `${country}/${kind}`).not.toMatch(/Justificatif de domicile|EIMT|LMIA|CAQ|DLI/);
+      }
+    }
+    expect(gridsForDestination("Indonésie").country).toBeNull();
+    expect(gridsForDestination("Inde").country?.sourceKey).toBe("inde");
+  });
+});
