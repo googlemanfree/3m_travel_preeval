@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Users,
@@ -62,6 +62,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
+import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 import {
   CANDIDATE_PAGE_SIZES,
@@ -486,6 +487,8 @@ export default function CandidatesManager() {
   const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>("tous");
   const [showTestRecords, setShowTestRecords] = useState(false);
   const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>("all");
+  const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
+  const [relanceOpen, setRelanceOpen] = useState(false);
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -619,6 +622,10 @@ export default function CandidatesManager() {
     createdAt: new Date(candidate.createdAt).toISOString(),
   })) as Candidate[];
   const filteredCandidates = candidates;
+  const relanceLog = useRelanceLog(useMemo(() => filteredCandidates.map((candidate) => String(candidate.id)), [filteredCandidates]));
+  const selectedRows = useMemo(() => filteredCandidates.filter((candidate) => selectedRefs.includes(String(candidate.id))), [filteredCandidates, selectedRefs]);
+  const relancableSelected = selectedRows.filter((candidate) => relancePlan(candidate as never).href).length;
+  const toggleSelected = (ref: string) => setSelectedRefs((current) => (current.includes(ref) ? current.filter((value) => value !== ref) : [...current, ref]));
   const destinations = React.useMemo(() => Array.from(new Set(candidates.map(candidate => candidate.destination))).sort((a, b) => a.localeCompare(b, "fr")), [candidates]);
   const totalPages = data?.totalPages ?? 1;
   const totalCandidates = data?.total ?? 0;
@@ -1095,10 +1102,28 @@ export default function CandidatesManager() {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-lg shadow-md overflow-hidden"
         >
+          {selectedRefs.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm" data-testid="selection-bar" role="status">
+              <span className="font-semibold text-green-900">{selectedRefs.length} sélectionné(s)</span>
+              <Button type="button" size="sm" className="bg-green-600 text-white hover:bg-green-700" disabled={relancableSelected === 0} onClick={() => setRelanceOpen(true)} data-testid="relance-batch-open">
+                Relancer par WhatsApp ({relancableSelected})
+              </Button>
+              <button type="button" className="text-green-900 underline" onClick={() => setSelectedRefs([])} data-testid="selection-clear">Tout désélectionner</button>
+            </div>
+          )}
           <div className="overflow-x-auto" role="region" aria-label="Liste des candidats (défilement horizontal)" tabIndex={0}>
             <table className="w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
+                  <th className="w-10 px-3 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Sélectionner tous les candidats de la page"
+                      data-testid="select-all"
+                      checked={filteredCandidates.length > 0 && filteredCandidates.every((candidate) => selectedRefs.includes(String(candidate.id)))}
+                      onChange={(event) => setSelectedRefs(event.target.checked ? filteredCandidates.map((candidate) => String(candidate.id)) : [])}
+                    />
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700">
                     Candidat
                   </th>
@@ -1128,6 +1153,9 @@ export default function CandidatesManager() {
                     transition={{ delay: idx * 0.05 }}
                     className="border-b hover:bg-gray-50 transition-colors"
                   >
+                    <td className="px-3 py-4">
+                      <input type="checkbox" aria-label={`Sélectionner ${candidate.fullName}`} data-testid="select-row" checked={selectedRefs.includes(String(candidate.id))} onChange={() => toggleSelected(String(candidate.id))} />
+                    </td>
                     <td className="px-6 py-4">
                       <div>
                         <p className="font-semibold text-gray-900">
@@ -1146,6 +1174,7 @@ export default function CandidatesManager() {
                           const tone = action.tone === "urgent" ? "text-red-700" : action.tone === "todo" ? "text-blue-800" : action.tone === "wait" ? "text-amber-700" : "text-emerald-700";
                           return <p className={`mt-1 text-xs font-semibold ${tone}`} data-testid="next-action">→ {action.label}</p>;
                         })()}
+                        <RelanceButton row={candidate as never} lastAt={relanceLog.data?.[String(candidate.id)]?.at} />
                         {(candidate.evaluationWithCv || candidate.cvReceived) && (
                           <a href={`/admin/bilans?q=${encodeURIComponent(candidate.email)}`} className={`mr-1 mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${candidate.evaluated ?? candidate.bilanSent ? "bg-slate-100 text-slate-700" : "bg-emerald-100 text-emerald-900"}`} data-testid="cv-badge" title={candidate.evaluated ?? candidate.bilanSent ? "CV reçu, déjà évalué — ouvrir le bilan" : "CV reçu, bilan à préparer — ouvrir le bilan"}>
                             {candidate.bilanSent ? "CV reçu · bilan envoyé" : (candidate.evaluated ?? false) ? "CV reçu · évalué" : "CV reçu"}
@@ -1325,6 +1354,7 @@ export default function CandidatesManager() {
         }}
       />
 
+      <RelanceBatchDialog rows={selectedRows as never} open={relanceOpen} onOpenChange={setRelanceOpen} lastByRef={relanceLog.data ?? {}} />
       <Dialog open={Boolean(csvPreview)} onOpenChange={(open) => { if (!open) setCsvPreview(null); }}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>

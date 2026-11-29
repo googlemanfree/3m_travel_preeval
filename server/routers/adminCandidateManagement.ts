@@ -2295,6 +2295,33 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Dernières relances WhatsApp des candidats affichés (journal partagé entre conseillers). */
+  relanceLog: publicProcedure
+    .input(z.object({ refs: z.array(z.string().max(40)).max(200) }))
+    .query(async ({ input, ctx }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) return {};
+      const { readRelanceLog } = await import("../services/candidateRelanceLog");
+      return readRelanceLog(db, input.refs);
+    }),
+
+  /** Note qu'une relance WhatsApp a été ouverte pour ce candidat (le message lui-même n'est pas conservé). */
+  logRelance: publicProcedure
+    .input(z.object({ refs: z.array(z.string().max(40)).min(1).max(100), action: z.enum(NEXT_ACTION_KEYS) }))
+    .mutation(async ({ input, ctx }) => {
+      const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { recordRelance, isValidCandidateRef } = await import("../services/candidateRelanceLog");
+      const refs = Array.from(new Set(input.refs.filter(isValidCandidateRef)));
+      const at = new Date().toISOString();
+      for (const ref of refs) await recordRelance(db, ref, { at, action: input.action, by: admin.email });
+      const { recordAdminAuditFromContext } = await import("../services/adminAudit");
+      await recordAdminAuditFromContext(ctx as any, { adminAccountId: admin.id ?? null, adminEmail: admin.email, action: "candidate_whatsapp_relance", category: "access", resourceType: "candidate", resourceId: refs.length === 1 ? refs[0] : null, details: { count: refs.length, nextAction: input.action } } as any);
+      return { success: true, at, count: refs.length };
+    }),
+
   list: publicProcedure.input(candidateFilterSchema).query(async ({ input, ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);
     const db = await getDb();
