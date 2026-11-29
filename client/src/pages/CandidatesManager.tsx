@@ -63,6 +63,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl, reviewSeriesUrl } from "@/lib/openAndEvaluate";
+import { StageAdvanceDialog } from "@/components/StageAdvanceDialog";
 import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
 import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
 import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
@@ -499,6 +500,7 @@ export default function CandidatesManager() {
   const unused = useUnusedAccesses();
   const [unusedOpen, setUnusedOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [advanceOpen, setAdvanceOpen] = useState(false);
   const adminToken = getAdminSessionToken();
   const reviewQueue = trpc.adminCandidateManagement.nextDocumentsToReview.useQuery({ sessionToken: adminToken, skip: [] }, { enabled: Boolean(adminToken), staleTime: 30_000, retry: false });
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
@@ -1143,6 +1145,9 @@ export default function CandidatesManager() {
               <Button type="button" size="sm" className="bg-green-600 text-white hover:bg-green-700" disabled={relancableSelected === 0} onClick={() => setRelanceOpen(true)} data-testid="relance-batch-open">
                 Relancer par WhatsApp ({relancableSelected})
               </Button>
+              <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => setAdvanceOpen(true)} data-testid="stage-advance-open">
+                Faire avancer d’une étape
+              </Button>
               <button type="button" className="text-green-900 underline" onClick={() => setSelectedRefs([])} data-testid="selection-clear">Tout désélectionner</button>
             </div>
           )}
@@ -1390,6 +1395,7 @@ export default function CandidatesManager() {
         }}
       />
 
+      <StageAdvanceDialog refs={selectedRefs} open={advanceOpen} onOpenChange={setAdvanceOpen} onDone={() => { void refetch(); }} />
       <DossierBulkImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} onImported={() => { void refetch(); }} />
       <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
       <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />
