@@ -55,7 +55,7 @@ describe("poste de pilotage 360 : performance et robustesse (garde-fous de code)
   it("le tableau de bord charge la fiche 360 à l'ouverture d'une fiche seulement (chargement différé avec écran d'attente)", () => {
     const dashboard = read("client/src/pages/AdminDashboard.tsx");
     expect(dashboard).not.toMatch(/import \{ Candidate360Workspace \} from/);
-    expect(dashboard).toMatch(/const Candidate360Workspace = lazy\(\(\) => import\("@\/components\/Candidate360Workspace"\)/);
+    expect(dashboard).toMatch(/const Candidate360Workspace = lazyWithTimeout\(\(\) => import\("@\/components\/Candidate360Workspace"\)/);
     expect(dashboard).toContain('data-testid="fiche-360-chargement"');
   });
 });

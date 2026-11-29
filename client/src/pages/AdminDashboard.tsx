@@ -7,7 +7,7 @@ import { cvBadgeLabel, dossierCvNote, passportPhotoForEmployersApplies } from "@
 import AdminBilansBanner from "@/components/AdminBilansBanner";
 import { scrollBehavior } from "@/lib/motion";
 import { isPreDossierStatus } from "@shared/candidateStatus";
-import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
+import React, { Suspense, useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import { evaluationSourceTypeOf } from "@/lib/evaluationSourceType";
 
@@ -119,6 +119,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
+import { lazyWithTimeout } from "@/lib/lazyWithTimeout";
 import { AdminClientHandover, type HandoverResult } from "@/components/AdminClientHandover";
 import {
   Search,
@@ -172,20 +173,20 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useLocation } from "wouter";
-const AdminPaymentManagement = lazy(() => import("@/components/AdminPaymentManagement").then((module) => ({ default: module.AdminPaymentManagement })));
-const AdminPaymentInstructions = lazy(() => import("@/components/AdminPaymentInstructions").then((module) => ({ default: module.AdminPaymentInstructions })));
+const AdminPaymentManagement = lazyWithTimeout(() => import("@/components/AdminPaymentManagement").then((module) => ({ default: module.AdminPaymentManagement })));
+const AdminPaymentInstructions = lazyWithTimeout(() => import("@/components/AdminPaymentInstructions").then((module) => ({ default: module.AdminPaymentInstructions })));
 import { AdminReservationPayments } from "@/components/AdminReservationPayments";
-const AdminDocumentsManagement = lazy(() => import("@/components/AdminDocumentsManagement").then((module) => ({ default: module.AdminDocumentsManagement })));
+const AdminDocumentsManagement = lazyWithTimeout(() => import("@/components/AdminDocumentsManagement").then((module) => ({ default: module.AdminDocumentsManagement })));
 import AdminEmailDeliveryManagement from "@/components/AdminEmailDeliveryManagement";
 import AdminNotificationBell from "@/components/AdminNotificationBell";
 import AdminAuditLogPanel from "@/components/AdminAuditLogPanel";
 import AdminCandidateActivationPanel from "@/components/AdminCandidateActivationPanel";
-const AdminContractsReceiptsDesk = lazy(() => import("@/components/AdminContractsReceiptsDesk"));
-const AdminNoEvaluationOutreachPanel = lazy(() => import("@/components/AdminNoEvaluationOutreachPanel"));
-const AdminPreDossierAccountsPanel = lazy(() => import("@/components/AdminPreDossierAccountsPanel"));
+const AdminContractsReceiptsDesk = lazyWithTimeout(() => import("@/components/AdminContractsReceiptsDesk"));
+const AdminNoEvaluationOutreachPanel = lazyWithTimeout(() => import("@/components/AdminNoEvaluationOutreachPanel"));
+const AdminPreDossierAccountsPanel = lazyWithTimeout(() => import("@/components/AdminPreDossierAccountsPanel"));
 import AdminRedundantPreAccountsPanel from "@/components/AdminRedundantPreAccountsPanel";
 import AdminGuichetPanel from "@/components/AdminGuichetPanel";
-const AdminCockpitControlBoard = lazy(() => import("@/components/AdminCockpitControlBoard"));
+const AdminCockpitControlBoard = lazyWithTimeout(() => import("@/components/AdminCockpitControlBoard"));
 import AdminCandidateCockpitStrip from "@/components/AdminCandidateCockpitStrip";
 import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
@@ -206,45 +207,45 @@ import {
 import { isOpenableStoredUrl } from "@shared/storedFileUrl";
 import AdminPilotageQueue from "@/components/AdminPilotageQueue";
 import AdminDelayStats from "@/components/AdminDelayStats";
-const AdminTourismRequests = lazy(() => import("@/components/AdminTourismRequests").then((module) => ({ default: module.AdminTourismRequests })));
-const AdminConsularRegistry = lazy(() => import("@/components/AdminConsularRegistry").then((module) => ({ default: module.AdminConsularRegistry })));
+const AdminTourismRequests = lazyWithTimeout(() => import("@/components/AdminTourismRequests").then((module) => ({ default: module.AdminTourismRequests })));
+const AdminConsularRegistry = lazyWithTimeout(() => import("@/components/AdminConsularRegistry").then((module) => ({ default: module.AdminConsularRegistry })));
 import { AdminDestinationAnalytics } from "@/components/AdminDestinationAnalytics";
 import AdminRegistrationProfile from "@/components/AdminRegistrationProfile";
 import { AdminCurrencyRates } from "@/components/AdminCurrencyRates";
 import { AdminPassportCorrectionHistory } from "@/components/AdminPassportCorrectionHistory";
-const AdminEvisaCatalogueManager = lazy(() => import("@/components/AdminEvisaCatalogueManager").then((module) => ({ default: module.AdminEvisaCatalogueManager })));
-const AdminRouteHealthManager = lazy(() => import("@/components/AdminRouteHealthManager").then((module) => ({ default: module.AdminRouteHealthManager })));
+const AdminEvisaCatalogueManager = lazyWithTimeout(() => import("@/components/AdminEvisaCatalogueManager").then((module) => ({ default: module.AdminEvisaCatalogueManager })));
+const AdminRouteHealthManager = lazyWithTimeout(() => import("@/components/AdminRouteHealthManager").then((module) => ({ default: module.AdminRouteHealthManager })));
 import { AdminSystemStatus } from "@/components/AdminSystemStatus";
 import { AdminSchedulerPanel, SchedulerDryRunBanner, SchedulerModeBadge } from "@/components/AdminSchedulerPanel";
 import { AdminSimulatorHealth } from "@/components/AdminSimulatorHealth";
 import { AdminFooterEngagement } from "@/components/AdminFooterEngagement";
-const AdminPlacementPipeline = lazy(() => import("@/components/AdminPlacementPipeline").then((module) => ({ default: module.AdminPlacementPipeline })));
+const AdminPlacementPipeline = lazyWithTimeout(() => import("@/components/AdminPlacementPipeline").then((module) => ({ default: module.AdminPlacementPipeline })));
 import { AdminPartnerModule } from "@/components/AdminPartnerModule";
-const AdminPartnership = lazy(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));
+const AdminPartnership = lazyWithTimeout(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));
 import { AdminCvthequeReview } from "@/components/AdminCvthequeReview";
-const AdminRecruitmentInbox = lazy(() => import("@/components/AdminRecruitmentInbox").then((module) => ({ default: module.AdminRecruitmentInbox })));
+const AdminRecruitmentInbox = lazyWithTimeout(() => import("@/components/AdminRecruitmentInbox").then((module) => ({ default: module.AdminRecruitmentInbox })));
 import { AdminEvaluationJourneyBoard } from "@/components/AdminEvaluationJourneyBoard";
-const AdminEvaluationFormEditor = lazy(() => import("@/components/AdminEvaluationFormEditor").then((module) => ({ default: module.AdminEvaluationFormEditor })));
-const AdminCountryCatalog = lazy(() => import("@/components/AdminCountryCatalog").then((module) => ({ default: module.AdminCountryCatalog })));
-const AdminStudyCatalog = lazy(() => import("@/components/AdminStudyCatalog").then((module) => ({ default: module.AdminStudyCatalog })));
-const AdminJobOffers = lazy(() => import("@/components/AdminJobOffers").then((module) => ({ default: module.AdminJobOffers })));
-const AdminStayPrograms = lazy(() => import("@/components/AdminStayPrograms").then((module) => ({ default: module.AdminStayPrograms })));
-const AdminActivationSafety = lazy(() => import("@/components/AdminActivationSafety").then((module) => ({ default: module.AdminActivationSafety })));
-const AdminRemoteSupport = lazy(() => import("@/components/AdminRemoteSupport").then((module) => ({ default: module.AdminRemoteSupport })));
-const AdminInsights = lazy(() => import("@/components/AdminInsights").then((module) => ({ default: module.AdminInsights })));
-const AdminOps = lazy(() => import("@/components/AdminOps").then((module) => ({ default: module.AdminOps })));
-const AdminContent = lazy(() => import("@/components/AdminContent").then((module) => ({ default: module.AdminContent })));
-const AdminPrivacyCenter = lazy(() => import("@/components/AdminPrivacyCenter").then((module) => ({ default: module.AdminPrivacyCenter })));
+const AdminEvaluationFormEditor = lazyWithTimeout(() => import("@/components/AdminEvaluationFormEditor").then((module) => ({ default: module.AdminEvaluationFormEditor })));
+const AdminCountryCatalog = lazyWithTimeout(() => import("@/components/AdminCountryCatalog").then((module) => ({ default: module.AdminCountryCatalog })));
+const AdminStudyCatalog = lazyWithTimeout(() => import("@/components/AdminStudyCatalog").then((module) => ({ default: module.AdminStudyCatalog })));
+const AdminJobOffers = lazyWithTimeout(() => import("@/components/AdminJobOffers").then((module) => ({ default: module.AdminJobOffers })));
+const AdminStayPrograms = lazyWithTimeout(() => import("@/components/AdminStayPrograms").then((module) => ({ default: module.AdminStayPrograms })));
+const AdminActivationSafety = lazyWithTimeout(() => import("@/components/AdminActivationSafety").then((module) => ({ default: module.AdminActivationSafety })));
+const AdminRemoteSupport = lazyWithTimeout(() => import("@/components/AdminRemoteSupport").then((module) => ({ default: module.AdminRemoteSupport })));
+const AdminInsights = lazyWithTimeout(() => import("@/components/AdminInsights").then((module) => ({ default: module.AdminInsights })));
+const AdminOps = lazyWithTimeout(() => import("@/components/AdminOps").then((module) => ({ default: module.AdminOps })));
+const AdminContent = lazyWithTimeout(() => import("@/components/AdminContent").then((module) => ({ default: module.AdminContent })));
+const AdminPrivacyCenter = lazyWithTimeout(() => import("@/components/AdminPrivacyCenter").then((module) => ({ default: module.AdminPrivacyCenter })));
 import { AdminOperationsControlCenter } from "@/components/AdminOperationsControlCenter";
 import AdminTodayDashboard, { type TodayCandidate } from "@/components/AdminTodayDashboard";
 import { AdminCandidateKanban, getNextKanbanStatus, type KanbanCandidate } from "@/components/AdminCandidateKanban";
-const AdminCalendarView = lazy(() => import("@/components/AdminCalendarView").then((module) => ({ default: module.AdminCalendarView })));
-const UnifiedRequestInbox = lazy(() => import("@/components/UnifiedRequestInbox").then((module) => ({ default: module.UnifiedRequestInbox })));
+const AdminCalendarView = lazyWithTimeout(() => import("@/components/AdminCalendarView").then((module) => ({ default: module.AdminCalendarView })));
+const UnifiedRequestInbox = lazyWithTimeout(() => import("@/components/UnifiedRequestInbox").then((module) => ({ default: module.UnifiedRequestInbox })));
 // Chargée à l'ouverture d'une fiche seulement : ce composant d'environ 2 500 lignes alourdissait chaque ouverture du tableau de bord.
 /** Repli affiché pendant le chargement d'un onglet (chargé à la demande pour alléger l'ouverture de l'administration). */
 const AdminTabFallback = () => <div role="status" aria-live="polite" className="space-y-3 p-4" data-testid="admin-tab-chargement"><div className="h-6 w-1/3 animate-pulse rounded bg-slate-200" /><div className="h-24 animate-pulse rounded bg-slate-100" /><span className="sr-only">Chargement de l'onglet…</span></div>;
 
-const Candidate360Workspace = lazy(() => import("@/components/Candidate360Workspace").then(({ Candidate360Workspace: Workspace }) => ({ default: Workspace })));
+const Candidate360Workspace = lazyWithTimeout(() => import("@/components/Candidate360Workspace").then(({ Candidate360Workspace: Workspace }) => ({ default: Workspace })));
 import { adminLoginUrl, clearAdminSession, isAdminSessionError } from "@/lib/adminSession";
 import FlightAgentDashboard from "@/pages/FlightAgentDashboard";
 import { AdvisorEvaluationReviewQueue } from "@/components/AdvisorEvaluationReviewQueue";
@@ -256,8 +257,8 @@ import { AdminProfileUndo } from "@/components/AdminProfileUndo";
 import type { EvaluationDeclarationStatus } from "@shared/evaluationDeclaration";
 import { AdminWorkQueueBar } from "@/components/AdminWorkQueueBar";
 import { AdminCommunicationDesk } from "@/components/AdminCommunicationDesk";
-const AdminTasksBoard = lazy(() => import("@/components/AdminTasksBoard").then((module) => ({ default: module.AdminTasksBoard })));
-const AdminRegistrationFunnel = lazy(() => import("@/components/AdminRegistrationFunnel"));
+const AdminTasksBoard = lazyWithTimeout(() => import("@/components/AdminTasksBoard").then((module) => ({ default: module.AdminTasksBoard })));
+const AdminRegistrationFunnel = lazyWithTimeout(() => import("@/components/AdminRegistrationFunnel"));
 import AdminEmailHealth from "@/components/AdminEmailHealth";
 import AdminCountryGrids from "@/components/AdminCountryGrids";
 import AdminWeeklyReport from "@/components/AdminWeeklyReport";
@@ -276,7 +277,7 @@ import { CountrySelect } from "@/components/CountryPicker";
 import PanelErrorBoundary from "@/components/PanelErrorBoundary";
 import AdminDossierSignals from "@/components/AdminDossierSignals";
 
-const EvaluationDeliveryEditor = lazy(() => import("@/components/EvaluationDeliveryEditor").then(({ EvaluationDeliveryEditor: Editor }) => ({ default: Editor })));
+const EvaluationDeliveryEditor = lazyWithTimeout(() => import("@/components/EvaluationDeliveryEditor").then(({ EvaluationDeliveryEditor: Editor }) => ({ default: Editor })));
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
