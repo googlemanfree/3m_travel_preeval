@@ -20,6 +20,7 @@ const ADMIN_TAB_LABELS: Record<string, string> = {
   "evaluation-review": "Bilans à valider",
   "evaluation-reminders": "Bilans à relancer",
   funnel: "Entonnoir d'inscription",
+  "email-health": "Santé des e-mails",
   "circuit-board": "Circuit par procédure",
   "agency-evaluations": "Évaluations de l'agence",
   documents: "Documents",
@@ -117,6 +118,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
+import { AdminClientHandover, type HandoverResult } from "@/components/AdminClientHandover";
 import {
   Search,
   RefreshCw,
@@ -252,6 +254,7 @@ import { AdminWorkQueueBar } from "@/components/AdminWorkQueueBar";
 import { AdminCommunicationDesk } from "@/components/AdminCommunicationDesk";
 import { AdminTasksBoard } from "@/components/AdminTasksBoard";
 import AdminRegistrationFunnel from "@/components/AdminRegistrationFunnel";
+import AdminEmailHealth from "@/components/AdminEmailHealth";
 import AdminProcedureBoard from "@/components/AdminProcedureBoard";
 import AdminEvaluationsBoard from "@/components/AdminEvaluationsBoard";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -1746,6 +1749,7 @@ function ImportAgencyModal({
     assignedToAdmin: "",
     depositDate: new Date().toISOString().slice(0, 10),
     initialStatus: "DOCUMENTS_CHECK" as AdminStatus,
+    accessMode: "temporary_password" as "temporary_password" | "invite",
   });
 
   const sessionToken = typeof window !== "undefined" ? localStorage.getItem("adminSessionToken") || sessionStorage.getItem("adminSessionToken") || "" : "";
@@ -1762,6 +1766,7 @@ function ImportAgencyModal({
     },
   );
 
+  const [handover, setHandover] = useState<HandoverResult | null>(null);
   const importMutation = trpc.admin.importAgencyDossier.useMutation({
     onSuccess: (result) => {
       const checklistHint = result.procedure?.checklistAdded
@@ -1782,7 +1787,16 @@ function ImportAgencyModal({
         description: `${result.message}${checklistHint}${whatsappHint}${accessHint} ${result.nextStep || ""}`.trim(),
       });
       onImported();
-      onClose();
+      // Étape 2 : remise des accès au client + dépôt des pièces qu'il a apportées.
+      setHandover({
+        fullName: form.fullName,
+        whatsapp: form.whatsapp,
+        folderCode: result.folderCode,
+        dossierId: result.dossierId,
+        linkedCandidateId: result.linkedCandidateId,
+        clientAccessUrl: result.clientAccessUrl,
+        clientCredentials: result.clientCredentials,
+      });
     },
     onError: (err) => {
       toast({ title: "Erreur", description: err.message, variant: "destructive" });
@@ -1808,6 +1822,7 @@ function ImportAgencyModal({
       depositDate: form.depositDate || undefined,
       initialPaymentStatus: form.initialPaymentStatus,
       initialStatus: form.initialStatus,
+      accessMode: form.accessMode,
     });
   };
 
@@ -1822,9 +1837,12 @@ function ImportAgencyModal({
             <Building2 className="w-5 h-5" />
             Ajouter un dossier déjà inscrit en agence
           </DialogTitle>
-          <p className="text-sm text-slate-600">Crée le dossier dynamique (pays × visa), rattache le compte client s’il existe, puis vous pourrez scanner et publier les pièces dans son espace.</p>
+          <p className="text-sm text-slate-600">{handover ? "Remettez ses accès au client et déposez les pièces qu’il a apportées." : "Crée le dossier dynamique (pays × visa), ouvre le compte client (identifiant = son e-mail) et permet de déposer les pièces remises en agence."}</p>
         </DialogHeader>
 
+        {handover ? (
+          <AdminClientHandover sessionToken={sessionToken} result={handover} onDone={onClose} />
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <div>
@@ -1851,6 +1869,18 @@ function ImportAgencyModal({
                 maxLength={320}
               />
               <p className="mt-1 text-xs text-slate-500">Même e-mail que le compte client : le dossier et les documents scannés y seront rattachés.</p>
+            </div>
+
+            <div>
+              <Label htmlFor="accessMode">Accès du client à son espace</Label>
+              <Select value={form.accessMode} onValueChange={(v) => setField("accessMode", v)}>
+                <SelectTrigger id="accessMode"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="temporary_password">Identifiant + mot de passe provisoire (je le remets au client)</SelectItem>
+                  <SelectItem value="invite">Lien d’activation envoyé par e-mail</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-slate-500">Identifiant = e-mail du client. Avec le mot de passe provisoire, rien ne dépend de la réception d’un e-mail ; le client le change à sa première connexion.</p>
             </div>
 
             <div>
@@ -1988,6 +2018,7 @@ function ImportAgencyModal({
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -2861,7 +2892,7 @@ export default function AdminDashboard() {
             <p className="hidden text-xs text-slate-500 sm:block">Un clic ouvre directement le contenu de la section.</p>
           </div>
           <div className="mb-3 grid gap-3 lg:grid-cols-2 2xl:grid-cols-5">
-            <AdminNavGroup title="Pilotage des dossiers"><TabsTrigger value="pilotage" onClick={() => setActiveAdminTab("pilotage")} className="font-bold text-cyan-700">Pilotage synchronisé</TabsTrigger><TabsTrigger value="candidates" onClick={() => setActiveAdminTab("candidates")}>Dossiers</TabsTrigger><TabsTrigger value="pre-dossiers" onClick={() => setActiveAdminTab("pre-dossiers")} className="font-bold text-blue-700">Pré-dossiers</TabsTrigger><TabsTrigger value="tasks" onClick={() => setActiveAdminTab("tasks")} className="font-bold text-blue-700" data-testid="admin-tab-tasks">Tâches & validités</TabsTrigger><TabsTrigger value="inbox" onClick={() => setActiveAdminTab("inbox")}>Demandes unifiées</TabsTrigger><TabsTrigger value="evaluation-review" onClick={() => setActiveAdminTab("evaluation-review")} className="font-bold text-amber-700">Bilans à valider</TabsTrigger><TabsTrigger value="evaluation-reminders" onClick={() => setActiveAdminTab("evaluation-reminders")} className="font-bold text-violet-700">Bilans à relancer</TabsTrigger><TabsTrigger value="agency-evaluations" onClick={() => setActiveAdminTab("agency-evaluations")} className="font-bold text-violet-700" data-testid="admin-tab-agency-evaluations">Évaluations agence</TabsTrigger><TabsTrigger value="circuit-board" onClick={() => setActiveAdminTab("circuit-board")} className="font-bold text-indigo-700" data-testid="admin-tab-circuit-board">Circuit par procédure</TabsTrigger><TabsTrigger value="funnel" onClick={() => setActiveAdminTab("funnel")} className="font-bold text-emerald-700" data-testid="admin-tab-funnel">Entonnoir</TabsTrigger><TabsTrigger value="documents" onClick={() => setActiveAdminTab("documents")}>Documents</TabsTrigger><TabsTrigger value="activations" onClick={() => setActiveAdminTab("activations")}>Activations</TabsTrigger><TabsTrigger value="partners" onClick={() => setActiveAdminTab("partners")} data-testid="admin-tab-partners">Partenaires & placement</TabsTrigger></AdminNavGroup>
+            <AdminNavGroup title="Pilotage des dossiers"><TabsTrigger value="pilotage" onClick={() => setActiveAdminTab("pilotage")} className="font-bold text-cyan-700">Pilotage synchronisé</TabsTrigger><TabsTrigger value="candidates" onClick={() => setActiveAdminTab("candidates")}>Dossiers</TabsTrigger><TabsTrigger value="pre-dossiers" onClick={() => setActiveAdminTab("pre-dossiers")} className="font-bold text-blue-700">Pré-dossiers</TabsTrigger><TabsTrigger value="tasks" onClick={() => setActiveAdminTab("tasks")} className="font-bold text-blue-700" data-testid="admin-tab-tasks">Tâches & validités</TabsTrigger><TabsTrigger value="inbox" onClick={() => setActiveAdminTab("inbox")}>Demandes unifiées</TabsTrigger><TabsTrigger value="evaluation-review" onClick={() => setActiveAdminTab("evaluation-review")} className="font-bold text-amber-700">Bilans à valider</TabsTrigger><TabsTrigger value="evaluation-reminders" onClick={() => setActiveAdminTab("evaluation-reminders")} className="font-bold text-violet-700">Bilans à relancer</TabsTrigger><TabsTrigger value="agency-evaluations" onClick={() => setActiveAdminTab("agency-evaluations")} className="font-bold text-violet-700" data-testid="admin-tab-agency-evaluations">Évaluations agence</TabsTrigger><TabsTrigger value="circuit-board" onClick={() => setActiveAdminTab("circuit-board")} className="font-bold text-indigo-700" data-testid="admin-tab-circuit-board">Circuit par procédure</TabsTrigger><TabsTrigger value="email-health" onClick={() => setActiveAdminTab("email-health")} className="font-bold text-sky-700" data-testid="admin-tab-email-health">Santé e-mails</TabsTrigger><TabsTrigger value="funnel" onClick={() => setActiveAdminTab("funnel")} className="font-bold text-emerald-700" data-testid="admin-tab-funnel">Entonnoir</TabsTrigger><TabsTrigger value="documents" onClick={() => setActiveAdminTab("documents")}>Documents</TabsTrigger><TabsTrigger value="activations" onClick={() => setActiveAdminTab("activations")}>Activations</TabsTrigger><TabsTrigger value="partners" onClick={() => setActiveAdminTab("partners")} data-testid="admin-tab-partners">Partenaires & placement</TabsTrigger></AdminNavGroup>
             <AdminNavGroup title="Services & catalogue"><TabsTrigger value="tourism" onClick={() => setActiveAdminTab("tourism")}>Tourisme & Devis</TabsTrigger><TabsTrigger value="consular" onClick={() => setActiveAdminTab("consular")} className="font-bold text-blue-600">Consulats & Liens</TabsTrigger><TabsTrigger value="destination-analytics" onClick={() => setActiveAdminTab("destination-analytics")} className="font-bold text-indigo-700">Destinations</TabsTrigger><TabsTrigger value="evisa-catalogue" onClick={() => setActiveAdminTab("evisa-catalogue")} className="font-bold text-cyan-700">Catalogue e‑Visa</TabsTrigger><TabsTrigger value="evaluation-config" onClick={() => setActiveAdminTab("evaluation-config")} data-testid="admin-tab-evaluation-config">Évaluation & pays</TabsTrigger><TabsTrigger value="study-catalog" onClick={() => setActiveAdminTab("study-catalog")} data-testid="admin-tab-study-catalog">Écoles & études<InboxBadge count={opportunitiesInbox.data?.study} label="candidatures études à traiter" /></TabsTrigger><TabsTrigger value="job-offers" onClick={() => setActiveAdminTab("job-offers")} data-testid="admin-tab-job-offers">Offres d'emploi<InboxBadge count={opportunitiesInbox.data?.jobs} label="éléments emploi à traiter (offres à modérer, candidatures, signalements)" /></TabsTrigger><TabsTrigger value="stay-programs" onClick={() => setActiveAdminTab("stay-programs")} data-testid="admin-tab-stay-programs">Séjours<InboxBadge count={opportunitiesInbox.data?.stay} label="demandes de séjour à traiter" /></TabsTrigger><TabsTrigger value="activation-safety" onClick={() => setActiveAdminTab("activation-safety")} className="font-bold text-rose-700" data-testid="admin-tab-activation-safety">Activations à contrôler</TabsTrigger><TabsTrigger value="remote-support" onClick={() => setActiveAdminTab("remote-support")} className="font-bold text-blue-700" data-testid="admin-tab-remote-support">Accompagnement à distance</TabsTrigger><TabsTrigger value="insights" onClick={() => setActiveAdminTab("insights")} className="font-bold text-indigo-700" data-testid="admin-tab-insights">Pilotage avancé</TabsTrigger><TabsTrigger value="ops" onClick={() => setActiveAdminTab("ops")} className="font-bold text-teal-700" data-testid="admin-tab-ops">Outils et contrôles</TabsTrigger><TabsTrigger value="content" onClick={() => setActiveAdminTab("content")} className="font-bold text-fuchsia-700" data-testid="admin-tab-content">Contenu du site</TabsTrigger></AdminNavGroup>
             <AdminNavGroup title="Réservations & finance"><TabsTrigger value="calendar" onClick={() => setActiveAdminTab("calendar")}>Calendrier</TabsTrigger><TabsTrigger value="payments" onClick={() => setActiveAdminTab("payments")}>Paiements {pendingPaymentApplications.length > 0 && <Badge className="h-5 min-w-5 rounded-full bg-amber-700 px-1.5 text-[10px] text-white">{pendingPaymentApplications.length}</Badge>}</TabsTrigger><TabsTrigger value="flights" onClick={() => setActiveAdminTab("flights")} className="font-bold text-sky-700"><Plane className="h-4 w-4" /> Réservations vols {(flightQueueSummary?.pending_review ?? 0) > 0 && <Badge className="h-5 min-w-5 rounded-full bg-amber-700 px-1.5 text-[10px] text-white">{flightQueueSummary?.pending_review}</Badge>}</TabsTrigger>{canManageSensitiveOps ? <TabsTrigger value="rates" onClick={() => setActiveAdminTab("rates")} className="font-bold text-emerald-600" data-testid="admin-tab-rates">Taux de change</TabsTrigger> : null}</AdminNavGroup>
             <AdminNavGroup title="Communication & qualité"><TabsTrigger value="communication" onClick={() => setActiveAdminTab("communication")} className="font-bold text-amber-700" data-testid="admin-tab-communication">Communication clients</TabsTrigger><TabsTrigger value="emails" onClick={() => setActiveAdminTab("emails")}>E-mails</TabsTrigger><TabsTrigger value="faq" onClick={() => setActiveAdminTab("faq")}>Satisfaction FAQ</TabsTrigger><TabsTrigger value="rag" onClick={() => setActiveAdminTab("rag")}>Guides & RAG</TabsTrigger><TabsTrigger value="passport-history" onClick={() => setActiveAdminTab("passport-history")}>Passeports</TabsTrigger></AdminNavGroup>
@@ -3129,6 +3160,10 @@ export default function AdminDashboard() {
 
           <TabsContent value="circuit-board" className="space-y-6">
             <AdminProcedureBoard sessionToken={sessionToken || ""} onOpenCandidate={(dossier) => setSelectedCandidateId(dossier)} />
+          </TabsContent>
+
+          <TabsContent value="email-health" className="space-y-6">
+            <AdminEmailHealth sessionToken={sessionToken || ""} />
           </TabsContent>
 
           <TabsContent value="funnel" className="space-y-6">
