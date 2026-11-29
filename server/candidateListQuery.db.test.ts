@@ -185,6 +185,26 @@ describe.skipIf(!URL)("liste des candidats : SQL = ancien calcul en mémoire", (
     }
   });
 
+  it("la prochaine action : le filtre et les effectifs en SQL donnent exactement la liste de référence en mémoire", async () => {
+    const { loadCandidateRecords, filterCandidateRecords, resetCandidateRecordsShareForTests } = await import("./routers/adminCandidateManagement");
+    const { queryCandidateList } = await import("./services/candidateListQuery");
+    const { NEXT_ACTION_KEYS, nextActionFor } = await import("../shared/candidateListMeta");
+    resetCandidateRecordsShareForTests();
+    const all = await loadCandidateRecords();
+    const scope = { ...base, search: `zl${stamp}`, pageSize: 100 } as any;
+    const reference = filterCandidateRecords(all, scope);
+    const expectedCounts = Object.fromEntries(NEXT_ACTION_KEYS.map((key) => [key, reference.filter((r: any) => nextActionFor(r).key === key).length]));
+    expect(Object.values(expectedCounts).filter((n) => (n as number) > 0).length).toBeGreaterThan(2);
+    for (const action of ["all", ...NEXT_ACTION_KEYS]) {
+      const result = await queryCandidateList(ctx.db, { ...scope, action } as any);
+      // les effectifs ignorent le choix de l'action : ils sont identiques quelle que soit la pastille active
+      expect(result.actionCounts).toEqual(expectedCounts);
+      const expectedIds = filterCandidateRecords(all, { ...scope, action } as any).map((r: any) => r.id).sort();
+      expect(result.candidates.map((r) => r.id).sort()).toEqual(expectedIds);
+      for (const row of result.candidates) if (action !== "all") expect(nextActionFor(row).key).toBe(action);
+    }
+  });
+
   it("un compte évalué hors ligne (validé par un conseiller) est « évalué » même sans bilan envoyé", async () => {
     const { queryCandidateList } = await import("./services/candidateListQuery");
     const result = await queryCandidateList(ctx.db, { ...base, search: mail("co0"), evaluationStatus: "evalue" } as any);

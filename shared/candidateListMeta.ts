@@ -17,6 +17,14 @@ export function isTestRecord(input: { fullName?: string | null; email?: string |
 
 export type NextAction = { key: "evaluate_account_free" | "evaluate_cv" | "evaluate" | "open_dossier" | "relaunch_payment" | "validate_payment" | "follow"; label: string; tone: "urgent" | "todo" | "wait" | "ok" };
 
+export const NEXT_ACTION_KEYS = ["evaluate_cv", "evaluate", "evaluate_account_free", "open_dossier", "relaunch_payment", "validate_payment", "follow"] as const;
+export type NextActionKey = (typeof NEXT_ACTION_KEYS)[number];
+/** Libellés courts des pastilles de filtre (le libellé long reste celui de la ligne). */
+export const NEXT_ACTION_CHIP_LABELS: Record<NextActionKey, string> = {
+  evaluate_cv: "Évaluer (CV reçu)", evaluate: "Commencer l’évaluation", evaluate_account_free: "Évaluation sans compte", open_dossier: "Ouvrir le dossier",
+  relaunch_payment: "Relancer l’ouverture", validate_payment: "Valider le paiement", follow: "À suivre",
+};
+
 type ActionRow = { source?: string; evaluated?: boolean; cvReceived?: boolean; paymentStatus?: string };
 
 /** Une seule phrase qui dit quoi faire pour cette ligne. */

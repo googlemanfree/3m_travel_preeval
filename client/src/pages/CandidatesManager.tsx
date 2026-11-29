@@ -62,7 +62,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
-import { CHANNEL_LABELS, nextActionFor, type AcquisitionChannel } from "@shared/candidateListMeta";
+import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 import {
   CANDIDATE_PAGE_SIZES,
   type CandidateCvFilter,
@@ -485,6 +485,7 @@ export default function CandidatesManager() {
   // Canal d'arrivée et données de test (masquées par défaut) : réglages de cet écran, non repris dans l'adresse.
   const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>("tous");
   const [showTestRecords, setShowTestRecords] = useState(false);
+  const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>("all");
   const [sortBy, setSortBy] = useState(initialUrlState.sortBy);
   const [page, setPage] = useState(initialUrlState.page);
   const [pageSize, setPageSize] = useState<CandidatePageSize>(initialUrlState.pageSize);
@@ -510,12 +511,13 @@ export default function CandidatesManager() {
       evaluationStatus: evaluationFilter,
       channel: channelFilter === "tous" ? ("all" as const) : channelFilter,
       includeTest: showTestRecords,
+      action: actionFilter,
       sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission",
       sortDirection: "desc" as const,
       page,
       pageSize,
     };
-  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, sortBy, page, pageSize]);
+  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
@@ -877,6 +879,30 @@ export default function CandidatesManager() {
                   </button>
                 );
               })}
+            </div>
+          </div>
+          <div className="mb-5" data-testid="filtre-prochaine-action" role="group" aria-label="Filtrer par prochaine action">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Prochaine action à mener</p>
+            <div className="flex flex-wrap gap-2">
+              {NEXT_ACTION_KEYS.map((key) => {
+                const active = actionFilter === key;
+                const count = data?.actionCounts?.[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`action-${key}`}
+                    disabled={!active && count === 0}
+                    onClick={() => { setActionFilter(active ? "all" : key); resetToFirstPage(); }}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-40 ${active ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}`}
+                  >
+                    {NEXT_ACTION_CHIP_LABELS[key]}
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${active ? "bg-white/25 text-white" : "bg-slate-100 text-slate-700"}`}>{count ?? "…"}</span>
+                  </button>
+                );
+              })}
+              {actionFilter !== "all" && <button type="button" onClick={() => { setActionFilter("all"); resetToFirstPage(); }} className="text-sm text-blue-800 underline" data-testid="action-clear">Toutes les actions</button>}
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">

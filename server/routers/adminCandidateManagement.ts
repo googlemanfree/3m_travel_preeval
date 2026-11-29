@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { parsePreferredDestinations } from "../../shared/candidateDestinationOptions";
-import { isTestRecord, pickNextToEvaluate, type AcquisitionChannel } from "../../shared/candidateListMeta";
+import { isTestRecord, NEXT_ACTION_KEYS, nextActionFor, pickNextToEvaluate, type AcquisitionChannel } from "../../shared/candidateListMeta";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { and, desc, eq, inArray, isNull, isNotNull, like, or, sql } from "drizzle-orm";
 import { checkNoProofReason, checkPaymentReference, referenceKey } from "../../shared/openingPaymentReference";
@@ -92,6 +92,8 @@ const candidateFilterSchema = z.object({
   evaluationStatus: z.enum(["all", "evalue", "non_evalue"]).default("all"),
   /** Canal d'arrivée (Facebook, WhatsApp, accès direct, autre). */
   channel: z.enum(["all", "facebook", "whatsapp", "direct", "other"]).default("all"),
+  /** Prochaine action à mener (voir nextActionFor). */
+  action: z.enum(["all", ...NEXT_ACTION_KEYS]).default("all"),
   /** Les enregistrements de test ou de démonstration sont masqués par défaut. */
   includeTest: z.boolean().default(false),
   sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission"]).default("createdAt"),
@@ -538,6 +540,7 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   if (filter.scoreBand !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.scoringBadge === filter.scoreBand);
   if (!filter.includeTest) candidateRecords = candidateRecords.filter(candidate => !candidate.isTest);
   if (filter.channel && filter.channel !== "all") candidateRecords = candidateRecords.filter(candidate => (candidate.channel ?? "direct") === filter.channel);
+  if (filter.action && filter.action !== "all") candidateRecords = candidateRecords.filter(candidate => nextActionFor(candidate).key === filter.action);
   if (filter.destination !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.destination.toLowerCase() === filter.destination.toLowerCase());
   if (filter.portraitStatus !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.avatarVerificationStatus === filter.portraitStatus);
   if (filter.cvStatus === "a_traiter") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived && !candidate.evaluated);
