@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Eye, FileText, Folder, FolderOpen, Image as ImageIcon, LayoutGrid, List, Search } from "lucide-react";
+import { Archive, Download, Eye, FileText, Folder, FolderInput, FolderOpen, Image as ImageIcon, LayoutGrid, List, RefreshCw, Search } from "lucide-react";
 import {
   EXPLORER_FOLDERS,
   dedupeExplorerItems,
@@ -12,7 +12,10 @@ import {
   type ExplorerItem,
   type ExplorerSort,
   type ExplorerStatus,
+  type FolderOverrides,
 } from "@shared/documentExplorer";
+import { buildZip } from "@shared/zipStore";
+import { toast } from "sonner";
 import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 
 const STATUS_LABEL: Record<ExplorerStatus, { admin: string; candidate: string; className: string }> = {
@@ -31,11 +34,20 @@ export type DocumentExplorerProps = {
   title?: string;
   /** Actions propres à l'appelant (valider, supprimer, remplacer…), affichées sur chaque fichier. */
   renderActions?: (item: ExplorerItem) => React.ReactNode;
+  /** Rangements faits à la main (clé de la pièce → dossier) et fonction pour en faire un nouveau (null = retour au rangement automatique). */
+  folderOverrides?: FolderOverrides;
+  onMove?: (key: string, folder: ExplorerFolderId | null) => void;
+  /** Côté candidat : remplacer une pièce à corriger. */
+  onReplace?: (item: ExplorerItem) => void;
+  /** Nom de l'archive téléchargée (sans extension). */
+  zipName?: string;
 };
 
-export function DocumentExplorer({ rows, audience, title = "Explorateur de fichiers", renderActions }: DocumentExplorerProps) {
+const extensionOf = (name: string) => (/\.[A-Za-z0-9]{1,5}$/.exec(name)?.[0] ?? "");
+
+export function DocumentExplorer({ rows, audience, title = "Explorateur de fichiers", renderActions, folderOverrides, onMove, onReplace, zipName = "dossier" }: DocumentExplorerProps) {
   const items = useMemo(() => dedupeExplorerItems(normalizeExplorerItems(rows)), [rows]);
-  const folders = useMemo(() => summarizeExplorerFolders(items), [items]);
+  const folders = useMemo(() => summarizeExplorerFolders(items, folderOverrides), [items, folderOverrides]);
   const [folder, setFolder] = useState<ExplorerFolderId | "all">("all");
   const [status, setStatus] = useState<ExplorerStatus | "all">("all");
   const [search, setSearch] = useState("");
@@ -43,9 +55,40 @@ export function DocumentExplorer({ rows, audience, title = "Explorateur de fichi
   const [mode, setMode] = useState<"list" | "grid">("list");
   const [preview, setPreview] = useState<ExplorerItem | null>(null);
 
-  const visible = useMemo(() => filterExplorerItems(items, { folder, status, search, sort }), [items, folder, status, search, sort]);
+  const visible = useMemo(() => filterExplorerItems(items, { folder, status, search, sort }, folderOverrides), [items, folder, status, search, sort, folderOverrides]);
+  const [zipping, setZipping] = useState(false);
   const toFix = items.filter((item) => item.status === "rejected").length;
   const current = folder === "all" ? null : EXPLORER_FOLDERS.find((entry) => entry.id === folder);
+
+  /** Télécharge les fichiers affichés (selon le dossier et les filtres) dans une archive ZIP, rangés par dossier. */
+  const downloadZip = async () => {
+    const downloadable = visible.filter((item) => item.url);
+    if (!downloadable.length) { toast.error("Aucun fichier à télécharger dans cette vue."); return; }
+    setZipping(true);
+    try {
+      const entries: Array<{ name: string; data: Uint8Array }> = [];
+      let failed = 0;
+      for (const item of downloadable) {
+        try {
+          const response = await fetch(item.url as string, { credentials: "include" });
+          if (!response.ok) throw new Error(String(response.status));
+          const folderLabel = EXPLORER_FOLDERS.find((entry) => entry.id === explorerFolderOf(item, folderOverrides))?.label ?? "Autres";
+          const name = item.name.includes(".") ? item.name : `${item.name}${extensionOf(item.url as string)}`;
+          entries.push({ name: `${folderLabel}/${name}`, data: new Uint8Array(await response.arrayBuffer()) });
+        } catch { failed += 1; }
+      }
+      if (!entries.length) { toast.error("Aucun fichier n'a pu être récupéré.", { description: "Réessayez plus tard ou téléchargez-les un par un." }); return; }
+      const blob = new Blob([buildZip(entries) as BlobPart], { type: "application/zip" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${zipName}-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      toast.success(`${entries.length} fichier(s) dans l'archive`, { description: failed ? `${failed} fichier(s) n'ont pas pu être récupérés.` : undefined });
+    } finally {
+      setZipping(false);
+    }
+  };
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label={title} data-testid={`document-explorer-${audience}`}>
@@ -74,6 +117,7 @@ export function DocumentExplorer({ rows, audience, title = "Explorateur de fichi
             <option value="name">Nom (A–Z)</option>
             <option value="status">Statut (à traiter d’abord)</option>
           </select>
+          <button type="button" onClick={downloadZip} disabled={zipping || visible.every((item) => !item.url)} className="inline-flex h-9 items-center gap-1 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"><Archive className="h-4 w-4" />{zipping ? "Préparation…" : "Tout télécharger (ZIP)"}</button>
           <div className="flex overflow-hidden rounded-md border border-slate-300" role="group" aria-label="Affichage">
             <button type="button" aria-pressed={mode === "list"} aria-label="Vue liste" onClick={() => setMode("list")} className={`p-2 ${mode === "list" ? "bg-blue-700 text-white" : "bg-white text-slate-600"}`}><List className="h-4 w-4" /></button>
             <button type="button" aria-pressed={mode === "grid"} aria-label="Vue vignettes" onClick={() => setMode("grid")} className={`p-2 ${mode === "grid" ? "bg-blue-700 text-white" : "bg-white text-slate-600"}`}><LayoutGrid className="h-4 w-4" /></button>
@@ -122,7 +166,7 @@ export function DocumentExplorer({ rows, audience, title = "Explorateur de fichi
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-slate-900" title={item.name}>{item.name}</p>
                         <p className="text-xs text-slate-500">
-                          {EXPLORER_FOLDERS.find((entry) => entry.id === explorerFolderOf(item))?.label} · {formatDate(item.date)}
+                          {EXPLORER_FOLDERS.find((entry) => entry.id === explorerFolderOf(item, folderOverrides))?.label}{folderOverrides?.[item.key] ? " (rangé à la main)" : ""} · {formatDate(item.date)}
                           {item.sizeBytes ? ` · ${formatExplorerSize(item.sizeBytes)}` : ""}
                           {audience === "admin" && item.origin !== "unknown" ? ` · ${item.origin === "candidate" ? "déposé par le candidat" : "déposé par l’agence"}` : ""}
                         </p>
@@ -139,6 +183,22 @@ export function DocumentExplorer({ rows, audience, title = "Explorateur de fichi
                       ) : (
                         <span className="text-xs text-slate-400">Fichier non disponible</span>
                       )}
+                      {onReplace && item.status === "rejected" ? <button type="button" onClick={() => onReplace(item)} className="inline-flex items-center gap-1 rounded-md bg-red-700 px-2 py-1 text-xs font-semibold text-white hover:bg-red-800"><RefreshCw className="h-3 w-3" />Remplacer</button> : null}
+                      {onMove ? (
+                        <label className="relative inline-flex items-center">
+                          <span className="sr-only">Déplacer « {item.name} » vers un dossier</span>
+                          <FolderInput className="pointer-events-none absolute left-1.5 h-4 w-4 text-slate-500" aria-hidden />
+                          <select
+                            aria-label={`Déplacer « ${item.name} »`}
+                            value={folderOverrides?.[item.key] ?? ""}
+                            onChange={(event) => onMove(item.key, event.target.value ? (event.target.value as ExplorerFolderId) : null)}
+                            className="h-8 w-28 appearance-none rounded-md border border-slate-300 bg-white pl-7 pr-1 text-xs text-slate-700"
+                          >
+                            <option value="">Automatique</option>
+                            {EXPLORER_FOLDERS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                          </select>
+                        </label>
+                      ) : null}
                       {renderActions?.(item)}
                     </div>
                   </li>

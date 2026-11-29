@@ -3002,6 +3002,27 @@ export const candidateRouter = router({
     return { success: true, dossier, documents };
   }),
 
+  /** Rangement manuel des pièces dans « Mes fichiers » (partagé avec l'administrateur). */
+  getMyDocumentFolders: candidateProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+    const { readDocumentFolders, accountScope } = await import("../services/documentFolders");
+    return { folders: await readDocumentFolders(db, accountScope(ctx.candidate.id)) };
+  }),
+
+  setMyDocumentFolder: candidateProcedure
+    .input(z.object({ fileKey: z.string().min(3).max(90), folder: z.string().max(30).nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const { setDocumentFolder, accountScope } = await import("../services/documentFolders");
+      try {
+        return { folders: await setDocumentFolder(db, accountScope(ctx.candidate.id), input.fileKey, input.folder) };
+      } catch (error) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Rangement impossible." });
+      }
+    }),
+
   /**
    * Recuperer le bilan du candidat
    */
