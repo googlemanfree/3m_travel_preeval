@@ -18,6 +18,9 @@ const ATTRIBUTES = ["placeholder", "aria-label", "title", "alt", "aria-descripti
 
 const MONTHS_FR: Record<string, string> = { janvier: "January", février: "February", mars: "March", avril: "April", mai: "May", juin: "June", juillet: "July", août: "August", septembre: "September", octobre: "October", novembre: "November", décembre: "December" };
 const DATE_FR = new RegExp(`\\b(\\d{1,2})(?:er)? (${Object.keys(MONTHS_FR).join("|")}) (\\d{4})\\b`, "gi");
+/** Dates numériques « 14/10/2026 » (jour/mois/année) : mises en forme anglaise, comme les dates en toutes lettres. */
+const DATE_NUM = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
+const MONTH_NAMES_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** Espaces normalisés : même clé que celle produite à l'extraction du dictionnaire. */
 export const normalizeKey = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -46,6 +49,30 @@ const QUOTE_RE = /«\s*([^»]{1,60}?)\s*»/g;
 const UNITS: Array<[RegExp, string]> = [[/\bjours?\b/gi, "days"], [/\bmois\b/gi, "months"], [/\bans?\b/gi, "years"], [/\bsemaines?\b/gi, "weeks"], [/\bheures?\b/gi, "hours"], [/\billimité(e)?s?\b/gi, "unlimited"]];
 const translateQuoted = (value: string): string => UNITS.reduce((text, [pattern, english]) => text.replace(pattern, english), value);
 
+/** Mention de source des listes de pièces (« Source officielle : <nom> (à confirmer avant dépôt). ») : le nom de la source reste tel quel. */
+const SOURCE_CITATION_RE = /^Source officielle : (.+) \(à confirmer avant dépôt\)\.$/;
+const sourceCitation = (key: string): string | null => {
+  const match = SOURCE_CITATION_RE.exec(key);
+  return match ? `Official source: ${match[1]} (to be confirmed before filing).` : null;
+};
+
+/**
+ * Phrase composée de plusieurs phrases connues (explication + mention de source, par exemple) : traduite seulement si CHAQUE phrase l'est.
+ * Jamais de traduction partielle : une phrase inconnue laisse toute la chaîne en français.
+ */
+const SENTENCE_SPLIT = new RegExp("(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Ý«\"“])");
+function bySentence(key: string, dictionary: Dictionary): string | null {
+  const sentences = key.split(SENTENCE_SPLIT);
+  if (sentences.length < 2) return null;
+  const translated: string[] = [];
+  for (const sentence of sentences) {
+    const result = translateString(sentence, dictionary);
+    if (result === null) return null;
+    translated.push(result);
+  }
+  return translated.join(" ");
+}
+
 /**
  * Traduction d'une chaîne : dictionnaire d'abord ; sinon la chaîne est ramenée à un modèle (dates → {date}, valeurs entre « » → «{q}»,
  * noms de pays → {c}) cherché dans le dictionnaire, puis les valeurs sont remises en anglais. Null si rien ne change.
@@ -58,11 +85,13 @@ export function translateString(text: string, dictionary: Dictionary): string | 
   const dates: string[] = []; const quotes: string[] = []; const countries: string[] = [];
   const template = key
     .replace(DATE_FR, (match) => { dates.push(translateDates(match)); return "{date}"; })
-    .replace(QUOTE_RE, (_match, value: string) => { quotes.push(translateQuoted(value)); return "«{q}»"; })
+    .replace(DATE_NUM, (match, day: string, month: string, year: string) => { const name = MONTH_NAMES_EN[Number(month) - 1]; if (!name) return match; dates.push(`${name} ${Number(day)}, ${year}`); return "{date}"; })
+    // Une valeur entre « » qui est elle-même une chaîne du dictionnaire (libellé d'étape, de pièce) est traduite par son entrée ; sinon, seules les unités le sont.
+    .replace(QUOTE_RE, (_match, value: string) => { quotes.push(dictionary.get(normalizeKey(value)) ?? translateQuoted(value)); return "«{q}»"; })
     .replace(COUNTRY_RE, (match) => { countries.push(COUNTRIES_FR_EN[match] ?? match); return "{c}"; });
-  if (template === key) return null;
+  if (template === key) return sourceCitation(key) ?? bySentence(key, dictionary);
   const hit = dictionary.get(template);
-  if (hit === undefined) return null;
+  if (hit === undefined) return sourceCitation(key) ?? bySentence(key, dictionary);
   const take = (list: string[]) => { let index = 0; return () => list[index++] ?? list[list.length - 1] ?? ""; };
   const nextDate = take(dates), nextQuote = take(quotes), nextCountry = take(countries);
   return hit.replace(/\{date\}/g, nextDate).replace(/\{q\}/g, nextQuote).replace(/\{c\}/g, nextCountry);
