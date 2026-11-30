@@ -1,3 +1,4 @@
+import ConsultationSlotPicker from "@/components/ConsultationSlotPicker";
 import { useState } from "react";
 import { ChecklistSection, FaqSection, StepsSection } from "@/components/PageEnrichment";
 import { CONSULTATION_FAQ, CONSULTATION_PREPARE, CONSULTATION_STEPS } from "@/data/pageEnrichment";
@@ -48,6 +49,7 @@ export default function ConsultationBooking() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormData>(empty);
   const [error, setError] = useState("");
+  const [slot, setSlot] = useState("");
 
   const submitMutation = trpc.consultationRequest.submit.useMutation();
 
@@ -69,6 +71,7 @@ export default function ConsultationBooking() {
         phone: form.phone.trim(),
         targetCountry: form.targetCountry,
         message: `Type de consultation : ${serviceLabel}${details ? `\n\n${details}` : ""}`,
+        ...(slot ? { slotStartsAt: slot } : {}),
       });
       return;
     }
@@ -85,7 +88,7 @@ export default function ConsultationBooking() {
             <CheckCircle2 className="h-10 w-10 text-emerald-600" />
           </div>
           <h1 className="text-3xl font-black text-slate-950">Demande envoyée !</h1>
-          <p className="mt-4 text-slate-600">Votre demande de consultation a été reçue. Un conseiller 3M TRAVEL AGENCY vous contactera à <strong>{form.email}</strong> dans les 24-48 heures ouvrées.</p>
+          <p className="mt-4 text-slate-600">{slot ? "Votre rendez-vous est réservé. Une confirmation avec un fichier pour votre agenda vient de vous être envoyée à " : "Votre demande de consultation a été reçue. Un conseiller 3M TRAVEL AGENCY vous contactera à "}<strong>{form.email}</strong>{slot ? "." : " dans les 24-48 heures ouvrées."}</p>
           <a href="/" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800">
             Retour à l'accueil
           </a>
@@ -187,6 +190,7 @@ export default function ConsultationBooking() {
                     <Label htmlFor="cb-message">Message complémentaire (optionnel)</Label>
                     <Textarea id="cb-message" value={form.message} onChange={(e) => update("message", e.target.value)} placeholder="Décrivez brièvement votre situation ou vos questions…" rows={3} className="mt-1" maxLength={1800} />
                   </div>
+                  <ConsultationSlotPicker value={slot} onChange={setSlot} />
                   <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
                     <p className="font-bold">Récapitulatif</p>
                     <p className="mt-1">{selectedService?.label} → {form.targetCountry}</p>

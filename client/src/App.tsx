@@ -124,6 +124,7 @@ const EvisaDetailPage = lazyWithTimeout(() => import("./pages/EvisaDetailPage"))
 const DocumentCompliancePage = lazyWithTimeout(() => import("./pages/DocumentCompliancePage"));
 const PaymentErrorPage = lazyWithTimeout(() => import("./pages/PaymentErrorPage"));
 const ConsultationBooking = lazyWithTimeout(() => import("./pages/ConsultationBooking"));
+const DossierTracking = lazyWithTimeout(() => import("./pages/DossierTracking"));
 const MultiServiceCart = lazyWithTimeout(() => import("./pages/MultiServiceCart"));
 const FlightBookingCheckout = lazyWithTimeout(() => import("./pages/FlightBookingCheckout"));
 // Public critical pages are intentionally synchronous: their SEO prerender remains visible until React takes over, and a stale/missing route chunk cannot blank the first visit.
@@ -224,6 +225,7 @@ function Router() {
       <Route path={"/payment/flight/:requestId"} component={CinetPayFlightPayment} />
       <Route path={"/payment/:dossierNumber"} component={CinetPayPayment} />
       <Route path={"/consultation"} component={ConsultationBooking} />
+      <Route path={"/suivi/:token"} component={DossierTracking} />
 
       {/* Pages protégées — nécessitent un compte 3M TRAVEL AGENCY */}
       <Route path={"/flights"} component={Flights} />

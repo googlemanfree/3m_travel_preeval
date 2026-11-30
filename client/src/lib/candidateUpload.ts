@@ -1,4 +1,5 @@
 import { getCandidateToken } from "@/hooks/useCandidateAuth";
+import { fetchWithRetry } from "@/lib/resilientFetch";
 
 /**
  * Envoi d'une pièce depuis l'espace client : validation avant envoi (messages clairs), catégorie déduite de la pièce demandée,
@@ -55,7 +56,7 @@ export function validateCandidateFile(file: { name: string; size: number; type?:
 
 export type UploadResult = { ok: boolean; message?: string };
 
-export async function uploadCandidateDocument(input: { file: File; category: string; /** Intitulé de la pièce demandée : le serveur le garde dans le nom enregistré, pour la retrouver dans la checklist. */ requirementLabel?: string; clarificationRequestId?: number }): Promise<UploadResult> {
+export async function uploadCandidateDocument(input: { file: File; category: string; /** Appelé à chaque reprise automatique (message à afficher). */ onRetry?: (note: string) => void; /** Délais entre reprises (ms) ; par défaut 1,5 s, 4 s puis 9 s. */ retryDelaysMs?: readonly number[]; /** Intitulé de la pièce demandée : le serveur le garde dans le nom enregistré, pour la retrouver dans la checklist. */ requirementLabel?: string; clarificationRequestId?: number }): Promise<UploadResult> {
   const check = validateCandidateFile(input.file);
   if (!check.ok) return check;
   const token = getCandidateToken();
@@ -66,7 +67,11 @@ export async function uploadCandidateDocument(input: { file: File; category: str
     formData.append("fileType", input.category || "other");
     if (input.requirementLabel) formData.append("requirementLabel", input.requirementLabel.slice(0, 200));
     if (input.clarificationRequestId) formData.append("clarificationRequestId", String(input.clarificationRequestId));
-    const response = await fetch("/api/candidate/upload", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: formData, credentials: "include" });
+    // Réseau instable ou coupé : l'envoi est repris seul (et attend le retour de la connexion si l'appareil est hors ligne).
+    const response = await fetchWithRetry(() => fetch("/api/candidate/upload", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: formData, credentials: "include" }), {
+      ...(input.retryDelaysMs ? { delaysMs: input.retryDelaysMs } : {}),
+      onRetry: (attempt, total, reason) => input.onRetry?.(reason === "offline" ? "Pas de connexion : l’envoi reprend dès le retour du réseau." : `Réseau instable : nouvelle tentative ${attempt}/${total}…`),
+    });
     const payload = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) return { ok: false, message: payload.error || "Le dépôt a échoué. Réessayez, ou contactez l’agence sur WhatsApp." };
     return { ok: true };

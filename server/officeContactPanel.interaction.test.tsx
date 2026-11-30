@@ -40,6 +40,9 @@ describe("OfficeContactPanel — parcours interactif", () => {
     expect(screen.getAllByText("🇨🇲").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole("link", { name: /WhatsApp \(canal principal\) : \+237 698 104 832/i }).getAttribute("href")).toContain("wa.me/237698104832");
     expect(screen.getByRole("link", { name: /Discuter sur WhatsApp/i }).getAttribute("href")).toContain("wa.me/237698104832");
+    // la carte intégrée (500 Ko, cookies tiers) n'est chargée qu'à la demande
+    expect(screen.queryByTitle(/Carte Bureau de Yaoundé/i)).toBeNull();
+    fireEvent.click(screen.getByTestId("deferred-map-show"));
     expect(screen.getByTitle(/Carte Bureau de Yaoundé/i).getAttribute("src")).toContain("Mont%C3%A9e%20Chapelle%20Obili");
 
     fireEvent.click(getOfficeSwitch("Ottawa, Canada"));

@@ -80,8 +80,21 @@ describe("envoi vers le serveur", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Passeport illisible" }) });
     expect((await uploadCandidateDocument({ file: pdf(), category: "passport" })).message).toBe("Passeport illisible");
-    fetchMock.mockRejectedValueOnce(new Error("offline"));
-    expect((await uploadCandidateDocument({ file: pdf(), category: "passport" })).message).toContain("Connexion interrompue");
+    // coupure durable : après les reprises, le message le dit clairement
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValue(new Error("offline"));
+    expect((await uploadCandidateDocument({ file: pdf(), category: "passport", retryDelaysMs: [0, 0] })).message).toContain("Connexion interrompue");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("une coupure brève est rattrapée toute seule : l'envoi est repris et réussit, avec un message de reprise", async () => {
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValueOnce(new Error("réseau")).mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) }).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    const notes: string[] = [];
+    const result = await uploadCandidateDocument({ file: pdf(), category: "passport", retryDelaysMs: [0, 0, 0], onRetry: (note) => notes.push(note) });
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(notes).toEqual(["Réseau instable : nouvelle tentative 1/3…", "Réseau instable : nouvelle tentative 2/3…"]);
   });
 });
 

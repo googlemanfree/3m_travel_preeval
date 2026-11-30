@@ -1,3 +1,4 @@
+import ConsultationSlotsSettings from "@/components/ConsultationSlotsSettings";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
@@ -113,6 +114,7 @@ export default function AdminConsultationRequests() {
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-6xl mx-auto px-4 py-10">
         <h1 className="text-2xl font-bold text-gray-900 mb-6">📋 Demandes de consultation</h1>
+        {sessionToken && <ConsultationSlotsSettings sessionToken={sessionToken} />}
 
         {!sessionToken && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 text-amber-800 text-sm">

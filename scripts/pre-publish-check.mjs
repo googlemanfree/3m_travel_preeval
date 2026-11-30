@@ -21,6 +21,8 @@ const root = path.resolve(import.meta.dirname, "..");
 const dist = path.join(root, "dist", "public");
 const skipBuild = process.argv.includes("--skip-build");
 const BUDGET_KB = Number(process.env.ENTRY_BUDGET_KB || 900); // JS compressé chargé à l'ouverture de l'accueil (mesuré : ~775 Ko)
+const PAGE_BUDGET_KB = Number(process.env.PAGE_BUDGET_KB || 1000); // idem pour les pages d'entrée les plus visitées (budget de performance mobile)
+const BUDGET_PAGES = ["/etudes", "/travail", "/services", "/tarifs", "/contact", "/consultation"];
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); console.log(`${ok ? "✔" : "✘"} ${name}${detail ? ` — ${detail}` : ""}`); };
 
@@ -75,6 +77,18 @@ if (chromium) {
   const totalKb = Math.round([...loaded.values()].reduce((s, n) => s + n, 0) / 1024);
   check("Poids : JS chargé à l'ouverture de l'accueil", totalKb > 0 && totalKb <= BUDGET_KB, `${totalKb} Ko compressés (budget ${BUDGET_KB})`);
   await ctx.close();
+
+  // Budget de performance : chaque page d'entrée très visitée reste légère pour une connexion mobile (JS compressé chargé à l'ouverture).
+  for (const route of BUDGET_PAGES) {
+    const budgetCtx = await browser.newContext();
+    const budgetPage = await budgetCtx.newPage();
+    const weights = new Map();
+    budgetPage.on("response", async (r) => { try { const u = new URL(r.url()); if (u.pathname.endsWith(".js")) weights.set(u.pathname, zlib.gzipSync(await r.body()).length); } catch { /* ignoré */ } });
+    await budgetPage.goto(base + route, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
+    const kb = Math.round([...weights.values()].reduce((sum, n) => sum + n, 0) / 1024);
+    check(`Poids : JS chargé à l'ouverture de ${route}`, kb > 0 && kb <= PAGE_BUDGET_KB, `${kb} Ko compressés (budget ${PAGE_BUDGET_KB})`);
+    await budgetCtx.close();
+  }
 
   for (const route of pages) {
     const page = await (await browser.newContext()).newPage();

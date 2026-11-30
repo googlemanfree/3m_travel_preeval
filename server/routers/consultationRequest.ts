@@ -24,6 +24,49 @@ import { candidateProcedure } from "./candidate";
 function esc(v: string): string { return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
 export const consultationRequestRouter = router({
+  /** Créneaux de rendez-vous libres (liste vide si la prise de rendez-vous n'est pas activée). Public, lecture seule. */
+  slots: publicProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { enabled: false, slotMinutes: 30, utcOffsetMinutes: 60, slots: [] as Array<{ startsAt: string; date: string; time: string }> };
+    const { listAvailableSlots } = await import("../services/consultationSlots");
+    const { config, slots } = await listAvailableSlots(db);
+    return { enabled: config.enabled, slotMinutes: config.slotMinutes, utcOffsetMinutes: config.utcOffsetMinutes, slots };
+  }),
+
+  /** Configuration des créneaux (administrateur). */
+  getSlotsConfig: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { readSlotsConfig } = await import("../services/consultationSlots");
+      return readSlotsConfig(db);
+    }),
+
+  saveSlotsConfig: publicProcedure
+    .input(z.object({
+      sessionToken: z.string().min(1).max(512),
+      enabled: z.boolean(),
+      utcOffsetMinutes: z.number().int(),
+      slotMinutes: z.number().int(),
+      horizonDays: z.number().int(),
+      maxPerSlot: z.number().int(),
+      minNoticeHours: z.number().int(),
+      weekly: z.record(z.string(), z.array(z.string().max(5)).max(24)),
+    }))
+    .mutation(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { sessionToken: _token, ...config } = input;
+      const { validateSlotsConfig } = await import("../../shared/consultationSlots");
+      const problem = validateSlotsConfig(config);
+      if (problem) throw new TRPCError({ code: "BAD_REQUEST", message: problem });
+      const { saveSlotsConfig } = await import("../services/consultationSlots");
+      return saveSlotsConfig(db, config);
+    }),
+
   /**
    * Soumission du formulaire (le CV est déjà uploadé côté client via
    * /api/candidate/upload-public, on ne reçoit ici que son URL).
@@ -41,17 +84,30 @@ export const consultationRequestRouter = router({
       cvFileName: z.string().max(255).optional(),
       /** Accord DISTINCT (décoché par défaut) pour que le CV soit lu par l'outil d'analyse IA ; sans lui, seul un conseiller lit le CV. */
       cvAnalysisConsent: z.boolean().default(false),
+      /** Créneau de rendez-vous choisi (parmi ceux proposés par `slots`) ; absent : le conseiller rappelle sous 24-48 h. */
+      slotStartsAt: z.string().datetime().optional(),
     }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+
+      // Créneau choisi : il doit figurer parmi les créneaux réellement libres (jamais un créneau inventé par le navigateur).
+      let slotInfo: { startsAt: string; label: string; durationMinutes: number; utcOffsetMinutes: number; maxPerSlot: number } | null = null;
+      if (input.slotStartsAt) {
+        const { listAvailableSlots } = await import("../services/consultationSlots");
+        const { formatSlotLabel, isOfferedSlot } = await import("../../shared/consultationSlots");
+        const { config, slots } = await listAvailableSlots(db);
+        if (!isOfferedSlot(slots, input.slotStartsAt)) throw new TRPCError({ code: "CONFLICT", message: "Ce créneau n'est plus disponible : choisissez-en un autre." });
+        const startsAt = new Date(input.slotStartsAt).toISOString();
+        slotInfo = { startsAt, label: formatSlotLabel(startsAt, config.utcOffsetMinutes), durationMinutes: config.slotMinutes, utcOffsetMinutes: config.utcOffsetMinutes, maxPerSlot: config.maxPerSlot };
+      }
 
       const inserted = await db.insert(consultationRequests).values({
         fullName: input.fullName,
         email: input.email,
         phone: input.phone,
         targetCountry: input.targetCountry,
-        message: input.message,
+        message: [input.message, slotInfo ? `[Rendez-vous réservé : ${slotInfo.label}, heure du Cameroun]` : null].filter(Boolean).join("\n") || undefined,
         cvFileUrl: input.cvFileUrl,
         cvFileName: input.cvFileName,
         status: input.cvFileUrl && input.cvAnalysisConsent ? "pending_ai" : "pending_review",
@@ -59,12 +115,22 @@ export const consultationRequestRouter = router({
 
       const requestId = inserted[0]?.id;
 
+      // Réservation atomique du créneau (la base refuse le même emplacement deux fois) ; si un autre visiteur vient de le prendre, la demande est annulée.
+      if (slotInfo && requestId) {
+        const { claimSlot } = await import("../services/consultationSlots");
+        const place = await claimSlot(db, slotInfo.startsAt, slotInfo.maxPerSlot, requestId);
+        if (place === null) {
+          await db.delete(consultationRequests).where(eq(consultationRequests.id, requestId));
+          throw new TRPCError({ code: "CONFLICT", message: "Ce créneau vient d'être pris par quelqu'un d'autre : choisissez-en un autre." });
+        }
+      }
+
       // Notifier l'équipe qu'une nouvelle demande est arrivée
       try {
         await sendEmail({
           to: "hello@3mtravelagency.com",
-          subject: `📋 Nouvelle demande de consultation — ${input.fullName}`,
-          html: `<p><strong>${esc(input.fullName)}</strong> (${esc(input.email)}, ${esc(input.phone || "N/A")}) — Destination : ${esc(input.targetCountry || "non précisée")}.</p>
+          subject: `📋 Nouvelle demande de consultation — ${input.fullName}${slotInfo ? ` — RDV ${slotInfo.label}` : ""}`,
+          html: `<p><strong>${esc(input.fullName)}</strong> (${esc(input.email)}, ${esc(input.phone || "N/A")}) — Destination : ${esc(input.targetCountry || "non précisée")}.</p>${slotInfo ? `<p><strong>Rendez-vous réservé : ${esc(slotInfo.label)}</strong> (heure du Cameroun).</p>` : ""}
                  <p>${input.cvFileUrl ? (input.cvAnalysisConsent ? "CV joint — analyse du dossier en cours, à valider dans le tableau de bord admin." : "CV joint — à lire par un conseiller (le visiteur n'a pas autorisé l'analyse automatique).") : "Pas de CV joint — à examiner manuellement."}</p>`,
         });
       } catch (err) {
@@ -75,8 +141,9 @@ export const consultationRequestRouter = router({
       try {
         await sendEmail({
           to: input.email,
-          subject: "Confirmation de votre demande — 3M TRAVEL AGENCY",
-          html: `<p>Bonjour <strong>${esc(input.fullName)}</strong>,</p><p>Nous avons bien reçu votre demande de consultation${input.targetCountry ? ` pour ${esc(input.targetCountry)}` : ""}.</p><p>Notre équipe va l’examiner et vous recontactera à l’adresse <strong>${esc(input.email)}</strong>. Vous pouvez conserver cet e-mail comme confirmation de réception.</p><p>Cordialement,<br>L’équipe 3M TRAVEL AGENCY</p>`,
+          subject: slotInfo ? "Votre rendez-vous de consultation — 3M TRAVEL AGENCY" : "Confirmation de votre demande — 3M TRAVEL AGENCY",
+          ...(slotInfo && requestId ? { attachments: [{ filename: "rendez-vous-3m-travel-agency.ics", content: (await import("../services/consultationSlots")).consultationIcs({ requestId, startsAt: slotInfo.startsAt, durationMinutes: slotInfo.durationMinutes, fullName: input.fullName, utcOffsetMinutes: slotInfo.utcOffsetMinutes }), contentType: "text/calendar; charset=utf-8" }] } : {}),
+          html: `<p>Bonjour <strong>${esc(input.fullName)}</strong>,</p>${slotInfo ? `<p>Votre rendez-vous est réservé : <strong>${esc(slotInfo.label)}</strong> (heure du Cameroun, ${slotInfo.durationMinutes} minutes). Un conseiller vous contactera à ce moment. Le fichier joint l’ajoute à votre agenda, et nous vous enverrons un rappel la veille.</p>` : ""}<p>Nous avons bien reçu votre demande de consultation${input.targetCountry ? ` pour ${esc(input.targetCountry)}` : ""}.</p><p>Notre équipe va l’examiner et vous recontactera à l’adresse <strong>${esc(input.email)}</strong>. Vous pouvez conserver cet e-mail comme confirmation de réception.</p><p>Cordialement,<br>L’équipe 3M TRAVEL AGENCY</p>`,
         });
         emailSent = true;
       } catch (err) {

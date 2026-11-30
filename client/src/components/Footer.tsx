@@ -6,6 +6,7 @@ import { AlertCircle, Facebook, MapPin, MessageCircle, Phone, Mail, ArrowUp } fr
 import { COMPANY_CONTACTS, COMPANY_PROFILE } from "@/lib/companyContacts";
 import { OFFICE_CONTACTS } from "@/lib/officeContacts";
 import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext";
+import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 
@@ -396,6 +397,7 @@ export default function Footer() {
               </Link>
             </p>
             <p className="mt-1 text-slate-200">{copy(footerCopy.legalNotice)}</p>
+            <DataSaverToggle className="mt-2 sm:justify-end" />
             <p className="mt-1">© {new Date().getFullYear()} {COMPANY_PROFILE.legalName}. {language === "fr" ? "Tous droits réservés." : "All rights reserved."}</p>
           </div>
         </div>

@@ -53,6 +53,7 @@ import { adminPasswordResetRouter } from "./routers/adminPasswordReset";
 import { adminNotificationsRouter } from "./routers/adminNotifications";
 import { luxembourgEvaluationRouter } from "./routers/luxembourgEvaluation";
 import { consultationRequestRouter } from "./routers/consultationRequest";
+import { dossierTrackingRouter } from "./routers/dossierTracking";
 import { aiEvaluationManagementRouter } from "./routers/aiEvaluationManagement";
 import { studyVisaEvaluationRouter } from "./routers/studyVisaEvaluation";
 import { proceduresRouter } from "./routers/proceduresRouter";
@@ -308,6 +309,7 @@ export const appRouter = router({
   // Évaluation Luxembourg
   luxembourgEvaluation: luxembourgEvaluationRouter,
   consultationRequest: consultationRequestRouter,
+  dossierTracking: dossierTrackingRouter,
   aiEvaluationManagement: aiEvaluationManagementRouter,
   // Évaluation IA à validation administrateur obligatoire (brouillon interne → rapport publié)
   evaluationValidation: evaluationValidationRouterFor(candidateProcedure),
