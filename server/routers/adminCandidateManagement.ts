@@ -2387,6 +2387,28 @@ export const adminCandidateManagementRouter = router({
       return checkCvOwner(db, { email: row.email, fullName: row.fullName });
     }),
 
+  /** Journal des interventions de l'équipe sur un dossier (qui a fait quoi, quand). Lecture seule. */
+  dossierJournal: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), candidateId: z.string().regex(/^(online|agency|account)_\d+$/) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const [source, rawId] = input.candidateId.split("_");
+      const id = Number(rawId);
+      let accountId: number | null = source === "account" ? id : null;
+      if (source !== "account") {
+        const [row] = source === "online"
+          ? await db.select({ email: applications.email }).from(applications).where(eq(applications.id, id)).limit(1)
+          : await db.select({ email: agencyDossiers.email }).from(agencyDossiers).where(eq(agencyDossiers.id, id)).limit(1);
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier introuvable." });
+        const [account] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, row.email)).limit(1);
+        accountId = account?.id ?? null;
+      }
+      const { loadDossierJournal } = await import("../services/dossierJournal");
+      return { entries: await loadDossierJournal(db, [input.candidateId], accountId) };
+    }),
+
   /** Bilans déjà envoyés dont le texte désigne un autre client que celui du dossier (à rouvrir et corriger). Lecture seule. */
   bilanNameMismatches: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);

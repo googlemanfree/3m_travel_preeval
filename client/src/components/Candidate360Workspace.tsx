@@ -1,4 +1,5 @@
 import { cvExpectationFor, isWorkProcedure } from "@shared/procedureVocabulary";
+import { buildMessageVariables, buildMissingDocumentsMessage, unresolvedVariables } from "@shared/messageVariables";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import AdminCandidatePasswordReset from "@/components/AdminCandidatePasswordReset";
 import AdminAccountEmailAssist from "@/components/AdminAccountEmailAssist";
@@ -33,6 +34,7 @@ import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 import CandidateDocumentsCrm from "@/components/CandidateDocumentsCrm";
 import { DocumentExplorer } from "@/components/DocumentExplorer";
 import AdminPassportIdentityCard from "@/components/AdminPassportIdentityCard";
+import DossierJournalPanel from "@/components/DossierJournalPanel";
 import { AdminDuplicateFilesNotice } from "@/components/AdminDocumentInsights";
 import AdminCandidateSummaryCard from "@/components/AdminCandidateSummaryCard";
 import AdminCandidateCockpitStrip, { type CockpitTreatTarget } from "@/components/AdminCandidateCockpitStrip";
@@ -767,6 +769,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
   const protocolSigned = Boolean(agreementState?.signed || agreementState?.agreementSigned || agreementState?.signedAt || agreementState?.agreementSignedAt);
   const summaryCandidateId = Number((data as any)?.candidateAccountId)
     || (candidate.id.startsWith("account_") ? candidate.internalId : 0);
+  const messageVariables = buildMessageVariables({
+    fullName: candidate.fullName,
+    dossier: String(candidate.folderCode || ""),
+    destination: String((candidate as { destinationCountry?: string | null }).destinationCountry ?? ""),
+    missingDocuments: (((data as { countryProcedureChecklist?: { lines?: Array<{ documentType: string; state: string }> } }).countryProcedureChecklist?.lines) ?? [])
+      .filter((line) => line.state === "missing" || line.state === "replace").map((line) => line.documentType),
+  });
   const printReceiptA5 = async () => {
     try {
       const result = await utils.adminCandidateManagement.getPaymentReceiptA5Html.fetch({ sessionToken, candidateId: candidate.id });
@@ -932,6 +941,9 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
                 <Button variant="outline" size="sm" onClick={() => setQuickMessageText("Bonjour, votre bilan d'évaluation est disponible dans votre espace client. Consultez-le dès à présent.")}>
                   Disponibilité bilan
                 </Button>
+                <Button variant="outline" size="sm" data-testid="quick-missing-documents" disabled={!messageVariables.pieces_manquantes} title={messageVariables.pieces_manquantes ? undefined : "Aucune pièce manquante pour ce dossier"} onClick={() => setQuickMessageText(buildMissingDocumentsMessage(messageVariables) ?? "")}>
+                  Pièces manquantes
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => setQuickMessageText("Bonjour, nous avons besoin d'une précision concernant votre dossier. Merci de nous répondre ici.")}>
                   Demande précision
                 </Button>
@@ -975,7 +987,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               maxCharacters={8000}
               sessionToken={sessionToken}
               templateScope="candidate_message"
+              variables={messageVariables}
             />
+            {unresolvedVariables(quickMessageText).length > 0 && (
+              <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" role="alert" data-testid="quick-message-unresolved">
+                Complétez ou retirez {unresolvedVariables(quickMessageText).join(", ")} avant l’envoi : cette information n’existe pas pour ce dossier.
+              </p>
+            )}
             <div>
               <Label>Pièce jointe (facultatif)</Label>
               <div className="mt-1 flex items-center gap-2">
@@ -1042,7 +1060,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             <Button variant="outline" onClick={() => setQuickMessageOpen(false)}>Annuler</Button>
             <Button
               className="bg-blue-700 hover:bg-blue-800 text-white"
-              disabled={quickMessageText.replace(/<[^>]+>/g, "").trim().length < 3 || sendMessageMutation.isPending}
+              disabled={quickMessageText.replace(/<[^>]+>/g, "").trim().length < 3 || sendMessageMutation.isPending || unresolvedVariables(quickMessageText).length > 0}
               onClick={() => {
                 sendMessageMutation.mutate(
                   {
@@ -2445,6 +2463,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
 
         <TabsContent value="history" className="space-y-4 pt-4">
           <PanelErrorBoundary label="onglet history" resetKey={`${candidate.id}:history`}>
+          <DossierJournalPanel sessionToken={sessionToken} candidateId={String(candidate.id)} />
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-sm" data-testid="candidate360-unified-timeline">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>

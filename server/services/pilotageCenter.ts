@@ -8,6 +8,7 @@ import { backupStatus, type BackupEntry } from "../../shared/advisorWorkload";
 import { loadBilanNameMismatches } from "./bilanNameAudit";
 import { queryCandidateList, type ListFilter } from "./candidateListQuery";
 import { readDraftSetting, writeDraftSetting } from "./documentDrafts";
+import { loadPassportAlerts } from "./passportAlerts";
 import { loadPilotageQueue } from "./pilotageQueueStore";
 import { loadUnusedAgencyAccesses } from "./unusedAgencyAccesses";
 import type { getDb } from "../db";
@@ -19,11 +20,12 @@ const BASE_FILTER: ListFilter = { search: "", status: "all", paymentStatus: "all
 export type TodaySection = { key: string; title: string; hint: string; count: number; items: Array<{ id: string; fullName: string; detail: string; phone?: string }> };
 
 export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ sections: TodaySection[]; generatedAt: string }> {
-  const [queue, unused, toRelaunch, toValidate] = await Promise.all([
+  const [queue, unused, toRelaunch, toValidate, passports] = await Promise.all([
     loadPilotageQueue(db, now),
     loadUnusedAgencyAccesses(db, now),
     queryCandidateList(db, { ...BASE_FILTER, action: "relaunch_payment" }),
     queryCandidateList(db, { ...BASE_FILTER, action: "validate_payment" }),
+    loadPassportAlerts(db, now).catch(() => []),
   ]);
   const of = (category: string) => queue.items.filter((item) => item.category === category);
   const fromQueue = (key: string, title: string, hint: string, category: string): TodaySection => {
@@ -42,6 +44,7 @@ export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ secti
       fromList("payments_validate", "Paiements à valider", "Une preuve de paiement attend votre validation.", toValidate),
       fromList("payments_relaunch", "Ouvertures à relancer", "Bilan envoyé, dossier pas encore ouvert : relancez par WhatsApp.", toRelaunch),
       { key: "access", title: "Accès jamais finalisés", hint: "Mot de passe provisoire jamais remplacé : rappelez le client.", count: unused.length, items: unused.slice(0, 8).map((item) => ({ id: item.ref, fullName: item.fullName, detail: `${item.email} · ouvert il y a ${item.daysSinceOpened} j${item.expired ? " · expiré" : ""}`, phone: item.phone })) },
+      { key: "passports", title: "Passeports à vérifier", hint: "Expirés ou valables moins de 6 mois : à contrôler selon la destination, renouvellement à anticiper.", count: passports.length, items: passports.slice(0, 8).map((item) => ({ id: `account_${item.candidateId}`, fullName: item.fullName, detail: item.status === "expired" ? `Expiré (${item.expiryDate})` : `Valable ${item.daysLeft ?? "?"} jour(s) (${item.expiryDate})`, ...(item.phone ? { phone: item.phone } : {}) })) },
       fromQueue("stalled", "Dossiers sans mouvement", "Plus de 7 jours sans changement d'étape.", "stalled"),
     ],
   };

@@ -85,8 +85,9 @@ describe("contrôle du passeport (admin)", () => {
       { id: 3, candidateId: 6, status: "verified", extractedData: identity("2036-01-01"), uploadedAt: new Date("2026-05-01") },
       { id: 4, candidateId: 7, status: "uploaded", extractedData: null, uploadedAt: new Date("2026-05-01") },
     ]);
+    state.rows.set(candidates, [{ id: 5, fullName: "Fatou Diallo", phone: "+237655000000" }]);
     const result = await caller().alerts({ sessionToken: token });
     expect(result.total).toBe(1);
-    expect(result.alerts[0]).toMatchObject({ candidateId: 5, fileId: 1, status: "expired" });
+    expect(result.alerts[0]).toMatchObject({ candidateId: 5, fileId: 1, status: "expired", fullName: "Fatou Diallo" });
   });
 });

@@ -3796,7 +3796,7 @@ export const adminRouter = router({
       assigneeEmail: z.string().trim().email().max(320).nullable(),
     }))
     .mutation(async ({ input }) => {
-      await requireValidAdminSession(input.sessionToken);
+      const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB non disponible" });
       const reference = parseAdminCandidateReference(input.candidateId);
@@ -3811,6 +3811,9 @@ export const adminRouter = router({
         if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier agence introuvable." });
         await db.update(agencyDossiers).set({ assignedToAdmin: assigneeEmail }).where(eq(agencyDossiers.id, reference.id));
       }
+      // Trace de l'intervention (journal du dossier) : n'empêche jamais l'assignation si l'écriture échoue.
+      const { recordAdminAudit } = await import("../services/adminAudit");
+      await recordAdminAudit({ adminAccountId: admin.id ?? null, adminEmail: admin.email ?? "administrateur", action: assigneeEmail ? "dossier_advisor_assigned" : "dossier_advisor_unassigned", category: "mutation", resourceType: "dossier", resourceId: input.candidateId, details: { assignee: assigneeEmail } } as any);
       return { success: true, candidateId: input.candidateId, assigneeEmail };
     }),
 

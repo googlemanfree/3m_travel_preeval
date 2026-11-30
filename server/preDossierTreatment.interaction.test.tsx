@@ -57,6 +57,7 @@ vi.mock("@/lib/trpc", () => ({
       nextToEvaluate: { useQuery: () => ({ data: undefined, refetch: vi.fn() }) },
       cvOwnerCheck: { useQuery: () => ({ data: undefined }) },
     },
+    adminPassportIdentity: { get: { useQuery: () => ({ data: undefined }) } },
   },
 }));
 
