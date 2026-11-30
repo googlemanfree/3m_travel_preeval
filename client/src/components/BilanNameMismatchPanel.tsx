@@ -1,10 +1,12 @@
 import { AlertTriangle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
+import { buildBilanCorrectionMessage, whatsappLink } from "@shared/candidateRelance";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-type Item = { ref: string; fullName: string; dossierNumber: string; foundName: string; strong: boolean };
+type Item = { ref: string; fullName: string; dossierNumber: string; phone?: string; foundName: string; strong: boolean };
 
 export function useBilanNameMismatches() {
   const query = trpc.adminCandidateManagement.bilanNameMismatches.useQuery(undefined, { staleTime: 5 * 60_000, retry: false });
@@ -31,6 +33,10 @@ export function BilanNameMismatchDialog({ items, open, onOpenChange }: { items: 
                   <p className="text-xs text-slate-800">{item.strong ? "Le bilan désigne comme client" : "Le bilan mentionne"} « {item.foundName} ».</p>
                 </div>
                 {url && <Button asChild size="sm" variant="outline" className="bg-white"><a href={url}>Ouvrir et corriger</a></Button>}
+                {(() => {
+                  const href = whatsappLink(item.phone, buildBilanCorrectionMessage({ fullName: item.fullName }));
+                  return href ? <Button asChild size="sm" className="bg-green-600 text-white hover:bg-green-700"><a href={href} target="_blank" rel="noopener noreferrer" data-testid="bilan-correction-whatsapp"><MessageCircle className="mr-1 h-4 w-4" aria-hidden="true" />Prévenir le client</a></Button> : null;
+                })()}
               </li>
             );
           })}

@@ -24,6 +24,7 @@ import {
   Copy,
   ClipboardCheck,
   FileUp,
+  Gauge,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -64,6 +65,7 @@ import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { openAndEvaluateUrl, reviewSeriesUrl } from "@/lib/openAndEvaluate";
 import { processingDelay } from "@shared/processingDelay";
+import { PilotageCenterDialog } from "@/components/PilotageCenterDialog";
 import { BilanNameMismatchDialog, useBilanNameMismatches } from "@/components/BilanNameMismatchPanel";
 import { StageAdvanceDialog } from "@/components/StageAdvanceDialog";
 import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
@@ -506,6 +508,7 @@ export default function CandidatesManager() {
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const bilanMismatches = useBilanNameMismatches();
   const [mismatchOpen, setMismatchOpen] = useState(false);
+  const [pilotageOpen, setPilotageOpen] = useState(false);
   const advisorsQuery = trpc.adminCandidateManagement.advisorsList.useQuery(undefined, { staleTime: 5 * 60_000, retry: false });
   const [assignTo, setAssignTo] = useState<string>("");
   const assignAdvisor = trpc.admin.assignDossierAdvisor.useMutation();
@@ -1157,6 +1160,9 @@ export default function CandidatesManager() {
               <Button variant="outline" size="sm" onClick={() => void sendCountryFormsToRegistered()} disabled={countryFormsBackfillMutation.isPending} data-testid="send-country-forms-backfill">
                 {countryFormsBackfillMutation.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Mail className="w-4 h-4 mr-2" />}Envoyer les formulaires pays
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setPilotageOpen(true)} data-testid="pilotage-open" title="À faire aujourd’hui, charge des conseillers, santé des données">
+                <Gauge className="w-4 h-4 mr-2" />Pilotage du jour
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -1456,6 +1462,7 @@ export default function CandidatesManager() {
 
       <StageAdvanceDialog refs={selectedRefs} labels={Object.fromEntries(filteredCandidates.map((candidate) => [String(candidate.id), { fullName: candidate.fullName, reference: candidate.applicationNumber }]))} open={advanceOpen} onOpenChange={setAdvanceOpen} onDone={() => { void refetch(); }} />
       <DossierBulkImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} onImported={() => { void refetch(); }} />
+      <PilotageCenterDialog open={pilotageOpen} onOpenChange={setPilotageOpen} />
       <BilanNameMismatchDialog items={bilanMismatches.items} open={mismatchOpen} onOpenChange={setMismatchOpen} />
       <UnusedAccessesDialog items={unused.items} open={unusedOpen} onOpenChange={setUnusedOpen} />
       <DuplicatesDialog groups={duplicates.groups} open={duplicatesOpen} onOpenChange={(open) => { setDuplicatesOpen(open); if (!open) setDuplicateFocus(null); }} focusKey={duplicateFocus} />

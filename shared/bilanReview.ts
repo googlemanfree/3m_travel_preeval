@@ -7,7 +7,7 @@ import { bilanPlainText } from "./bilanContent";
 
 export type ReviewLevel = "error" | "warning";
 export type ReviewIssue = { level: ReviewLevel; code: string; message: string };
-export type ReviewContext = { fullName: string; destinations?: Array<string | null | undefined>; expectedAmount?: number | null };
+export type ReviewContext = { fullName: string; destinations?: Array<string | null | undefined>; expectedAmount?: number | null; /** E-mail du candidat : toute autre adresse (hors agence) dans le texte est signalée. */ email?: string | null };
 
 const fold = (value: string | null | undefined) => String(value ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const tokensOf = (value: string) => fold(value).split(/[^a-z0-9]+/).filter((token) => token.length >= 2);
@@ -128,6 +128,13 @@ export function reviewBilan(html: string, context: ReviewContext): ReviewIssue[]
     if (amount && Number.isFinite(typed) && typed > 0 && context.expectedAmount && typed !== context.expectedAmount) {
       issues.push({ level: "warning", code: "amount_mismatch", message: `Montant du bilan (${typed}) différent du montant du dossier (${context.expectedAmount}).` });
     }
+  }
+
+  // 3 bis. Adresse e-mail d'un autre client : donnée personnelle qui n'a rien à faire dans ce bilan (les adresses de l'agence sont admises).
+  if (context.email) {
+    const own = context.email.trim().toLowerCase();
+    const foreignEmails = Array.from(new Set((text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).map((email) => email.toLowerCase().replace(/[.,;:!?)]+$/, "")).filter((email) => email !== own && !/@(?:[\w-]+\.)*3mtravelagency\.com$/.test(email))));
+    if (foreignEmails.length) issues.push({ level: "warning", code: "foreign_email", message: `Le bilan contient l'adresse e-mail « ${foreignEmails[0]} »${foreignEmails.length > 1 ? ` (et ${foreignEmails.length - 1} autre(s))` : ""}, qui n'est pas celle du candidat : donnée d'un autre client ?` });
   }
 
   // 4. Ancienne marque et restes de rédaction.

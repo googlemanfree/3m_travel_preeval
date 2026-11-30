@@ -176,7 +176,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   const variables = application ? bilanVariablesFrom({ fullName: application.fullName, dossierNumber: application.dossierNumber, destination: application.destination ?? null, visaLabel: projectLabel, paymentAmount: Number(fee) > 0 ? Number(fee) : application.paymentAmount ?? null, score: scoreFromBilanText(text), openingDeadline: deadline, advisorName: advisor }) : {};
   const resolved = resolveBilanVariables(text, variables);
   const inspection = useMemo(() => inspectBilan(toBilanHtml(resolved)), [resolved]);
-  const review = useMemo(() => (application && text.trim() ? reviewBilan(resolved, { fullName: application.fullName, destinations: [application.destination ?? null], expectedAmount: Number(fee) > 0 ? Number(fee) : (application.paymentAmount ?? 0) > 0 ? application.paymentAmount : proposedOpeningFee(application.visaType ?? projectLabel) }) : []), [resolved, application, projectLabel, text, fee]);
+  const review = useMemo(() => (application && text.trim() ? reviewBilan(resolved, { fullName: application.fullName, email: (application as { email?: string | null }).email, destinations: [application.destination ?? null], expectedAmount: Number(fee) > 0 ? Number(fee) : (application.paymentAmount ?? 0) > 0 ? application.paymentAmount : proposedOpeningFee(application.visaType ?? projectLabel) }) : []), [resolved, application, projectLabel, text, fee]);
 
   const deferredResolved = useDeferredValue(resolved);
   const previewDocument = useMemo(() => {
