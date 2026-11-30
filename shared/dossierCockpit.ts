@@ -16,6 +16,8 @@ export type CockpitInput = {
   pendingDocuments: number;
   guided: { canAdvance: boolean; reason: string; buttonLabel: string; focusTab?: string | null } | null;
   sla: { tone: string; label: string } | null;
+  /** Verdict de la lecture du nom en tête du CV (absent : pas lu, pas de CV ou pas de consentement). */
+  cvOwner?: { status: string; headerName: string | null } | null;
 };
 
 const NAMES_SHOWN = 4;
@@ -41,6 +43,9 @@ export function buildDossierCockpit(input: CockpitInput): { items: CockpitItem[]
     if (checklist.replace > 0) items.push({ key: "replace", label: "Pièces à remplacer", state: "blocked", detail: `${checklist.replace} : ${listNames(checklist.replaceNames)}.`, tab: "documents" });
     if (checklist.missing === 0 && checklist.replace === 0) items.push({ key: "pieces", label: "Pièces exigées", state: "ok", detail: `Les ${checklist.total} pièces de la procédure sont reçues.` });
   }
+  if (input.cvOwner?.status === "mismatch") items.push({ key: "cv_owner", label: "CV du candidat", state: "blocked", detail: `Le CV déposé est au nom de « ${input.cvOwner.headerName ?? "une autre personne"} » : vérifiez qu'il ne s'agit pas du CV d'un autre client.`, tab: "documents" });
+  else if (input.cvOwner?.status === "unknown") items.push({ key: "cv_owner", label: "CV du candidat", state: "todo", detail: "Le nom du candidat n'apparaît pas dans son CV : vérifiez qu'il s'agit bien de son CV.", tab: "documents" });
+  else if (input.cvOwner?.status === "match") items.push({ key: "cv_owner", label: "CV du candidat", state: "ok", detail: "Le nom du CV correspond au dossier." });
   if (input.pendingDocuments > 0) items.push({ key: "review", label: "Pièces à contrôler", state: "todo", detail: `${input.pendingDocuments} pièce(s) déposée(s) attendent votre contrôle.`, tab: "documents" });
   if (input.sla && /late|retard|overdue|danger|expired/i.test(`${input.sla.tone} ${input.sla.label}`)) items.push({ key: "sla", label: "Délai de l’étape", state: "blocked", detail: input.sla.label, tab: "history" });
   if (input.guided && !input.guided.canAdvance && input.guided.reason) items.push({ key: "next", label: "Étape suivante", state: "todo", detail: input.guided.reason, tab: asTab(input.guided.focusTab) });

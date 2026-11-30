@@ -54,7 +54,15 @@ const PLACEHOLDER = "Saisissez ou collez le bilan ici (depuis Word, Google Docs,
  * Valider relit le texte (promesse de résultat, donnée sensible, zone à compléter, nom du candidat) et attribue le numéro de dossier ;
  * envoyer valide d'abord si nécessaire, puis publie dans l'espace client et envoie l'e-mail avec le PDF.
  */
-export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, sourceRecordId, sourceType = "application", open, onOpenChange, onCompleted, onNext, nextInfo }: Props) {
+/**
+ * Un éditeur NEUF par dossier : passer au candidat suivant (évaluation en série) ne doit jamais laisser le texte, la copie locale,
+ * l'état « déjà envoyé » ni les frais du candidat précédent. La clé impose la remise à zéro de tout l'état.
+ */
+export function EvaluationDeliveryEditor(props: Props) {
+  return <EvaluationDeliveryEditorForRecord key={`${props.sourceType ?? "application"}:${props.sourceRecordId}`} {...props} />;
+}
+
+function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken, sourceRecordId, sourceType = "application", open, onOpenChange, onCompleted, onNext, nextInfo }: Props) {
   const { toast } = useToast();
   const utils = trpc.useUtils();
   const platformBootstrap = trpc.adminAuth.bootstrapPlatformSession.useQuery(undefined, { enabled: open && !providedSessionToken, retry: false, refetchOnWindowFocus: false });
@@ -136,19 +144,26 @@ export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, s
   const textareaId = "bilan-input";
 
   // Copie locale du brouillon non enregistré : une fermeture accidentelle ou une coupure n'efface jamais la saisie.
-  const backupKey = "bilan-draft:" + sourceRecordId;
+  // La clé porte le TYPE de dossier : un numéro de compte et un numéro de dossier en ligne identiques ne partagent jamais le même brouillon local.
+  const backupKey = `bilan-draft:${sourceType}:${sourceRecordId}`;
   const wroteBackup = useRef(false);
+  // Nom du candidat auquel appartient la copie locale : elle n'est jamais restaurée dans le dossier de quelqu'un d'autre.
+  const backupOwnerName = useRef<string | null>(null);
   useEffect(() => {
     if (!open) return;
     try {
-      if (text !== baseline) { localStorage.setItem(backupKey, JSON.stringify({ text, at: Date.now() })); wroteBackup.current = true; }
+      if (text !== baseline) { localStorage.setItem(backupKey, JSON.stringify({ text, at: Date.now(), name: backupOwnerName.current })); wroteBackup.current = true; }
       else if (wroteBackup.current) { localStorage.removeItem(backupKey); wroteBackup.current = false; }
     } catch { /* stockage indisponible : la copie locale est facultative */ }
   }, [open, text, baseline, backupKey]);
   useEffect(() => {
     if (!data?.draft || restored) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(backupKey) ?? "null") as { text?: string } | null;
+      const saved = JSON.parse(localStorage.getItem(backupKey) ?? "null") as { text?: string; name?: string | null } | null;
+      const owner = (data.application as { fullName?: string } | undefined)?.fullName ?? null;
+      backupOwnerName.current = owner;
+      // Une copie sans nom (anciennes versions) ou au nom d'un autre candidat est ignorée.
+      if (saved && (!saved.name || !owner || saved.name !== owner)) { localStorage.removeItem(backupKey); return; }
       const stored = (data.draft as { bilanSource?: string; bilanHtml?: string }).bilanSource || (data.draft as { bilanHtml?: string }).bilanHtml || "";
       if (saved?.text && saved.text !== stored) { setText(saved.text); setRestored(true); }
     } catch { /* copie illisible : ignorée */ }
@@ -194,6 +209,14 @@ export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, s
     field.setSelectionRange(spot.start, spot.end);
   };
   for (const issue of review) if (issue.level === "error") blockers.push(issue.message);
+  // CV au nom d'une autre personne : l'envoi exige que le conseiller confirme avoir vérifié (le doute seul n'est qu'un avertissement).
+  const cvOwner = trpc.adminCandidateManagement.cvOwnerCheck.useQuery(
+    { sessionToken, candidateId: `online_${recordId}` },
+    { enabled: open && Boolean(sessionToken) && Number.isFinite(recordId) && recordId > 0 && !locked && ready, staleTime: 10 * 60_000, retry: false },
+  );
+  const cvMismatch = cvOwner.data?.status === "mismatch" ? cvOwner.data : null;
+  const [cvConfirmed, setCvConfirmed] = useState(false);
+  if (cvMismatch && !cvConfirmed) blockers.push(`Le CV du dossier est au nom de « ${cvMismatch.headerName ?? "une autre personne"} » : cochez la case de vérification (en bas) une fois le CV contrôlé.`);
   const warnings = review.filter((issue) => issue.level !== "error").map((issue) => issue.message);
 
   const saveDraft = trpc.unifiedRequests.saveEvaluationDeliveryDraft.useMutation();
@@ -482,6 +505,12 @@ export function EvaluationDeliveryEditor({ sessionToken: providedSessionToken, s
                 {blockers.length > 0
                   ? <ul className="mb-2 list-disc space-y-0.5 pl-5 text-xs text-rose-900" data-testid="bilan-blockers" aria-label="À corriger avant validation">{blockers.map((line) => <li key={line}>{needles[line] ? <button type="button" className="text-left underline decoration-dotted underline-offset-2" onClick={() => locate(needles[line])} data-testid="bilan-blocker-locate">{line}</button> : line}</li>)}</ul>
                   : <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-800" data-testid="bilan-ready"><CheckCircle2 className="h-4 w-4" />Aucun blocage : vous pouvez valider et envoyer.</p>}
+                {cvMismatch && (
+                  <label className="mb-2 flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs font-semibold text-rose-950" data-testid="bilan-cv-owner">
+                    <input type="checkbox" className="mt-0.5" checked={cvConfirmed} onChange={(event) => setCvConfirmed(event.target.checked)} data-testid="bilan-cv-owner-confirm" />
+                    <span>Le CV du dossier porte le nom « {cvMismatch.headerName ?? "d'une autre personne"} ». J&apos;ai ouvert le CV et vérifié qu&apos;il s&apos;agit bien du CV de {application?.fullName ?? "ce candidat"}.</span>
+                  </label>
+                )}
                 {warnings.length > 0 && <ul className="mb-2 list-disc space-y-0.5 pl-5 text-xs text-amber-900" data-testid="bilan-warnings" aria-label="À vérifier">{warnings.map((line) => <li key={line}>{line}</li>)}</ul>}
                 {needsSecondApproval && (
                   <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 p-2 text-xs text-violet-950" data-testid="bilan-second-approval">

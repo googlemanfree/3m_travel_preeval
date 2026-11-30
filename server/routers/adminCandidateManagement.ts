@@ -2318,6 +2318,25 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Le CV déposé est-il celui du candidat ? Lit le nom en tête du CV (PDF avec texte, consentement du candidat requis) ; ne conserve que le verdict. */
+  cvOwnerCheck: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), candidateId: z.string().regex(/^(online|agency|account)_\d+$/) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const [source, rawId] = input.candidateId.split("_");
+      const id = Number(rawId);
+      const [row] = source === "online"
+        ? await db.select({ email: applications.email, fullName: applications.fullName }).from(applications).where(eq(applications.id, id)).limit(1)
+        : source === "agency"
+          ? await db.select({ email: agencyDossiers.email, fullName: agencyDossiers.fullName }).from(agencyDossiers).where(eq(agencyDossiers.id, id)).limit(1)
+          : await db.select({ email: candidates.email, fullName: candidates.fullName }).from(candidates).where(eq(candidates.id, id)).limit(1);
+      if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier introuvable." });
+      const { checkCvOwner } = await import("../services/cvOwnerCheck");
+      return checkCvOwner(db, { email: row.email, fullName: row.fullName });
+    }),
+
   /** Bilans déjà envoyés dont le texte désigne un autre client que celui du dossier (à rouvrir et corriger). Lecture seule. */
   bilanNameMismatches: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);

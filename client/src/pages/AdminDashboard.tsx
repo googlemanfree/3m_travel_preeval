@@ -630,6 +630,10 @@ export function CandidateDetailModal({
     { sessionToken, candidateId: String((candidate as { id?: string } | undefined)?.id ?? "") },
     { enabled: Boolean(sessionToken && candidate?.id && candidate?.source !== "ACCOUNT_ONLY"), placeholderData: (previous) => previous, retry: 1, staleTime: 15_000 },
   );
+  const cvOwnerQuery = trpc.adminCandidateManagement.cvOwnerCheck.useQuery(
+    { sessionToken, candidateId: String(candidateId) },
+    { enabled: Boolean(sessionToken && /^(online|agency|account)_\d+$/.test(String(candidateId)) && candidate?.source !== "ACCOUNT_ONLY"), staleTime: 10 * 60_000, retry: false },
+  );
   const activeCockpitInput = useMemo(() => {
     const details = fullDossier.data as unknown as {
       evaluationClientConfirmed?: boolean; agreement?: { signed?: boolean } | null; documents?: Array<{ reviewStatus?: string | null }>;
@@ -648,8 +652,9 @@ export function CandidateDetailModal({
       pendingDocuments: (details.documents ?? []).filter((document) => ["pending", "received", "uploaded"].includes(String(document.reviewStatus ?? "").toLowerCase())).length,
       guided: guided ? { canAdvance: guided.canAdvance, reason: guided.reason, buttonLabel: guided.buttonLabel, focusTab: guided.focusTab ?? null } : null,
       sla: details.journeySla?.label ? { tone: String(details.journeySla.tone ?? ""), label: details.journeySla.label } : null,
+      cvOwner: cvOwnerQuery.data ? { status: cvOwnerQuery.data.status, headerName: cvOwnerQuery.data.headerName } : null,
     };
-  }, [fullDossier.data, paymentAlreadyConfirmed, guidedNext]);
+  }, [fullDossier.data, paymentAlreadyConfirmed, guidedNext, cvOwnerQuery.data]);
   const isPreDossierAccount = candidate?.source === "ACCOUNT_ONLY";
   const evaluationBlocksActivation = isPreDossierAccount
     && candidate?.evaluationDeclarationStatus !== "not_declared"
