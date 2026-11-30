@@ -200,6 +200,44 @@ describe("alerte de nom : levée contrôlée par le conseiller", () => {
     fireEvent.change(screen.getByTestId("bilan-name-override-reason"), { target: { value: "Le nom du dossier est erroné : il s'agit bien de M. Clovis" } });
     await waitFor(() => expect(screen.getByTestId("bilan-blockers").textContent).toMatch(/Zone à compléter/));
     expect(screen.getByTestId("bilan-blockers").textContent).not.toContain("TEMNANG");
+
+describe("corriger un bilan déjà envoyé", () => {
+  const sent = { evaluationDeliveryStatus: "sent", candidateId: 77 };
+  const openSent = (bilan = "Bonjour Aïcha, voici votre bilan complet et détaillé pour votre projet de travail au Luxembourg.") => open({ bilanHtml: `<p>${bilan}</p>`, bilanSource: bilan }, sent);
+
+  it("propose « Corriger ce bilan » quand la réouverture est possible, avec un motif obligatoire, puis rouvre via profileUndo", async () => {
+    state.queries["profileUndo.options"] = { data: { fullName: "Aïcha Diallo", facts: {}, options: [{ action: "reopen_bilan", label: "Rouvrir", description: "", danger: false, superAdminOnly: false }] }, isLoading: false, refetch: async () => ({}) };
+    openSent();
+    fireEvent.click(await screen.findByTestId("bilan-reopen"));
+    const confirmButton = screen.getByTestId("bilan-reopen-confirm") as HTMLButtonElement;
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("bilan-reopen-reason"), { target: { value: "court" } });
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("bilan-reopen-reason"), { target: { value: "Erreur de nom dans le bilan envoyé" } });
+    expect(confirmButton.disabled).toBe(false);
+    fireEvent.click(confirmButton);
+    await waitFor(() => expect(callsOf("profileUndo.run")).toHaveLength(1));
+    expect(callsOf("profileUndo.run")[0].input).toMatchObject({ candidateId: 77, action: "reopen_bilan", reason: "Erreur de nom dans le bilan envoyé" });
+  });
+
+  it("préremplit le motif quand le bilan envoyé désigne un autre client", async () => {
+    state.queries["profileUndo.options"] = { data: { fullName: "Aïcha Diallo", facts: {}, options: [{ action: "reopen_bilan", label: "Rouvrir", description: "", danger: false, superAdminOnly: false }] }, isLoading: false, refetch: async () => ({}) };
+    openSent("CLIENT : Monsieur TEMNANG ISSA CLOVIS.\nVotre CV présente un profil technique et managérial intéressant en construction civile.");
+    expect(screen.getByTestId("bilan-name-mismatch-sent")).toBeTruthy();
+    fireEvent.click(await screen.findByTestId("bilan-reopen"));
+    expect((screen.getByTestId("bilan-reopen-reason") as HTMLTextAreaElement).value).toContain("nom d'un autre client");
+  });
+
+  it("explique quand la réouverture n'est pas possible (dossier payé, avancé ou sans compte) au lieu d'un bouton qui échoue", async () => {
+    state.queries["profileUndo.options"] = { data: { fullName: "Aïcha Diallo", facts: {}, options: [] }, isLoading: false, refetch: async () => ({}) };
+    openSent();
+    expect(await screen.findByTestId("bilan-reopen-impossible")).toBeTruthy();
+    expect(screen.queryByTestId("bilan-reopen")).toBeNull();
+  });
+
+  it("n'affiche rien de tout cela pour un bilan pas encore envoyé", () => {
+    open({ bilanHtml: "<p>Brouillon en cours de rédaction pour ce candidat, texte suffisamment long.</p>" });
+    expect(screen.queryByTestId("bilan-correct-box")).toBeNull();
   });
 });
 
