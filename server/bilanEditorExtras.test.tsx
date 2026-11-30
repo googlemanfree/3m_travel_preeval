@@ -154,14 +154,28 @@ describe("protection de la saisie", () => {
   it("la saisie non enregistrée est gardée sur l'appareil et restaurée à la réouverture, avec un avis ; l'enregistrement efface la copie", async () => {
     open();
     type("Brouillon important non enregistré, rédigé pendant une coupure de réseau.");
-    await waitFor(() => expect(localStorage.getItem("bilan-draft:5")).toContain("Brouillon important"));
+    await waitFor(() => expect(localStorage.getItem("bilan-draft:application:5")).toContain("Brouillon important"));
     cleanup();
     open();
     await waitFor(() => expect((screen.getByTestId("bilan-input") as HTMLTextAreaElement).value).toContain("Brouillon important"));
     expect(screen.getByTestId("bilan-restored")).toBeTruthy();
     fireEvent.click(screen.getByTestId("bilan-save-draft"));
     await waitFor(() => expect(callsOf(SAVE)).toHaveLength(1));
-    await waitFor(() => expect(localStorage.getItem("bilan-draft:5")).toBeNull());
+    await waitFor(() => expect(localStorage.getItem("bilan-draft:application:5")).toBeNull());
+  });
+});
+
+describe("copie locale · jamais chez un autre candidat", () => {
+  it("une copie enregistrée au nom d'un autre candidat, ou sans nom (anciennes versions), est ignorée et effacée", async () => {
+    localStorage.setItem("bilan-draft:application:5", JSON.stringify({ text: "BILAN DE QUELQU'UN D'AUTRE — CLIENT : Monsieur Untel.", at: Date.now(), name: "Quelqu'un D'Autre" }));
+    open();
+    await waitFor(() => expect(localStorage.getItem("bilan-draft:application:5")).toBeNull());
+    expect((screen.getByTestId("bilan-input") as HTMLTextAreaElement).value).not.toContain("QUELQU'UN D'AUTRE");
+    cleanup();
+    localStorage.setItem("bilan-draft:application:5", JSON.stringify({ text: "Ancienne copie sans nom.", at: Date.now() }));
+    open();
+    await waitFor(() => expect(localStorage.getItem("bilan-draft:application:5")).toBeNull());
+    expect((screen.getByTestId("bilan-input") as HTMLTextAreaElement).value).not.toContain("Ancienne copie");
   });
 });
 

@@ -55,6 +55,7 @@ vi.mock("@/lib/trpc", () => ({
       requestRegistrationSupplementaryInfo: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       sendDynamicRelance: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       nextToEvaluate: { useQuery: () => ({ data: undefined, refetch: vi.fn() }) },
+      cvOwnerCheck: { useQuery: () => ({ data: undefined }) },
     },
   },
 }));
