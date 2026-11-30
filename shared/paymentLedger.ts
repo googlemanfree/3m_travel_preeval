@@ -116,3 +116,13 @@ export function ledgerSentence(summary: LedgerSummary): string {
   if (summary.status === "overpaid") return `Total versé : ${paid} sur ${target} — un trop-perçu est à régulariser avec le conseiller.`;
   return `Total versé : ${paid} sur ${target} — reste à payer : ${formatMoney(summary.balance, summary.currency)}.`;
 }
+
+/**
+ * Message WhatsApp de confirmation d'un versement (à envoyer depuis le téléphone de l'agence : l'agent relit puis envoie).
+ * Aucun solde ni total n'y figure : le reçu et l'espace client font foi.
+ */
+export function buildLedgerReceiptWhatsApp(input: { fullName: string; amount: number; currency: string; purpose?: string | null; number: number; dossierNumber: string }): string {
+  const name = input.fullName.trim();
+  const what = input.purpose?.trim() ? ` pour « ${input.purpose.trim()} »` : "";
+  return `Bonjour${name ? ` ${name}` : ""},\n\nNous confirmons la réception de votre paiement de ${formatMoney(input.amount, input.currency)}${what} (dossier ${input.dossierNumber}, reçu n°${input.number}).\n\nVotre reçu vous est transmis par e-mail et reste disponible dans votre espace client.\n\n3M TRAVEL AGENCY`;
+}

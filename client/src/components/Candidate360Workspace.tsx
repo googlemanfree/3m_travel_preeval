@@ -35,6 +35,7 @@ import CandidateDocumentsCrm from "@/components/CandidateDocumentsCrm";
 import { DocumentExplorer } from "@/components/DocumentExplorer";
 import AdminPassportIdentityCard from "@/components/AdminPassportIdentityCard";
 import DossierJournalPanel from "@/components/DossierJournalPanel";
+import { AdminPaymentLedgerPanel } from "@/components/AdminPaymentLedgerPanel";
 import { AdminDuplicateFilesNotice } from "@/components/AdminDocumentInsights";
 import AdminCandidateSummaryCard from "@/components/AdminCandidateSummaryCard";
 import AdminCandidateCockpitStrip, { type CockpitTreatTarget } from "@/components/AdminCandidateCockpitStrip";
@@ -2350,6 +2351,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             <div id="candidate360-receipt-actions" className="sr-only" aria-hidden="true" data-testid="candidate360-receipt-actions" />
           )}
           {openingPaymentHistory?.pendingProof ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-sm"><div className="flex items-start gap-3"><CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">Nouvelle preuve de paiement à valider</p><PaymentHistoryStatusBadge status="pending" /></div><p className="mt-1 text-sm">{openingPaymentHistory.pendingProof.fileName || "Une preuve"} a été déposée le {formatDate(openingPaymentHistory.pendingProof.uploadedAt)} par {openingPaymentHistory.pendingProof.uploadedBy}. Validez-la avant toute activation.</p></div></div><Button type="button" size="sm" className="bg-amber-700 text-white hover:bg-amber-800" onClick={() => setActiveTab("payments")}>Ouvrir les paiements</Button></div> : null}
+          {/^(online|agency)_\d+$/.test(candidate.id) && (
+            <section className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm" aria-label="Autres versements et reçus" data-testid="candidate360-other-receipts">
+              <h4 className="font-semibold text-slate-950">Autre versement : reçu à part</h4>
+              <p className="mb-3 mt-1 text-sm text-slate-600">Traduction, honoraires, autre prestation… Enregistrez le paiement : son reçu s’imprime en A5 comme celui des frais d’ouverture, s’envoie par e-mail (PDF) et peut être confirmé par WhatsApp.</p>
+              <AdminPaymentLedgerPanel sessionToken={sessionToken} candidateId={candidate.id} defaultOtherPurpose />
+            </section>
+          )}
           <section className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4" aria-label="Historique des paiements multiples">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><h4 className="flex items-center gap-2 font-semibold text-slate-950"><History className="h-4 w-4 text-indigo-700" />Historique des paiements d’ouverture</h4><p className="mt-1 text-sm text-slate-600">Suivi séparé du premier frais et du second frais éventuel, avec références, montants, preuves et validations administratives.</p></div>

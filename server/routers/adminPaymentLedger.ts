@@ -6,7 +6,7 @@ import { readTariffs, saveTariffs } from "../services/openingFeeTariffs";
 import { TARIFF_KINDS, validateTariffs } from "../../shared/openingFeeTariff";
 import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
-import { addPayment, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
+import { addPayment, generateEntryReceiptA5Html, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
 
@@ -62,6 +62,9 @@ export const adminPaymentLedgerRouter = router({
     const { dossier, ledger, summary } = await loadLedgerState(db, reference);
     return {
       dossierNumber: dossier.dossierNumber,
+      fullName: dossier.fullName,
+      /** Pour proposer l'envoi du message de confirmation par WhatsApp (jamais affiché tel quel). */
+      whatsapp: dossier.whatsapp || null,
       paymentConfirmed: dossier.paymentConfirmed,
       summary: { ...summary, activeEntries: undefined },
       entries: ledger.entries,
@@ -106,6 +109,12 @@ export const adminPaymentLedgerRouter = router({
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
     const { fileName, pdf } = await generateEntryReceiptPdf(db, reference, input.entryId, actor);
     return { fileName, pdfBase64: pdf.toString("base64") };
+  }),
+
+  /** Reçu A5 (format caisse) d'un versement, pour impression : même présentation que le reçu d'ouverture. */
+  receiptA5: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64) })).mutation(async ({ input, ctx }) => {
+    const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
+    return generateEntryReceiptA5Html(db, reference, input.entryId, actor);
   }),
 
   voidPayment: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64), reason: z.string().trim().min(1).max(300) })).mutation(async ({ input, ctx }) => {
