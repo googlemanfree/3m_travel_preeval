@@ -2318,6 +2318,16 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Bilans déjà envoyés dont le texte désigne un autre client que celui du dossier (à rouvrir et corriger). Lecture seule. */
+  bilanNameMismatches: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) return { items: [], total: 0 };
+    const { loadBilanNameMismatches } = await import("../services/bilanNameAudit");
+    const items = await loadBilanNameMismatches(db);
+    return { items: items.slice(0, 100), total: items.length };
+  }),
+
   /** Conseillers actifs (pour assigner des dossiers depuis la liste). Lecture seule. */
   advisorsList: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);

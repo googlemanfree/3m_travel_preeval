@@ -35,6 +35,41 @@ function scoreTables(html: string): Array<{ rows: ScoreRow[]; plain: Array<{ lab
 
 const TOTAL_LABEL = /^(?:note globale|total|score global)\b/i;
 const SALUTATION = /\b(?:Cher|Chère|Chers|Chères|Dear)\s+(?:(?:Monsieur|Madame|Mademoiselle|Mme|Mr|Mrs|Ms|M\.)\s+)?(?!(?:Monsieur|Madame|Mademoiselle|Mme|Mr|Mrs|Ms)\b)([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’-]+){0,3})/g;
+/** Mots qui suivent « Monsieur / Madame » sans être un nom de personne. */
+const NOT_A_NAME = new Set(["le", "la", "les", "l", "de", "du", "des", "et", "ou", "directeur", "directrice", "president", "presidente", "responsable", "conseiller", "conseillere", "client", "cliente", "candidat", "candidate", "monsieur", "madame", "mademoiselle", "vous", "nous", "votre", "notre", "chef", "gerant", "gerante"]);
+const TITLE = "(?:Monsieur|Madame|Mademoiselle|Mme|Mlle|M\\.|Mr|Mrs|Ms)";
+/** Ligne « CLIENT : … », « CANDIDAT(E) : … », « NOM : … » (avec ou sans civilité). */
+const LABELED_NAME = new RegExp(`^[ \\t•*-]*(?:CLIENT(?:E)?|CANDIDAT(?:E)?|B[ÉE]N[ÉE]FICIAIRE|DESTINATAIRE|NOM(?: ET PR[ÉE]NOMS?)?)[ \\t]*:[ \\t]*(?:${TITLE}[ \\t]+)?([^\\n|]{2,80})$`, "gim");
+/** « Monsieur TEMNANG ISSA CLOVIS » : une civilité suivie d'au moins deux mots en majuscule initiale (hors mots courants). */
+const TITLED_NAME = new RegExp(`\\b${TITLE}[ \\t]+((?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’-]+)(?:[ \\t]+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’-]+)+)`, "g");
+
+/** Noms de personnes que le texte désigne : « fort » = ligne « CLIENT : … » (c'est le client), « faible » = « Monsieur/Madame NOM Prénom » dans le texte (peut être un conseiller). */
+export function namesAddressedIn(text: string): Array<{ name: string; strong: boolean }> {
+  const found: Array<{ name: string; strong: boolean }> = [];
+  for (const match of Array.from(text.matchAll(LABELED_NAME))) {
+    const value = match[1].replace(/[.;,]+$/, "").trim();
+    // une zone à compléter ou une valeur sans lettre n'est pas un nom
+    if (/^\[|compl[ée]t|confirmer|xxx|\.\.\./i.test(value) || !/[A-Za-zÀ-ÿ]{2,}/.test(value)) continue;
+    if (tokensOf(value).some((token) => !NOT_A_NAME.has(token))) found.push({ name: value, strong: true });
+  }
+  for (const match of Array.from(text.matchAll(TITLED_NAME))) {
+    const words = match[1].split(/[ \t]+/).filter((word) => !NOT_A_NAME.has(fold(word)));
+    if (words.length >= 2) found.push({ name: words.join(" "), strong: false });
+  }
+  return found;
+}
+
+/** Premier nom du texte qui ne partage AUCUN mot avec le candidat du dossier (les noms « forts » d'abord) ; null si tout concorde ou si rien n'est identifiable. */
+export function foreignNameIn(text: string, fullName: string): { name: string; strong: boolean } | null {
+  const own = new Set(tokensOf(fullName));
+  if (own.size === 0) return null;
+  const foreign = namesAddressedIn(text).filter(({ name }) => {
+    const tokens = tokensOf(name).filter((token) => !NOT_A_NAME.has(token));
+    return tokens.length > 0 && !tokens.some((token) => own.has(token));
+  });
+  return foreign.find((entry) => entry.strong) ?? foreign[0] ?? null;
+}
+
 const OLD_BRAND = /3M\s+TRAVEL\s*(?:&|ET|AND)\s*SERVICES/i;
 
 export function reviewBilan(html: string, context: ReviewContext): ReviewIssue[] {
@@ -50,6 +85,12 @@ export function reviewBilan(html: string, context: ReviewContext): ReviewIssue[]
       issues.push({ level: "error", code: "name_mismatch", message: `Le bilan s'adresse à « ${match[1].trim()} » alors que le dossier est celui de « ${context.fullName} » : reste d'un autre dossier ?` });
       break;
     }
+  }
+  // Le bilan désigne un autre client (« CLIENT : Monsieur X », « Monsieur X Y ») : reste d'un autre dossier, jamais à envoyer.
+  if (!issues.some((issue) => issue.code === "name_mismatch")) {
+    const foreign = foreignNameIn(text, context.fullName);
+    if (foreign?.strong) issues.push({ level: "error", code: "name_mismatch", message: `Le bilan désigne « ${foreign.name} » comme client alors que le dossier est celui de « ${context.fullName} » : bilan d'un autre client ?` });
+    else if (foreign) issues.push({ level: "warning", code: "name_mention", message: `Le bilan mentionne « ${foreign.name} », qui n'est pas le candidat du dossier (« ${context.fullName} ») : vérifiez que ce n'est pas un reste d'un autre dossier.` });
   }
   if (text.length > 300 && own.size && !Array.from(own).some((token) => token.length >= 3 && fold(text).includes(token)) && !SALUTATION.test(text)) {
     issues.push({ level: "warning", code: "name_absent", message: "Le nom du candidat n'apparaît nulle part dans le bilan." });
