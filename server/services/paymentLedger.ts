@@ -28,6 +28,8 @@ import { loadDossier, type Loaded, type PaymentReference } from "./paymentPackag
 import { tryIssueVerificationCode } from "./documentVerification";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { generateReceiptA5HTML } from "../receiptA5Service";
+import { entryReceiptKey } from "../../shared/receiptNumber";
+import { assignReceiptNumber } from "./receiptNumbers";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -91,6 +93,8 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
     purpose: input.purpose?.trim() ? input.purpose.trim().slice(0, 140) : null,
     recordedBy: actor, recordedAt: now, receiptSentAt: null,
   };
+  // Numéro de reçu séquentiel attribué dès l'enregistrement : le reçu (PDF, A5, e-mail, relevé, journal de caisse) le porte toujours.
+  entry.receiptNumber = await assignReceiptNumber(db, entryReceiptKey(reference, entry.id), new Date(entry.paymentDate));
   const next: Ledger = { ...ledger, entries: [...ledger.entries, entry] };
   await saveLedger(db, reference, next);
   const after = summarizeLedger({ ledger: next, initialAmount: dossier.amount, currency: dossier.currency, draftTarget: dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null });
@@ -115,31 +119,32 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
  * Reçu d'un versement enregistré : PDF d'une page avec QR code, généré à la demande (téléchargement, impression ou envoi).
  * Le code de vérification est réutilisé : le même reçu porte toujours le même code, quel que soit le nombre de générations.
  */
-async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string, options: { pdf?: boolean } = {}) {
+async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string, options: { pdf?: boolean; /** Téléchargement par le client : le reçu porte le nom de l'agent qui a enregistré le versement, pas celui de l'espace client. */ asRecorded?: boolean } = {}) {
   const { dossier, ledger, summary } = await loadLedgerState(db, reference);
   const entry = ledger.entries.find((item) => item.id === entryId);
   if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou annulé." });
   const purpose = entry.purpose?.trim() || null;
+  const receiptNumber = entry.receiptNumber ?? await assignReceiptNumber(db, entryReceiptKey(reference, entry.id));
   // Situation à la date de ce versement : premier reçu + compléments des frais d'ouverture jusqu'à celui-ci (jamais les autres objets).
   const upTo: Ledger = { ...ledger, entries: ledger.entries.filter((item) => item.number <= entry.number) };
   const atThatTime = summarizeLedger({ ledger: upTo, initialAmount: dossier.amount, currency: dossier.currency, draftTarget: dossier.paymentNature === "avance" && dossier.balanceDue ? dossier.amount + dossier.balanceDue : null });
   const verification = await tryIssueVerificationCode(db, { kind: "receipt_complement", dossierNumber: dossier.dossierNumber, holderName: dossier.fullName, amount: entry.amount, currency: entry.currency, fingerprint: `${entry.id}` });
   const input = {
     verification,
+    receiptNumber,
     dossierNumber: dossier.dossierNumber, fullName: dossier.fullName, email: dossier.email, amount: entry.amount, currency: entry.currency,
-    paymentDate: new Date(entry.paymentDate), paymentMethod: entry.method, paymentReference: entry.reference, validatedBy: actor,
+    paymentDate: new Date(entry.paymentDate), paymentMethod: entry.method, paymentReference: entry.reference, validatedBy: options.asRecorded ? entry.recordedBy : actor,
     destination: dossier.destination, visaType: dossier.visaType,
     complement: { number: entry.number, situation: purpose ? `Montant reçu : ${formatMoney(entry.amount, entry.currency)}.` : ledgerSentence(atThatTime), purpose },
   };
   const label = purpose ? "Recu-paiement" : "Recu-complementaire";
-  return { dossier, ledger, summary, entry, purpose, input, fileName: `${label}-${entry.number}-${dossier.dossierNumber}.pdf`, pdf: options.pdf === false ? Buffer.alloc(0) : await buildPaymentReceiptPdf(input) };
+  return { dossier, ledger, summary, entry, purpose, receiptNumber, input, fileName: `${label}-${entry.number}-${dossier.dossierNumber}.pdf`, pdf: options.pdf === false ? Buffer.alloc(0) : await buildPaymentReceiptPdf(input) };
 }
 
 /** Reçu A5 (format caisse) d'un versement enregistré, pour impression au comptoir : même gabarit et même QR de vérification que le reçu d'ouverture. */
 export async function generateEntryReceiptA5Html(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ html: string; receiptNumber: string }> {
-  const { dossier, entry, purpose, input } = await buildEntryReceipt(db, reference, entryId, actor, { pdf: false });
+  const { dossier, entry, purpose, input, receiptNumber } = await buildEntryReceipt(db, reference, entryId, actor, { pdf: false });
   const paidAt = new Date(entry.paymentDate);
-  const receiptNumber = `REC-A5-${dossier.dossierNumber.replace(/[^A-Z0-9-]/gi, "")}-${entry.number}`;
   const html = generateReceiptA5HTML({
     verification: input.verification,
     receiptNumber,
@@ -162,8 +167,8 @@ export async function generateEntryReceiptA5Html(db: Db, reference: PaymentRefer
 }
 
 /** Génère le PDF d'un reçu pour téléchargement ou impression, sans rien envoyer. */
-export async function generateEntryReceiptPdf(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ fileName: string; pdf: Buffer }> {
-  const built = await buildEntryReceipt(db, reference, entryId, actor);
+export async function generateEntryReceiptPdf(db: Db, reference: PaymentReference, entryId: string, actor: string, options: { asRecorded?: boolean } = {}): Promise<{ fileName: string; pdf: Buffer }> {
+  const built = await buildEntryReceipt(db, reference, entryId, actor, options);
   return { fileName: built.fileName, pdf: built.pdf };
 }
 

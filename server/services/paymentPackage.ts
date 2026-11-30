@@ -9,6 +9,8 @@ import { sendEmail } from "../_core/email";
 import { createAgreementProtocolOnePdf } from "../agreementProtocolPdfService";
 import type { getDb } from "../db";
 import { buildPaymentReceiptPdf, formatPaymentAmount } from "../utils/paymentReceipt";
+import { openingReceiptKey } from "../../shared/receiptNumber";
+import { assignReceiptNumber } from "./receiptNumbers";
 import { openingFeeFor } from "./openingFeeTariffs";
 import { buildPaymentPackageEmail } from "./paymentPackageEmail";
 import { promoteOnlineApplicationToActiveNumber } from "./promotePaidReference";
@@ -187,6 +189,7 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
     paymentNature: dossier.paymentNature,
     balanceDue: dossier.balanceDue,
     verification: receiptVerification,
+    receiptNumber: await assignReceiptNumber(db, openingReceiptKey(reference)),
     rectification,
   });
 

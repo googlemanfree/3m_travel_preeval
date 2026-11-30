@@ -42,6 +42,8 @@ import { storagePut } from "../storage";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { AGREEMENT_PROTOCOL_VERSION } from "../../shared/agreementProtocolContent";
 import { loadBalancesFor } from "../services/paymentLedger";
+import { assignReceiptNumber } from "../services/receiptNumbers";
+import { openingReceiptKey } from "../../shared/receiptNumber";
 import { readTariffs } from "../services/openingFeeTariffs";
 import { assertCompleteForSubmission } from "../services/submissionGate";
 import { tryIssueVerificationCode } from "../services/documentVerification";
@@ -2327,6 +2329,19 @@ export const adminCandidateManagementRouter = router({
     return loadTodayCenter(db);
   }),
 
+  /** Centre de pilotage · journal de caisse d'un jour : reçus, totaux par mode et par agent, contrôle des espèces. Lecture seule. */
+  cashJournal: publicProcedure
+    .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), countedAmount: z.number().min(0).max(1_000_000_000).nullable().optional(), currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).default("XAF") }))
+    .query(async ({ ctx, input }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { loadCashJournalLines } = await import("../services/cashJournal");
+      const { buildCashJournal } = await import("../../shared/cashJournal");
+      const data = await loadCashJournalLines(db, input.date);
+      return { date: data.date, voided: data.voided, truncated: data.truncated, ...buildCashJournal(data.lines, input.countedAmount == null ? null : { amount: input.countedAmount, currency: input.currency }) };
+    }),
+
   /** Centre de pilotage · charge de travail par conseiller (dossiers ouverts non décidés). Lecture seule. */
   advisorWorkload: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);
@@ -3039,7 +3054,7 @@ export const adminCandidateManagementRouter = router({
       const a5Verification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber, holderName: fullName, amount: Number(String(amount).replace(/[^0-9]/g, "")) || undefined, currency: "XAF", fingerprint: `${String(amount).replace(/[^0-9]/g, "")}|XAF` });
       const html = generateReceiptA5HTML({
         verification: a5Verification,
-        receiptNumber: `REC-A5-${dossierNumber.replace(/[^A-Z0-9-]/gi, "")}`,
+        receiptNumber: await assignReceiptNumber(db, openingReceiptKey(reference)),
         date: paidAt,
         time: paidAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }),
         candidateName: fullName,
@@ -3267,7 +3282,7 @@ export const adminCandidateManagementRouter = router({
       const receiptInput = { dossierNumber, fullName, email, amount, currency, paymentDate, paymentMethod, paymentReference, validatedBy: admin.email || "Administrateur", destination, visaType, receiptApprovedAt: approval.approvedAt, receiptSignatureLabel: approval.signatureLabel, receiptSignatureHash: approval.signatureHash };
       try {
         const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber, holderName: fullName, amount: Number(receiptInput.amount), currency: String(receiptInput.currency), fingerprint: `${receiptInput.amount}|${receiptInput.currency}` });
-        const receiptWithQr = { ...receiptInput, verification: receiptVerification };
+        const receiptWithQr = { ...receiptInput, verification: receiptVerification, receiptNumber: await assignReceiptNumber(db, openingReceiptKey(reference)) };
         const receiptPdf = await buildPaymentReceiptPdf(receiptWithQr);
         await sendGenericEmail({
           to: email,

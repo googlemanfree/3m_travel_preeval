@@ -36,6 +36,8 @@ export interface PaymentReceiptInput {
   complement?: { number: number; situation: string; /** Autre objet que les frais d'ouverture : le reçu porte cet objet, pas le texte des frais d'ouverture. */ purpose?: string | null };
   /** Code et QR code de vérification d'authenticité (page publique « Vérifier un document »). */
   verification?: PdfVerification | null;
+  /** Numéro de reçu séquentiel (REC-2026-0001), affiché avec la référence du dossier. */
+  receiptNumber?: string | null;
   /** Reçu rectificatif : annule et remplace le reçu déjà envoyé (n° de la rectification, date du reçu remplacé). */
   rectification?: { number: number; replacesSentAt: Date } | null;
 }
@@ -62,7 +64,7 @@ export async function buildPaymentReceiptPdf(input: PaymentReceiptInput) {
     logoDataUri: logo?.dataUri,
     logoFormat: logo?.format,
     documentKind: input.complement ? (input.complement.purpose ? `Reçu de paiement n°${input.complement.number}` : `Reçu complémentaire n°${input.complement.number}`) : input.rectification ? `Reçu rectificatif n°${input.rectification.number}` : "Reçu de confirmation de paiement",
-    reference: input.dossierNumber,
+    reference: input.receiptNumber ? `${input.dossierNumber} · ${input.receiptNumber}` : input.dossierNumber,
     dateLabel: input.paymentDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala" }),
     recipient: input.fullName,
     serviceFocus: serviceFocusLabel(input.visaType, input.destination),

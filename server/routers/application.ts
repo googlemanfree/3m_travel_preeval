@@ -1065,7 +1065,8 @@ export const applicationRouter = router({
         };
         const { tryIssueVerificationCode } = await import("../services/documentVerification");
         const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber: application.dossierNumber, holderName: application.fullName, amount: receiptInput.amount, currency: String(receiptInput.currency), fingerprint: `${receiptInput.amount}|${receiptInput.currency}` });
-        const receiptWithQr = { ...receiptInput, verification: receiptVerification };
+        const { assignReceiptNumber } = await import("../services/receiptNumbers");
+        const receiptWithQr = { ...receiptInput, verification: receiptVerification, receiptNumber: await assignReceiptNumber(db, `open:online:${application.id}`) };
         const receiptPdf = await buildPaymentReceiptPdf(receiptWithQr);
         await sendGenericEmail({
           to: application.email,

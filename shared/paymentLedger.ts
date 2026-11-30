@@ -6,6 +6,8 @@
 
 export type LedgerEntry = {
   id: string;
+  /** Numéro de reçu séquentiel (REC-2026-0001), attribué à l'enregistrement ; absent des versements antérieurs (numérotés à leur premier reçu). */
+  receiptNumber?: string;
   /** Rang du versement complémentaire (1, 2, 3…). */
   number: number;
   amount: number;

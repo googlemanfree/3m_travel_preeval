@@ -1,0 +1,139 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq, inArray, like } from "drizzle-orm";
+
+/** Numérotation des reçus, journal de caisse, accès client et rendez-vous sur une vraie base JETABLE (BILAN_AUTO_TEST_DATABASE_URL), --no-file-parallelism. */
+const URL = process.env.BILAN_AUTO_TEST_DATABASE_URL;
+
+describe.skipIf(!URL)("caisse et reçus (vraie base)", () => {
+  let db: any, s: any, numbers: any, ledger: any, cash: any, statement: any, client: any, slots: any, shared: any;
+  const stamp = String(Date.now()).slice(-8);
+  const dossierIds: number[] = [];
+  const requestIds: number[] = [];
+  const now = new Date();
+  const today = new Date(now.getTime() + 60 * 60_000).toISOString().slice(0, 10);
+
+  const agencyDossier = async (name: string, email: string, paid: boolean) => {
+    const result: any = await db.insert(s.agencyDossiers).values({ fullName: `Zc ${name} ${stamp}`, email, phone: "+237655000003", destination: "Canada", visaType: "etude", createdByAdmin: "caissier@3m.test", initialPaymentStatus: paid ? "paid" : "pending", lastStatusChangeAt: paid ? now : null } as never);
+    const id = Number(result[0]?.insertId ?? result.insertId);
+    dossierIds.push(id);
+    return id;
+  };
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    numbers = await import("./services/receiptNumbers");
+    ledger = await import("./services/paymentLedger");
+    cash = await import("./services/cashJournal");
+    statement = await import("./services/paymentStatement");
+    client = await import("./services/clientReceipts");
+    slots = await import("./services/consultationSlots");
+    shared = await import("../shared/receiptNumber");
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_no%"));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_seq:%"));
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_no%"));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_seq:%"));
+    for (const id of dossierIds) {
+      await db.delete(s.agencySettings).where(eq(s.agencySettings.settingKey, `payment_ledger:agency:${id}`));
+      await db.delete(s.paymentAuditLogs).where(eq(s.paymentAuditLogs.paymentId, id));
+    }
+    if (dossierIds.length) await db.delete(s.agencyDossiers).where(inArray(s.agencyDossiers.id, dossierIds));
+    if (requestIds.length) await db.delete(s.consultationRequests).where(inArray(s.consultationRequests.id, requestIds));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "consult_slot:%"));
+  });
+
+  it("numéros uniques, continus et stables, même avec 25 demandes simultanées", async () => {
+    const keys = Array.from({ length: 25 }, (_, index) => `test-${stamp}-${index}`);
+    const first = await Promise.all(keys.map((key) => numbers.assignReceiptNumber(db, key, now)));
+    expect(new Set(first).size).toBe(25);
+    const year = shared.receiptYear(now);
+    expect(await numbers.listClaimedSequences(db, year)).toEqual(Array.from({ length: 25 }, (_, index) => index + 1));
+    // Réimpression : mêmes numéros, aucun numéro de plus.
+    const second = await Promise.all(keys.map((key) => numbers.assignReceiptNumber(db, key, now)));
+    expect(second).toEqual(first);
+    expect((await numbers.listClaimedSequences(db, year)).length).toBe(25);
+  });
+
+  it("dix demandes simultanées pour LE MÊME reçu ne consomment qu'un seul numéro", async () => {
+    const year = shared.receiptYear(now);
+    const before = (await numbers.listClaimedSequences(db, year)).length;
+    const results = await Promise.all(Array.from({ length: 10 }, () => numbers.assignReceiptNumber(db, `same-${stamp}`, now)));
+    expect(new Set(results).size).toBe(1);
+    expect((await numbers.listClaimedSequences(db, year)).length).toBe(before + 1);
+  });
+
+  it("journal de caisse : frais d'ouverture + versements du jour, numéros, annulations, jamais d'attribution de numéro", async () => {
+    const id = await agencyDossier("caisse", `zc${stamp}.caisse@mail.test`, true);
+    const ref = { source: "agency" as const, id };
+    const a = await ledger.addPayment(db, ref, { amount: 25000, currency: "XAF", paymentDate: now.toISOString(), method: "Espèces", purpose: "Frais de traduction", sendReceipt: false }, "caissier@3m.test");
+    const b = await ledger.addPayment(db, ref, { amount: 10000, currency: "XAF", paymentDate: now.toISOString(), method: "Mobile Money", purpose: "Honoraires", sendReceipt: false }, "caissier@3m.test");
+    await ledger.voidPayment(db, ref, b.entry.id, "erreur de saisie", "caissier@3m.test");
+    const before = (await numbers.listClaimedSequences(db, shared.receiptYear(now))).length;
+    const data = await cash.loadCashJournalLines(db, today);
+    expect((await numbers.listClaimedSequences(db, shared.receiptYear(now))).length).toBe(before); // lecture seule
+    const mine = data.lines.filter((line: any) => line.fullName.endsWith(stamp));
+    expect(mine.map((line: any) => line.label).sort()).toEqual(["Frais d'ouverture", "Frais de traduction"]);
+    expect(mine.find((line: any) => line.label === "Frais de traduction").receiptNumber).toBe(a.entry.receiptNumber);
+    expect(mine.find((line: any) => line.label === "Frais de traduction").receiptNumber).toMatch(/^REC-\d{4}-\d{4,}$/);
+    expect(mine.find((line: any) => line.label === "Frais d'ouverture").receiptNumber).toBeNull(); // pas encore imprimé ni envoyé
+    expect(data.voided.some((item: any) => item.fullName.endsWith(stamp) && item.amount === 10000 && item.reason === "erreur de saisie")).toBe(true);
+    expect((await cash.loadCashJournalLines(db, "2020-01-01")).lines.filter((line: any) => line.fullName.endsWith(stamp))).toEqual([]);
+  });
+
+  it("relevé : frais d'ouverture + versements non annulés, avec numéros, sans solde", async () => {
+    const id = dossierIds[dossierIds.length - 1];
+    const data = await statement.loadPaymentStatement(db, { source: "agency", id });
+    expect(data.statement.lines.map((line: any) => line.label)).toEqual(expect.arrayContaining(["Frais d'ouverture de dossier", "Frais de traduction"]));
+    expect(data.statement.lines.some((line: any) => line.label === "Honoraires")).toBe(false); // annulé
+    expect(data.statement.totals[0].currency).toBe("XAF");
+    const pdf = await statement.generatePaymentStatementPdf(db, { source: "agency", id });
+    expect(pdf.pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pdf.fileName).toMatch(/^Releve-paiements-3M-AGN-/);
+  });
+
+  it("mes reçus : le client voit ses versements, télécharge son PDF, et jamais ceux d'un autre", async () => {
+    const mineEmail = `zc${stamp}.client@mail.test`, otherEmail = `zc${stamp}.autre@mail.test`;
+    const mineId = await agencyDossier("client", mineEmail, false); // frais d'ouverture non confirmés : seul un autre objet est possible
+    await agencyDossier("autre", otherEmail, false);
+    const ref = { source: "agency" as const, id: mineId };
+    const added = await ledger.addPayment(db, ref, { amount: 30000, currency: "XAF", paymentDate: now.toISOString(), method: "Espèces", purpose: "Traduction des diplômes", sendReceipt: false }, "caissier@3m.test");
+    const me = { id: 999001, email: mineEmail }, other = { id: 999002, email: otherEmail };
+    const listed = await client.listClientReceipts(db, me);
+    expect(listed).toHaveLength(1);
+    expect(listed[0].receipts.map((item: any) => item.label)).toEqual(["Traduction des diplômes"]); // pas de reçu d'ouverture non signé
+    expect(JSON.stringify(listed)).not.toContain(mineEmail);
+    const receiptId = listed[0].receipts[0].id;
+    const pdf = await client.clientReceiptPdf(db, me, receiptId);
+    expect(pdf.pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(await client.listClientReceipts(db, other)).toEqual([]);
+    await expect(client.clientReceiptPdf(db, other, receiptId)).rejects.toThrow(/introuvable/i);
+    await expect(client.clientStatementPdf(db, other, `agency:${mineId}`)).rejects.toThrow(/introuvable/i);
+    await expect(client.clientReceiptPdf(db, me, `open:agency:${mineId}`)).rejects.toThrow(/introuvable/i); // reçu d'ouverture non signé
+    await expect(client.clientReceiptPdf(db, me, `entry:agency:${mineId}:inconnu`)).rejects.toThrow(/introuvable/i);
+    await ledger.voidPayment(db, ref, added.entry.id, "erreur de saisie", "caissier@3m.test");
+    expect(await client.listClientReceipts(db, me)).toEqual([]); // versement annulé : plus de reçu
+  });
+
+  it("rendez-vous à rappeler : liste des 72 prochaines heures et trace du rappel WhatsApp", async () => {
+    const result: any = await db.insert(s.consultationRequests).values({ fullName: `Zc RDV ${stamp}`, email: `zc${stamp}.rdv@mail.test`, phone: "+237655000004", targetCountry: "Canada" } as never);
+    const requestId = Number(result[0]?.insertId ?? result.insertId);
+    requestIds.push(requestId);
+    const startsAt = new Date(now.getTime() + 30 * 3_600_000);
+    startsAt.setUTCMinutes(0, 0, 0);
+    expect(await slots.claimSlot(db, startsAt.toISOString(), 1, requestId, now)).toBe(1);
+    const list = await slots.listUpcomingAppointments(db, now);
+    const found = list.find((item: any) => item.requestId === requestId);
+    expect(found).toMatchObject({ fullName: `Zc RDV ${stamp}`, phone: "+237655000004", whatsappRemindedAt: null });
+    expect(await slots.markWhatsappReminder(db, requestId, now)).toBe(true);
+    expect((await slots.listUpcomingAppointments(db, now)).find((item: any) => item.requestId === requestId).whatsappRemindedAt).toBeTruthy();
+    expect(await slots.markWhatsappReminder(db, 987654321, now)).toBe(false);
+    const far = new Date(now.getTime() + 200 * 3_600_000);
+    expect((await slots.listUpcomingAppointments(db, far)).some((item: any) => item.requestId === requestId)).toBe(false);
+  });
+});
