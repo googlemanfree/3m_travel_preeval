@@ -33,9 +33,9 @@ import { getDb } from "../db";
 import { publicProcedure, router } from "../_core/trpc";
 import { requireValidAdminSession } from "./adminAuth";
 import { generateEvaluationReportHTML } from "../evaluationService";
-import { inspectBilan, toBilanHtml } from "../../shared/bilanContent";
+import { bilanPlainText, inspectBilan, toBilanHtml } from "../../shared/bilanContent";
 import { bilanVariablesFrom, draftExtras, resolveBilanVariables } from "../../shared/bilanVariables";
-import { reviewBilan } from "../../shared/bilanReview";
+import { foreignNameIn, reviewBilan } from "../../shared/bilanReview";
 import { bilanIdentityError } from "../services/bilanIdentityGuard";
 import { proposedOpeningFee } from "../../shared/openingFee";
 import { frameBrandedDocument, renderBrandedEmailHtml } from "../../shared/brandLetterhead";
@@ -87,8 +87,15 @@ function resolveDeliveryVisaJournal(application: { visaType?: string | null; sco
 const sourceTypes = ["application", "evaluation", "consultation", "flight", "insurance", "translation", "contact", "agency_dossier", "tourism", "digital"] as const;
 const workflowStatuses = ["new", "qualifying", "waiting_customer", "documents_review", "payment_review", "processing", "submitted", "completed", "closed", "rejected"] as const;
 const priorities = ["low", "normal", "high", "urgent"] as const;
-const evaluationDraftSchema = z.object({
+/** Cible d'un bilan : le numéro, la table qu'il désigne, et (toujours envoyé par l'éditeur) le dossier que l'écran affiche. */
+const evaluationTarget = {
   sourceRecordId: z.number().int().positive(),
+  sourceKind: z.enum(["application", "agency"]).default("application"),
+  expectedApplicationId: z.number().int().positive().optional(),
+};
+
+const evaluationDraftSchema = z.object({
+  ...evaluationTarget,
   destination: z.enum(evaluationDestinations),
   finalScore: z.number().int().min(0).max(100),
   verdict: z.string().trim().max(500),
@@ -186,9 +193,18 @@ async function issueFinalDossierNumber(db: NonNullable<Awaited<ReturnType<typeof
   return dossierNumber;
 }
 
-async function resolveEvaluationApplication(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, sourceRecordId: number) {
-  // Un identifiant de pré-dossier agence peut entrer en collision avec applications.id.
-  // Résoudre l’origine agence en premier évite de charger le mauvais candidat.
+/**
+ * Le numéro reçu n'a de sens que dans UNE table : « application » = applications.id, « agency » = agency_dossiers.id.
+ * Les deux numérotations se recoupent : deviner la table (comme le faisait l'ancienne version, « agence d'abord ») chargeait,
+ * enregistrait ou envoyait le bilan d'une AUTRE personne quand un dossier agence portait le même numéro. L'appelant doit donc le préciser.
+ */
+type EvaluationSourceKind = "application" | "agency";
+
+export async function resolveEvaluationApplication(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, sourceRecordId: number, kind: EvaluationSourceKind = "application") {
+  if (kind === "application") {
+    const [application] = await db.select().from(applications).where(eq(applications.id, sourceRecordId)).limit(1);
+    return application ?? null;
+  }
   const [agencyDossier] = await db.select({
     id: agencyDossiers.id,
     email: agencyDossiers.email,
@@ -327,6 +343,15 @@ async function resolveEvaluationApplication(db: NonNullable<Awaited<ReturnType<t
     : and(eq(applications.email, sourceEvaluation.email), eq(applications.fullName, sourceEvaluation.fullName));
   const [linkedApplication] = await db.select().from(applications).where(applicationWhere).orderBy(desc(applications.createdAt)).limit(1);
   return linkedApplication ?? null;
+}
+
+/** Le dossier trouvé est-il bien celui que l'écran affichait ? Sinon on s'arrête : jamais de bilan écrit ou envoyé dans le dossier d'une autre personne. */
+export async function resolveTargetApplication(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: { sourceRecordId: number; sourceKind?: EvaluationSourceKind; expectedApplicationId?: number }) {
+  const application = await resolveEvaluationApplication(db, input.sourceRecordId, input.sourceKind ?? "application");
+  if (application && input.expectedApplicationId !== undefined && application.id !== input.expectedApplicationId) {
+    throw new TRPCError({ code: "CONFLICT", message: "Le dossier ouvert à l’écran n’est pas celui de ce bilan : fermez et rouvrez le bilan depuis la fiche du candidat avant de continuer. Rien n’a été modifié." });
+  }
+  return application;
 }
 
 function buildCandidateFormSnapshot(candidate: {
@@ -680,7 +705,7 @@ initializeEvaluationDelivery: publicProcedure
         const [agencyDossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, input.candidateId)).limit(1);
         if (!agencyDossier) throw new TRPCError({ code: "NOT_FOUND", message: "Pré-dossier agence introuvable." });
         const [linkedCandidate] = await db.select().from(candidates).where(eq(candidates.email, agencyDossier.email)).limit(1);
-        const agencyApplication = await resolveEvaluationApplication(db, agencyDossier.id);
+        const agencyApplication = await resolveEvaluationApplication(db, agencyDossier.id, "agency");
         if (!agencyApplication) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation agence introuvable." });
         return { success: true, created: false, candidateId: linkedCandidate?.id ?? null, application: serializeEvaluationDeliveryApplication(agencyApplication), message: "Dossier d’évaluation agence résolu." };
       }
@@ -691,7 +716,7 @@ initializeEvaluationDelivery: publicProcedure
         .where(and(isNull(agencyDossiers.deletedAt), eq(agencyDossiers.email, candidate.email)))
         .orderBy(desc(agencyDossiers.createdAt)).limit(1);
       if (linkedAgencyDossier) {
-        const agencyApplication = await resolveEvaluationApplication(db, linkedAgencyDossier.id);
+        const agencyApplication = await resolveEvaluationApplication(db, linkedAgencyDossier.id, "agency");
         if (agencyApplication) return { success: true, created: false, candidateId: candidate.id, application: serializeEvaluationDeliveryApplication(agencyApplication), message: "Dossier d’évaluation agence résolu pour ce compte candidat." };
       }
       const [existing] = await db.select().from(applications).where(eq(applications.candidateId, candidate.id)).orderBy(desc(applications.createdAt)).limit(1);
@@ -742,12 +767,12 @@ initializeEvaluationDelivery: publicProcedure
     }),
 
   getEvaluationDelivery: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive() }))
+    .input(sessionInput.extend({ ...evaluationTarget }))
     .query(async ({ input }) => {
       await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Aucun brouillon de bilan n’est disponible : le compte peut être lié à une évaluation hors ligne sans CV exploitable ou sans pré-dossier agence résoluble. Vérifiez le CV et le rattachement du pré-dossier avant de réessayer." });
       let details: Record<string, any> = {};
       try { details = JSON.parse(application.scoringDetails || "{}"); } catch { details = {}; }
@@ -823,12 +848,12 @@ initializeEvaluationDelivery: publicProcedure
     }),
 
   previewEvaluationDeliveryEmail: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive() }))
+    .input(sessionInput.extend({ ...evaluationTarget }))
     .query(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       const candidateSpaceUrl = buildCandidateSpaceAccessUrl(application.dossierNumber);
       const messageHtml = application.evaluationDeliveryMessage ? sanitizeRichTextHtml(application.evaluationDeliveryMessage) : "";
@@ -843,12 +868,12 @@ initializeEvaluationDelivery: publicProcedure
     }),
 
   previewEvaluationDeliveryPdf: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive() }))
+    .input(sessionInput.extend({ ...evaluationTarget }))
     .mutation(async ({ input }) => {
       await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       let details: Record<string, any> = {};
       try { details = JSON.parse(application.scoringDetails || "{}"); } catch { details = {}; }
@@ -889,12 +914,12 @@ initializeEvaluationDelivery: publicProcedure
     }),
 
   generateDestinationEvaluationDraft: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive(), destination: z.enum(evaluationDestinations) }))
+    .input(sessionInput.extend({ ...evaluationTarget, destination: z.enum(evaluationDestinations) }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       if (application.evaluationDeliveryStatus === "sent") throw new TRPCError({ code: "BAD_REQUEST", message: "Le bilan envoyé ne peut plus être régénéré." });
       const generated = await generateDestinationEvaluationDraft(application, input.destination);
@@ -919,7 +944,7 @@ initializeEvaluationDelivery: publicProcedure
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       if (application.evaluationDeliveryStatus === "sent") throw new TRPCError({ code: "BAD_REQUEST", message: "Le bilan a déjà été envoyé et ne peut plus être modifié." });
       let details: Record<string, unknown> = {};
@@ -948,12 +973,12 @@ initializeEvaluationDelivery: publicProcedure
     }),
 
   validateEvaluationDraft: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive(), validationComment: z.string().trim().min(2).max(1200).optional() }))
+    .input(sessionInput.extend({ ...evaluationTarget, validationComment: z.string().trim().min(2).max(1200).optional(), /** Le nom du bilan est correct malgré l'alerte (ex. nom du dossier erroné) : motif écrit, tracé. Ne lève que l'alerte de nom. */ identityOverrideReason: z.string().trim().min(10).max(300).optional() }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       if (application.evaluationDeliveryStatus === "sent") throw new TRPCError({ code: "BAD_REQUEST", message: "Le bilan envoyé ne peut plus être validé." });
       let details: Record<string, unknown> = {};
@@ -961,6 +986,7 @@ initializeEvaluationDelivery: publicProcedure
       const previousDraft = (details.adminDraft && typeof details.adminDraft === "object" ? details.adminDraft : {}) as Record<string, unknown>;
       const verdict = typeof previousDraft.verdict === "string" ? previousDraft.verdict.trim() : "";
       const freeBilan = typeof previousDraft.bilanHtml === "string" ? previousDraft.bilanHtml : "";
+      let identityOverride: { reason: string; foreignName: string; at: string; byAdminId: number | null } | null = null;
       if (freeBilan) {
         // Bilan libre : le même contrôle que le rapport structuré. Une promesse de résultat ou une donnée sensible bloque la validation (jamais supprimée en silence).
         // Les variables ({{montant}}, {{nom}}…) sont remplacées avant le contrôle : seule une zone réellement vide bloque la validation.
@@ -973,25 +999,33 @@ initializeEvaluationDelivery: publicProcedure
         if (inspection.placeholders.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: `Zone à compléter restante dans le bilan : ${inspection.placeholders.join(", ")}. Renseignez-la avant validation.` });
         // Relecture automatique : un nom, une note globale ou un total qui ne correspondent pas au dossier bloquent la validation.
         const reviewErrors = reviewBilan(resolvedBilan, { fullName: application.fullName, email: application.email, destinations: [application.destination], expectedAmount: application.paymentAmount && application.paymentAmount > 0 ? application.paymentAmount : proposedOpeningFee(application.visaType) }).filter((issue) => issue.level === "error");
-        if (reviewErrors.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: `Relecture automatique : ${reviewErrors.map((issue) => issue.message).join(" ")}` });
+        // Seule l'alerte de NOM peut être levée, avec un motif écrit : un nom de dossier erroné ne doit pas bloquer un bilan juste. Toute autre erreur bloque toujours.
+        const nameErrors = reviewErrors.filter((issue) => issue.code === "name_mismatch");
+        const blocking = reviewErrors.filter((issue) => issue.code !== "name_mismatch" || !input.identityOverrideReason);
+        if (blocking.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: `Relecture automatique : ${blocking.map((issue) => issue.message).join(" ")}${nameErrors.length && !input.identityOverrideReason ? " Si le nom du bilan est pourtant correct (par exemple parce que le nom du dossier est erroné), confirmez-le avec un motif écrit." : ""}` });
+        if (nameErrors.length > 0 && input.identityOverrideReason) {
+          identityOverride = { reason: input.identityOverrideReason, foreignName: foreignNameIn(bilanPlainText(resolvedBilan), application.fullName)?.name ?? "", at: new Date().toISOString(), byAdminId: admin.id ?? null };
+        }
       } else if (verdict.length < 3) throw new TRPCError({ code: "BAD_REQUEST", message: "Saisissez au moins trois caractères dans le bilan avant validation." });
       const now = new Date();
       const finalDossierNumber = await issueFinalDossierNumber(db, application);
       const shownReference = evaluationDisplayReference(application) ?? finalDossierNumber;
-      const nextDraft = { ...previousDraft, advisorValidated: true, advisorValidatedAt: now.toISOString(), advisorValidatedByAdminId: admin.id };
+      // Une levée d'alerte précédente ne vaut que pour CE nom : le texte modifié ensuite est contrôlé de nouveau.
+      const { identityOverride: _previousOverride, ...draftWithoutOverride } = previousDraft as Record<string, unknown>;
+      const nextDraft = { ...draftWithoutOverride, ...(identityOverride ? { identityOverride } : {}), advisorValidated: true, advisorValidatedAt: now.toISOString(), advisorValidatedByAdminId: admin.id };
       await db.update(applications).set({ scoringDetails: JSON.stringify({ ...details, adminDraft: nextDraft, dossierIssuedAt: now.toISOString(), dossierIssuedByAdminId: admin.id }), updatedAt: now }).where(eq(applications.id, application.id));
       const source = (await loadSourceSnapshots()).find((item) => item.sourceType === "application" && item.sourceRecordId === application.id);
-      if (source) { const request = await ensureManagedRequest(source); await db.insert(unifiedClientRequestHistory).values({ requestId: request.id, actionType: "evaluation_advisor_validated", comment: `${input.validationComment || "Bilan relu et validé par le conseiller avant diffusion."} Référence du dossier : ${shownReference}.`, actorAdminAccountId: admin.id }); }
+      if (source) { const request = await ensureManagedRequest(source); await db.insert(unifiedClientRequestHistory).values({ requestId: request.id, actionType: "evaluation_advisor_validated", comment: `${input.validationComment || "Bilan relu et validé par le conseiller avant diffusion."} Référence du dossier : ${shownReference}.${identityOverride ? ` Alerte de nom levée par le conseiller (« ${identityOverride.foreignName} ») — motif : ${identityOverride.reason}.` : ""}`, actorAdminAccountId: admin.id }); }
       return { success: true, dossierNumber: shownReference, message: "Validation conseiller enregistrée. Le bilan peut être envoyé ou planifié après les approbations requises. La référence « 3M-… » n'apparaît qu'une fois les frais d'ouverture payés." };
     }),
 
   approveSensitiveEvaluation: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive(), approvalComment: z.string().trim().min(2).max(1200).optional() }))
+    .input(sessionInput.extend({ ...evaluationTarget, approvalComment: z.string().trim().min(2).max(1200).optional() }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       if (!application.evaluationRequiresSecondApproval || application.evaluationApprovalStatus !== "pending") throw new TRPCError({ code: "BAD_REQUEST", message: "Aucune seconde approbation n’est requise pour ce bilan." });
       const version = (await db.select().from(evaluationBilanVersions).where(eq(evaluationBilanVersions.applicationId, application.id)).orderBy(desc(evaluationBilanVersions.versionNumber)).limit(1))[0];
@@ -1006,13 +1040,13 @@ initializeEvaluationDelivery: publicProcedure
     }),
 
   scheduleEvaluationDelivery: publicProcedure
-    .input(sessionInput.extend({ sourceRecordId: z.number().int().positive(), scheduledAt: z.date() }))
+    .input(sessionInput.extend({ ...evaluationTarget, scheduledAt: z.date() }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       if (input.scheduledAt.getTime() <= Date.now() + 60_000) throw new TRPCError({ code: "BAD_REQUEST", message: "Choisissez une date et heure au moins une minute dans le futur." });
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       if (application.evaluationDeliveryStatus === "sent") throw new TRPCError({ code: "BAD_REQUEST", message: "Le bilan a déjà été envoyé." });
       let scheduledDetails: Record<string, unknown> = {};
@@ -1030,7 +1064,7 @@ initializeEvaluationDelivery: publicProcedure
 
   sendEvaluationNow: publicProcedure
     .input(sessionInput.extend({
-      sourceRecordId: z.number().int().positive(),
+      ...evaluationTarget,
       previewConfirmed: z.literal(true),
       attachments: z.array(z.object({ name: z.string().trim().min(1).max(255), mimeType: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"]), contentBase64: z.string().min(1).max(8_000_000), size: z.number().int().positive().max(5 * 1024 * 1024) })).max(3).default([]),
     }))
@@ -1038,7 +1072,7 @@ initializeEvaluationDelivery: publicProcedure
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const application = await resolveEvaluationApplication(db, input.sourceRecordId);
+      const application = await resolveTargetApplication(db, input);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation introuvable. Vérifiez que le candidat possède un dossier actif avant de préparer son bilan." });
       if (application.evaluationDeliveryStatus === "sent") throw new TRPCError({ code: "BAD_REQUEST", message: "Le bilan a déjà été envoyé." });
       if (!["nouveau", "en_evaluation"].includes(application.dossierStatus)) throw new TRPCError({ code: "BAD_REQUEST", message: "Le dossier a déjà progressé vers une étape ultérieure." });

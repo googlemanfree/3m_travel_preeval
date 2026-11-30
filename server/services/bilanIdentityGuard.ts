@@ -4,7 +4,8 @@
  * Fonction pure (aucun accès base) : même règle que la relecture de l'éditeur (shared/bilanReview.ts).
  */
 import { bilanVariablesFrom, draftExtras, resolveBilanVariables } from "../../shared/bilanVariables";
-import { reviewBilan } from "../../shared/bilanReview";
+import { bilanPlainText } from "../../shared/bilanContent";
+import { foreignNameIn, reviewBilan } from "../../shared/bilanReview";
 
 export type BilanIdentityInput = { fullName: string; dossierNumber: string; destination?: string | null; visaType?: string | null; paymentAmount?: number | null; scoringDetails?: string | null };
 
@@ -17,5 +18,11 @@ export function bilanIdentityError(application: BilanIdentityInput): string | nu
   if (!freeBilan.trim()) return null;
   const resolved = resolveBilanVariables(freeBilan, bilanVariablesFrom({ fullName: application.fullName, dossierNumber: application.dossierNumber, destination: application.destination ?? null, visaType: application.visaType ?? null, paymentAmount: application.paymentAmount ?? null, ...draftExtras(draft) }));
   const issue = reviewBilan(resolved, { fullName: application.fullName, destinations: [application.destination] }).find((entry) => entry.level === "error" && entry.code === "name_mismatch");
+  // Alerte de nom levée par un conseiller (motif écrit) : valable seulement pour le nom précis qu'il a confirmé.
+  const override = (draft.identityOverride && typeof draft.identityOverride === "object" ? draft.identityOverride : null) as { foreignName?: string; reason?: string } | null;
+  if (issue && override?.reason && override.foreignName) {
+    const current = foreignNameIn(bilanPlainText(resolved), application.fullName)?.name ?? "";
+    if (current.trim().toLowerCase() === override.foreignName.trim().toLowerCase()) return null;
+  }
   return issue ? `Envoi bloqué : ${issue.message} Corrigez le bilan (ou ouvrez le bon dossier) avant tout envoi.` : null;
 }

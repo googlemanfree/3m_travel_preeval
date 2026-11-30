@@ -179,6 +179,30 @@ describe("copie locale · jamais chez un autre candidat", () => {
   });
 });
 
+describe("alerte de nom : levée contrôlée par le conseiller", () => {
+  const wrongName = "CLIENT : Monsieur TEMNANG ISSA CLOVIS.\nVotre CV présente un profil technique et managérial intéressant en construction civile et industrielle.";
+  it("bloque tant que le conseiller ne confirme pas ; la confirmation exige un motif de 10 caractères", async () => {
+    open();
+    type(wrongName);
+    await waitFor(() => expect(screen.getByTestId("bilan-blockers").textContent).toContain("TEMNANG ISSA CLOVIS"));
+    expect((screen.getByTestId("bilan-validate-send") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("bilan-name-override-check"));
+    fireEvent.change(screen.getByTestId("bilan-name-override-reason"), { target: { value: "court" } });
+    expect(screen.getByTestId("bilan-blockers").textContent).toContain("TEMNANG ISSA CLOVIS");
+    fireEvent.change(screen.getByTestId("bilan-name-override-reason"), { target: { value: "Le nom du dossier est erroné : il s'agit bien de M. Clovis" } });
+    await waitFor(() => expect(screen.queryByTestId("bilan-blockers")).toBeNull());
+    expect((screen.getByTestId("bilan-validate-send") as HTMLButtonElement).disabled).toBe(false);
+  });
+  it("une autre erreur (zones à compléter…) bloque toujours, même avec la confirmation du nom", async () => {
+    open();
+    type(`${wrongName}\nMontant : [À CONFIRMER]`);
+    fireEvent.click(await screen.findByTestId("bilan-name-override-check"));
+    fireEvent.change(screen.getByTestId("bilan-name-override-reason"), { target: { value: "Le nom du dossier est erroné : il s'agit bien de M. Clovis" } });
+    await waitFor(() => expect(screen.getByTestId("bilan-blockers").textContent).toMatch(/Zone à compléter/));
+    expect(screen.getByTestId("bilan-blockers").textContent).not.toContain("TEMNANG");
+  });
+});
+
 describe("saisie assistée", () => {
   it("coller depuis Word ou Google Docs garde titres, listes, gras et tableaux ; un collage en texte brut reste inchangé", () => {
     open();
