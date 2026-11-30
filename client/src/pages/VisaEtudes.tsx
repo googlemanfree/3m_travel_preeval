@@ -96,10 +96,10 @@ export default function VisaEtudes() {
             </p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
             <h1 className="mt-4 max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">
-              Étudier à l&apos;étranger, dossier maîtrisé
+              Étudier à l’étranger : un dossier solide, étape par étape
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-blue-50/95 sm:text-lg">
-              Admission, justificatifs financiers et visa étudiant : Campus France, IRCC, uni-assist et autres procédures officielles — préparés avec un conseiller, sans promesse d&apos;admission ni de visa.
+              De l’admission au visa étudiant, un conseiller prépare avec vous chaque pièce — Campus France, IRCC, uni-assist et autres procédures officielles. Nous ne promettons ni admission ni visa : nous vous aidons à déposer le meilleur dossier possible.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <span className="inline-flex flex-col items-stretch gap-1 sm:items-start">

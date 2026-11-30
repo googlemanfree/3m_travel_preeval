@@ -31,13 +31,13 @@ export const INTERNATIONAL_BRAND = {
   },
   /** Corps du hero (maquette). */
   heroBody: {
-    fr: "De l’Afrique vers le monde, 3M TRAVEL AGENCY vous accompagne — candidats et projets africains, destinations internationales, orientation, démarches, voyages et suivi à distance. Bureaux à Yaoundé et Ottawa : des points d’appui, pas une limite géographique.",
-    en: "From Africa to the world, 3M TRAVEL AGENCY supports you — African candidates and projects, international destinations, orientation, procedures, travel and remote follow-up. Offices in Yaoundé and Ottawa are support points, not a geographic limit.",
+    fr: "Vous voulez étudier, travailler ou voyager à l’étranger ? 3M TRAVEL AGENCY vous accompagne et transforme votre projet en dossier clair : évaluation gratuite de votre profil, liste précise des pièces à réunir, conseiller à votre écoute et suivi pas à pas dans votre espace client. Candidats et projets africains, destinations internationales, accompagnement à distance — avec des bureaux à Yaoundé et Ottawa comme points d’appui, pas comme limite géographique.",
+    en: "Want to study, work or travel abroad? 3M TRAVEL AGENCY supports you and turns your project into a clear file: a free evaluation of your profile, a precise list of documents to gather, an advisor who listens, and step-by-step follow-up in your client space. African candidates and projects, international destinations, remote support — with offices in Yaoundé and Ottawa as support points, not a geographic limit.",
   },
   /** Ligne de confiance sous les CTA. */
   heroTrust: {
-    fr: "Informations vérifiables · Bureaux à Yaoundé et Ottawa · Décisions finales : autorités, établissements et employeurs",
-    en: "Verifiable information · Offices in Yaoundé and Ottawa · Final decisions: authorities, schools and employers",
+    fr: "Évaluation gratuite · Conseillers à Yaoundé et Ottawa · Suivi dans votre espace client · Décisions finales : autorités, établissements et employeurs",
+    en: "Free evaluation · Advisors in Yaoundé and Ottawa · Follow-up in your client space · Final decisions: authorities, schools and employers",
   },
   /** Alias utilisés par d’autres pages (promesse courte). */
   promiseLine: {
@@ -58,39 +58,39 @@ export const INTERNATIONAL_BRAND = {
   },
   trustPillars: [
     {
-      title: { fr: "Méthode documentée", en: "Documented method" },
+      title: { fr: "Une méthode claire", en: "A clear method" },
       text: {
-        fr: "Chaque étape s’appuie sur des exigences vérifiables et des checklists pays × visa, avant tout paiement ou dépôt.",
-        en: "Every step follows verifiable requirements and country × visa checklists, before any payment or filing.",
+        fr: "Pays par pays, visa par visa : vous connaissez la liste des pièces et l’ordre des étapes avant tout paiement ou dépôt.",
+        en: "Country by country, visa by visa: you know the list of documents and the order of steps before any payment or filing.",
       },
     },
     {
-      title: { fr: "Suivi humain à distance", en: "Human remote follow-up" },
+      title: { fr: "Un conseiller à vos côtés", en: "An advisor by your side" },
       text: {
-        fr: "Un conseiller lit votre dossier où que vous soyez en Afrique, confirme les prochaines actions et journalise les échanges dans votre espace client.",
-        en: "An advisor reviews your file wherever you are in Africa, confirms next actions and logs exchanges in your client space.",
+        fr: "Où que vous soyez en Afrique, un conseiller lit votre dossier, vous dit quoi faire ensuite et garde la trace de chaque échange dans votre espace client.",
+        en: "Wherever you are in Africa, an advisor reads your file, tells you what to do next and keeps a record of every exchange in your client space.",
       },
     },
     {
-      title: { fr: "Corridors internationaux", en: "International corridors" },
+      title: { fr: "Des destinations sur plusieurs continents", en: "Destinations across continents" },
       text: {
-        fr: "Destinations Canada, Europe, Golfe et au-delà ; bureaux Yaoundé et Ottawa ; partenaires placement vérifiés — un même fil de traçabilité.",
-        en: "Canada, Europe, Gulf and beyond; Yaoundé and Ottawa offices; verified placement partners — one traceable thread.",
+        fr: "Canada, Europe, Golfe et au-delà ; bureaux à Yaoundé et Ottawa ; partenaires de placement vérifiés — un même fil de suivi, du premier échange au dépôt.",
+        en: "Canada, Europe, the Gulf and beyond; offices in Yaoundé and Ottawa; verified placement partners — one follow-up thread, from the first conversation to the filing.",
       },
     },
     {
-      title: { fr: "Transparence des limites", en: "Clear boundaries" },
+      title: { fr: "Des limites dites franchement", en: "Limits stated plainly" },
       text: {
-        fr: "Aucun visa, emploi ou admission n’est promis. 3M prépare, oriente et suit — les autorités décident.",
-        en: "No visa, job or admission is promised. 3M prepares, guides and follows — authorities decide.",
+        fr: "Aucun visa, emploi ou admission n’est promis : ce serait malhonnête. 3M prépare, oriente et suit votre dossier pour le déposer dans les meilleures conditions ; les autorités décident.",
+        en: "No visa, job or admission is promised: that would be dishonest. 3M prepares, guides and follows your file so you can file it in the best conditions; the authorities decide.",
       },
     },
   ],
   cta: {
     evaluate: { fr: "Évaluer mon projet — gratuit", en: "Evaluate my project — free" },
     evaluateHint: {
-      fr: "Compte gratuit requis pour envoyer — il sert ensuite au suivi",
-      en: "Free account required to submit — used afterwards for follow-up",
+      fr: "Compte gratuit requis pour envoyer : il sert ensuite à suivre votre dossier.",
+      en: "Free account required to submit: it is then used to follow your file.",
     },
     advisor: { fr: "Parler à un conseiller", en: "Talk to an advisor" },
     procedures: { fr: "Explorer les procédures", en: "Explore procedures" },

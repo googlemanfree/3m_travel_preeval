@@ -227,7 +227,7 @@ export default function HeroSectionVIP({
             <p className="max-w-md text-center text-xs leading-5 text-white/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)] sm:text-sm" data-testid="hero-eval-hint">
               {t(INTERNATIONAL_BRAND.cta.evaluateHint.fr, INTERNATIONAL_BRAND.cta.evaluateHint.en)}
               {" "}
-              {t("Choisissez ensuite visa travail, études ou visiteurs.", "Then choose work, study, or visitor visa.")}
+              {t("Vous choisissez ensuite : visa travail, études ou visiteur.", "You then choose: work, study or visitor visa.")}
             </p>
           </div>
           <Button
