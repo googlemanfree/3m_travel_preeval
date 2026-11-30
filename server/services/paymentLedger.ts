@@ -27,6 +27,7 @@ import { applyReceiptDraft, readDraftSetting, readReceiptDraft, writeDraftSettin
 import { loadDossier, type Loaded, type PaymentReference } from "./paymentPackage";
 import { tryIssueVerificationCode } from "./documentVerification";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
+import { generateReceiptA5HTML } from "../receiptA5Service";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -76,7 +77,8 @@ export async function setTargetTotal(db: Db, reference: PaymentReference, target
 
 export async function addPayment(db: Db, reference: PaymentReference, input: AddPaymentInput & { sendReceipt: boolean }, actor: string): Promise<{ entry: LedgerEntry; summary: LedgerSummary; emailSent: boolean; emailError: string | null }> {
   const { dossier, ledger, summary } = await loadLedgerState(db, reference);
-  requireConfirmed(dossier);
+  // Un paiement d'un autre objet (traduction, honoraires…) est indépendant des frais d'ouverture : il n'attend pas leur confirmation.
+  if (!input.purpose?.trim()) requireConfirmed(dossier);
   const error = addPaymentError(input, summary);
   if (error) throw new TRPCError({ code: "BAD_REQUEST", message: error });
   const number = ledger.entries.reduce((max, entry) => Math.max(max, entry.number), 0) + 1;
@@ -113,7 +115,7 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
  * Reçu d'un versement enregistré : PDF d'une page avec QR code, généré à la demande (téléchargement, impression ou envoi).
  * Le code de vérification est réutilisé : le même reçu porte toujours le même code, quel que soit le nombre de générations.
  */
-async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string) {
+async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: string, actor: string, options: { pdf?: boolean } = {}) {
   const { dossier, ledger, summary } = await loadLedgerState(db, reference);
   const entry = ledger.entries.find((item) => item.id === entryId);
   if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou annulé." });
@@ -130,7 +132,33 @@ async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: s
     complement: { number: entry.number, situation: purpose ? `Montant reçu : ${formatMoney(entry.amount, entry.currency)}.` : ledgerSentence(atThatTime), purpose },
   };
   const label = purpose ? "Recu-paiement" : "Recu-complementaire";
-  return { dossier, ledger, summary, entry, purpose, input, fileName: `${label}-${entry.number}-${dossier.dossierNumber}.pdf`, pdf: await buildPaymentReceiptPdf(input) };
+  return { dossier, ledger, summary, entry, purpose, input, fileName: `${label}-${entry.number}-${dossier.dossierNumber}.pdf`, pdf: options.pdf === false ? Buffer.alloc(0) : await buildPaymentReceiptPdf(input) };
+}
+
+/** Reçu A5 (format caisse) d'un versement enregistré, pour impression au comptoir : même gabarit et même QR de vérification que le reçu d'ouverture. */
+export async function generateEntryReceiptA5Html(db: Db, reference: PaymentReference, entryId: string, actor: string): Promise<{ html: string; receiptNumber: string }> {
+  const { dossier, entry, purpose, input } = await buildEntryReceipt(db, reference, entryId, actor, { pdf: false });
+  const paidAt = new Date(entry.paymentDate);
+  const receiptNumber = `REC-A5-${dossier.dossierNumber.replace(/[^A-Z0-9-]/gi, "")}-${entry.number}`;
+  const html = generateReceiptA5HTML({
+    verification: input.verification,
+    receiptNumber,
+    date: paidAt,
+    time: paidAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }),
+    candidateName: dossier.fullName,
+    amount: String(entry.amount),
+    currency: entry.currency,
+    paymentMethod: entry.method,
+    paymentReference: entry.reference,
+    agentName: actor || "Conseiller 3M",
+    agencyLocation: "Yaoundé — Biyem-Assi",
+    description: purpose ? `${purpose} — dossier ${dossier.dossierNumber}` : `Versement complémentaire n°${entry.number} — dossier ${dossier.dossierNumber}`,
+  });
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_receipt_a5_printed", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: `${entry.amount} ${entry.currency}`, details: `Reçu A5 du versement n°${entry.number} (${dossier.dossierNumber}) généré pour impression.`,
+  }).catch(() => undefined);
+  return { html, receiptNumber };
 }
 
 /** Génère le PDF d'un reçu pour téléchargement ou impression, sans rien envoyer. */

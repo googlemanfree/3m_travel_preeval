@@ -1,13 +1,14 @@
 import React from "react";
-import { Download, Loader2, Mail, Plus, Send, Undo2 } from "lucide-react";
+import { Download, Loader2, Mail, MessageCircle, Plus, Printer, Send, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMoney, ledgerSentence, type LedgerSummary } from "@shared/paymentLedger";
+import { buildLedgerReceiptWhatsApp, formatMoney, ledgerSentence, type LedgerSummary } from "@shared/paymentLedger";
+import { whatsappLink } from "@shared/candidateRelance";
 
-type Props = { sessionToken: string; candidateId: string };
+type Props = { sessionToken: string; candidateId: string; /** Ouvre le formulaire directement sur « autre objet de paiement » (onglet Paiements du dossier). */ defaultOtherPurpose?: boolean };
 
 const toLocalInput = (date: Date) => {
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -25,7 +26,7 @@ const STATUS_LABEL: Record<LedgerSummary["status"], { text: string; tone: string
  * Suivi des versements d'un dossier : ce qui est payé, ce qui reste dû, un reçu complémentaire par versement, un rappel de solde.
  * Un versement annulé reste dans l'historique (motif obligatoire).
  */
-export function AdminPaymentLedgerPanel({ sessionToken, candidateId }: Props) {
+export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOtherPurpose = false }: Props) {
   const utils = trpc.useUtils();
   const query = trpc.adminPaymentLedger.get.useQuery({ sessionToken, candidateId }, { refetchOnWindowFocus: false, retry: false });
   const data = query.data;
@@ -35,7 +36,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId }: Props) {
   const [reference, setReference] = React.useState("");
   const [note, setNote] = React.useState("");
   const [sendReceipt, setSendReceipt] = React.useState(true);
-  const [otherPurpose, setOtherPurpose] = React.useState(false);
+  const [otherPurpose, setOtherPurpose] = React.useState(defaultOtherPurpose);
   const [purpose, setPurpose] = React.useState("");
   const [target, setTarget] = React.useState("");
 
@@ -61,8 +62,21 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId }: Props) {
     },
     onError: fail("Reçu non généré"),
   });
+  const printA5 = trpc.adminPaymentLedger.receiptA5.useMutation({
+    onSuccess: (result) => {
+      // Même ouverture que le reçu A5 des frais d'ouverture : fenêtre d'impression du reçu caisse.
+      const url = URL.createObjectURL(new Blob([result.html], { type: "text/html;charset=utf-8" }));
+      const printWindow = window.open(url, "_blank", "width=900,height=700");
+      if (!printWindow) { URL.revokeObjectURL(url); toast.error("Autorisez les pop-ups pour imprimer le reçu A5."); return; }
+      printWindow.focus();
+      const trigger = () => { try { printWindow.print(); } catch { /* ignore */ } window.setTimeout(() => URL.revokeObjectURL(url), 60_000); };
+      printWindow.addEventListener?.("load", trigger);
+      window.setTimeout(trigger, 400);
+    },
+    onError: fail("Reçu A5 indisponible"),
+  });
   const reminder = trpc.adminPaymentLedger.sendBalanceReminder.useMutation({ onSuccess: () => toast.success("Rappel de solde envoyé"), onError: fail("Rappel impossible") });
-  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt].some((mutation) => mutation.isPending);
+  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5].some((mutation) => mutation.isPending);
 
   if (query.isLoading) return <p className="py-6 text-center text-sm text-slate-600">Chargement…</p>;
   if (query.isError || !data) return <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{query.error?.message ?? "Suivi indisponible."}</p>;
@@ -91,25 +105,24 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId }: Props) {
         </div>
       </div>
 
-      {data.paymentConfirmed ? (
+      {(
         <div className="grid gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 sm:grid-cols-4" data-testid="ledger-add-form">
+          {!data.paymentConfirmed && <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950 sm:col-span-4" data-testid="ledger-unconfirmed-note">Les frais d'ouverture ne sont pas encore confirmés : vous pouvez néanmoins enregistrer un paiement d'un autre objet (traduction, honoraires, autre prestation) et éditer son reçu.</p>}
           <div><Label htmlFor="ledger-amount">Montant du versement</Label><Input id="ledger-amount" data-testid="ledger-amount" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d\s]/g, ""))} /></div>
           <div><Label htmlFor="ledger-method">Mode de paiement</Label><Input id="ledger-method" data-testid="ledger-method" maxLength={120} value={method} onChange={(event) => setMethod(event.target.value)} placeholder="Mobile Money, espèces…" /></div>
           <div className="sm:col-span-2"><Label htmlFor="ledger-date">Date et heure</Label><Input id="ledger-date" type="datetime-local" value={date} onChange={(event) => setDate(event.target.value)} /></div>
           <div className="sm:col-span-4" data-testid="ledger-purpose-block">
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="ledger-other-purpose" checked={otherPurpose} onChange={(event) => { setOtherPurpose(event.target.checked); if (!event.target.checked) setPurpose(""); }} />Ce paiement a un autre objet que les frais d'ouverture (traduction, honoraires, autre prestation) : reçu à part, hors solde</label>
-            {otherPurpose && <div className="mt-2"><Label htmlFor="ledger-purpose">Objet du paiement</Label><Input id="ledger-purpose" data-testid="ledger-purpose" maxLength={140} value={purpose} onChange={(event) => setPurpose(event.target.value)} placeholder="Ex. Frais de traduction des diplômes" /></div>}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="ledger-other-purpose" checked={otherPurpose || !data.paymentConfirmed} disabled={!data.paymentConfirmed} onChange={(event) => { setOtherPurpose(event.target.checked); if (!event.target.checked) setPurpose(""); }} />Ce paiement a un autre objet que les frais d'ouverture (traduction, honoraires, autre prestation) : reçu à part, hors solde</label>
+            {(otherPurpose || !data.paymentConfirmed) && <div className="mt-2"><Label htmlFor="ledger-purpose">Objet du paiement</Label><Input id="ledger-purpose" data-testid="ledger-purpose" maxLength={140} value={purpose} onChange={(event) => setPurpose(event.target.value)} placeholder="Ex. Frais de traduction des diplômes" /></div>}
           </div>
           <div className="sm:col-span-2"><Label htmlFor="ledger-reference">Référence de transaction (facultatif)</Label><Input id="ledger-reference" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} /></div>
           <div className="sm:col-span-2"><Label htmlFor="ledger-note">Note (facultatif)</Label><Input id="ledger-note" maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} /></div>
           <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" checked={sendReceipt} onChange={(event) => setSendReceipt(event.target.checked)} />Envoyer le reçu complémentaire au candidat par e-mail</label>
-          <Button type="button" className="gap-1 bg-blue-700 hover:bg-blue-800" disabled={busy || !Number(amount.replace(/\s/g, "")) || !method.trim() || (otherPurpose && purpose.trim().length < 3)} data-testid="ledger-add"
-            onClick={() => addPayment.mutate({ sessionToken, candidateId, amount: Number(amount.replace(/\s/g, "")), currency: summary.currency, paymentDate: new Date(date).toISOString(), method, reference: reference.trim() || null, note: note.trim() || null, purpose: otherPurpose && purpose.trim() ? purpose.trim() : null, sendReceipt })}>
+          <Button type="button" className="gap-1 bg-blue-700 hover:bg-blue-800" disabled={busy || !Number(amount.replace(/\s/g, "")) || !method.trim() || ((otherPurpose || !data.paymentConfirmed) && purpose.trim().length < 3)} data-testid="ledger-add"
+            onClick={() => addPayment.mutate({ sessionToken, candidateId, amount: Number(amount.replace(/\s/g, "")), currency: summary.currency, paymentDate: new Date(date).toISOString(), method, reference: reference.trim() || null, note: note.trim() || null, purpose: (otherPurpose || !data.paymentConfirmed) && purpose.trim() ? purpose.trim() : null, sendReceipt })}>
             {addPayment.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Enregistrer le versement
           </Button>
         </div>
-      ) : (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Le premier paiement n'est pas encore confirmé : les versements complémentaires seront possibles ensuite.</p>
       )}
 
       <div data-testid="ledger-entries">
@@ -122,6 +135,8 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId }: Props) {
                   <span><strong>n°{entry.number}</strong>{entry.purpose ? <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-900">{entry.purpose}</span> : null} · {formatMoney(entry.amount, entry.currency)} · {entry.method} · {new Date(entry.paymentDate).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
                   {!entry.voidedAt && (
                     <span className="flex gap-1">
+                      <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid={`ledger-a5-${entry.number}`} title="Imprimer le reçu A5 (caisse)" onClick={() => printA5.mutate({ sessionToken, candidateId, entryId: entry.id })}><Printer className="h-3 w-3" />A5</Button>
+                      {(() => { const link = whatsappLink(data.whatsapp, buildLedgerReceiptWhatsApp({ fullName: data.fullName, amount: entry.amount, currency: entry.currency, purpose: entry.purpose, number: entry.number, dossierNumber: data.dossierNumber })); return link ? <a href={link} target="_blank" rel="noopener noreferrer" data-testid={`ledger-whatsapp-${entry.number}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-300 px-2 text-xs font-medium text-emerald-900 hover:bg-emerald-50"><MessageCircle className="h-3 w-3" />WhatsApp</a> : <span className="inline-flex h-7 items-center px-2 text-xs text-slate-500" data-testid={`ledger-whatsapp-none-${entry.number}`} title="Aucun numéro WhatsApp pour ce dossier">Pas de WhatsApp</span>; })()}
                       <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid={`ledger-download-${entry.number}`} onClick={() => downloadReceipt.mutate({ sessionToken, candidateId, entryId: entry.id })}><Download className="h-3 w-3" />Télécharger le PDF</Button>
                       <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} onClick={() => resend.mutate({ sessionToken, candidateId, entryId: entry.id })}><Send className="h-3 w-3" />{entry.receiptSentAt ? "Renvoyer le reçu" : "Envoyer le reçu"}</Button>
                       <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs text-rose-800" disabled={busy} onClick={() => { const reason = window.prompt("Motif de l'annulation de ce versement (obligatoire) :"); if (reason?.trim()) voidPayment.mutate({ sessionToken, candidateId, entryId: entry.id, reason }); }}><Undo2 className="h-3 w-3" />Annuler</Button>
