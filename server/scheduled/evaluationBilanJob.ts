@@ -1,3 +1,4 @@
+import { bilanIdentityError } from "../services/bilanIdentityGuard";
 import { Request, Response } from "express";
 import { getDb } from "../db";
 import { applications, evaluationEmails } from "../../drizzle/schema";
@@ -32,8 +33,8 @@ export function canAutoDeliverEvaluation(application: { dossierStatus: string; e
   try { details = JSON.parse(application.scoringDetails || "{}"); } catch { details = {}; }
   const draft = details.adminDraft && typeof details.adminDraft === "object" ? details.adminDraft as Record<string, unknown> : {};
   const isApprovedForDelivery = draft.advisorValidated === true && (!application.evaluationRequiresSecondApproval || application.evaluationApprovalStatus === "approved");
-  // Un bilan n’est jamais diffusé automatiquement sans planification humaine explicite.
-  return isApprovedForDelivery && isManualScheduleDue;
+  // Un bilan n’est jamais diffusé automatiquement sans planification humaine explicite, ni s'il désigne un autre client.
+  return isApprovedForDelivery && isManualScheduleDue && !bilanIdentityError(application as never);
 }
 
 export async function handleEvaluationBilanJob(req: Request, res: Response): Promise<void> {

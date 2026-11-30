@@ -36,6 +36,7 @@ import { generateEvaluationReportHTML } from "../evaluationService";
 import { inspectBilan, toBilanHtml } from "../../shared/bilanContent";
 import { bilanVariablesFrom, draftExtras, resolveBilanVariables } from "../../shared/bilanVariables";
 import { reviewBilan } from "../../shared/bilanReview";
+import { bilanIdentityError } from "../services/bilanIdentityGuard";
 import { proposedOpeningFee } from "../../shared/openingFee";
 import { frameBrandedDocument, renderBrandedEmailHtml } from "../../shared/brandLetterhead";
 import { sendEmail } from "../_core/email";
@@ -1017,6 +1018,8 @@ initializeEvaluationDelivery: publicProcedure
       let scheduledDetails: Record<string, unknown> = {};
       try { scheduledDetails = JSON.parse(application.scoringDetails || "{}"); } catch { scheduledDetails = {}; }
       const scheduledDraft = (scheduledDetails.adminDraft && typeof scheduledDetails.adminDraft === "object" ? scheduledDetails.adminDraft : {}) as Record<string, unknown>;
+      const scheduleIdentityProblem = bilanIdentityError(application);
+      if (scheduleIdentityProblem) throw new TRPCError({ code: "BAD_REQUEST", message: scheduleIdentityProblem });
       if (!canDeliverEvaluation(application.evaluationRequiresSecondApproval, application.evaluationApprovalStatus, scheduledDraft.advisorValidated === true)) throw new TRPCError({ code: "BAD_REQUEST", message: "Le brouillon doit être validé par un conseiller avant programmation, ainsi que par un second administrateur lorsqu’il est sensible." });
       await db.update(applications).set({ evaluationScheduledAt: input.scheduledAt, evaluationDeliveryStatus: "scheduled", updatedAt: new Date() }).where(eq(applications.id, application.id));
       const source = (await loadSourceSnapshots()).find((item) => item.sourceType === "application" && item.sourceRecordId === application.id);
@@ -1042,6 +1045,8 @@ initializeEvaluationDelivery: publicProcedure
       let deliveryDetails: Record<string, unknown> = {};
       try { deliveryDetails = JSON.parse(application.scoringDetails || "{}"); } catch { deliveryDetails = {}; }
       const deliveryDraft = (deliveryDetails.adminDraft && typeof deliveryDetails.adminDraft === "object" ? deliveryDetails.adminDraft : {}) as Record<string, unknown>;
+      const identityProblem = bilanIdentityError(application);
+      if (identityProblem) throw new TRPCError({ code: "BAD_REQUEST", message: identityProblem });
       if (!canDeliverEvaluation(application.evaluationRequiresSecondApproval, application.evaluationApprovalStatus, deliveryDraft.advisorValidated === true)) throw new TRPCError({ code: "BAD_REQUEST", message: "Le brouillon doit être validé par un conseiller avant envoi, ainsi que par un second administrateur lorsqu’il est sensible." });
       const visaJournal = resolveDeliveryVisaJournal(application);
       const versionAuditTrail = await db.select({ id: evaluationBilanVersions.id, versionNumber: evaluationBilanVersions.versionNumber, createdAt: evaluationBilanVersions.createdAt, createdByAdminAccountId: evaluationBilanVersions.createdByAdminAccountId, approvalStatus: evaluationBilanVersions.approvalStatus, approvedAt: evaluationBilanVersions.approvedAt, approvedByAdminId: evaluationBilanVersions.approvedByAdminAccountId, approvalComment: evaluationBilanVersions.approvalComment, sentAt: evaluationBilanVersions.sentAt }).from(evaluationBilanVersions).where(eq(evaluationBilanVersions.applicationId, application.id)).orderBy(desc(evaluationBilanVersions.versionNumber)).limit(30);
