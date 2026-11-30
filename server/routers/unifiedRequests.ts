@@ -972,7 +972,7 @@ initializeEvaluationDelivery: publicProcedure
         // Un montant ou un champ laissé « [À CONFIRMER] » ne doit jamais partir chez le candidat.
         if (inspection.placeholders.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: `Zone à compléter restante dans le bilan : ${inspection.placeholders.join(", ")}. Renseignez-la avant validation.` });
         // Relecture automatique : un nom, une note globale ou un total qui ne correspondent pas au dossier bloquent la validation.
-        const reviewErrors = reviewBilan(resolvedBilan, { fullName: application.fullName, destinations: [application.destination], expectedAmount: application.paymentAmount && application.paymentAmount > 0 ? application.paymentAmount : proposedOpeningFee(application.visaType) }).filter((issue) => issue.level === "error");
+        const reviewErrors = reviewBilan(resolvedBilan, { fullName: application.fullName, email: application.email, destinations: [application.destination], expectedAmount: application.paymentAmount && application.paymentAmount > 0 ? application.paymentAmount : proposedOpeningFee(application.visaType) }).filter((issue) => issue.level === "error");
         if (reviewErrors.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: `Relecture automatique : ${reviewErrors.map((issue) => issue.message).join(" ")}` });
       } else if (verdict.length < 3) throw new TRPCError({ code: "BAD_REQUEST", message: "Saisissez au moins trois caractères dans le bilan avant validation." });
       const now = new Date();

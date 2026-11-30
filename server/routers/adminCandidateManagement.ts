@@ -2318,6 +2318,56 @@ export const adminCandidateManagementRouter = router({
       return { next: next ? { id: next.id, fullName: next.fullName, applicationNumber: next.applicationNumber, destination: next.destination, cvReceived: next.cvReceived } : null, remaining };
     }),
 
+  /** Centre de pilotage · « à faire aujourd'hui » : ce qui attend une action, par rubrique. Lecture seule. */
+  todayCenter: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+    const { loadTodayCenter } = await import("../services/pilotageCenter");
+    return loadTodayCenter(db);
+  }),
+
+  /** Centre de pilotage · charge de travail par conseiller (dossiers ouverts non décidés). Lecture seule. */
+  advisorWorkload: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const records = await loadCandidateRecords();
+    const { buildAdvisorWorkload } = await import("../../shared/advisorWorkload");
+    const rows = buildAdvisorWorkload(records.filter((record) => !record.isTest).map((record) => ({ source: record.source, stage: record.stage, assignedTo: record.assignedTo, lastMovementAt: record.lastMovementAt })));
+    const db = await getDb();
+    const names = new Map<string, string>();
+    if (db) {
+      const { adminAccounts } = await import("../../drizzle/schema");
+      for (const row of await db.select({ email: adminAccounts.email, fullName: adminAccounts.fullName }).from(adminAccounts).limit(100)) names.set(row.email.toLowerCase(), row.fullName);
+    }
+    return { rows: rows.map((row) => ({ ...row, advisorName: row.advisor ? names.get(row.advisor) ?? row.advisor : null })) };
+  }),
+
+  /** Centre de pilotage · santé des données (anomalies, volumes) et journal des sauvegardes. Lecture seule. */
+  dataHealth: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+    const records = await loadCandidateRecords();
+    const { findDuplicateGroups } = await import("../../shared/candidateDuplicates");
+    const duplicateTotal = findDuplicateGroups(records.map((record) => ({ id: record.id, source: record.source, fullName: record.fullName, email: record.email, phone: record.phone, destination: record.destination, visaType: record.visaType, paymentStatus: record.paymentStatus, documentsCount: record.documentsCount, createdAt: record.createdAt, applicationNumber: record.applicationNumber, isTest: record.isTest }))).length;
+    const { loadDataHealth } = await import("../services/pilotageCenter");
+    return loadDataHealth(db, duplicateTotal);
+  }),
+
+  /** Inscrit au journal qu'une sauvegarde de la base a été faite (date, auteur, note) : aucune donnée de candidat. */
+  recordBackup: publicProcedure
+    .input(z.object({ note: z.string().trim().max(200).default("") }))
+    .mutation(async ({ input, ctx }) => {
+      const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { recordBackup } = await import("../services/pilotageCenter");
+      const log = await recordBackup(db, { at: new Date().toISOString(), by: admin.email, note: input.note });
+      const { recordAdminAuditFromContext } = await import("../services/adminAudit");
+      await recordAdminAuditFromContext(ctx as any, { adminAccountId: admin.id ?? null, adminEmail: admin.email, action: "backup_recorded", category: "mutation", resourceType: "backup", resourceId: null, details: { hasNote: Boolean(input.note) } } as any);
+      return { success: true, log: log.slice(0, 5) };
+    }),
+
   /** Le CV déposé est-il celui du candidat ? Lit le nom en tête du CV (PDF avec texte, consentement du candidat requis) ; ne conserve que le verdict. */
   cvOwnerCheck: publicProcedure
     .input(z.object({ sessionToken: z.string().min(1).max(512), candidateId: z.string().regex(/^(online|agency|account)_\d+$/) }))

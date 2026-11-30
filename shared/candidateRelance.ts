@@ -45,3 +45,10 @@ export function buildAccessReminderMessage(input: { fullName: string; loginEmail
     : "Votre espace candidat 3M TRAVEL AGENCY a été ouvert, mais vous ne l’avez pas encore finalisé. Connectez-vous avec le mot de passe provisoire que nous vous avons remis, puis choisissez votre propre mot de passe. S’il vous manque, répondez-nous et nous vous en renvoyons un.";
   return `${hello}\n\n${body}\nLien : ${input.url}\nIdentifiant : ${input.loginEmail}\n\nMerci, l’équipe 3M TRAVEL AGENCY.`;
 }
+
+/** Message d'excuse et de correction à un client qui a reçu un bilan désignant une autre personne. Ne nomme JAMAIS l'autre client. */
+export function buildBilanCorrectionMessage(input: { fullName: string }): string {
+  const first = firstNameOf(input.fullName);
+  const hello = first ? `Bonjour ${first},` : "Bonjour,";
+  return `${hello}\n\nUne erreur s’est glissée dans le bilan d’évaluation que nous vous avons envoyé : il contenait des informations qui ne vous concernent pas. Nous vous prions de nous en excuser.\nMerci de ne pas tenir compte de ce document, de ne pas le conserver et de ne pas le transmettre. Nous vous envoyons très vite votre bilan correct.\n\nL’équipe 3M TRAVEL AGENCY.`;
+}
