@@ -85,6 +85,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
 
   return (
     <div className="space-y-4" data-testid="ledger-panel">
+      {data.paymentConfirmed && (
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" data-testid="ledger-summary">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${status.tone}`} data-testid="ledger-status">{status.text}</span>
@@ -104,6 +105,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
           )}
         </div>
       </div>
+      )}
 
       {(
         <div className="grid gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 sm:grid-cols-4" data-testid="ledger-add-form">

@@ -49,6 +49,8 @@ describe("autre reçu de versement : mêmes options que le reçu d'ouverture", (
     expect(panel).toMatch(/ledger-unconfirmed-note/);
     expect(panel).toMatch(/defaultOtherPurpose/);
     expect(panel).not.toMatch(/seront possibles ensuite/);
+    // Pas de « total déjà versé » trompeur tant que les frais d'ouverture ne sont pas confirmés.
+    expect(panel).toMatch(/\{data\.paymentConfirmed && \(\s*<div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" data-testid="ledger-summary">/);
   });
   it("la fiche dossier propose ce reçu dans l'onglet Paiements, à côté du reçu d'ouverture", () => {
     const workspace = read("client/src/components/Candidate360Workspace.tsx");
