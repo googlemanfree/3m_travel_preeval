@@ -192,10 +192,10 @@ export default function VisaTravail() {
             </p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
             <h1 className="mt-4 max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">
-              Travailler à l’international, dossier maîtrisé
+              Travailler à l’étranger : un projet préparé, des démarches claires
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-blue-50/95 sm:text-lg">
-              Canada, Europe et Golfe : évaluation de profil, pièces employeur et préparation des autorisations — chaque exigence reste à confirmer auprès des autorités compétentes. Aucun emploi n’est promis.
+              Canada, Europe et Golfe : nous évaluons votre profil, préparons les pièces demandées par l’employeur et vous guidons dans les autorisations. Chaque exigence reste à confirmer auprès des autorités compétentes, et aucun emploi n’est promis.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
