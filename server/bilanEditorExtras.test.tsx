@@ -200,6 +200,8 @@ describe("alerte de nom : levée contrôlée par le conseiller", () => {
     fireEvent.change(screen.getByTestId("bilan-name-override-reason"), { target: { value: "Le nom du dossier est erroné : il s'agit bien de M. Clovis" } });
     await waitFor(() => expect(screen.getByTestId("bilan-blockers").textContent).toMatch(/Zone à compléter/));
     expect(screen.getByTestId("bilan-blockers").textContent).not.toContain("TEMNANG");
+  });
+});
 
 describe("corriger un bilan déjà envoyé", () => {
   const sent = { evaluationDeliveryStatus: "sent", candidateId: 77 };
