@@ -223,6 +223,31 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   const validateDraft = trpc.unifiedRequests.validateEvaluationDraft.useMutation();
   const sendNow = trpc.unifiedRequests.sendEvaluationNow.useMutation();
   const approve = trpc.unifiedRequests.approveSensitiveEvaluation.useMutation();
+  // Corriger un bilan déjà envoyé (erreur de nom, bilan d'un autre dossier…) : réouverture en un geste, avec motif, versions précédentes conservées.
+  const accountId = sourceType === "candidate" ? sourceRecordId : ((application as { candidateId?: number | null } | undefined)?.candidateId ?? null);
+  const undoOptions = trpc.profileUndo.options.useQuery(
+    { sessionToken, candidateId: accountId ?? 0 },
+    { enabled: open && Boolean(sessionToken) && alreadySent && typeof accountId === "number" && accountId > 0, retry: false, refetchOnWindowFocus: false },
+  );
+  const canReopen = Boolean(undoOptions.data?.options.some((option) => option.action === "reopen_bilan"));
+  const reopenBilan = trpc.profileUndo.run.useMutation();
+  const nameProblem = review.find((issue) => issue.code === "name_mismatch")?.message ?? null;
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
+  const runReopen = async () => {
+    if (typeof accountId !== "number") return;
+    try {
+      const result = await reopenBilan.mutateAsync({ sessionToken, candidateId: accountId, action: "reopen_bilan", reason: reopenReason.trim() });
+      toast({ title: "Bilan rouvert", description: result.message });
+      setReopenOpen(false);
+      setSentHere(false);
+      await refetch();
+      void utils.unifiedRequests.getEvaluationDelivery.invalidate();
+      void undoOptions.refetch();
+    } catch (error) {
+      toast({ title: "Réouverture impossible", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" });
+    }
+  };
   const busy = saveDraft.isPending || validateDraft.isPending || sendNow.isPending;
   const fail = (title: string, caught: unknown) => toast({ title, description: caught instanceof Error ? caught.message : "Opération impossible pour le moment.", variant: "destructive" });
   const refresh = () => utils.unifiedRequests.getEvaluationDelivery.invalidate({ sessionToken, sourceRecordId: recordId });
@@ -439,7 +464,32 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
                   ⚠ {review.find((issue) => issue.code === "name_mismatch")?.message} Ce bilan a déjà été envoyé : rouvrez-le (« Annuler une étape » puis « Rouvrir le bilan pour le corriger »), corrigez le nom, puis renvoyez-le. Pensez à prévenir le client concerné.
                 </p>
               )}
-              {locked && <p className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950" role="status" data-testid="bilan-locked">{alreadySent ? "Ce bilan a déjà été envoyé : il n'est plus modifiable. Pour le corriger : « Annuler une étape » → « Rouvrir le bilan pour le corriger »." : "L'évaluation de ce candidat a déjà été validée hors ligne : aucune nouvelle préparation n'est possible ici."}{alreadySent && lastSent && <Button type="button" size="sm" variant="outline" className="ml-3" disabled={resend.isPending} onClick={() => void handleResend()} data-testid="bilan-resend">{resend.isPending ? "Renvoi…" : "Renvoyer l'e-mail au candidat"}</Button>}</p>}
+              {alreadySent && (
+                <div className="shrink-0 space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" data-testid="bilan-correct-box">
+                  {canReopen ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <p className="min-w-0 flex-1 font-semibold">Une erreur dans ce bilan ? Rouvrez-le, corrigez-le, validez-le puis renvoyez-le : le client reçoit la version corrigée.</p>
+                        <Button type="button" size="sm" className="bg-amber-700 text-white hover:bg-amber-800" onClick={() => { setReopenReason(nameProblem ? "Bilan envoyé avec le nom d'un autre client : correction avant renvoi." : reopenReason); setReopenOpen((value) => !value); }} data-testid="bilan-reopen">Corriger ce bilan</Button>
+                      </div>
+                      {reopenOpen && (
+                        <div className="space-y-2" data-testid="bilan-reopen-form">
+                          <label className="block text-xs font-semibold" htmlFor="bilan-reopen-reason">Motif de la correction (8 caractères minimum, gardé dans le journal)</label>
+                          <Textarea id="bilan-reopen-reason" value={reopenReason} onChange={(event) => setReopenReason(event.target.value)} rows={2} maxLength={500} className="bg-white text-sm" data-testid="bilan-reopen-reason" />
+                          <p className="text-xs">Les versions précédentes du bilan sont conservées. Si le client a déjà répondu au bilan, sa réponse est effacée : il pourra répondre à la version corrigée.</p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button type="button" size="sm" className="bg-amber-700 text-white hover:bg-amber-800" disabled={reopenBilan.isPending || reopenReason.trim().length < 8} onClick={() => void runReopen()} data-testid="bilan-reopen-confirm">{reopenBilan.isPending ? "Réouverture…" : "Rouvrir le bilan"}</Button>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => setReopenOpen(false)}>Annuler</Button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <p data-testid="bilan-reopen-impossible">{undoOptions.isLoading ? "Vérification de la possibilité de corriger ce bilan…" : "Ce bilan ne peut plus être rouvert depuis ici (dossier déjà payé, dossier avancé ou sans compte client). Contactez un administrateur pour le corriger."}</p>
+                  )}
+                </div>
+              )}
+              {locked && <p className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950" role="status" data-testid="bilan-locked">{alreadySent ? "Ce bilan a déjà été envoyé : il n'est plus modifiable tel quel. Pour le corriger, utilisez « Corriger ce bilan » ci-dessous." : "L'évaluation de ce candidat a déjà été validée hors ligne : aucune nouvelle préparation n'est possible ici."}{alreadySent && lastSent && <Button type="button" size="sm" variant="outline" className="ml-3" disabled={resend.isPending} onClick={() => void handleResend()} data-testid="bilan-resend">{resend.isPending ? "Renvoi…" : "Renvoyer l'e-mail au candidat"}</Button>}</p>}
               <div className="flex shrink-0 gap-1 lg:hidden" role="tablist" aria-label="Saisie ou aperçu">
                 <Button type="button" size="sm" role="tab" aria-selected={tab === "input"} variant={tab === "input" ? "default" : "outline"} onClick={() => setTab("input")} data-testid="bilan-tab-input">Saisie</Button>
                 <Button type="button" size="sm" role="tab" aria-selected={tab === "preview"} variant={tab === "preview" ? "default" : "outline"} onClick={() => setTab("preview")} data-testid="bilan-tab-preview">Aperçu</Button>
