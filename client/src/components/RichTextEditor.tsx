@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { applyMessageVariables, unresolvedVariables, type MessageVariables } from "@shared/messageVariables";
 
 export function richTextToPlainText(value: string) {
   if (typeof document === "undefined") return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -57,9 +58,11 @@ type Props = {
   className?: string;
   sessionToken?: string;
   templateScope?: "candidate_message" | "evaluation_message" | "general";
+  /** Valeurs du dossier ouvert : remplacent {{nom_complet}}, {{pieces_manquantes}}… à l'insertion d'un modèle. */
+  variables?: MessageVariables;
 };
 
-export function RichTextEditor({ label, value, onChange, placeholder = "Rédigez votre contenu…", minHeight = "11rem", disabled = false, maxCharacters = 8000, className, sessionToken, templateScope = "general" }: Props) {
+export function RichTextEditor({ label, value, onChange, placeholder = "Rédigez votre contenu…", minHeight = "11rem", disabled = false, maxCharacters = 8000, className, sessionToken, templateScope = "general", variables }: Props) {
   const editorRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -99,8 +102,11 @@ export function RichTextEditor({ label, value, onChange, placeholder = "Rédigez
   const insertTemplate = (template: { contentHtml?: string }) => {
     if (!template.contentHtml) return;
     const prefix = richTextToPlainText(value) ? "<p><br></p>" : "";
-    onChange(sanitizeRichText(`${editorValue}${prefix}${template.contentHtml}`));
-    toast.success("Modèle inséré. Vous pouvez le personnaliser avant envoi.");
+    const filled = variables ? applyMessageVariables(template.contentHtml, variables).replace(/\n/g, "<br>") : template.contentHtml;
+    onChange(sanitizeRichText(`${editorValue}${prefix}${filled}`));
+    const left = unresolvedVariables(filled);
+    if (left.length) toast.warning(`Modèle inséré, mais ${left.join(", ")} n'a pas de valeur pour ce dossier : complétez ou retirez avant l'envoi.`);
+    else toast.success("Modèle inséré. Vous pouvez le personnaliser avant envoi.");
   };
 
   const saveTemplate = () => {

@@ -1,10 +1,11 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { candidateFiles, candidates } from "../../drizzle/schema";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { requireValidAdminSession } from "./adminAuth";
+import { loadPassportAlerts } from "../services/passportAlerts";
 import {
   buildPassportIdentity,
   comparePassportWithCandidate,
@@ -103,27 +104,7 @@ export const adminPassportIdentityRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible" });
 
-      const rows = await db
-        .select({ id: candidateFiles.id, candidateId: candidateFiles.candidateId, status: candidateFiles.status, extractedData: candidateFiles.extractedData, uploadedAt: candidateFiles.uploadedAt })
-        .from(candidateFiles)
-        .where(and(eq(candidateFiles.fileType, "passeport"), inArray(candidateFiles.status, ["uploaded", "verified"])))
-        .orderBy(desc(candidateFiles.uploadedAt))
-        .limit(2000);
-
-      const now = new Date();
-      const latestPerCandidate = new Map<number, (typeof rows)[number]>();
-      for (const row of rows) if (!latestPerCandidate.has(row.candidateId)) latestPerCandidate.set(row.candidateId, row);
-
-      const alerts: Array<{ candidateId: number; fileId: number; status: "expired" | "too_short"; daysLeft: number | null; expiryDate: string; message: string }> = [];
-      for (const row of Array.from(latestPerCandidate.values())) {
-        const identity = parsePassportIdentity(row.extractedData);
-        if (!identity) continue;
-        const expiry = passportExpiryStatus(identity.expiryDate, now, identity.plannedTravelDate);
-        if (expiry.status === "expired" || expiry.status === "too_short") {
-          alerts.push({ candidateId: row.candidateId, fileId: row.id, status: expiry.status, daysLeft: expiry.daysLeft, expiryDate: identity.expiryDate, message: expiry.message });
-        }
-      }
-      alerts.sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0));
+      const alerts = await loadPassportAlerts(db);
       return { alerts: alerts.slice(0, 200), total: alerts.length };
     }),
 });

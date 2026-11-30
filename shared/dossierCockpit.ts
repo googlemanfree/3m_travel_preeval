@@ -18,6 +18,8 @@ export type CockpitInput = {
   sla: { tone: string; label: string } | null;
   /** Verdict de la lecture du nom en tête du CV (absent : pas lu, pas de CV ou pas de consentement). */
   cvOwner?: { status: string; headerName: string | null } | null;
+  /** Validité du passeport saisie par un agent (absent : pas de passeport déposé). « unentered » : déposé, date d'expiration pas encore saisie. */
+  passport?: { status: "expired" | "too_short" | "ok" | "unknown" | "unentered"; message: string } | null;
 };
 
 const NAMES_SHOWN = 4;
@@ -46,6 +48,13 @@ export function buildDossierCockpit(input: CockpitInput): { items: CockpitItem[]
   if (input.cvOwner?.status === "mismatch") items.push({ key: "cv_owner", label: "CV du candidat", state: "blocked", detail: `Le CV déposé est au nom de « ${input.cvOwner.headerName ?? "une autre personne"} » : vérifiez qu'il ne s'agit pas du CV d'un autre client.`, tab: "documents" });
   else if (input.cvOwner?.status === "unknown") items.push({ key: "cv_owner", label: "CV du candidat", state: "todo", detail: "Le nom du candidat n'apparaît pas dans son CV : vérifiez qu'il s'agit bien de son CV.", tab: "documents" });
   else if (input.cvOwner?.status === "match") items.push({ key: "cv_owner", label: "CV du candidat", state: "ok", detail: "Le nom du CV correspond au dossier." });
+  if (input.passport) {
+    const passport = input.passport;
+    if (passport.status === "expired") items.push({ key: "passport", label: "Passeport", state: "blocked", detail: passport.message, tab: "documents" });
+    else if (passport.status === "too_short") items.push({ key: "passport", label: "Passeport", state: "todo", detail: passport.message, tab: "documents" });
+    else if (passport.status === "ok") items.push({ key: "passport", label: "Passeport", state: "ok", detail: passport.message });
+    else items.push({ key: "passport", label: "Passeport", state: "todo", detail: "Passeport déposé : saisissez sa date d'expiration pour contrôler sa validité (au moins 6 mois conseillés).", tab: "documents" });
+  }
   if (input.pendingDocuments > 0) items.push({ key: "review", label: "Pièces à contrôler", state: "todo", detail: `${input.pendingDocuments} pièce(s) déposée(s) attendent votre contrôle.`, tab: "documents" });
   if (input.sla && /late|retard|overdue|danger|expired/i.test(`${input.sla.tone} ${input.sla.label}`)) items.push({ key: "sla", label: "Délai de l’étape", state: "blocked", detail: input.sla.label, tab: "history" });
   if (input.guided && !input.guided.canAdvance && input.guided.reason) items.push({ key: "next", label: "Étape suivante", state: "todo", detail: input.guided.reason, tab: asTab(input.guided.focusTab) });

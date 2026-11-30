@@ -101,6 +101,9 @@ const LOCAL_BUSINESS_STRUCTURED_DATA = {
   ],
 };
 
+/** Pages d'offre qui décrivent un service (données structurées « Service », sans prix ni promesse). */
+const SERVICE_PAGE_PATHS = ["/etudes", "/travail", "/services"];
+
 const ORIGIN = OFFICIAL_SITE_ORIGIN;
 const SITE = BRAND_PUBLIC_NAME;
 const LEGAL = "RC/YAO/2019/A/2567 · NIU M092618996818Q";
@@ -893,6 +896,19 @@ export function composePublicPrerender(template: string, url: string) {
             description: FOUNDER.description,
           },
           { "@type": "AboutPage", "@id": `${ORIGIN}/about#webpage`, url: FOUNDER.aboutUrl, name: current.title, description: current.description, mainEntity: { "@id": `${ORIGIN}/about#aureol-donfack` }, about: { "@id": `${ORIGIN}/about#aureol-donfack` }, isPartOf: { "@id": `${ORIGIN}/#website` } },
+          breadcrumb,
+        ] }
+    : path === "/contact"
+      ? { "@context": "https://schema.org", "@graph": [
+          LOCAL_BUSINESS_STRUCTURED_DATA,
+          { "@type": "ContactPage", "@id": `${canonical}#webpage`, url: canonical, name: current.title, description: current.description, inLanguage: "fr-FR", about: { "@id": LOCAL_BUSINESS_STRUCTURED_DATA["@id"] }, isPartOf: { "@id": `${ORIGIN}/#website` } },
+          breadcrumb,
+        ] }
+    : SERVICE_PAGE_PATHS.includes(path)
+      ? { "@context": "https://schema.org", "@graph": [
+          LOCAL_BUSINESS_STRUCTURED_DATA,
+          // Description de l'offre SANS prix, délai ni résultat : ces pages n'en promettent aucun.
+          { "@type": "Service", "@id": `${canonical}#service`, name: current.heading || current.title, description: current.description, url: canonical, provider: { "@id": LOCAL_BUSINESS_STRUCTURED_DATA["@id"] }, areaServed: ["CM", "CA"] },
           breadcrumb,
         ] }
     : path === "/procedures"

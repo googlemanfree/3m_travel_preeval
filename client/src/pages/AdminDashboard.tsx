@@ -634,6 +634,11 @@ export function CandidateDetailModal({
     { sessionToken, candidateId: String(candidateId) },
     { enabled: Boolean(sessionToken && /^(online|agency|account)_\d+$/.test(String(candidateId)) && candidate?.source !== "ACCOUNT_ONLY"), staleTime: 10 * 60_000, retry: false },
   );
+  const passportAccountId = Number((fullDossier.data as { candidateAccountId?: number | null } | undefined)?.candidateAccountId) || 0;
+  const passportQuery = trpc.adminPassportIdentity.get.useQuery(
+    { sessionToken, candidateId: passportAccountId },
+    { enabled: Boolean(sessionToken && passportAccountId > 0), staleTime: 60_000, retry: false },
+  );
   const activeCockpitInput = useMemo(() => {
     const details = fullDossier.data as unknown as {
       evaluationClientConfirmed?: boolean; agreement?: { signed?: boolean } | null; documents?: Array<{ reviewStatus?: string | null }>;
@@ -653,8 +658,13 @@ export function CandidateDetailModal({
       guided: guided ? { canAdvance: guided.canAdvance, reason: guided.reason, buttonLabel: guided.buttonLabel, focusTab: guided.focusTab ?? null } : null,
       sla: details.journeySla?.label ? { tone: String(details.journeySla.tone ?? ""), label: details.journeySla.label } : null,
       cvOwner: cvOwnerQuery.data ? { status: cvOwnerQuery.data.status, headerName: cvOwnerQuery.data.headerName } : null,
+      passport: passportQuery.data?.file
+        ? (passportQuery.data.expiry && passportQuery.data.expiry.status !== "unknown"
+          ? { status: passportQuery.data.expiry.status, message: passportQuery.data.expiry.message }
+          : { status: "unentered" as const, message: "" })
+        : null,
     };
-  }, [fullDossier.data, paymentAlreadyConfirmed, guidedNext, cvOwnerQuery.data]);
+  }, [fullDossier.data, paymentAlreadyConfirmed, guidedNext, cvOwnerQuery.data, passportQuery.data]);
   const isPreDossierAccount = candidate?.source === "ACCOUNT_ONLY";
   const evaluationBlocksActivation = isPreDossierAccount
     && candidate?.evaluationDeclarationStatus !== "not_declared"

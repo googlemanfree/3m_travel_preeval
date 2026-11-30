@@ -42,4 +42,40 @@ export const SHARED_BILINGUAL_TEMPLATES: Array<{
     language: "en",
     contentHtml: "<p>Hello,</p><p>Your evaluation report is ready. It outlines the main findings, the priorities to prepare and the recommended next steps for your project.</p><p>Please review it carefully in your secure client area.</p>",
   },
+  {
+    name: "FR — Pièces manquantes (liste du dossier)",
+    scope: "candidate_message",
+    language: "fr",
+    contentHtml: "<p>Bonjour {{nom_complet}},</p><p>Il nous manque encore {{nb_pieces}} pièce(s) pour avancer votre dossier :</p><p>{{pieces_manquantes}}</p><p>Vous pouvez les déposer directement dans votre espace client.</p>",
+  },
+  {
+    name: "EN — Missing documents (file list)",
+    scope: "candidate_message",
+    language: "en",
+    contentHtml: "<p>Hello {{nom_complet}},</p><p>We are still missing {{nb_pieces}} document(s) to move your file forward:</p><p>{{pieces_manquantes}}</p><p>You can upload them directly in your client area.</p>",
+  },
+  {
+    name: "FR — Passeport à vérifier",
+    scope: "candidate_message",
+    language: "fr",
+    contentHtml: "<p>Bonjour {{nom_complet}},</p><p>La validité de votre passeport est à vérifier : de nombreuses destinations exigent qu’il soit valable au moins six mois après la date de voyage. Si ce n’est pas le cas, prévoyez son renouvellement avant de poursuivre les démarches.</p><p>Merci de nous indiquer sa date d’expiration ou de déposer une copie à jour dans votre espace.</p>",
+  },
+  {
+    name: "EN — Passport validity check",
+    scope: "candidate_message",
+    language: "en",
+    contentHtml: "<p>Hello {{nom_complet}},</p><p>Your passport validity needs to be checked: many destinations require it to be valid for at least six months after the travel date. If it is not, please plan its renewal before continuing the procedure.</p><p>Please tell us its expiry date or upload an up-to-date copy in your client area.</p>",
+  },
+  {
+    name: "FR — Proposition d’un échange",
+    scope: "candidate_message",
+    language: "fr",
+    contentHtml: "<p>Bonjour {{nom_complet}},</p><p>Nous vous proposons un échange pour faire le point sur votre dossier et répondre à vos questions. Indiquez-nous vos disponibilités ou choisissez un créneau sur la page de rendez-vous du site.</p>",
+  },
+  {
+    name: "EN — Proposed call",
+    scope: "candidate_message",
+    language: "en",
+    contentHtml: "<p>Hello {{nom_complet}},</p><p>We would like to schedule a call to review your file and answer your questions. Please tell us your availability or pick a slot on the appointment page of our website.</p>",
+  },
 ];
