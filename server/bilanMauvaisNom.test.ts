@@ -64,7 +64,8 @@ describe("bilan au mauvais nom · câblage", () => {
     const editor = read("client/src/components/EvaluationDeliveryEditor.tsx");
     expect(editor).toContain('data-testid="bilan-name-mismatch-sent"');
     expect(editor).toContain('issue.code === "name_mismatch"');
-    expect(editor).toContain("if (issue.level === \"error\") blockers.push(issue.message)");
+    // une erreur bloque toujours, sauf l'alerte de NOM levée par une confirmation écrite du conseiller
+    expect(editor).toContain('if (issue.level === "error" && !(issue.code === "name_mismatch" && nameOverrideActive)) blockers.push(issue.message)');
   });
   it("l'audit est en lecture seule, réservé aux administrateurs, et visible dans la liste", () => {
     const router = read("server/routers/adminCandidateManagement.ts");
