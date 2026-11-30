@@ -30,12 +30,15 @@ export default function RequirementQuickUpload({ label, replace = false, onUploa
   const [message, setMessage] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [pending, setPending] = useState<File | null>(null);
+  const [retryNote, setRetryNote] = useState("");
 
   const upload = async (file: File, notes: string[] = []) => {
     setPending(file);
     setPhase("uploading");
     setWarnings([]);
-    const result = await uploadCandidateDocument({ file, category: categoryForRequirement(label), requirementLabel: label });
+    setRetryNote("");
+    const result = await uploadCandidateDocument({ file, category: categoryForRequirement(label), requirementLabel: label, onRetry: setRetryNote });
+    setRetryNote("");
     if (result.ok) {
       setPhase("done");
       setMessage(`${doneMessage ? doneMessage(file.name) : `${file.name} envoyé. L’agence le vérifie.`}${notes.length ? ` ${notes.join(" ")}` : ""}`);
@@ -111,6 +114,7 @@ export default function RequirementQuickUpload({ label, replace = false, onUploa
       <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} onChange={onPick} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="quick-upload-file" />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onPick} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="quick-upload-camera" />
       <div role="status" aria-live="polite" className="mt-1.5 text-xs">
+        {phase === "uploading" && retryNote && <p className="font-semibold text-amber-800" data-testid="quick-upload-retry">{retryNote}</p>}
         {phase === "done" && <p className="flex items-center gap-1 font-semibold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{message}</p>}
         {phase === "warn" && (
           <div className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-950" data-testid="quick-upload-warning">

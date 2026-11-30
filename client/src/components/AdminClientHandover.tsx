@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Copy, FileUp, KeyRound, MessageCircle, Trash2 } from "lucide-react";
 import { impliedFileType } from "@shared/fileCoherence";
+import { isImage, prepareFileForUpload } from "@/lib/prepareUpload";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -81,12 +82,21 @@ export function AdminClientHandover({ sessionToken, result, onDone }: { sessionT
     }
   };
 
-  const addFiles = (list: FileList | null) => {
+  const addFiles = async (list: FileList | null) => {
     if (!list) return;
     const next: Item[] = [];
-    for (const file of Array.from(list)) {
+    for (const original of Array.from(list)) {
+      // Les photos de téléphone (souvent plus de 10 Mo) sont allégées avant le dépôt : rien n'est refusé à tort pour son poids.
+      let file = original;
+      if (isImage(original)) {
+        const prepared = await prepareFileForUpload(original).catch(() => null);
+        if (prepared && !prepared.error) {
+          file = prepared.file;
+          if (prepared.warnings.length) toast({ title: `« ${original.name} » : à vérifier`, description: prepared.warnings.join(" ") });
+        }
+      }
       if (!ALLOWED_MIME.has(file.type) || file.size > 10 * 1024 * 1024) {
-        toast({ title: `« ${file.name} » ignoré`, description: "PDF, image ou Word, 10 Mo maximum.", variant: "destructive" });
+        toast({ title: `« ${original.name} » ignoré`, description: "PDF, image ou Word, 10 Mo maximum.", variant: "destructive" });
         continue;
       }
       next.push({ file, fileType: (impliedFileType(file.name) as HandoverFileType | null) ?? "autre" });
@@ -165,7 +175,7 @@ export function AdminClientHandover({ sessionToken, result, onDone }: { sessionT
         <h3 className="flex items-center gap-2 text-sm font-bold text-blue-950"><FileUp className="h-4 w-4" />Soumettre les documents remis par le candidat</h3>
         <label className="block cursor-pointer rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/50 p-4 text-center text-sm text-blue-900 focus-within:ring-2 focus-within:ring-blue-500">
           Choisir ou glisser les fichiers (PDF, image, Word — 10 Mo max)
-          <input type="file" multiple className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }} />
+          <input type="file" multiple className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={(event) => { void addFiles(event.target.files); event.target.value = ""; }} />
         </label>
         {items.length > 0 && (
           <ul className="space-y-2">

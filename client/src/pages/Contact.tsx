@@ -12,6 +12,7 @@ import { setPageSeo } from '@/lib/pageSeo';
 import { trpc } from '@/lib/trpc';
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from '@/lib/companyContacts';
 import { officeMapEmbedUrl, officeMapsUrl } from '@/lib/officeContacts';
+import DeferredMapFrame from '@/components/DeferredMapFrame';
 import { INTERNATIONAL_BRAND } from '@/data/internationalBrand';
 import {
   CONTACT_DRAFT_STORAGE_KEY,
@@ -358,16 +359,7 @@ export default function Contact() {
                 <h3 className="mt-1 text-lg font-bold text-gray-900 mb-2">Carte interactive — {cameroon.shortLabel}</h3>
                 <p className="premium-copy mb-4 text-sm">{cameroon.label}</p>
               </div>
-              <iframe
-                src={officeMapEmbedUrl({ id: "cameroon", ...cameroon })}
-                title={`Carte interactive du ${cameroon.label}`}
-                width="100%"
-                height="300"
-                style={{ border: 0 }}
-                allowFullScreen={true}
-                loading="eager"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+              <DeferredMapFrame src={officeMapEmbedUrl({ id: "cameroon", ...cameroon })} title={`Carte interactive du ${cameroon.label}`} address={cameroon.label} />
               <div className="bg-white px-4 pb-4">
                 <a href={officeMapsUrl({ id: "cameroon", ...cameroon })} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Ouvrir l’itinéraire vers Yaoundé</a>
               </div>
@@ -386,16 +378,7 @@ export default function Contact() {
                 <p className="text-sm text-gray-600 mb-2">{ottawa.label}</p>
                 <p className="text-xs leading-5 text-slate-600">{ottawa.openingHours.join(" · ")}</p>
               </div>
-              <iframe
-                src={officeMapEmbedUrl({ id: "ottawa", ...ottawa })}
-                title={`Carte interactive du ${ottawa.label}`}
-                width="100%"
-                height="300"
-                style={{ border: 0 }}
-                allowFullScreen={true}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+              <DeferredMapFrame src={officeMapEmbedUrl({ id: "ottawa", ...ottawa })} title={`Carte interactive du ${ottawa.label}`} address={ottawa.label} />
             </motion.div>
           </div>
         </div>

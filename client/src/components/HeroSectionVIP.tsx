@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,8 @@ export default function HeroSectionVIP({
   const heroRef = useRef<HTMLElement | null>(null);
   const backgroundRef = useRef<HTMLImageElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
+  // Économie de données : la photo légère du téléphone sert aussi sur grand écran.
+  const { dataSaver } = useAnimationPreferences();
 
   useEffect(() => {
     const hero = heroRef.current;
@@ -104,7 +107,7 @@ export default function HeroSectionVIP({
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <picture className="absolute inset-0 block">
           <source
-            media="(max-width: 767px)"
+            media={dataSaver ? "all" : "(max-width: 767px)"}
             srcSet="/manus-storage/3m-hero-real-woman-man-mobile_335e606e.webp"
             type="image/webp"
           />

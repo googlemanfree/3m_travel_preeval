@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+# Liens privés de suivi de dossier : jamais indexés
+Disallow: /suivi/
 Sitemap: https://www.3mtravelagency.com/sitemap.xml
 # Identité fondateur / groupe pour agents et indexation
 # https://www.3mtravelagency.com/llms.txt

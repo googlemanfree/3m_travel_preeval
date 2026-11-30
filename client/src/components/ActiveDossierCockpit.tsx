@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, ChevronRight, CircleDashed } from "lucide-
 import { buildDossierCockpit, type CockpitInput, type CockpitTab } from "@shared/dossierCockpit";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import TrackingLinkButton from "@/components/TrackingLinkButton";
 
 const STATE_STYLE = {
   ok: "border-emerald-200 bg-emerald-50 text-emerald-950",
@@ -10,7 +11,7 @@ const STATE_STYLE = {
 } as const;
 
 /** « Ce qui bloque ce dossier » : avancement, points bloquants nommés, et un bouton pour aller les lever. */
-export function ActiveDossierCockpit({ input, onGoTo }: { input: CockpitInput; onGoTo: (tab: CockpitTab) => void }) {
+export function ActiveDossierCockpit({ input, onGoTo, tracking }: { input: CockpitInput; onGoTo: (tab: CockpitTab) => void; /** Lien de suivi à remettre au client (absent : non proposé). */ tracking?: { sessionToken: string; candidateId: string; fullName: string; phone?: string | null } }) {
   const cockpit = buildDossierCockpit(input);
   const blockers = cockpit.blockers;
   return (
@@ -43,6 +44,7 @@ export function ActiveDossierCockpit({ input, onGoTo }: { input: CockpitInput; o
           </li>
         ))}
       </ul>
+      {tracking && <TrackingLinkButton {...tracking} />}
     </section>
   );
 }
