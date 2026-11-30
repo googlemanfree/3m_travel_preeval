@@ -66,6 +66,7 @@ import { ClientCaseHero } from "@/components/ClientCaseHero";
 import { ClientAgenda } from "@/components/ClientAgenda";
 import { ClientTimeline } from "@/components/ClientTimeline";
 import { ClientAccount } from "@/components/ClientAccount";
+import { ClientReceipts } from "@/components/ClientReceipts";
 import NextStepCard from "@/components/NextStepCard";
 import DossierPaymentCard from "@/components/DossierPaymentCard";
 import ClientPaymentStatusTable from "@/components/ClientPaymentStatusTable";
@@ -1176,6 +1177,7 @@ export default function EvaluationSpace() {
               <ClientCaseHero enabled={isAuthenticated} />
               <ClientRemoteSupport enabled={isAuthenticated} />
               <ClientAgenda enabled={isAuthenticated} />
+              <ClientReceipts enabled={isAuthenticated} />
               <ClientTimeline enabled={isAuthenticated} />
               <ClientAccount enabled={isAuthenticated} />
               <SentBilanViewer enabled={isAuthenticated} />

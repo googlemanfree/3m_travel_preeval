@@ -44,6 +44,28 @@ export const consultationRequestRouter = router({
       return readSlotsConfig(db);
     }),
 
+  /** Rendez-vous des prochaines 72 heures, avec le numéro pour un rappel WhatsApp. Administrateur. */
+  upcomingAppointments: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { listUpcomingAppointments } = await import("../services/consultationSlots");
+      return { items: await listUpcomingAppointments(db) };
+    }),
+
+  /** Un agent a envoyé le rappel WhatsApp : on garde la trace. */
+  markWhatsappReminded: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), requestId: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { markWhatsappReminder } = await import("../services/consultationSlots");
+      return { success: await markWhatsappReminder(db, input.requestId) };
+    }),
+
   saveSlotsConfig: publicProcedure
     .input(z.object({
       sessionToken: z.string().min(1).max(512),

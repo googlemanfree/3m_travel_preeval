@@ -75,8 +75,18 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
     },
     onError: fail("Reçu A5 indisponible"),
   });
+  const statementPdf = trpc.adminPaymentLedger.statementPdf.useMutation({
+    onSuccess: (result) => {
+      const bytes = Uint8Array.from(atob(result.pdfBase64), (char) => char.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = result.fileName; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+    onError: fail("Relevé non généré"),
+  });
   const reminder = trpc.adminPaymentLedger.sendBalanceReminder.useMutation({ onSuccess: () => toast.success("Rappel de solde envoyé"), onError: fail("Rappel impossible") });
-  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5].some((mutation) => mutation.isPending);
+  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf].some((mutation) => mutation.isPending);
 
   if (query.isLoading) return <p className="py-6 text-center text-sm text-slate-600">Chargement…</p>;
   if (query.isError || !data) return <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{query.error?.message ?? "Suivi indisponible."}</p>;
@@ -128,13 +138,16 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
       )}
 
       <div data-testid="ledger-entries">
-        <h4 className="mb-1 text-sm font-semibold text-slate-800">Reçus supplémentaires du dossier</h4>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-semibold text-slate-800">Reçus supplémentaires du dossier</h4>
+          <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid="ledger-statement" title="Tout ce que le client a versé, reçu par reçu (PDF)" onClick={() => statementPdf.mutate({ sessionToken, candidateId })}><Download className="h-3 w-3" />Relevé de paiements (PDF)</Button>
+        </div>
         {data.entries.length === 0 ? <p className="text-sm text-slate-600">Aucun reçu supplémentaire pour l'instant : ajoutez un versement ci-dessus, le reçu est généré à la demande (téléchargement, impression ou envoi).</p> : (
           <ul className="space-y-2">
             {data.entries.map((entry) => (
               <li key={entry.id} className={`rounded-lg border p-2 text-sm ${entry.voidedAt ? "border-slate-200 bg-slate-50 text-slate-500 line-through" : "border-slate-200 bg-white"}`} data-testid={`ledger-entry-${entry.number}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span><strong>n°{entry.number}</strong>{entry.purpose ? <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-900">{entry.purpose}</span> : null} · {formatMoney(entry.amount, entry.currency)} · {entry.method} · {new Date(entry.paymentDate).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                  <span><strong>n°{entry.number}</strong>{entry.receiptNumber ? <span className="ml-1 font-mono text-xs text-slate-600" data-testid={`ledger-receipt-number-${entry.number}`}>{entry.receiptNumber}</span> : null}{entry.purpose ? <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-900">{entry.purpose}</span> : null} · {formatMoney(entry.amount, entry.currency)} · {entry.method} · {new Date(entry.paymentDate).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
                   {!entry.voidedAt && (
                     <span className="flex gap-1">
                       <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid={`ledger-a5-${entry.number}`} title="Imprimer le reçu A5 (caisse)" onClick={() => printA5.mutate({ sessionToken, candidateId, entryId: entry.id })}><Printer className="h-3 w-3" />A5</Button>

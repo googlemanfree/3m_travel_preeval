@@ -153,6 +153,27 @@ export const clientSpaceRouter = router({
     return { language, fullName: ctx.candidate.fullName, reference: ctx.candidate.activeDossierNumber ?? `COMPTE-${String(ctx.candidate.id).padStart(5, "0")}`, events: events.slice(0, 100) };
   }),
 
+  /** Mes reçus : reçus (ouverture signés, autres versements) des dossiers du client connecté, avec le relevé de paiements. */
+  myReceipts: candidateProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const { listClientReceipts } = await import("../services/clientReceipts");
+    return { language: languageOf(ctx.candidate.preferredLanguage), dossiers: await safe(() => listClientReceipts(db, { id: ctx.candidate.id, email: ctx.candidate.email }), []) };
+  }),
+
+  myReceiptPdf: candidateProcedure.input(z.object({ receiptId: z.string().min(8).max(160) })).mutation(async ({ ctx, input }) => {
+    const db = await requireDb();
+    const { clientReceiptPdf } = await import("../services/clientReceipts");
+    const { fileName, pdf } = await clientReceiptPdf(db, { id: ctx.candidate.id, email: ctx.candidate.email }, input.receiptId);
+    return { fileName, pdfBase64: pdf.toString("base64") };
+  }),
+
+  myStatementPdf: candidateProcedure.input(z.object({ dossier: z.string().min(6).max(40) })).mutation(async ({ ctx, input }) => {
+    const db = await requireDb();
+    const { clientStatementPdf } = await import("../services/clientReceipts");
+    const { fileName, pdf } = await clientStatementPdf(db, { id: ctx.candidate.id, email: ctx.candidate.email }, input.dossier);
+    return { fileName, pdfBase64: pdf.toString("base64") };
+  }),
+
   replyTime: candidateProcedure.query(async () => {
     const db = await requireDb();
     return safe(() => replyStats(db), { median: null, answered: 0 });

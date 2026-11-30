@@ -106,6 +106,21 @@ export function reminderDue(startsAt: string, now: Date): boolean {
   return ahead >= 20 * 3_600_000 && ahead <= 28 * 3_600_000;
 }
 
+/**
+ * Message WhatsApp de rappel d'un rendez-vous de consultation (l'agent relit puis envoie depuis son téléphone).
+ * Heure du Cameroun précisée ; aucune promesse de résultat.
+ */
+export function buildAppointmentReminderMessage(input: { fullName: string; label: string }): string {
+  const name = input.fullName.trim();
+  return `Bonjour${name ? ` ${name}` : ""},\n\nNous vous rappelons votre rendez-vous de consultation avec 3M TRAVEL AGENCY : ${input.label} (heure du Cameroun).\n\nSi vous ne pouvez pas être disponible, répondez simplement à ce message pour le déplacer.\n\nÀ bientôt,\n3M TRAVEL AGENCY`;
+}
+
+/** Rendez-vous à rappeler : dans le futur et dans les prochaines `hours` heures. */
+export function isUpcomingAppointment(startsAt: string, now: Date, hours = 72): boolean {
+  const ahead = new Date(startsAt).getTime() - now.getTime();
+  return ahead > -30 * 60_000 && ahead <= hours * 3_600_000;
+}
+
 const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /** « jeudi 4 décembre à 10:00 » (heure locale du bureau). */

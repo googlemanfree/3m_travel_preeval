@@ -111,6 +111,14 @@ export const adminPaymentLedgerRouter = router({
     return { fileName, pdfBase64: pdf.toString("base64") };
   }),
 
+  /** Relevé de paiements du dossier (tout ce qui a été versé, reçu par reçu) en PDF. */
+  statementPdf: publicProcedure.input(base).mutation(async ({ input, ctx }) => {
+    const { db, reference } = await context(input, ctx.req.headers.cookie);
+    const { generatePaymentStatementPdf } = await import("../services/paymentStatement");
+    const { fileName, pdf } = await generatePaymentStatementPdf(db, reference);
+    return { fileName, pdfBase64: pdf.toString("base64") };
+  }),
+
   /** Reçu A5 (format caisse) d'un versement, pour impression : même présentation que le reçu d'ouverture. */
   receiptA5: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64) })).mutation(async ({ input, ctx }) => {
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);

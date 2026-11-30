@@ -5,7 +5,7 @@
  */
 import { and, eq, like } from "drizzle-orm";
 import { agencySettings, consultationRequests } from "../../drizzle/schema";
-import { DEFAULT_SLOTS_CONFIG, buildIcs, formatSlotLabel, generateSlots, reminderDue, slotKey, validateSlotsConfig, type Slot, type SlotsConfig } from "../../shared/consultationSlots";
+import { DEFAULT_SLOTS_CONFIG, buildIcs, formatSlotLabel, generateSlots, isUpcomingAppointment, reminderDue, slotKey, validateSlotsConfig, type Slot, type SlotsConfig } from "../../shared/consultationSlots";
 import type { getDb } from "../db";
 import { readDraftSetting, writeDraftSetting } from "./documentDrafts";
 
@@ -28,7 +28,7 @@ export async function saveSlotsConfig(db: Db, config: SlotsConfig): Promise<Slot
   return clean;
 }
 
-type Claim = { requestId: number | null; bookedAt: string; remindedAt?: string };
+type Claim = { requestId: number | null; bookedAt: string; remindedAt?: string; /** Rappel WhatsApp déjà fait par un agent. */ whatsappRemindedAt?: string };
 const startsAtOfKey = (key: string) => {
   const match = /^consult_slot:(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2}):\d+$/.exec(key);
   return match ? `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:00.000Z` : null;
@@ -120,6 +120,41 @@ export async function runConsultationReminders(db: Db, now = new Date(), send?: 
     }
   }
   return sent;
+}
+
+export type UpcomingAppointment = { requestId: number; startsAt: string; label: string; fullName: string; phone: string | null; targetCountry: string | null; emailRemindedAt: string | null; whatsappRemindedAt: string | null };
+
+/** Rendez-vous des prochaines heures (réservations en cours, avec la personne). Lecture seule. */
+export async function listUpcomingAppointments(db: Db, now = new Date(), hours = 72): Promise<UpcomingAppointment[]> {
+  const config = await readSlotsConfig(db);
+  const rows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, `${PREFIX}%`)).limit(3000);
+  const result: UpcomingAppointment[] = [];
+  for (const row of rows) {
+    const startsAt = startsAtOfKey(row.key);
+    if (!startsAt || !row.value || !isUpcomingAppointment(startsAt, now, hours)) continue;
+    let claim: Claim;
+    try { claim = JSON.parse(row.value) as Claim; } catch { continue; }
+    if (!claim.requestId) continue;
+    const [request] = await db.select({ fullName: consultationRequests.fullName, phone: consultationRequests.phone, targetCountry: consultationRequests.targetCountry }).from(consultationRequests).where(eq(consultationRequests.id, claim.requestId)).limit(1);
+    if (!request) continue;
+    result.push({ requestId: claim.requestId, startsAt, label: formatSlotLabel(startsAt, config.utcOffsetMinutes), fullName: request.fullName, phone: request.phone ?? null, targetCountry: request.targetCountry ?? null, emailRemindedAt: claim.remindedAt ?? null, whatsappRemindedAt: claim.whatsappRemindedAt ?? null });
+  }
+  return result.sort((a, b) => (a.startsAt < b.startsAt ? -1 : 1));
+}
+
+/** Note qu'un agent a rappelé ce rendez-vous par WhatsApp (une trace, pour ne pas relancer deux fois). */
+export async function markWhatsappReminder(db: Db, requestId: number, now = new Date()): Promise<boolean> {
+  const rows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, `${PREFIX}%`)).limit(3000);
+  for (const row of rows) {
+    if (!row.value) continue;
+    try {
+      const claim = JSON.parse(row.value) as Claim;
+      if (claim.requestId !== requestId) continue;
+      await db.update(agencySettings).set({ settingValue: JSON.stringify({ ...claim, whatsappRemindedAt: now.toISOString() }) }).where(eq(agencySettings.settingKey, row.key));
+      return true;
+    } catch { /* ligne illisible : ignorée */ }
+  }
+  return false;
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;

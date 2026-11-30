@@ -19,6 +19,8 @@ vi.mock("./utils/paymentReceipt", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./utils/paymentReceipt")>()),
   buildPaymentReceiptPdf: async () => Buffer.from("%PDF-recu"),
 }));
+// La numérotation séquentielle a ses propres tests (vraie base) : ici un numéro fixe.
+vi.mock("./services/receiptNumbers", () => ({ assignReceiptNumber: async () => "REC-2026-0001", findReceiptNumbers: async () => new Map(), findReceiptNumber: async () => null }));
 vi.mock("./agreementProtocolPdfService", () => ({
   createAgreementProtocolOnePdf: async () => ({ key: "k", url: "https://files.example/protocole.pdf", bytes: Buffer.from("%PDF-protocole") }),
 }));
