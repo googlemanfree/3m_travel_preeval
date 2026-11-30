@@ -109,8 +109,10 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   };
 
   const recordId = sourceType === "candidate" && applicationId !== null ? applicationId : sourceRecordId;
+  // Le numéro désigne une table précise (les numéros de dossiers agence et de dossiers en ligne se recoupent) : le serveur ne le devine plus.
+  const sourceKind = sourceType === "agency" ? ("agency" as const) : ("application" as const);
   const { data, isLoading, isError, error, refetch } = trpc.unifiedRequests.getEvaluationDelivery.useQuery(
-    { sessionToken, sourceRecordId: recordId },
+    { sessionToken, sourceRecordId: recordId, sourceKind },
     { enabled: open && Boolean(sessionToken) && (sourceType !== "candidate" || ready), retry: 2, refetchOnWindowFocus: false },
   );
 
@@ -169,7 +171,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
     } catch { /* copie illisible : ignorée */ }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const application = data?.application as { fullName: string; dossierNumber: string; destination?: string | null; visaType?: string | null; paymentAmount?: number | null; evaluationDeliveryStatus?: string; evaluationApprovalStatus?: string; evaluationRequiresSecondApproval?: boolean } | undefined;
+  const application = data?.application as { id?: number; fullName: string; dossierNumber: string; destination?: string | null; visaType?: string | null; paymentAmount?: number | null; evaluationDeliveryStatus?: string; evaluationApprovalStatus?: string; evaluationRequiresSecondApproval?: boolean } | undefined;
   const draft = data?.draft;
   const projectKind = resolveBilanProjectKind((draft as { projectType?: string | null } | undefined)?.projectType, application?.visaType);
   const projectLabel = EVALUATION_KIND_LABELS[projectKind];
@@ -208,7 +210,12 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
     field.focus();
     field.setSelectionRange(spot.start, spot.end);
   };
-  for (const issue of review) if (issue.level === "error") blockers.push(issue.message);
+  // Alerte de NOM : levée seulement par une confirmation écrite du conseiller (nom du dossier erroné, graphie différente…) ; toute autre erreur bloque toujours.
+  const nameErrorMessage = review.find((issue) => issue.level === "error" && issue.code === "name_mismatch")?.message ?? null;
+  const [nameOverride, setNameOverride] = useState(false);
+  const [nameOverrideReason, setNameOverrideReason] = useState("");
+  const nameOverrideActive = nameOverride && nameOverrideReason.trim().length >= 10;
+  for (const issue of review) if (issue.level === "error" && !(issue.code === "name_mismatch" && nameOverrideActive)) blockers.push(issue.message);
   // CV au nom d'une autre personne : l'envoi exige que le conseiller confirme avoir vérifié (le doute seul n'est qu'un avertissement).
   const cvOwner = trpc.adminCandidateManagement.cvOwnerCheck.useQuery(
     { sessionToken, candidateId: `online_${recordId}` },
@@ -225,13 +232,15 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   const approve = trpc.unifiedRequests.approveSensitiveEvaluation.useMutation();
   const busy = saveDraft.isPending || validateDraft.isPending || sendNow.isPending;
   const fail = (title: string, caught: unknown) => toast({ title, description: caught instanceof Error ? caught.message : "Opération impossible pour le moment.", variant: "destructive" });
-  const refresh = () => utils.unifiedRequests.getEvaluationDelivery.invalidate({ sessionToken, sourceRecordId: recordId });
+  const refresh = () => utils.unifiedRequests.getEvaluationDelivery.invalidate();
+  /** Cible envoyée avec chaque écriture : le dossier AFFICHÉ. Si le serveur retrouve un autre dossier, il refuse sans rien modifier. */
+  const target = () => ({ sourceRecordId: recordId, sourceKind, ...(typeof application?.id === "number" ? { expectedApplicationId: application.id } : {}) });
 
   const payload = () => {
     const stored = (draft ?? {}) as { destination?: string; finalScore?: number; verdict?: string; strengths?: string[]; weaknesses?: string[]; recommendations?: string[]; subject?: string; message?: string; requiresSecondApproval?: boolean; language?: string };
     return {
       sessionToken,
-      sourceRecordId: recordId,
+      ...target(),
       destination: normalizeDestination(stored.destination ?? application?.destination),
       finalScore: scoreFromBilanText(text) ?? Math.max(0, Math.min(100, Math.round(Number(stored.finalScore) || 0))),
       verdict: (stored.verdict ?? "").trim() || "Évaluation préliminaire à consulter",
@@ -274,7 +283,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   const validateNow = async (): Promise<boolean> => {
     if (!(await persist())) return false;
     try {
-      const result = await validateDraft.mutateAsync({ sessionToken, sourceRecordId: recordId, validationComment: "Bilan relu et validé avant diffusion." });
+      const result = await validateDraft.mutateAsync({ sessionToken, ...target(), validationComment: "Bilan relu et validé avant diffusion.", ...(nameErrorMessage && nameOverrideActive ? { identityOverrideReason: nameOverrideReason.trim() } : {}) });
       await refresh();
       toast({ title: "Bilan validé", description: result.message });
       return true;
@@ -297,7 +306,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
     if (!window.confirm(`Envoyer ce bilan à ${application?.fullName ?? "ce candidat"} dans son espace client et par e-mail ?`)) return;
     if (!validated && !(await validateNow())) return;
     try {
-      const result = await sendNow.mutateAsync({ sessionToken, sourceRecordId: recordId, previewConfirmed: true as const, attachments: [] });
+      const result = await sendNow.mutateAsync({ sessionToken, ...target(), previewConfirmed: true as const, attachments: [] });
       setSentHere(true);
       toast({ title: "Bilan envoyé (espace client + e-mail)", description: `${result.message} Dossier : ${result.dossierNumber ?? application?.dossierNumber ?? "—"}.` });
       onCompleted();
@@ -308,7 +317,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   };
   const handleApprove = async () => {
     try {
-      const result = await approve.mutateAsync({ sessionToken, sourceRecordId: recordId, approvalComment: "Bilan contrôlé avant diffusion." });
+      const result = await approve.mutateAsync({ sessionToken, ...target(), approvalComment: "Bilan contrôlé avant diffusion." });
       await refresh();
       toast({ title: "Bilan approuvé", description: result.message });
     } catch (caught) {
@@ -321,7 +330,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
   const handleTest = async () => {
     if (dirty && !(await persist())) return;
     try {
-      const result = await sendTest.mutateAsync({ sessionToken, sourceRecordId: recordId });
+      const result = await sendTest.mutateAsync({ sessionToken, sourceRecordId: typeof application?.id === "number" ? application.id : recordId });
       toast({ title: "Test envoyé à votre adresse", description: result.message });
     } catch (caught) {
       fail("Test non envoyé", caught);
@@ -355,7 +364,7 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
     (document.getElementById("bilan-input") as HTMLTextAreaElement | null)?.focus();
   };
   const suggestedSkeleton: SkeletonKind = projectKind;
-  const history = trpc.unifiedRequests.listEvaluationDeliveryHistory.useQuery({ sessionToken, sourceRecordId: recordId }, { enabled: open && Boolean(sessionToken) && alreadySent, refetchOnWindowFocus: false });
+  const history = trpc.unifiedRequests.listEvaluationDeliveryHistory.useQuery({ sessionToken, sourceRecordId: typeof application?.id === "number" ? application.id : recordId }, { enabled: open && Boolean(sessionToken) && alreadySent, refetchOnWindowFocus: false });
   const resend = trpc.unifiedRequests.resendEvaluationHistory.useMutation();
   const lastSent = (history.data as Array<{ id: number; status: string }> | undefined)?.find((item) => item.status === "sent");
   const handleResend = async () => {
@@ -505,6 +514,20 @@ function EvaluationDeliveryEditorForRecord({ sessionToken: providedSessionToken,
                 {blockers.length > 0
                   ? <ul className="mb-2 list-disc space-y-0.5 pl-5 text-xs text-rose-900" data-testid="bilan-blockers" aria-label="À corriger avant validation">{blockers.map((line) => <li key={line}>{needles[line] ? <button type="button" className="text-left underline decoration-dotted underline-offset-2" onClick={() => locate(needles[line])} data-testid="bilan-blocker-locate">{line}</button> : line}</li>)}</ul>
                   : <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-800" data-testid="bilan-ready"><CheckCircle2 className="h-4 w-4" />Aucun blocage : vous pouvez valider et envoyer.</p>}
+                {nameErrorMessage && !locked && (
+                  <div className="mb-2 space-y-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs text-rose-950" data-testid="bilan-name-override">
+                    <label className="flex items-start gap-2 font-semibold">
+                      <input type="checkbox" className="mt-0.5" checked={nameOverride} onChange={(event) => setNameOverride(event.target.checked)} data-testid="bilan-name-override-check" />
+                      <span>Le nom indiqué dans le bilan est pourtant le bon pour ce candidat (par exemple parce que le nom du dossier est erroné). Je l&apos;ai vérifié.</span>
+                    </label>
+                    {nameOverride && (
+                      <div>
+                        <label className="block font-semibold" htmlFor="bilan-name-override-reason">Motif (10 caractères minimum, gardé dans le journal du dossier)</label>
+                        <Textarea id="bilan-name-override-reason" value={nameOverrideReason} onChange={(event) => setNameOverrideReason(event.target.value)} rows={2} maxLength={300} className="mt-1 bg-white text-xs" data-testid="bilan-name-override-reason" />
+                      </div>
+                    )}
+                  </div>
+                )}
                 {cvMismatch && (
                   <label className="mb-2 flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs font-semibold text-rose-950" data-testid="bilan-cv-owner">
                     <input type="checkbox" className="mt-0.5" checked={cvConfirmed} onChange={(event) => setCvConfirmed(event.target.checked)} data-testid="bilan-cv-owner-confirm" />

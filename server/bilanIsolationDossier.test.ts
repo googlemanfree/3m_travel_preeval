@@ -21,6 +21,12 @@ describe("isolation des bilans entre dossiers · garde serveur", () => {
     expect(bilanIdentityError(app("Awa Ndiaye", null))).toBeNull();
     expect(bilanIdentityError({ ...app("Awa Ndiaye", null), scoringDetails: "pas du json" })).toBeNull();
   });
+  it("une alerte de nom levée par un conseiller (motif écrit) ne vaut que pour CE nom : un autre nom ajouté ensuite re-bloque", () => {
+    const withOverride = (html: string, foreignName = "TEMNANG ISSA CLOVIS") => ({ ...app("Djizo Laurette", null), scoringDetails: JSON.stringify({ adminDraft: { bilanHtml: html, identityOverride: { reason: "Le nom du dossier est erroné", foreignName } } }) });
+    expect(bilanIdentityError(withOverride(BILAN_TEMNANG))).toBeNull();
+    expect(bilanIdentityError(withOverride(BILAN_TEMNANG.replace("TEMNANG ISSA CLOVIS", "AUTRE PERSONNE")))).toMatch(/Envoi bloqué/);
+    expect(bilanIdentityError({ ...app("Djizo Laurette", null), scoringDetails: JSON.stringify({ adminDraft: { bilanHtml: BILAN_TEMNANG, identityOverride: { foreignName: "TEMNANG ISSA CLOVIS" } } }) })).toMatch(/Envoi bloqué/);
+  });
   it("l'envoi planifié automatique ne part jamais avec le bilan d'un autre client", () => {
     const base = { dossierStatus: "en_evaluation", evaluationDeliveryStatus: "scheduled", evaluationScheduledAt: new Date(Date.now() - 3_600_000), createdAt: new Date(Date.now() - 9 * 86_400_000), evaluationRequiresSecondApproval: false, evaluationApprovalStatus: "not_required" };
     const draft = (name: string) => JSON.stringify({ adminDraft: { advisorValidated: true, bilanHtml: BILAN_TEMNANG.replace("TEMNANG ISSA CLOVIS", name) } });
