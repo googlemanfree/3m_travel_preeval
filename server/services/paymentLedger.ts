@@ -29,7 +29,9 @@ import { tryIssueVerificationCode } from "./documentVerification";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { generateReceiptA5HTML } from "../receiptA5Service";
 import { entryReceiptKey } from "../../shared/receiptNumber";
-import { assignReceiptNumber } from "./receiptNumbers";
+import { assignReceiptNumber, findReceiptNumber } from "./receiptNumbers";
+import { cancellationError, type RefundInput } from "../../shared/paymentCancellation";
+import { recordCancellation } from "./paymentCancellations";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -204,17 +206,28 @@ export async function sendComplementReceipt(db: Db, reference: PaymentReference,
   return { sent: true, error: null };
 }
 
-export async function voidPayment(db: Db, reference: PaymentReference, entryId: string, reason: string, actor: string): Promise<LedgerSummary> {
+export async function voidPayment(db: Db, reference: PaymentReference, entryId: string, reason: string, actor: string, refund?: RefundInput | null): Promise<LedgerSummary> {
   if (reason.trim().length < VOID_REASON_MIN_LENGTH) throw new TRPCError({ code: "BAD_REQUEST", message: `Indiquez le motif de l'annulation (${VOID_REASON_MIN_LENGTH} caractères au minimum).` });
   const { dossier, ledger } = await loadLedgerState(db, reference);
   const entry = ledger.entries.find((item) => item.id === entryId);
   if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou déjà annulé." });
+  const refundProblem = cancellationError(reason, refund, entry.amount, VOID_REASON_MIN_LENGTH);
+  if (refundProblem) throw new TRPCError({ code: "BAD_REQUEST", message: refundProblem });
+  const nowIso = new Date().toISOString();
+  // Trace de l'annulation (et du remboursement éventuel) : alimente le journal de caisse et le relevé.
+  await recordCancellation(db, reference, {
+    kind: "entry", entryId: entry.id, receiptNumber: entry.receiptNumber ?? (await findReceiptNumber(db, entryReceiptKey(reference, entry.id))),
+    fullName: dossier.fullName, dossier: dossier.dossierNumber, label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)",
+    amount: entry.amount, currency: entry.currency, method: entry.method, paidAt: new Date(entry.paymentDate).toISOString(),
+    reason: reason.trim().slice(0, 300), cancelledBy: actor,
+    refund: refund ? { amount: Math.round(refund.amount), method: refund.method.trim().slice(0, 120), reference: refund.reference?.trim() ? refund.reference.trim().slice(0, 120) : null, at: nowIso } : null,
+  });
   const next: Ledger = { ...ledger, entries: ledger.entries.map((item) => (item.id === entryId ? { ...item, voidedAt: new Date().toISOString(), voidedBy: actor, voidReason: reason.trim().slice(0, 300) } : item)) };
   await saveLedger(db, reference, next);
   await db.insert(paymentAuditLogs).values({
     adminName: actor, adminEmail: actor, action: "ledger_payment_voided", paymentId: reference.id, candidateEmail: dossier.email,
     amount: `${entry.amount} ${entry.currency}`,
-    details: `Dossier ${dossier.dossierNumber} : versement n°${entry.number} annulé. Motif : ${reason.trim()}`,
+    details: `Dossier ${dossier.dossierNumber} : versement n°${entry.number} annulé. Motif : ${reason.trim()}${refund ? ` Remboursé : ${Math.round(refund.amount)} ${entry.currency} (${refund.method.trim()}).` : " Aucun remboursement."}`,
   });
   return (await loadLedgerState(db, reference)).summary;
 }

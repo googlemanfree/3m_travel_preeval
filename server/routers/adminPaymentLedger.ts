@@ -8,6 +8,7 @@ import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
 import { addPayment, generateEntryReceiptA5Html, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
+import { generateRefundSlipA5Html, readCancellations } from "../services/paymentCancellations";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
 
 /** Suivi des versements : solde des avances, versements complémentaires avec reçu complémentaire, rappel de solde. */
@@ -68,6 +69,8 @@ export const adminPaymentLedgerRouter = router({
       paymentConfirmed: dossier.paymentConfirmed,
       summary: { ...summary, activeEntries: undefined },
       entries: ledger.entries,
+      /** Annulations et remboursements du dossier (reçus annulés, motifs, reçus de remboursement). */
+      cancellations: (await readCancellations(db, reference)),
     };
   }),
 
@@ -111,6 +114,12 @@ export const adminPaymentLedgerRouter = router({
     return { fileName, pdfBase64: pdf.toString("base64") };
   }),
 
+  /** Reçu de remboursement A5 (format caisse) d'un paiement annulé et remboursé. */
+  refundSlipA5: publicProcedure.input(base.extend({ cancellationId: z.string().min(1).max(64) })).mutation(async ({ input, ctx }) => {
+    const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
+    return generateRefundSlipA5Html(db, reference, input.cancellationId, actor);
+  }),
+
   /** Relevé de paiements du dossier (tout ce qui a été versé, reçu par reçu) en PDF. */
   statementPdf: publicProcedure.input(base).mutation(async ({ input, ctx }) => {
     const { db, reference } = await context(input, ctx.req.headers.cookie);
@@ -125,9 +134,9 @@ export const adminPaymentLedgerRouter = router({
     return generateEntryReceiptA5Html(db, reference, input.entryId, actor);
   }),
 
-  voidPayment: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64), reason: z.string().trim().min(1).max(300) })).mutation(async ({ input, ctx }) => {
+  voidPayment: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64), reason: z.string().trim().min(1).max(300), /** Argent restitué au client (absent : aucun remboursement). */ refund: z.object({ amount: z.number().positive().max(1_000_000_000), method: z.string().trim().min(1).max(120), reference: z.string().trim().max(120).nullable().optional() }).nullable().optional() })).mutation(async ({ input, ctx }) => {
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
-    const summary = await voidPayment(db, reference, input.entryId, input.reason, actor);
+    const summary = await voidPayment(db, reference, input.entryId, input.reason, actor, input.refund ?? null);
     return { summary: { ...summary, activeEntries: undefined } };
   }),
 

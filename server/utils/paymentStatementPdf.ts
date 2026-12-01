@@ -3,7 +3,8 @@ import { applyLetterhead, letterheadLayout, type LetterheadOptions } from "../..
 import { loadBrandLogo } from "./brandLogo";
 import type { Statement } from "../../shared/paymentStatement";
 
-const money = (amount: number, currency: string) => `${Math.round(amount).toLocaleString("fr-FR").replace(/[\u00a0\u202f]/g, " ")} ${currency}`;
+// Le signe est écrit à la main : l'espace fine et le « − » typographique de toLocaleString ne s'impriment pas dans ce PDF.
+const money = (amount: number, currency: string) => `${amount < 0 ? "-" : ""}${Math.round(Math.abs(amount)).toLocaleString("fr-FR").replace(/[\u00a0\u202f]/g, " ")} ${currency}`;
 
 /** Relevé de paiements en PDF (papier à en-tête de l'agence), sur une ou plusieurs pages. */
 export async function buildPaymentStatementPdf(input: { dossierNumber: string; fullName: string; destination?: string | null; statement: Statement; generatedAt?: Date }): Promise<Buffer> {
@@ -30,7 +31,7 @@ export async function buildPaymentStatementPdf(input: { dossierNumber: string; f
     y += 6.5;
   };
   ink(); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9.5);
-  const intro = `Récapitulatif des paiements reçus pour le dossier ${input.dossierNumber}${input.destination ? ` (${input.destination})` : ""}, établi le ${generatedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}. Les versements annulés n'y figurent pas.`;
+  const intro = `Récapitulatif des paiements reçus pour le dossier ${input.dossierNumber}${input.destination ? ` (${input.destination})` : ""}, établi le ${generatedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}. Un paiement annulé sans remboursement n'y figure pas ; un paiement remboursé y figure, avec son remboursement.`;
   for (const line of pdf.splitTextToSize(intro, width) as string[]) { pdf.text(line, margin, y); y += 4.6; }
   y += 3;
   header();
@@ -53,7 +54,7 @@ export async function buildPaymentStatementPdf(input: { dossierNumber: string; f
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(10);
   for (const total of input.statement.totals) {
     if (y > layout.contentBottom - 12) { pdf.addPage(); y = layout.nextPageTop; }
-    pdf.text(`Total versé (${total.currency}) : ${money(total.total, total.currency)} en ${total.count} paiement(s)`, margin, y);
+    pdf.text(total.refunded ? `Total versé net (${total.currency}) : ${money(total.total, total.currency)} en ${total.count} paiement(s), après remboursement de ${money(total.refunded, total.currency)}` : `Total versé (${total.currency}) : ${money(total.total, total.currency)} en ${total.count} paiement(s)`, margin, y);
     y += 6;
   }
   y += 3;
