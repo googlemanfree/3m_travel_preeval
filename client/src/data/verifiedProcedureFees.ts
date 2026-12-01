@@ -3,6 +3,8 @@
  * institutionnels (vérification affichée le 14 octobre 2026).
  * Les montants hors ce tableau restent indicatifs et renvoient au portail officiel.
  */
+import { SCHENGEN_C_FEE_LABEL, SCHENGEN_C_FEE_NOTE } from "@shared/officialFees";
+
 export type VerifiedProcedureFee = {
   procedureId: string;
   /** Devise ISO affichée (EUR, CAD…). */
@@ -20,10 +22,10 @@ export const VERIFIED_PROCEDURE_FEES: Record<string, VerifiedProcedureFee> = {
   "france-visiteur": {
     procedureId: "france-visiteur",
     currency: "EUR",
-    costLabel: "80 EUR (visa Schengen C adulte — barème UE)",
+    costLabel: SCHENGEN_C_FEE_LABEL,
     delayLabel: "Souvent ~15 jours, jusqu’à 45 selon le dossier",
     officialUrl: "https://france-visas.gouv.fr/visa-de-court-sejour",
-    note: "Frais et délais officiels à confirmer sur France-Visas pour votre nationalité (vérifié le 14 octobre 2026).",
+    note: `Délais vérifiés le 14 octobre 2026. ${SCHENGEN_C_FEE_NOTE} France-Visas.`,
   },
   "france-etudes": {
     procedureId: "france-etudes",
@@ -76,15 +78,15 @@ export const VERIFIED_PROCEDURE_FEES: Record<string, VerifiedProcedureFee> = {
   "allemagne-visiteur": {
     procedureId: "allemagne-visiteur",
     currency: "EUR",
-    costLabel: "80 EUR (visa Schengen C adulte — barème UE)",
+    costLabel: SCHENGEN_C_FEE_LABEL,
     delayLabel: "Souvent ~15 jours, jusqu’à 45 selon le dossier",
     officialUrl: "https://www.auswaertiges-amt.de/fr/02-entree-sejour/01-visabestimmungen-1361042",
-    note: "Barème Schengen UE ; confirmez sur le portail allemand (vérifié le 14 octobre 2026).",
+    note: `${SCHENGEN_C_FEE_NOTE} Portail allemand.`,
   },
   "luxembourg-travail": {
     procedureId: "luxembourg-travail",
     currency: "EUR",
-    costLabel: "Selon Guichet.lu / autorisation (souvent ~80 EUR visa)",
+    costLabel: "Selon Guichet.lu / autorisation (visa Schengen C : 90 EUR ; taxe du titre de séjour : 80 EUR après accord)",
     delayLabel: "Selon ADEM et Direction de l’immigration",
     officialUrl: "https://guichet.public.lu/fr/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/salarie.html",
     note: "Autorisation de séjour et visa distincts — confirmez sur Guichet.lu (vérifié le 14 octobre 2026).",
@@ -92,10 +94,10 @@ export const VERIFIED_PROCEDURE_FEES: Record<string, VerifiedProcedureFee> = {
   "luxembourg-visiteur": {
     procedureId: "luxembourg-visiteur",
     currency: "EUR",
-    costLabel: "80 EUR (visa Schengen C adulte — barème UE)",
+    costLabel: SCHENGEN_C_FEE_LABEL,
     delayLabel: "Souvent ~15 jours, jusqu’à 45 selon le dossier",
     officialUrl: "https://guichet.public.lu/fr/citoyens/immigration/visite/loisir.html",
-    note: "Barème Schengen UE ; confirmez sur Guichet.lu (vérifié le 14 octobre 2026).",
+    note: `${SCHENGEN_C_FEE_NOTE} Guichet.lu.`,
   },
 };
 

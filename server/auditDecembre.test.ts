@@ -296,3 +296,22 @@ describe("profil : ce qui est déjà connu n'est pas redemandé", () => {
     expect(src).not.toMatch(/phone: null,\n\s*nationality: null,\n\s*dateOfBirth: null,\n\s*destination: 'autre'/);
   });
 });
+
+describe("doublons : l'outil ne promet pas une fusion qu'il ne fait pas", () => {
+  const read = (p: string) => require("node:fs").readFileSync(p, "utf8") as string;
+  it("l'écran parle d'archivage réversible, jamais de fusion, et la confirmation dit ce qui change et ce qui ne change pas", () => {
+    const screen = read("client/src/components/Candidate360Workspace.tsx");
+    expect(screen).not.toContain("Fusionner (archiver)");
+    expect(screen).not.toContain("`Fusionner avec");
+    expect(screen).toContain("Rien n'est fusionné ni déplacé");
+    expect(screen).toContain("corbeille (vous pourrez le restaurer)");
+    expect(screen).toContain('confirmation: "CORBEILLE"');
+  });
+  it("côté serveur, seuls les pré-comptes redondants vérifiés sont archivés, avec leur auteur et un journal, jamais supprimés", () => {
+    const store = read("server/services/redundantPreAccountsStore.ts");
+    expect(store).toContain("loadRedundantPreAccounts(db)"); // la liste est recalculée côté serveur : on ne fait pas confiance au navigateur
+    expect(store).toContain("deletedAt: now, deletedBy: input.adminEmail");
+    expect(store).toContain("adminActivityLogs");
+    expect(store).not.toMatch(/\.delete\(/);
+  });
+});

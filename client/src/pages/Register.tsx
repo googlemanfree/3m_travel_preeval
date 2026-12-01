@@ -69,7 +69,7 @@ export default function Register() {
     password: "",
     confirmPassword: "",
     evaluationAlreadyCompleted: "no" as "yes" | "no",
-    preferredDestinations: [] as string[],
+    preferredDestinations: ((): string[] => { const wanted = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("destination")?.trim(); return wanted && getCandidateDestinationOption(wanted) ? [getCandidateDestinationOption(wanted)!.name] : []; })(),
     visaType: "",
     educationLevel: "",
     employmentStatus: "",

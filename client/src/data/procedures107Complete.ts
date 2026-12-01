@@ -134,7 +134,7 @@ export const procedures107Complete: CountryProcedureComplete[] = [
     '/manus-storage/3MTravel_VisaTravail_Luxembourg_2026_6eae8854.pdf',
     'Visa de travail pour le Luxembourg - Centre financier européen',
     'Luxembourg centre financier mondial, salaires plus élevés Europe (3500-6000€/mois). Stabilité économique exceptionnelle. Opportunités finance, technologie, services. Les délais et pièces dépendent de votre nationalité et de votre situation : confirmez sur la source officielle.',
-    'Selon ADEM / immigration', 'Selon Guichet.lu (souvent ~80 EUR visa)', '3500 EUR/mois', 'Selon Guichet.lu', 'moyen', ['Salaires élevés', 'Centre financier', 'Stabilité économique', 'Finance & Tech', 'Qualité vie'],
+    'Selon ADEM / immigration', 'Selon Guichet.lu (visa Schengen C : 90 EUR ; taxe du titre de séjour : 80 EUR après accord)', '3500 EUR/mois', 'Selon Guichet.lu', 'moyen', ['Salaires élevés', 'Centre financier', 'Stabilité économique', 'Finance & Tech', 'Qualité vie'],
     ['Offre emploi', 'Autorisation', 'Dossier ambassade', 'Entretien si nécessaire', 'Délivrance'],
     [
       { category: 'Identité', documents: ['Passeport en cours de validité (durée exacte selon pays et type de séjour — à confirmer officiellement)', 'Copie', 'Certificat naissance'] },
@@ -895,7 +895,7 @@ export const procedures107Complete: CountryProcedureComplete[] = [
     '/manus-storage/3MTravel_VisaVisiteur_France_2026_55cee033.pdf',
     'Visa court séjour / visiteur France — à confirmer selon nationalité et motif',
     'Court séjour Schengen (jusqu’à 90 jours / 180) ou autre régime selon votre cas. La dispense de visa, les pièces et les délais varient selon la nationalité, le motif (tourisme, famille, affaires) et la situation du demandeur. Aucune procédure n’est « simple » par défaut : vérifiez votre besoin de visa et la liste officielle sur France-Visas avant toute demande.',
-    'Souvent ~15 jours, jusqu’à 45 selon le dossier', '80 EUR (Schengen C adulte — barème UE)', undefined, undefined, 'moyen',
+    'Souvent ~15 jours, jusqu’à 45 selon le dossier', '90 EUR (Schengen C adulte — barème UE depuis le 11 juin 2024)', undefined, undefined, 'moyen',
     ['Culture riche', 'Patrimoine exceptionnel', 'Gastronomie renommée', 'Art & Architecture', 'Charme'],
     ['Documents voyage', 'Demande visa', 'Entretien si nécessaire', 'Examen', 'Délivrance'],
     [
@@ -923,7 +923,7 @@ export const procedures107Complete: CountryProcedureComplete[] = [
     '/manus-storage/3MTravel_VisaVisiteur_Allemagne_2026_23d698cd.pdf',
     'Visa visiteur pour l\'Allemagne - Culture et histoire',
     'Allemagne destination touristique majeure, histoire riche, culture dynamique, architecture magnifique. Les exigences dépendent de la nationalité, du motif et de la durée du séjour : confirmez-les sur le portail officiel.',
-    'Souvent ~15 jours, jusqu’à 45 selon le dossier', '80 EUR (Schengen C adulte — barème UE)', undefined, undefined, 'moyen',
+    'Souvent ~15 jours, jusqu’à 45 selon le dossier', '90 EUR (Schengen C adulte — barème UE depuis le 11 juin 2024)', undefined, undefined, 'moyen',
     ['Histoire riche', 'Culture dynamique', 'Architecture magnifique', 'Patrimoine', 'Bière & Cuisine'],
     ['Documents voyage', 'Demande visa', 'Entretien si nécessaire', 'Examen', 'Délivrance'],
     [
@@ -1273,7 +1273,7 @@ export const procedures107Complete: CountryProcedureComplete[] = [
     '/manus-storage/3MTravel_VisaVisiteur_Luxembourg_2026_b404e1fb.pdf',
     'Visa visiteur pour le Luxembourg - Châteaux et nature',
     'Luxembourg destination touristique majeure, châteaux historiques, nature magnifique, Luxembourg-Ville dynamique. Les exigences dépendent de la nationalité, du motif et de la durée du séjour : confirmez-les sur le portail officiel.',
-    'Souvent ~15 jours, jusqu’à 45 selon le dossier', '80 EUR (Schengen C adulte — barème UE)', undefined, undefined, 'moyen',
+    'Souvent ~15 jours, jusqu’à 45 selon le dossier', '90 EUR (Schengen C adulte — barème UE depuis le 11 juin 2024)', undefined, undefined, 'moyen',
     ['Châteaux historiques', 'Nature magnifique', 'Luxembourg-Ville dynamique', 'Patrimoine', 'Accès UE'],
     ['Documents voyage', 'Demande visa', 'Entretien si nécessaire', 'Examen', 'Délivrance'],
     [

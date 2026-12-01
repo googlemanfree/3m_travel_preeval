@@ -130,3 +130,94 @@ describe.skipIf(!URL)("besoins employeurs dans « À faire aujourd'hui » (vraie
     expect(byKey("hiring_followup").items.map((item: any) => item.id)).toEqual([`hiring_${contacted.code}`]);
   });
 });
+
+describe.skipIf(!URL)("agenda unifié (vraie base)", () => {
+  let db: any, s: any, agenda: any, markers: any;
+  const stamp = String(Date.now()).slice(-8);
+  const stayIds: number[] = [];
+  const flightIds: number[] = [];
+  const ymd = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    agenda = await import("./services/unifiedAgenda");
+    markers = await import("./services/flightTestMarkers");
+  });
+  afterAll(async () => {
+    if (!db) return;
+    if (stayIds.length) await db.delete(s.tourismServiceRequests).where(inArray(s.tourismServiceRequests.id, stayIds));
+    // Retire seulement les marqueurs « Test » posés par ce test (la liste des marqueurs est une seule ligne de réglages).
+    for (const id of flightIds) await markers.setFlightTest(db, id, false, "nettoyage").catch(() => undefined);
+    if (flightIds.length) await db.delete(s.flightBookingRequests).where(inArray(s.flightBookingRequests.id, flightIds));
+  });
+
+  it("séjours confirmés et départs de vol à venir y figurent ; vols annulés, de test, passés ou sans date n'y figurent pas", async () => {
+    const stay = async (name: string, status: string, offset: number) => {
+      const [row] = await db.insert(s.tourismServiceRequests).values({ reference: `ZG-${stamp}-${name}`.slice(0, 32), fullName: `Zg ${name}`, email: `zg${stamp}.${name}@mail.test`, phone: "+237655000002", destination: "Dubaï", departureDate: new Date(`${ymd(offset)}T00:00:00Z`), serviceTypesJson: "[]", status } as never).$returningId();
+      stayIds.push(row.id); return row.id;
+    };
+    const flight = async (name: string, status: string, date: string | null, time?: string) => {
+      const [row] = await db.insert(s.flightBookingRequests).values({ requestRef: `ZG${stamp}${name}`.slice(0, 32), candidateEmail: `zg${stamp}.${name}@mail.test`, flightId: `f-${name}`, flightData: { origin: "DLA", destination: "CDG", ...(date ? { departureDate: date, ...(time ? { departureTime: time } : {}) } : {}) }, passengerData: [{ firstName: "A" }, { firstName: "B" }], status } as never).$returningId();
+      flightIds.push(row.id); return row.id;
+    };
+    const confirmed = await stay("ok", "confirmed", 5);
+    await stay("nouveau", "new", 6);
+    await stay("hors", "confirmed", 200);
+    const ok = await flight("ok", "issued", ymd(3), "08:15");
+    await flight("annule", "cancelled", ymd(3));
+    const testFlight = await flight("test", "issued", ymd(4));
+    await markers.setFlightTest(db, testFlight, true, "agent@3m.test");
+    await flight("passe", "issued", ymd(-2));
+    await flight("sans", "issued", null);
+    const events = (await agenda.loadUnifiedAgenda(db, ymd(0), ymd(60))).filter((item: any) => item.id === `stay:${confirmed}` || item.id.startsWith("flight:") || item.id.startsWith("stay:"));
+    const ids = events.map((item: any) => item.id).filter((id: string) => id === `stay:${confirmed}` || id === `flight:${ok}` || stayIds.some((sid) => id === `stay:${sid}`) || flightIds.some((fid) => id === `flight:${fid}`));
+    expect(ids.sort()).toEqual([`stay:${confirmed}`, `flight:${ok}`].sort());
+    const flightEvent = events.find((item: any) => item.id === `flight:${ok}`);
+    expect(flightEvent).toMatchObject({ kind: "flight", hasTime: true });
+    expect(flightEvent.at.endsWith("T08:15")).toBe(true);
+    expect(flightEvent.detail).toContain("2 passager(s)");
+  });
+});
+
+describe.skipIf(!URL)("rapport de transparence (vraie base)", () => {
+  let db: any, s: any, rs: any, report: any;
+  const stamp = String(Date.now()).slice(-8);
+  const candidateIds: number[] = [];
+  const outcomeIds: number[] = [];
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    rs = await import("../drizzle/remoteSupportSchema");
+    report = await import("./services/transparencyReport");
+  });
+  afterAll(async () => {
+    if (!db) return;
+    if (outcomeIds.length) await db.delete(rs.caseOutcomes).where(inArray(rs.caseOutcomes.id, outcomeIds));
+    if (candidateIds.length) await db.delete(s.candidates).where(inArray(s.candidates.id, candidateIds));
+  });
+
+  it("agrège sans nom : décisions, délai moyen, motifs ; les décisions annulées et hors trimestre sont ignorées", async () => {
+    // trimestre isolé dans le futur lointain pour ne pas mélanger avec d'autres données de la base de test
+    const created = new Date("2031-04-02T10:00:00Z");
+    for (let i = 0; i < 6; i += 1) {
+      const [c] = await db.insert(s.candidates).values({ fullName: `Zt ${i} ${stamp}`, email: `zt${stamp}.${i}@mail.test`, passwordHash: "x", createdAt: created } as never).$returningId();
+      candidateIds.push(c.id);
+      const [o] = await db.insert(rs.caseOutcomes).values({ candidateId: c.id, destination: "Canada", visaType: "etudes", outcome: i < 5 ? "refused" : "accepted", decidedOn: "2031-05-02", refusalReason: i < 5 ? "Fonds insuffisants" : null, recordedBy: "agent@3m.test" } as never).$returningId();
+      outcomeIds.push(o.id);
+    }
+    const [voided] = await db.insert(rs.caseOutcomes).values({ candidateId: candidateIds[0], destination: "Canada", visaType: "etudes", outcome: "refused", decidedOn: "2031-05-03", recordedBy: "agent@3m.test", voidedAt: new Date() } as never).$returningId();
+    const [outside] = await db.insert(rs.caseOutcomes).values({ candidateId: candidateIds[0], destination: "Canada", visaType: "etudes", outcome: "refused", decidedOn: "2031-08-03", recordedBy: "agent@3m.test" } as never).$returningId();
+    outcomeIds.push(voided.id, outside.id);
+    const result = await report.loadTransparencyReport(db, 2031, 2);
+    expect(result.period).toBe("T2 2031");
+    expect(result.accountsCreated).toBe("6");
+    expect(result.decisions).toMatchObject({ total: "6", refused: "5", accepted: "moins de 5" });
+    expect(result.averageDelayDays).toBe("30 jours (sur 6 décisions)");
+    expect(result.refusalReasons).toEqual([{ reason: "fonds insuffisants", count: "5" }]);
+    expect(JSON.stringify(result)).not.toContain(stamp);
+  });
+});

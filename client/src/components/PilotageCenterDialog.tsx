@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import CashJournalPanel from "@/components/CashJournalPanel";
 import PageReviewRegistry from "@/components/PageReviewRegistry";
 import HiringNeedsPanel from "@/components/HiringNeedsPanel";
+import AgendaPanel from "@/components/AgendaPanel";
+import TransparencyReportPanel from "@/components/TransparencyReportPanel";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -150,11 +152,13 @@ export function PilotageCenterDialog({ open, onOpenChange }: { open: boolean; on
           <DialogDescription>Ce qui attend une action, la charge de l’équipe et la santé des données. Rien ne part sans votre clic.</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="today">
-          <TabsList><TabsTrigger value="today" data-testid="pilotage-tab-today">À faire aujourd’hui</TabsTrigger><TabsTrigger value="workload" data-testid="pilotage-tab-workload">Charge des conseillers</TabsTrigger><TabsTrigger value="health" data-testid="pilotage-tab-health">Santé des données</TabsTrigger><TabsTrigger value="cash" data-testid="pilotage-tab-cash">Caisse du jour</TabsTrigger><TabsTrigger value="review" data-testid="pilotage-tab-review">Relecture des pages</TabsTrigger><TabsTrigger value="hiring" data-testid="pilotage-tab-hiring">Besoins employeurs</TabsTrigger></TabsList>
+          <TabsList><TabsTrigger value="today" data-testid="pilotage-tab-today">À faire aujourd’hui</TabsTrigger><TabsTrigger value="workload" data-testid="pilotage-tab-workload">Charge des conseillers</TabsTrigger><TabsTrigger value="health" data-testid="pilotage-tab-health">Santé des données</TabsTrigger><TabsTrigger value="cash" data-testid="pilotage-tab-cash">Caisse du jour</TabsTrigger><TabsTrigger value="review" data-testid="pilotage-tab-review">Relecture des pages</TabsTrigger><TabsTrigger value="hiring" data-testid="pilotage-tab-hiring">Besoins employeurs</TabsTrigger><TabsTrigger value="agenda" data-testid="pilotage-tab-agenda">Agenda</TabsTrigger><TabsTrigger value="transparency" data-testid="pilotage-tab-transparency">Transparence</TabsTrigger></TabsList>
           <TabsContent value="today" className="pt-3">{open && <TodayTab />}</TabsContent>
           <TabsContent value="workload" className="pt-3"><WorkloadTab /></TabsContent>
           <TabsContent value="health" className="pt-3"><HealthTab /></TabsContent>
           <TabsContent value="cash" className="pt-3">{open && <CashJournalPanel />}</TabsContent>
+          <TabsContent value="transparency" className="pt-3">{open && <TransparencyReportPanel />}</TabsContent>
+          <TabsContent value="agenda" className="pt-3">{open && <AgendaPanel />}</TabsContent>
           <TabsContent value="hiring" className="pt-3">{open && <HiringNeedsPanel sessionToken={getAdminSessionToken() ?? ""} />}</TabsContent>
           <TabsContent value="review" className="pt-3">{open && <PageReviewRegistry sessionToken={getAdminSessionToken() ?? ""} />}</TabsContent>
         </Tabs>
