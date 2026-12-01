@@ -226,3 +226,26 @@ describe("état fournisseur de vols : une seule information fiable", () => {
     expect(providerDisplayState("quota_limited", true)).toBe("quota_limited");
   });
 });
+
+describe("historique de commission et libellé « dossiers »", () => {
+  it("garde qui, quand, ancien et nouveau taux, du plus récent au plus ancien, et lit un historique abîmé sans planter", async () => {
+    const { appendCommissionChange, parseCommissionHistory, describeCommissionChange } = await import("../shared/commissionHistory");
+    let history = appendCommissionChange([], { at: "2026-12-01T10:00:00Z", by: "a@3m.test", from: null, to: 5 });
+    history = appendCommissionChange(history, { at: "2026-12-02T10:00:00Z", by: "b@3m.test", from: 5, to: 8 });
+    expect(history.map((c) => c.to)).toEqual([8, 5]);
+    expect(describeCommissionChange(history[1])).toBe("a@3m.test : aucune commission enregistrée → 5 %");
+    expect(describeCommissionChange(history[0])).toBe("b@3m.test : 5 % → 8 %");
+    expect(parseCommissionHistory("pas du json")).toEqual([]);
+    expect(parseCommissionHistory(JSON.stringify([{ at: 1 }, history[0]]))).toHaveLength(1);
+    expect(appendCommissionChange(Array.from({ length: 100 }, (_, i) => ({ at: String(i), by: "x", from: 1, to: 2 })), history[0])).toHaveLength(100);
+  });
+  it("le routeur trace chaque changement avant de l'appliquer ; le compteur de documents explique sa règle", () => {
+    const flights = require("node:fs").readFileSync("server/routers/flights.ts", "utf8") as string;
+    expect(flights.indexOf("appendCommissionChange(")).toBeGreaterThan(0);
+    expect(flights.indexOf("appendCommissionChange(")).toBeLessThan(flights.indexOf("input.commissionPercent.toString()"));
+    const docs = require("node:fs").readFileSync("client/src/components/AdminDocumentsManagement.tsx", "utf8") as string;
+    expect(docs).toContain("Dossiers sans pièce à traiter");
+    expect(docs).not.toContain(">Dossiers complets<");
+    expect(docs).toContain("complete-dossiers-rule");
+  });
+});
