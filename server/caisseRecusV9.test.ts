@@ -32,7 +32,7 @@ describe("numéro de reçu séquentiel", () => {
 describe("journal de caisse", () => {
   it("totaux séparés par devise, jamais convertis, avec les espèces à part", () => {
     const journal = buildCashJournal([line(), line({ amount: 20000, method: "Mobile Money" }), line({ amount: 30, currency: "EUR", method: "especes" })]);
-    expect(journal.totals).toEqual([{ currency: "XAF", count: 2, total: 70000, cash: 50000 }, { currency: "EUR", count: 1, total: 30, cash: 30 }]);
+    expect(journal.totals).toEqual([{ currency: "XAF", count: 2, total: 70000, cash: 50000, refunded: 0 }, { currency: "EUR", count: 1, total: 30, cash: 30, refunded: 0 }]);
   });
   it("regroupe « Espèces » et « especes » (accents et casse ignorés) ; reconnaît cash/liquide", () => {
     const journal = buildCashJournal([line({ method: "Espèces" }), line({ method: "especes" }), line({ method: "ESPÈCES " })]);
@@ -80,7 +80,7 @@ describe("relevé de paiements", () => {
   it("total par devise, sans solde ni total convenu", () => {
     const statement = buildStatement([{ at: "2026-11-02T10:00:00Z", receiptNumber: "REC-2026-0002", label: "Traduction", method: "Espèces", amount: 25000, currency: "XAF" }, { at: "2026-11-01T10:00:00Z", receiptNumber: null, label: "Frais d'ouverture", method: "Mobile Money", amount: 65000, currency: "XAF" }]);
     expect(statement.lines.map((item) => item.label)).toEqual(["Frais d'ouverture", "Traduction"]);
-    expect(statement.totals).toEqual([{ currency: "XAF", count: 2, total: 90000 }]);
+    expect(statement.totals).toEqual([{ currency: "XAF", count: 2, total: 90000, refunded: 0 }]);
     expect(Object.keys(statement)).not.toContain("balance");
     expect(statementFileName("3M-AGN-0005/x")).toBe("Releve-paiements-3M-AGN-0005x.pdf");
   });
