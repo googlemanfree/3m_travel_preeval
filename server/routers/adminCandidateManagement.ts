@@ -2343,6 +2343,45 @@ export const adminCandidateManagementRouter = router({
       return { date: data.date, voided: data.voided, truncated: data.truncated, ...buildCashJournal(data.lines, input.countedAmount == null ? null : { amount: input.countedAmount, currency: input.currency }) };
     }),
 
+  /** Clôtures de caisse (une par jour et par devise, jamais modifiables) : celles d'un jour, ou les plus récentes. Lecture seule. */
+  cashClosings: publicProcedure
+    .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { readClosings } = await import("../services/cashClosings");
+      return { closings: (await readClosings(db, input?.date)).slice(0, 60) };
+    }),
+
+  /** Clôture la caisse d'un jour : espèces comptées contre espèces attendues du journal ; motif obligatoire s'il y a un écart. */
+  closeCashDay: publicProcedure
+    .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).default("XAF"), countedAmount: z.number().min(0).max(1_000_000_000), note: z.string().trim().max(500).optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { loadCashJournalLines } = await import("../services/cashJournal");
+      const { buildCashJournal } = await import("../../shared/cashJournal");
+      const { closeCashDay } = await import("../services/cashClosings");
+      const data = await loadCashJournalLines(db, input.date);
+      if (data.truncated) throw new TRPCError({ code: "BAD_REQUEST", message: "Plus de 300 dossiers ce jour : le journal est incomplet, la clôture est refusée." });
+      const journal = buildCashJournal(data.lines, { amount: input.countedAmount, currency: input.currency });
+      const total = journal.totals.find((entry) => entry.currency === input.currency);
+      return closeCashDay(db, { date: input.date, currency: input.currency, expectedCash: total?.cash ?? 0, counted: input.countedAmount, note: input.note, receiptCount: total?.count ?? 0 }, (admin as { email?: string }).email || "administrateur");
+    }),
+
+  /** Contrôle de la série des reçus d'une année (trous dans REC-<année>-<n°>). Lecture seule. */
+  receiptSeries: publicProcedure
+    .input(z.object({ year: z.number().int().min(2024).max(2100) }))
+    .query(async ({ ctx, input }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { loadReceiptSeriesReport } = await import("../services/cashClosings");
+      return loadReceiptSeriesReport(db, input.year);
+    }),
+
   /** Centre de pilotage · charge de travail par conseiller (dossiers ouverts non décidés). Lecture seule. */
   advisorWorkload: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);

@@ -137,3 +137,74 @@ describe.skipIf(!URL)("caisse et reçus (vraie base)", () => {
     expect((await slots.listUpcomingAppointments(db, far)).some((item: any) => item.requestId === requestId)).toBe(false);
   });
 });
+
+describe.skipIf(!URL)("clôture de caisse et série des reçus (vraie base)", () => {
+  let db: any, s: any, closings: any;
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    closings = await import("./services/cashClosings");
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "cash_close:2026-11-%"));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_no:2031:%"));
+  });
+  afterAll(async () => {
+    if (!db) return;
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "cash_close:2026-11-%"));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_no:2031:%"));
+  });
+
+  it("une journée ne se clôture qu'une fois, l'écart sans motif est refusé", async () => {
+    const input = { date: "2026-11-15", currency: "XAF", expectedCash: 30_000, counted: 29_000, receiptCount: 2 };
+    await expect(closings.closeCashDay(db, input, "agent@3m.test")).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    const done = await closings.closeCashDay(db, { ...input, note: "pièce de 1000 donnée en monnaie" }, "agent@3m.test");
+    expect(done.difference).toBe(-1000);
+    await expect(closings.closeCashDay(db, { ...input, note: "seconde tentative sur la même journée" }, "autre@3m.test")).rejects.toMatchObject({ code: "CONFLICT" });
+    const stored = await closings.readClosings(db, "2026-11-15");
+    expect(stored).toHaveLength(1);
+    expect(stored[0].closedBy).toBe("agent@3m.test");
+  });
+
+  it("la série lue en base signale un numéro manquant", async () => {
+    for (const n of [1, 2, 4]) await db.insert(s.agencySettings).values({ settingKey: `receipt_no:2031:${n}`, settingValue: `test:${n}` });
+    const report = await closings.loadReceiptSeriesReport(db, 2031);
+    expect(report).toMatchObject({ status: "gaps", claimed: 3, last: 4, missing: ["REC-2031-0003"] });
+  });
+});
+
+describe.skipIf(!URL)("annulation avec remboursement (vraie base)", () => {
+  let db: any, s: any, cancels: any;
+  const ref = { source: "agency" as const, id: 987654 };
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    cancels = await import("./services/paymentCancellations");
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "payment_cancel:agency:987654"));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_no_of:refund:agency:987654:%"));
+  });
+  afterAll(async () => {
+    if (!db) return;
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "payment_cancel:agency:987654"));
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, "receipt_no_of:refund:agency:987654:%"));
+  });
+
+  it("l'annulation est tracée avec son remboursement ; le reçu de remboursement reçoit un numéro, toujours le même", async () => {
+    const item = await cancels.recordCancellation(db, ref, {
+      kind: "opening", receiptNumber: null, fullName: "Client Exemple (Test)", dossier: "D-987654", label: "Frais d'ouverture", amount: 50_000, currency: "XAF", method: "Espèces",
+      paidAt: "2026-12-01T09:00:00.000Z", reason: "saisie en double", cancelledBy: "agent@3m.test", refund: { amount: 50_000, method: "Espèces", reference: null, at: "2026-12-01T15:00:00.000Z" },
+    });
+    expect((await cancels.readCancellations(db, ref))).toHaveLength(1);
+    expect((await cancels.readAllCancellations(db)).some((entry: any) => entry.item.id === item.id && entry.ref.id === ref.id)).toBe(true);
+    const first = await cancels.generateRefundSlipA5Html(db, ref, item.id, "agent@3m.test");
+    const second = await cancels.generateRefundSlipA5Html(db, ref, item.id, "agent@3m.test");
+    expect(first.number).toMatch(/^REC-\d{4}-\d{4,}$/);
+    expect(second.number).toBe(first.number);
+    expect(first.html).toContain("Reçu de remboursement");
+    expect(first.html).toContain("Montant remboursé");
+    // Nettoyage ciblé : seul le numéro revendiqué par ce test (valeur = clé du reçu de remboursement) est retiré.
+    await db.delete(s.agencySettings).where(like(s.agencySettings.settingValue, "refund:agency:987654:%"));
+  });
+});
