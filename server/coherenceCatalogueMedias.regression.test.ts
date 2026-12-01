@@ -6,7 +6,7 @@ import {
   PUBLIC_DESTINATION_PAGE_COUNT,
 } from "../client/src/lib/publicDestinationCatalog";
 import { formatCatalogueComposition, formatCatalogueFichesLabel } from "../shared/procedureCatalogStats";
-import { PROOF_PHOTOS } from "../client/src/data/proofPhotos";
+import { PROOF_PHOTO_ARCHIVE } from "../client/src/data/proofPhotos";
 import { TARIFS_FEE_EXAMPLES } from "../client/src/data/pageEnrichment";
 
 const root = resolve(import.meta.dirname, "..");
@@ -55,8 +55,9 @@ describe("cohérence catalogue, médias et tarifs (lot confiance)", () => {
   });
 
   it("chaque preuve locale existe et les fourchettes d’honoraires sont publiées", () => {
-    expect(PROOF_PHOTOS.length).toBeGreaterThanOrEqual(19);
-    for (const photo of PROOF_PHOTOS) {
+    // L'archive conserve tous les documents reçus ; seuls les cas datés avec consentement prouvé sont affichés (voir identité/preuves).
+    expect(PROOF_PHOTO_ARCHIVE.length).toBeGreaterThanOrEqual(19);
+    for (const photo of PROOF_PHOTO_ARCHIVE) {
       expect(photo.src.startsWith("/proof-photos/")).toBe(true);
       expect(existsSync(resolve(root, "client/public", photo.src.slice(1))), photo.src).toBe(true);
     }

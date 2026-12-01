@@ -102,7 +102,8 @@ describe("QA contrôle — procédures, évaluation, vols, marque", () => {
     expect(home).toContain("Prestations incluses listées avant engagement");
     expect(home).toContain("Arrêt du dossier : conditions de remboursement écrites");
     expect(home).toContain("Échéancier écrit avant le 1er règlement");
-    expect(home).toContain("Distinct du produit « Permis Garanti » (CGU)");
+    // Mention « Permis Garanti » retirée en attendant l'avis du juriste : aucune promesse de résultat.
+    expect(home).not.toMatch(/permis garanti/i);
     expect(home).toContain('href="/conditions-utilisation"');
   });
 
@@ -116,8 +117,11 @@ describe("QA contrôle — procédures, évaluation, vols, marque", () => {
   });
 
   it("marque publique vs dénomination juridique et coordonnées canoniques", () => {
-    expect(company).toContain('export const BRAND_PUBLIC_NAME = "3M TRAVEL AGENCY"');
-    expect(company).toContain('legalName: "3M Group SARL"');
+    // Source unique : shared/legalIdentity.ts (la marque y est définie une seule fois).
+    expect(company).toContain("export const BRAND_PUBLIC_NAME = LEGAL_IDENTITY.brandName");
+    expect(readFileSync(resolve(root, "shared/legalIdentity.ts"), "utf8")).toContain('brandName: "3M TRAVEL AGENCY"');
+    expect(company).toContain("legalName: LEGAL_IDENTITY.legalName");
+    expect(readFileSync(resolve(root, "shared/legalIdentity.ts"), "utf8")).toContain('legalName: "3M GROUP SARL"');
     expect(company).toContain("+237 698 104 832");
     expect(company).toContain("+1 672 897 2999");
     expect(company).toContain("hello@3mtravelagency.com");

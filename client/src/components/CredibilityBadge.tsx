@@ -23,7 +23,7 @@ export function CredibilityBadge() {
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
               <div>
-                <p className="text-xs text-gray-600">Numéro RC (Registre du Commerce)</p>
+                <p className="text-xs text-gray-600">Numéro RCCM (Registre du Commerce et du Crédit Mobilier)</p>
                 <p className="font-mono font-bold text-gray-900">{COMPANY_PROFILE.legalIdentifiers.registration}</p>
               </div>
             </div>

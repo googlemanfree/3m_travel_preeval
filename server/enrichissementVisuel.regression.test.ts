@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getDestinationGallerySheet, proofFilterForProcedure } from "../client/src/data/destinationGallery";
 import { FEATURED_AFRICA_CARRIERS } from "../client/src/data/flightDiscovery";
-import { filterProofPhotos, PROOF_PHOTOS, proofFilterCounts } from "../client/src/data/proofPhotos";
+import { filterProofPhotos, PROOF_PHOTO_ARCHIVE as PROOF_PHOTOS, proofFilterCounts } from "../client/src/data/proofPhotos";
 import { isVisualAssetPathAllowed } from "../client/src/data/premiumVisuals";
 
 const root = resolve(import.meta.dirname, "..");

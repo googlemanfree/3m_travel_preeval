@@ -10,13 +10,13 @@ import {
 const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
-describe("SEO fondateur — Aureol DONFACK / 3M Group SARL", () => {
+describe("SEO fondateur — Aureol DONFACK / 3M GROUP SARL", () => {
   it("centralise le fondateur et le nom de groupe dans companyContacts", () => {
-    expect(GROUP_LEGAL_NAME).toBe("3M Group SARL");
-    expect(COMPANY_PROFILE.groupLegalName).toBe("3M Group SARL");
-    expect(COMPANY_PROFILE.legalName).toBe("3M Group SARL");
+    expect(GROUP_LEGAL_NAME).toBe("3M GROUP SARL");
+    expect(COMPANY_PROFILE.groupLegalName).toBe("3M GROUP SARL");
+    expect(COMPANY_PROFILE.legalName).toBe("3M GROUP SARL");
     expect(COMPANY_FOUNDER.name).toBe("Aureol DONFACK");
-    expect(COMPANY_FOUNDER.organization).toBe("3M Group SARL");
+    expect(COMPANY_FOUNDER.organization).toBe("3M GROUP SARL");
     expect(COMPANY_FOUNDER.aboutPath).toBe("/about");
   });
 
@@ -61,7 +61,7 @@ describe("SEO fondateur — Aureol DONFACK / 3M Group SARL", () => {
     expect(sitemap).toContain("https://www.3mtravelagency.com/about");
     expect(sitemap).toContain("<priority>0.9</priority>");
     expect(llms).toContain("Aureol DONFACK");
-    expect(llms).toContain("3M Group SARL");
+    expect(llms).toContain("3M GROUP SARL");
     expect(llms).toContain("/about#aureol-donfack");
   });
 });

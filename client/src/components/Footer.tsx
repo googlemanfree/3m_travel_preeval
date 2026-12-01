@@ -9,6 +9,7 @@ import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext"
 import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
+import { LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
 
 type Language = "fr" | "en";
 type Copy = Record<Language, string>;
@@ -58,7 +59,7 @@ const SOCIAL_LINKS: SocialLink[] = [
 const USEFUL_LINKS: FooterLink[] = [
   { key: "useful_destinations", label: { fr: "Destinations populaires", en: "Popular destinations" }, href: "/procedures", description: { fr: "Explorer les procédures disponibles selon votre destination.", en: "Explore procedures available for your destination." } },
   { key: "useful_contact", label: { fr: "Contact", en: "Contact" }, href: "/contact", description: { fr: "Consulter les coordonnées et envoyer une demande à l’agence.", en: "View contact details and send a request to the agency." } },
-  { key: "useful_legal", label: { fr: "Mentions légales", en: "Legal notice" }, href: "/mentions-legales", description: { fr: "Éditeur, RC, NIU, directeur de publication et hébergeur.", en: "Publisher, company registry, tax ID, publication director and host." } },
+  { key: "useful_legal", label: { fr: "Mentions légales", en: "Legal notice" }, href: "/mentions-legales", description: { fr: "Éditeur, RCCM, NIU, directeur de publication et hébergeur.", en: "Publisher, company registry, tax ID, publication director and host." } },
   { key: "useful_terms", label: { fr: "Conditions d’utilisation", en: "Terms of use" }, href: "/conditions-utilisation", description: { fr: "Lire les conditions d’utilisation et le cadre de service.", en: "Read terms of use and the service framework." } },
   { key: "useful_verify", label: { fr: "Comment nous vérifions", en: "How we verify" }, href: "/verifier-une-agence", description: { fr: "Critères anti-fraude et vérifications avant de payer.", en: "Anti-fraud checks before you pay." } },
   { key: "useful_sitemap", label: { fr: "Plan du site", en: "Sitemap" }, href: "/plan-du-site", description: { fr: "Retrouver l’ensemble des accès publics en une seule page.", en: "Find all public entry points on a single page." } },
@@ -388,9 +389,10 @@ export default function Footer() {
           </div>
           <div className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-right">
             <p>
-              <span className="font-medium text-white">{COMPANY_PROFILE.legalName}</span>
-              {" — "}RC : {COMPANY_PROFILE.legalIdentifiers.registration} | NIU : {COMPANY_PROFILE.legalIdentifiers.taxpayerId}
+              <span className="font-medium text-white">{LEGAL_ENTITY}</span>
+              {" — "}RCCM : {COMPANY_PROFILE.legalIdentifiers.registration} | NIU : {COMPANY_PROFILE.legalIdentifiers.taxpayerId}
             </p>
+            {(language === "fr" ? SINCE_SHORT_FR : SINCE_SHORT_EN) && <p className="mt-1 text-xs text-slate-300" data-testid="footer-since">{language === "fr" ? SINCE_SHORT_FR : SINCE_SHORT_EN}</p>}
             <p className="mt-1">
               <Link href="/about" className="font-semibold text-slate-100 underline-offset-2 hover:underline">
                 {copy(footerCopy.aboutPage)}

@@ -16,7 +16,8 @@ const procedureData = read("shared/procedureData.ts");
 
 describe("marque publique 3M TRAVEL AGENCY", () => {
   it("centralise BRAND_PUBLIC_NAME = 3M TRAVEL AGENCY", () => {
-    expect(contacts).toContain('export const BRAND_PUBLIC_NAME = "3M TRAVEL AGENCY"');
+    expect(contacts).toContain("export const BRAND_PUBLIC_NAME = LEGAL_IDENTITY.brandName");
+    expect(read("shared/legalIdentity.ts")).toContain('brandName: "3M TRAVEL AGENCY"');
     expect(contacts).toContain("publicName: BRAND_PUBLIC_NAME");
   });
 
@@ -50,7 +51,8 @@ describe("marque publique 3M TRAVEL AGENCY", () => {
   });
 
   it("conserve la dénomination juridique dans le profil société", () => {
-    expect(contacts).toContain('legalName: "3M Group SARL"');
-    expect(contacts).toContain("3M Group SARL");
+    expect(contacts).toContain("legalName: LEGAL_IDENTITY.legalName");
+    expect(read("shared/legalIdentity.ts")).toContain('legalName: "3M GROUP SARL"');
+    expect(contacts).toContain("3M GROUP SARL");
   });
 });

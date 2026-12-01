@@ -6,6 +6,7 @@ import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import { AGENCY_3M_DOES, AGENCY_CHECKS, AGENCY_CHECK_FAQ, AGENCY_IF_SCAMMED, AGENCY_RED_FLAGS } from "@/data/contentCampaign";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
+import { LEGAL_ENTITY } from "@shared/legalIdentity";
 
 const TITLE = "Vérifier une agence avant de payer | 3M TRAVEL AGENCY";
 const DESCRIPTION = "Signes d’une offre frauduleuse, vérifications à faire avant de payer une agence de visa, d’études ou d’emploi, et ce que 3M TRAVEL AGENCY s’engage à faire et à ne jamais faire.";
@@ -55,10 +56,11 @@ export default function VerifierAgence() {
       <ServiceSection title="Vérifier 3M TRAVEL AGENCY" introduction="Ne nous croyez pas sur parole : recoupez ces informations.">
         <div className="grid gap-6 lg:grid-cols-2" data-testid="agency-identity">
           <dl className="rounded-2xl border border-slate-200 bg-white p-6 text-sm shadow-sm">
-            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Raison sociale :</dt><dd className="text-slate-700">{COMPANY_PROFILE.legalName}</dd></div>
+            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Raison sociale :</dt><dd className="text-slate-700">{LEGAL_ENTITY}</dd></div>
+            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Marque :</dt><dd className="text-slate-700">{COMPANY_PROFILE.publicName}</dd></div>
             <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Registre :</dt><dd className="text-slate-700">{identity.registryAuthority}</dd></div>
-            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Numéro d’immatriculation :</dt><dd className="text-slate-700">{identity.registration}</dd></div>
-            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Identifiant fiscal :</dt><dd className="text-slate-700">{identity.taxpayerId}</dd></div>
+            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Numéro RCCM :</dt><dd className="text-slate-700">{identity.registration}</dd></div>
+            <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">NIU (identifiant fiscal) :</dt><dd className="text-slate-700">{identity.taxpayerId}</dd></div>
             <div className="flex flex-wrap gap-x-2 py-2"><dt className="font-bold text-slate-900">Adresse :</dt><dd className="text-slate-700">Biyem-Assi, Montée Chapelle Obili, Yaoundé, Cameroun</dd></div>
           </dl>
           <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-6 text-sm leading-6 text-slate-700">

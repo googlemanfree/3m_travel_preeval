@@ -852,7 +852,7 @@ export const evisaRouter = router({
             </div>
 
             <div class="footer">
-              <p>3M Group SARL — Document généré automatiquement avant validation finale.</p>
+              <p>3M GROUP SARL — Document généré automatiquement avant validation finale.</p>
               <p>Ce document atteste de la préparation de votre dossier e-Visa. Il ne constitue pas un visa officiel.</p>
             </div>
           </body>

@@ -24,7 +24,7 @@ describe("titres de page : prérendu serveur = affichage final", () => {
     expect(read("client/src/pages/ProceduresAdvanced.tsx")).toContain("title: `Procédures & destinations | ${BRAND_PUBLIC_NAME}`");
     expect(staticTitle("/procedures")).toBe("Procédures & destinations | 3M TRAVEL AGENCY");
     expect(read("client/src/pages/DestinationsHub.tsx")).toContain(`title: "${staticTitle("/destinations")}"`);
-    expect(staticTitle("/about")).toBe("Aureol DONFACK, fondateur PDG 3M Group SARL | 3M TRAVEL AGENCY");
+    expect(staticTitle("/about")).toBe("Aureol DONFACK, fondateur PDG 3M GROUP SARL | 3M TRAVEL AGENCY");
     expect(read("client/src/pages/About.tsx")).toContain("title: `${FOUNDER.name}, fondateur PDG ${GROUP_LEGAL_NAME} | ${BRAND_PUBLIC_NAME}`");
   });
 
