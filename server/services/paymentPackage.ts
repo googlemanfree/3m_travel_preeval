@@ -17,6 +17,7 @@ import { promoteOnlineApplicationToActiveNumber } from "./promotePaidReference";
 import { tryIssueVerificationCode } from "./documentVerification";
 import type { PaymentNature } from "../../shared/paymentNature";
 import { applyReceiptDraft, readProtocolDraft, readReceiptDraft } from "./documentDrafts";
+import { dossierQualificationError } from "../../shared/dossierQualification";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export type PaymentReference = { source: "online" | "agency"; id: number };
@@ -136,6 +137,9 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
   applyReceiptDraft(dossier, await readReceiptDraft(db, reference));
   const protocolDraft = await readProtocolDraft(db, reference);
   if (!dossier.paymentConfirmed) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le reçu et le protocole ne partent qu’après confirmation du paiement." });
+  // Aucun protocole sans dossier qualifié (pays et type de visa précis), comme dans l'espace client.
+  const qualificationProblem = dossierQualificationError({ destination: dossier.destination, visaType: dossier.visaType });
+  if (qualificationProblem) throw new TRPCError({ code: "PRECONDITION_FAILED", message: qualificationProblem });
   if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n’est disponible pour ce dossier." });
   const adminEmail = admin.email || "Administrateur";
 

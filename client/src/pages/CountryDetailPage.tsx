@@ -32,8 +32,11 @@ import { resolvePublishedGuideSummary } from '@shared/publishedGuideSummaries';
 import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
 import { toast } from 'sonner';
+import { usePageReviewed } from "@/hooks/usePageReview";
 
 export default function CountryDetailPage() {
+  // Une date de vérification n'est affichée que si la page est marquée relue dans le registre de relecture (admin).
+  const pageReviewed = usePageReviewed();
   const [, procedureParams] = useRoute<{ countryId: string }>('/procedures/:countryId');
   const [, destinationParams] = useRoute<{ countryId: string }>('/destinations/:countryId');
   const [, enProcedureParams] = useRoute<{ countryId: string }>('/en/procedures/:countryId');
@@ -158,7 +161,8 @@ export default function CountryDetailPage() {
     : destinationDetail?.consular;
   const institutionalSource = getInstitutionalProcedureSource(country.id);
   const verifiedFee = getVerifiedProcedureFee(country.id);
-  const sourceVerifiedAt = institutionalSource
+  const officialVerifiedAt = pageReviewed ? portal?.officialVerifiedAt : undefined;
+  const sourceVerifiedAt = pageReviewed && institutionalSource
     ? new Date(`${institutionalSource.consultedOn}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })
     : null;
   const evaluationProject =
@@ -404,8 +408,8 @@ export default function CountryDetailPage() {
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
               <span>
-                {sourceVerifiedAt || portal?.officialVerifiedAt
-                  ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || portal?.officialVerifiedAt}`
+                {sourceVerifiedAt || officialVerifiedAt
+                  ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || officialVerifiedAt}`
                   : locale === 'en'
                     ? 'Official control date to confirm'
                     : 'Date de contrôle officiel à confirmer'}
@@ -516,8 +520,8 @@ export default function CountryDetailPage() {
               >
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sky-700" aria-hidden="true" />
                 <span>
-                  {sourceVerifiedAt || portal?.officialVerifiedAt
-                    ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || portal?.officialVerifiedAt}`
+                  {sourceVerifiedAt || officialVerifiedAt
+                    ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || officialVerifiedAt}`
                     : locale === 'en'
                       ? 'Confirm each step on the official portal'
                       : 'Confirmez chaque étape sur le portail officiel'}
@@ -657,8 +661,8 @@ export default function CountryDetailPage() {
               >
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
                 <span>
-                  {sourceVerifiedAt || portal?.officialVerifiedAt
-                    ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || portal?.officialVerifiedAt}`
+                  {sourceVerifiedAt || officialVerifiedAt
+                    ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || officialVerifiedAt}`
                     : locale === 'en'
                       ? 'Official control date to confirm'
                       : 'Date de contrôle officiel à confirmer'}
@@ -791,7 +795,7 @@ export default function CountryDetailPage() {
                   {L.officialPortalWarning}
                 </p>
               )}
-              {portal?.officialVerifiedAt && <p className="text-xs text-slate-500">{L.portalVerifiedOn} {portal.officialVerifiedAt}</p>}
+              {officialVerifiedAt && <p className="text-xs text-slate-500">{L.portalVerifiedOn} {officialVerifiedAt}</p>}
             </Card>
 
             {destinationDetail?.sources.length && locale === 'fr' ? (

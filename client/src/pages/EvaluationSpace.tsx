@@ -93,6 +93,7 @@ import { CLIENT_SPACE_SUMMARY_POLL_MS, buildClientSpaceSnapshot, clientSpacePoll
 import { SECONDARY_PROJECT_OPTIONS, procedureLabelForDossier, secondaryDossierEvaluationPath, type SecondaryProjectType } from "@shared/clientMultiDossier";
 
 import { clientDossierStatusSummary, type ClientDossierStatusSummary } from "@shared/clientDossierSummary";
+import { displayPersonName } from "@shared/personName";
 export { clientDossierStatusSummary, type ClientDossierStatusSummary };
 
 export default function EvaluationSpace() {
@@ -798,7 +799,7 @@ export default function EvaluationSpace() {
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Espace client · 3M TRAVEL AGENCY</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <h1 className="premium-section-title text-xl sm:text-2xl">{cProfile.fullName}</h1>
+                <h1 className="premium-section-title text-xl sm:text-2xl" data-testid="client-display-name">{displayPersonName(cProfile.fullName)}</h1>
                 <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
                   {formerAccountReference ? "Dossier" : "Compte"} {displayReference}
                 </span>
@@ -979,10 +980,11 @@ export default function EvaluationSpace() {
                     className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-black ${
                       isActive ? "bg-white/25 text-white" : "bg-amber-100 text-amber-900"
                     }`}
-                    aria-label={`${badge} action${badge > 1 ? "s" : ""}`}
+                    aria-label={tab.id === "documents" ? `${badge} document${badge > 1 ? "s" : ""} à envoyer` : `${badge} action${badge > 1 ? "s" : ""}`}
+                    title={tab.id === "documents" ? `${badge} document${badge > 1 ? "s" : ""} à envoyer` : undefined}
                     data-testid={`client-tab-badge-${tab.id}`}
                   >
-                    {badge > 99 ? "99+" : badge}
+                    {tab.id === "documents" ? `${badge} document${badge > 1 ? "s" : ""} à envoyer` : badge > 99 ? "99+" : badge}
                   </span>
                 ) : null}
               </button>

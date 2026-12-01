@@ -12,7 +12,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { getDb } from "../db";
 import { adminAccounts, adminSessionEvents, evaluations, flightBookingRequests, insuranceRequests } from "../../drizzle/schema";
-import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, notInArray } from "drizzle-orm";
 import { sendEmail } from "../_core/email";
 import { getPasswordChangedEmailTemplate, getPasswordChangeFailedEmailTemplate } from "../_core/emailTemplates";
 import { randomBytes, randomInt } from "node:crypto";
@@ -492,12 +492,13 @@ export const adminAuthRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB non disponible" });
 
+      const flightTestIds = await (await import("../services/flightTestMarkers")).readFlightTestIds(db); // demandes « Test » : hors compteurs
       const [adminRoleRows, evaluationTotals, flightTotals, insuranceTotals, flightStatusRows] = await Promise.all([
         db.select({ role: adminAccounts.role, status: adminAccounts.status, total: count() }).from(adminAccounts).groupBy(adminAccounts.role, adminAccounts.status),
         db.select({ total: count() }).from(evaluations),
-        db.select({ total: count() }).from(flightBookingRequests),
+        db.select({ total: count() }).from(flightBookingRequests).where(flightTestIds.length ? notInArray(flightBookingRequests.id, flightTestIds) : undefined),
         db.select({ total: count() }).from(insuranceRequests),
-        db.select({ status: flightBookingRequests.status, total: count() }).from(flightBookingRequests).groupBy(flightBookingRequests.status),
+        db.select({ status: flightBookingRequests.status, total: count() }).from(flightBookingRequests).where(flightTestIds.length ? notInArray(flightBookingRequests.id, flightTestIds) : undefined).groupBy(flightBookingRequests.status),
       ]);
 
       return {

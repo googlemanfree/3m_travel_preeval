@@ -17,6 +17,7 @@ import type { getDb } from "../db";
 import { reminderOptOutKey, signReminderStopToken } from "../services/documentReminders";
 import { resolveDeskRecipients } from "../services/flightDeskAlert";
 import { buildNeedsInfoReminderEmail, buildOptionAlertEmail, buildPreDepartureEmail, buildQuoteReminderEmail } from "../services/flightFollowUpEmails";
+import { readFlightTestIds } from "../services/flightTestMarkers";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -37,7 +38,9 @@ const latestChangeTo = (rows: Array<typeof flightBookingRequestHistory.$inferSel
 export async function runFlightFollowUps(db: Db, options: { now?: Date; dryRun?: boolean } = {}): Promise<FlightFollowUpOutcome[]> {
   const now = options.now ?? new Date();
   const outcomes: FlightFollowUpOutcome[] = [];
-  const requests = await db.select().from(flightBookingRequests).where(inArray(flightBookingRequests.status, ["pending_review", "assigned", "needs_info", "revalidated", "awaiting_payment", "issued"])).limit(1000);
+  // Les demandes marquées « Test » ne déclenchent jamais de relance ni d'alerte.
+  const testIds = new Set(await readFlightTestIds(db));
+  const requests = (await db.select().from(flightBookingRequests).where(inArray(flightBookingRequests.status, ["pending_review", "assigned", "needs_info", "revalidated", "awaiting_payment", "issued"])).limit(1000)).filter((request) => !testIds.has(request.id));
   const optionAlerts: Array<{ requestRef: string; requestId: number; deadline: Date; route: string }> = [];
 
   for (const request of requests) {

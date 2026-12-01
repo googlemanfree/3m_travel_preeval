@@ -1,5 +1,5 @@
 ﻿import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, notInArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
@@ -47,6 +47,8 @@ import { loadBrandLogo } from "../utils/brandLogo";
 import "jspdf-autotable";
 import QRCode from "qrcode";
 import { analyzeDocumentReadability } from "../documentReadabilityService";
+import { automaticFlightPriority } from "../../shared/flightUrgency";
+import { readFlightTestIds, setFlightTest } from "../services/flightTestMarkers";
 
 const MAX_SCAN_BYTES = 6 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -132,17 +134,9 @@ function buildRequestRef() {
 
 type FlightTimingData = Record<string, unknown>;
 
+/** Priorité automatique : un vol passé ou sans date n'est jamais « urgent » (voir shared/flightUrgency.ts). */
 export function getAutomaticFlightPriority(flightData: FlightTimingData) {
-  const departureDate = typeof flightData.departureDate === "string" ? flightData.departureDate : "";
-  const departureTime = typeof flightData.departureTime === "string" ? flightData.departureTime : "23:59";
-  const departureAt = new Date(`${departureDate}T${departureTime.length >= 5 ? departureTime : "23:59"}`);
-  if (Number.isNaN(departureAt.getTime())) return "normal" as const;
-
-  const hoursUntilDeparture = (departureAt.getTime() - Date.now()) / 3_600_000;
-  if (hoursUntilDeparture <= 48) return "urgent" as const;
-  if (hoursUntilDeparture <= 7 * 24) return "high" as const;
-  if (hoursUntilDeparture >= 45 * 24) return "low" as const;
-  return "normal" as const;
+  return automaticFlightPriority(flightData);
 }
 
 function getFlightEmailSummary(flightData: FlightTimingData) {
@@ -575,8 +569,15 @@ export const flightBookingRouter = router({
       await assertAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const rows = await db.select({ status: flightBookingRequests.status, total: count() }).from(flightBookingRequests).groupBy(flightBookingRequests.status);
-      return rows.reduce<Record<string, number>>((acc, row) => { acc[row.status] = Number(row.total); return acc; }, {});
+      // Les demandes marquées « Test » ne comptent pas : compteurs du menu et de la file.
+      const testIds = await readFlightTestIds(db);
+      const rows = await db.select({ status: flightBookingRequests.status, total: count() }).from(flightBookingRequests)
+        .where(testIds.length ? notInArray(flightBookingRequests.id, testIds) : undefined).groupBy(flightBookingRequests.status);
+      const summary: Record<string, number> = {};
+      for (const row of rows) summary[row.status] = Number(row.total);
+      // Nombre de demandes de test, à part : jamais additionné aux statuts.
+      summary.__tests = testIds.length;
+      return summary;
     }),
 
   getQueue: publicProcedure
@@ -598,7 +599,21 @@ export const flightBookingRouter = router({
       const condition = conditions.length ? and(...conditions) : undefined;
       const requests = await db.select().from(flightBookingRequests).where(condition).orderBy(desc(flightBookingRequests.createdAt)).limit(input.limit).offset(input.offset);
       const [{ total }] = await db.select({ total: count() }).from(flightBookingRequests).where(condition);
-      return { requests, total: Number(total), limit: input.limit, offset: input.offset };
+      const testIds = new Set(await readFlightTestIds(db));
+      return { requests: requests.map((request) => ({ ...request, isTest: testIds.has(request.id) })), total: Number(total), limit: input.limit, offset: input.offset };
+    }),
+
+  /** Marque (ou démarque) une demande comme TEST : jamais supprimée, mais exclue des compteurs, de l'urgence et des relances. */
+  setTestFlag: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1), requestId: z.number().int().positive(), isTest: z.boolean() }))
+    .mutation(async ({ input }) => {
+      const admin = await assertAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const [request] = await db.select({ id: flightBookingRequests.id }).from(flightBookingRequests).where(eq(flightBookingRequests.id, input.requestId)).limit(1);
+      if (!request) throw new TRPCError({ code: "NOT_FOUND", message: "Demande de vol introuvable." });
+      await setFlightTest(db, input.requestId, input.isTest, (admin as { email?: string } | undefined)?.email || "administrateur");
+      return { success: true, isTest: input.isTest };
     }),
 
   getRequest: publicProcedure
