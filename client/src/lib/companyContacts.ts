@@ -1,3 +1,5 @@
+import { LEGAL_IDENTITY, SINCE_SHORT_FR, SINCE_STATEMENT_FR, SINCE_STATEMENT_EN } from "@shared/legalIdentity";
+
 export type CompanyOfficeId = "ottawa" | "cameroon";
 
 export type CompanyOffice = {
@@ -17,10 +19,10 @@ export type CompanyOffice = {
 };
 
 /** Nom public unique affiché sur tout le site (UI, SEO, e-mails clients). */
-export const BRAND_PUBLIC_NAME = "3M TRAVEL AGENCY";
+export const BRAND_PUBLIC_NAME = LEGAL_IDENTITY.brandName;
 
 /** Groupe / entité de direction — distinct du nom commercial et du nom légal d’exploitation. */
-export const GROUP_LEGAL_NAME = "3M Group SARL";
+export const GROUP_LEGAL_NAME = LEGAL_IDENTITY.legalName;
 
 /** Fondateur & PDG — source canonique pour SEO, JSON-LD et pages publiques. */
 export const COMPANY_FOUNDER = {
@@ -36,26 +38,31 @@ export const COMPANY_FOUNDER = {
   imageWebp: "/team/aureol-donfack-fondateur-pdg-3m-group-sarl.webp",
   imageSquare: "/team/aureol-donfack-fondateur-pdg-3m-group-sarl-600.webp",
   imageAlt:
-    "Aureol DONFACK, fondateur et PDG de 3M Group SARL (3M TRAVEL AGENCY)",
+    "Aureol DONFACK, fondateur et PDG de 3M GROUP SARL (3M TRAVEL AGENCY)",
   description:
-    "Aureol DONFACK est le fondateur et PDG de 3M Group SARL, opérateur de 3M TRAVEL AGENCY. Il pilote l’accompagnement des projets de mobilité internationale depuis Yaoundé.",
+    "Aureol DONFACK est le fondateur et PDG de 3M GROUP SARL, opérateur de 3M TRAVEL AGENCY. Il pilote l’accompagnement des projets de mobilité internationale depuis Yaoundé.",
 } as const;
 
 export const COMPANY_PROFILE = {
   publicName: BRAND_PUBLIC_NAME,
   /** Nom légal d’exploitation (contrats, reçus, footer, RCCM). */
-  legalName: "3M Group SARL",
+  legalName: LEGAL_IDENTITY.legalName,
   /**
    * Formule d’affichage publique : raison sociale + enseigne.
    * Évite la confusion OHADA / marque commerciale sur contact, mentions et preuves.
    */
-  legalDisplayName: "3M Group SARL, enseigne 3M TRAVEL AGENCY",
+  legalDisplayName: `${LEGAL_IDENTITY.legalName}, enseigne ${LEGAL_IDENTITY.brandName}`,
   /** Société dirigée par le fondateur : c'est la personne morale immatriculée (RCCM, NIU), pas une holding distincte. */
   groupLegalName: GROUP_LEGAL_NAME,
   groupRole:
-    "3M Group SARL, société à responsabilité limitée unipersonnelle, exploite l’enseigne commerciale 3M TRAVEL AGENCY (contrats, reçus et registre). Les services de la marque (3M Travel, 3M Tech et autres) sont rendus par cette société.",
-  /** Éléments d'état civil de la société, lus sur le RCCM et les statuts. La date d'immatriculation (mise à jour 2026) n'est pas affichée : 3M existe depuis 2019. */
-  legalForm: "Société à responsabilité limitée unipersonnelle (SARL unipersonnelle)",
+    "3M GROUP SARL, société à responsabilité limitée unipersonnelle, exploite l’enseigne commerciale 3M TRAVEL AGENCY (contrats, reçus et registre). Les services de la marque (3M Travel, 3M Tech et autres) sont rendus par cette société.",
+  /** Éléments d'état civil de la société, lus sur le RCCM et les statuts. Source : shared/legalIdentity.ts. Le RCCM a été mis à jour en 2026 : l'agence, elle, exerce depuis 2019 (rappelé avec chaque identité légale). */
+  legalForm: LEGAL_IDENTITY.legalFormLong,
+  /** Ancienneté : l'agence exerce depuis 2019 ; ses documents légaux ont été mis à jour (RCCM). À afficher avec toute identité légale. */
+  activeSince: LEGAL_IDENTITY.activeSince,
+  sinceShort: SINCE_SHORT_FR,
+  sinceStatement: SINCE_STATEMENT_FR,
+  sinceStatementEn: SINCE_STATEMENT_EN,
   shareCapital: "1 000 000 FCFA",
   publicEmail: "hello@3mtravelagency.com",
   website: "https://www.3mtravelagency.com",
@@ -67,10 +74,11 @@ export const COMPANY_PROFILE = {
   },
   founder: COMPANY_FOUNDER,
   legalIdentifiers: {
-    registration: "RC/YAO/2019/A/2567",
-    taxpayerId: "M092618996818Q",
-    country: "Cameroun",
-    registryAuthority: "RCCM — greffe du tribunal de commerce de Yaoundé (OHADA)",
+    /** RCCM (Registre du Commerce et du Crédit Mobilier). */
+    registration: LEGAL_IDENTITY.rccm,
+    taxpayerId: LEGAL_IDENTITY.niu,
+    country: LEGAL_IDENTITY.country,
+    registryAuthority: LEGAL_IDENTITY.registryAuthority,
     /** Portail officiel OHADA / Cameroun pour orienter une vérification externe. */
     registryPortalUrl: "https://rccm.ohada.org/staticPage/index?alias=cm",
     registrySearchUrl: "https://rccm.ohada.org/prsIndividual/index",

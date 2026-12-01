@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
 import { setPageSeo } from "@/lib/pageSeo";
+import { LegalSince } from "@/components/LegalSince";
 
 export default function ConditionsUtilisation() {
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function ConditionsUtilisation() {
             <h2 className="mb-4 text-2xl font-bold text-gray-900">1. Entité éditrice</h2>
             <p className="leading-relaxed text-gray-700">
               Le site est édité par <strong>{COMPANY_PROFILE.legalDisplayName}</strong> (exploitation commerciale de{" "}
-              <strong>{GROUP_LEGAL_NAME}</strong>), agence enregistrée sous le numéro {COMPANY_PROFILE.legalIdentifiers.registration}
+              <strong>{GROUP_LEGAL_NAME}</strong>), agence enregistrée au RCCM sous le numéro {COMPANY_PROFILE.legalIdentifiers.registration}
               {COMPANY_PROFILE.legalIdentifiers.taxpayerId ? ` (NIU : ${COMPANY_PROFILE.legalIdentifiers.taxpayerId})` : ""}, spécialisée dans
               l’accompagnement à la mobilité internationale.
             </p>
@@ -46,6 +47,7 @@ export default function ConditionsUtilisation() {
             <p className="mt-3 text-sm text-gray-600">
               Marque publique : <strong>3M TRAVEL AGENCY</strong>. {COMPANY_PROFILE.groupRole}
             </p>
+            <LegalSince language="fr" />
             <p className="mt-3 text-sm text-gray-600">
               Mentions légales complètes :{" "}
               <a href="/mentions-legales" className="font-semibold text-blue-700 underline underline-offset-2 hover:no-underline">

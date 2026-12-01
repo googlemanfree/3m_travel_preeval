@@ -6,7 +6,7 @@
 
 export const INTERNATIONAL_BRAND = {
   publicName: "3M TRAVEL AGENCY",
-  groupName: "3M Group SARL",
+  groupName: "3M GROUP SARL",
   /** Public cible — pas une ville seule. */
   corridor: "Afrique · destinations internationales · suivi à distance",
   corridorEn: "Africa · international destinations · remote follow-up",

@@ -10,7 +10,7 @@ const AGENCY = {
   address: "Yaoundé, Cameroun",
   phone: "+237 698 104 832",
   email: BRAND.email,
-  registration: `${BRAND.rc} · NIU : ${BRAND.niu}`,
+  registration: `RCCM : ${BRAND.rccm} · NIU : ${BRAND.niu}`,
   logoUrl: BRAND.logoUrl,
 };
 

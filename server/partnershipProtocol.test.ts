@@ -89,7 +89,9 @@ describe.each([["travel_agency"], ["individual"]] as const)("protocole d'accord 
     expect(text.replace(/ /g, " ")).toContain(COMPANY_PROFILE.shareCapital);
     expect(text).toContain(COMPANY_PROFILE.founder.name);
     expect(text).toContain(kind === "travel_agency" ? "Teranga Voyages" : "Marc Tchoua");
-    expect(text).not.toMatch(/3M Travel Agency SARL|M112417203369H|CM-NSI/);
+    // Ancienne identité erronée : interdite. L'identité officielle (source unique shared/legalIdentity.ts) est, elle, attendue.
+    expect(text).not.toMatch(/3M Travel Agency SARL|M112417203369H/);
+    expect(text).toContain("CM-NSI-01-2026-B13-01038");
   });
 
   it("comporte les 17 articles et les deux annexes, dans l'ordre", () => {

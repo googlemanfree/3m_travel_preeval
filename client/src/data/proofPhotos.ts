@@ -1,12 +1,45 @@
 export type ProofCategory = "visas" | "etudes" | "immigration" | "placements";
 
+/** Accord écrit du client pour publier ce cas : référence de la preuve conservée par l'agence et date de l'accord. */
+export type ProofConsent = { proofRef: string; date: string };
+
 export type ProofPhoto = {
   src: string;
   alt: string;
   caption: string;
   category: ProofCategory;
   kind?: "proof" | "context";
+  /** Date de l'obtention du document (AAAA-MM-JJ). Obligatoire pour publier. */
+  obtainedOn?: string;
+  /** Preuve du consentement du client. Obligatoire pour publier. */
+  consent?: ProofConsent;
 };
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isRealDate = (value: string | undefined) => Boolean(value && ISO_DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)));
+
+/**
+ * Un cas n'est publié que s'il est DATÉ et que le consentement du client est PROUVÉ (référence + date), jamais avec une légende générique.
+ * Les images non conformes restent dans l'archive (aucune suppression) mais ne sont plus affichées, jusqu'à validation.
+ */
+export function isPublishableProof(photo: ProofPhoto, today: Date = new Date()): boolean {
+  if (!isRealDate(photo.obtainedOn) || !photo.consent || !photo.consent.proofRef.trim() || !isRealDate(photo.consent.date)) return false;
+  if (new Date(`${photo.obtainedOn}T00:00:00Z`).getTime() > today.getTime()) return false; // date future : invalide
+  return photo.caption.trim().length >= 20; // pas de légende vide ou de simple mot-clé
+}
+
+/** Ne garde que les cas publiables, sans doublon (même fichier, ou même légende normalisée dans la même catégorie). */
+export function publishableProofs(photos: readonly ProofPhoto[], today: Date = new Date()): ProofPhoto[] {
+  const seen = new Set<string>();
+  const normalise = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return photos.filter((photo) => {
+    if (!isPublishableProof(photo, today)) return false;
+    const keys = [`src:${photo.src}`, `caption:${photo.category}:${normalise(photo.caption)}`];
+    if (keys.some((key) => seen.has(key))) return false;
+    keys.forEach((key) => seen.add(key));
+    return true;
+  });
+}
 
 export const PROOF_CATEGORY_LABELS: Record<ProofCategory, { fr: string; en: string }> = {
   visas: { fr: "Visas", en: "Visas" },
@@ -15,8 +48,12 @@ export const PROOF_CATEGORY_LABELS: Record<ProofCategory, { fr: string; en: stri
   placements: { fr: "Placements", en: "Placements" },
 };
 
-/** Toutes les informations personnelles de ces images (noms, numéros, MRZ, dates, codes-barres, signataire) sont masquées avant publication. */
-export const PROOF_PHOTOS: ProofPhoto[] = [
+/**
+ * ARCHIVE des documents reçus : rien n'y est supprimé. Pour publier un cas, renseigner `obtainedOn` (date) et `consent`
+ * (référence de la preuve du consentement + date), et remplacer la légende par une description précise du cas.
+ * Toutes les informations personnelles de ces images (noms, numéros, MRZ, dates, codes-barres, signataire) sont masquées avant publication.
+ */
+export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   {
     src: "/proof-photos/proof-visa-france-1.jpg",
     alt: "Parcours d’études / mobilité France présenté sans donnée personnelle identifiable",
@@ -132,6 +169,9 @@ export const PROOF_PHOTOS: ProofPhoto[] = [
     category: "visas",
   },
 ];
+
+/** Cas publiés sur le site : datés, avec consentement prouvé, sans doublon (voir `publishableProofs`). */
+export const PROOF_PHOTOS: ProofPhoto[] = publishableProofs(PROOF_PHOTO_ARCHIVE);
 
 export type ProofFilter = "all" | ProofCategory;
 

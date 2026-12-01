@@ -131,7 +131,7 @@ describe("page publique /partenariat", () => {
   });
 
   it("affiche le modèle de protocole du profil choisi, avec sa version", () => {
-    state.preview = { data: { kind: "travel_agency", version: "2026-11-07-v1", text: "Entre les soussignés\n\n3M Group SARL …\n\nArticle 1 — Objet\n\nLe présent protocole fixe…" }, isLoading: false, isError: false };
+    state.preview = { data: { kind: "travel_agency", version: "2026-11-07-v1", text: "Entre les soussignés\n\n3M GROUP SARL …\n\nArticle 1 — Objet\n\nLe présent protocole fixe…" }, isLoading: false, isError: false };
     render(<Partnership />);
     fireEvent.click(screen.getByTestId("partnership-preview-travel_agency"));
     const box = screen.getByTestId("partnership-protocol-preview").textContent ?? "";
@@ -146,7 +146,7 @@ describe("page de signature /partenariat/signature", () => {
   const view = (overrides: Record<string, unknown> = {}) => ({
     state: "ready",
     summary: { reference: "PAR-2026-0042", partnerName: "Teranga Voyages", representativeName: "Awa Ndiaye", commissionRate: "15 %", termMonths: 12, territory: "Sénégal" },
-    protocolText: "Entre les soussignés\n\n3M Group SARL …\n\nArticle 1 — Objet\n\nLe présent protocole fixe…",
+    protocolText: "Entre les soussignés\n\n3M GROUP SARL …\n\nArticle 1 — Objet\n\nLe présent protocole fixe…",
     ...overrides,
   });
 

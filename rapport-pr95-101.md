@@ -8,7 +8,7 @@ Projet : `googlemanfree/3m_travel_preeval`
 | PR | Sujet | État | Commit de fusion | Validation / remarque |
 |---|---|---|---|---|
 | #95 | Arrière-plans premium et images illustratives | Fusionnée | `d1dfce74` | Contrôle ciblé annoncé : 6 tests verts; contrôles visuels des pages publiques effectués. |
-| #96 | SEO du fondateur Aureol DONFACK / 3M Group SARL | Fusionnée | `66e4c2cc` | 3 suites ciblées, 27 tests verts; typecheck validé. Des échecs historiques hors périmètre subsistaient dans la suite globale. |
+| #96 | SEO du fondateur Aureol DONFACK / 3M GROUP SARL | Fusionnée | `66e4c2cc` | 3 suites ciblées, 27 tests verts; typecheck validé. Des échecs historiques hors périmètre subsistaient dans la suite globale. |
 | #97 | Hub premium `/procedures` | Ouverte, draft | — | Non fusionnée et non publiée. À reprendre après sortie du brouillon et validation verte. |
 | #98 | Fondateur affiché uniquement sur About, plus dans le footer | Fusionnée | `e121e3b5` | Contrats Founder SEO/Footer validés; aucun dossier actif ni e-mail réel. |
 | #99 | Reçu admin et fiche synthèse | Fusionnée | `44e46fab` | 3 suites ciblées, 39 tests verts; typecheck et build production verts. |
@@ -26,7 +26,7 @@ Projet : `googlemanfree/3m_travel_preeval`
 
 ### PR #96 — SEO du fondateur
 
-- Association structurée d’Aureol DONFACK à 3M Group SARL.
+- Association structurée d’Aureol DONFACK à 3M GROUP SARL.
 - JSON-LD `Person` et `Organization`, H1 crawlable et liens About.
 - Fusion effectuée au commit `66e4c2ccaca2b593d5d4af12ded6f3f0ef466a49`.
 - Validation ciblée : `founderSeo`, `publicPrerender` et `seoAndPerformance`, soit 27 tests verts.
