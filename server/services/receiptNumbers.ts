@@ -102,3 +102,15 @@ export async function listClaimedSequences(db: Db, year: number): Promise<number
   const rows = await db.select({ key: agencySettings.settingKey }).from(agencySettings).where(like(agencySettings.settingKey, `receipt_no:${year}:%`));
   return rows.map((row) => Number(row.key.split(":")[2])).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
 }
+
+/**
+ * Retire le numéro d'un reçu annulé : le numéro reste attribué (jamais réutilisé) mais n'est plus lié au reçu,
+ * pour qu'un nouveau paiement du même dossier reçoive un NOUVEAU numéro. Renvoie l'ancien numéro (ou null).
+ */
+export async function retireReceiptNumber(db: Db, receiptKey: string, now = new Date()): Promise<string | null> {
+  const mappingKey = receiptMappingKey(receiptKey);
+  const number = await readValue(db, mappingKey);
+  if (!number) return null;
+  await db.update(agencySettings).set({ settingKey: `${mappingKey}:retired:${now.getTime()}`.slice(0, 100) }).where(eq(agencySettings.settingKey, mappingKey));
+  return number;
+}

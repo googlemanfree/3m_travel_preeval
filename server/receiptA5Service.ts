@@ -23,6 +23,10 @@ export function generateReceiptA5HTML(receipt: {
   description?: string;
   /** Code et QR code de vérification d'authenticité (page publique « Vérifier un document »). */
   verification?: { code: string; url: string; qrDataUri: string } | null;
+  /** Titre du document (par défaut « Reçu de Paiement »). */
+  title?: string;
+  /** Libellé au-dessus du montant (par défaut « Montant Total »). */
+  amountLabel?: string;
 }): string {
   const formattedDate = new Date(receipt.date).toLocaleDateString("fr-FR", {
     year: "numeric",
@@ -149,7 +153,7 @@ export function generateReceiptA5HTML(receipt: {
         <!-- En-tête -->
         <div class="header">
           <h1>3M TRAVEL AGENCY</h1>
-          <p>Reçu de Paiement</p>
+          <p>${esc(receipt.title ?? "Reçu de Paiement")}</p>
           <p>Votre mobilité, notre expertise</p>
         </div>
 
@@ -211,7 +215,7 @@ export function generateReceiptA5HTML(receipt: {
 
         <!-- Montant -->
         <div class="amount-section">
-          <div class="currency">Montant Total</div>
+          <div class="currency">${esc(receipt.amountLabel ?? "Montant Total")}</div>
           <div class="amount">${esc(receipt.amount)}</div>
           <div class="currency">${esc(receipt.currency)}</div>
         </div>

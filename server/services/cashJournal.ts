@@ -10,11 +10,14 @@ import type { Ledger } from "../../shared/paymentLedger";
 import type { getDb } from "../db";
 import { loadDossier, type PaymentReference } from "./paymentPackage";
 import { findReceiptNumbers } from "./receiptNumbers";
+import { readAllCancellations } from "./paymentCancellations";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const MAX_DOSSIERS = 300;
 
 export type CashJournalData = { date: string; lines: CashLine[]; voided: Array<{ receiptNumber: string | null; fullName: string; dossier: string; amount: number; currency: string; reason: string }>; truncated: boolean };
+
+const inRange = (iso: string, range: { from: Date; to: Date }) => { const time = new Date(iso).getTime(); return time >= range.from.getTime() && time < range.to.getTime(); };
 
 export async function loadCashJournalLines(db: Db, date: string): Promise<CashJournalData> {
   const range = localDayRange(date);
@@ -52,6 +55,8 @@ export async function loadCashJournalLines(db: Db, date: string): Promise<CashJo
 
   // 2) Versements enregistrés dans la journée (tous dossiers).
   const ledgers = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "payment_ledger:%")).limit(5000);
+  const cancellations = await readAllCancellations(db);
+  const cancelledEntryIds = new Set(cancellations.filter(({ item }) => item.kind === "entry" && item.entryId).map(({ item }) => item.entryId as string));
   const dossierCache = new Map<string, Awaited<ReturnType<typeof loadDossier>> | null>();
   for (const row of ledgers) {
     const [, source, rawId] = row.key.split(":");
@@ -68,6 +73,7 @@ export async function loadCashJournalLines(db: Db, date: string): Promise<CashJo
     if (!dossier) continue;
     for (const entry of entries) {
       if (entry.voidedAt) {
+        if (cancelledEntryIds.has(entry.id)) continue; // tracé avec son remboursement éventuel : traité plus bas
         voided.push({ receiptNumber: entry.receiptNumber ?? null, fullName: dossier.fullName, dossier: dossier.dossierNumber, amount: entry.amount, currency: entry.currency, reason: entry.voidReason ?? "" });
         continue;
       }
@@ -75,7 +81,20 @@ export async function loadCashJournalLines(db: Db, date: string): Promise<CashJo
     }
   }
 
+  // 3) Annulations : reçu annulé AVEC remboursement = compté le jour d'encaissement + ligne négative le jour du remboursement ;
+  //    SANS remboursement = jamais encaissé (listé comme annulé, hors totaux).
+  const extra: CashLine[] = [];
+  for (const { item } of cancellations) {
+    if (item.refund) {
+      if (inRange(item.paidAt, range)) extra.push({ key: `cancelled:${item.id}`, at: item.paidAt, receiptNumber: item.receiptNumber, fullName: item.fullName, dossier: item.dossier, kind: item.kind === "opening" ? "opening" : "other", cancelled: true, label: `${item.label} (reçu annulé, remboursé)`, method: item.method, amount: item.amount, currency: item.currency, agent: item.cancelledBy });
+      if (inRange(item.refund.at, range)) extra.push({ key: `refund:${item.id}`, at: item.refund.at, receiptNumber: item.receiptNumber, fullName: item.fullName, dossier: item.dossier, kind: "refund", label: `Remboursement — ${item.label}`, method: item.refund.method, amount: -item.refund.amount, currency: item.currency, agent: item.cancelledBy });
+    } else if (inRange(item.paidAt, range) || inRange(item.cancelledAt, range)) {
+      voided.push({ receiptNumber: item.receiptNumber, fullName: item.fullName, dossier: item.dossier, amount: item.amount, currency: item.currency, reason: item.reason });
+    }
+  }
+
   const numbers = await findReceiptNumbers(db, pending.filter((item) => !item.stored).map((item) => item.receiptKey));
   for (const item of pending) lines.push({ ...item.line, receiptNumber: item.stored ?? numbers.get(item.receiptKey) ?? null });
+  lines.push(...extra);
   return { date, lines, voided, truncated };
 }

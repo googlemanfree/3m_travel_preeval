@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildLedgerReceiptWhatsApp, formatMoney, ledgerSentence, type LedgerSummary } from "@shared/paymentLedger";
+import { refundSentence } from "@shared/paymentCancellation";
 import { whatsappLink } from "@shared/candidateRelance";
 
 type Props = { sessionToken: string; candidateId: string; /** Ouvre le formulaire directement sur « autre objet de paiement » (onglet Paiements du dossier). */ defaultOtherPurpose?: boolean };
@@ -39,6 +40,12 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
   const [otherPurpose, setOtherPurpose] = React.useState(defaultOtherPurpose);
   const [purpose, setPurpose] = React.useState("");
   const [target, setTarget] = React.useState("");
+  // Annulation d'un versement : motif obligatoire, et l'argent a-t-il été restitué ?
+  const [voidTarget, setVoidTarget] = React.useState<string | null>(null);
+  const [voidReason, setVoidReason] = React.useState("");
+  const [voidRefunded, setVoidRefunded] = React.useState(false);
+  const [voidRefundAmount, setVoidRefundAmount] = React.useState("");
+  const [voidRefundMethod, setVoidRefundMethod] = React.useState("");
 
   const refresh = () => void utils.adminPaymentLedger.get.invalidate();
   const fail = (title: string) => (error: { message: string }) => toast.error(title, { description: error.message });
@@ -51,7 +58,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
   });
   const setTargetMutation = trpc.adminPaymentLedger.setTarget.useMutation({ onSuccess: () => { toast.success("Total convenu enregistré"); refresh(); }, onError: fail("Total non enregistré") });
   const resend = trpc.adminPaymentLedger.resendReceipt.useMutation({ onSuccess: (result) => { result.sent ? toast.success("Reçu complémentaire envoyé") : toast.error("Reçu non envoyé", { description: result.error ?? undefined }); refresh(); }, onError: fail("Envoi impossible") });
-  const voidPayment = trpc.adminPaymentLedger.voidPayment.useMutation({ onSuccess: () => { toast.success("Versement annulé"); refresh(); }, onError: fail("Annulation impossible") });
+  const voidPayment = trpc.adminPaymentLedger.voidPayment.useMutation({ onSuccess: () => { toast.success("Versement annulé"); setVoidTarget(null); setVoidReason(""); setVoidRefunded(false); setVoidRefundAmount(""); setVoidRefundMethod(""); refresh(); }, onError: fail("Annulation impossible") });
   const downloadReceipt = trpc.adminPaymentLedger.receiptPdf.useMutation({
     onSuccess: (result) => {
       const bytes = Uint8Array.from(atob(result.pdfBase64), (char) => char.charCodeAt(0));
@@ -62,19 +69,18 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
     },
     onError: fail("Reçu non généré"),
   });
-  const printA5 = trpc.adminPaymentLedger.receiptA5.useMutation({
-    onSuccess: (result) => {
-      // Même ouverture que le reçu A5 des frais d'ouverture : fenêtre d'impression du reçu caisse.
-      const url = URL.createObjectURL(new Blob([result.html], { type: "text/html;charset=utf-8" }));
-      const printWindow = window.open(url, "_blank", "width=900,height=700");
-      if (!printWindow) { URL.revokeObjectURL(url); toast.error("Autorisez les pop-ups pour imprimer le reçu A5."); return; }
-      printWindow.focus();
-      const trigger = () => { try { printWindow.print(); } catch { /* ignore */ } window.setTimeout(() => URL.revokeObjectURL(url), 60_000); };
-      printWindow.addEventListener?.("load", trigger);
-      window.setTimeout(trigger, 400);
-    },
-    onError: fail("Reçu A5 indisponible"),
-  });
+  const openPrint = (html: string) => {
+    // Même ouverture que le reçu A5 des frais d'ouverture : fenêtre d'impression du reçu caisse.
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const printWindow = window.open(url, "_blank", "width=900,height=700");
+    if (!printWindow) { URL.revokeObjectURL(url); toast.error("Autorisez les pop-ups pour imprimer le reçu."); return; }
+    printWindow.focus();
+    const trigger = () => { try { printWindow.print(); } catch { /* ignore */ } window.setTimeout(() => URL.revokeObjectURL(url), 60_000); };
+    printWindow.addEventListener?.("load", trigger);
+    window.setTimeout(trigger, 400);
+  };
+  const printA5 = trpc.adminPaymentLedger.receiptA5.useMutation({ onSuccess: (result) => openPrint(result.html), onError: fail("Reçu A5 indisponible") });
+  const refundSlip = trpc.adminPaymentLedger.refundSlipA5.useMutation({ onSuccess: (result) => { openPrint(result.html); refresh(); }, onError: fail("Reçu de remboursement indisponible") });
   const statementPdf = trpc.adminPaymentLedger.statementPdf.useMutation({
     onSuccess: (result) => {
       const bytes = Uint8Array.from(atob(result.pdfBase64), (char) => char.charCodeAt(0));
@@ -86,7 +92,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
     onError: fail("Relevé non généré"),
   });
   const reminder = trpc.adminPaymentLedger.sendBalanceReminder.useMutation({ onSuccess: () => toast.success("Rappel de solde envoyé"), onError: fail("Rappel impossible") });
-  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf].some((mutation) => mutation.isPending);
+  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf, refundSlip].some((mutation) => mutation.isPending);
 
   if (query.isLoading) return <p className="py-6 text-center text-sm text-slate-600">Chargement…</p>;
   if (query.isError || !data) return <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{query.error?.message ?? "Suivi indisponible."}</p>;
@@ -154,16 +160,51 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
                       {(() => { const link = whatsappLink(data.whatsapp, buildLedgerReceiptWhatsApp({ fullName: data.fullName, amount: entry.amount, currency: entry.currency, purpose: entry.purpose, number: entry.number, dossierNumber: data.dossierNumber })); return link ? <a href={link} target="_blank" rel="noopener noreferrer" data-testid={`ledger-whatsapp-${entry.number}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-300 px-2 text-xs font-medium text-emerald-900 hover:bg-emerald-50"><MessageCircle className="h-3 w-3" />WhatsApp</a> : <span className="inline-flex h-7 items-center px-2 text-xs text-slate-500" data-testid={`ledger-whatsapp-none-${entry.number}`} title="Aucun numéro WhatsApp pour ce dossier">Pas de WhatsApp</span>; })()}
                       <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid={`ledger-download-${entry.number}`} onClick={() => downloadReceipt.mutate({ sessionToken, candidateId, entryId: entry.id })}><Download className="h-3 w-3" />Télécharger le PDF</Button>
                       <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} onClick={() => resend.mutate({ sessionToken, candidateId, entryId: entry.id })}><Send className="h-3 w-3" />{entry.receiptSentAt ? "Renvoyer le reçu" : "Envoyer le reçu"}</Button>
-                      <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs text-rose-800" disabled={busy} onClick={() => { const reason = window.prompt("Motif de l'annulation de ce versement (obligatoire) :"); if (reason?.trim()) voidPayment.mutate({ sessionToken, candidateId, entryId: entry.id, reason }); }}><Undo2 className="h-3 w-3" />Annuler</Button>
+                      <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs text-rose-800" disabled={busy} data-testid={`ledger-void-${entry.number}`} onClick={() => { setVoidTarget(entry.id); setVoidReason(""); setVoidRefunded(false); setVoidRefundAmount(String(entry.amount)); setVoidRefundMethod(""); }}><Undo2 className="h-3 w-3" />Annuler</Button>
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-600">{entry.receiptSentAt ? `Reçu envoyé le ${new Date(entry.receiptSentAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}` : "Reçu non envoyé"} · saisi par {entry.recordedBy}{entry.reference ? ` · réf. ${entry.reference}` : ""}{entry.note ? ` · ${entry.note}` : ""}{entry.voidedAt ? ` · annulé : ${entry.voidReason}` : ""}</p>
+                {voidTarget === entry.id && !entry.voidedAt && (
+                  <div className="mt-2 space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3" data-testid={`ledger-void-form-${entry.number}`}>
+                    <Label htmlFor={`void-reason-${entry.number}`}>Motif de l'annulation (obligatoire)</Label>
+                    <Input id={`void-reason-${entry.number}`} data-testid="ledger-void-reason" maxLength={300} value={voidReason} onChange={(event) => setVoidReason(event.target.value)} />
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="ledger-void-refunded" checked={voidRefunded} onChange={(event) => setVoidRefunded(event.target.checked)} />De l'argent a été restitué au client</label>
+                    <p className="text-xs text-slate-700">{voidRefunded ? "Le reçu annulé reste compté le jour d'encaissement ; le remboursement apparaît en négatif au journal de caisse du jour où il a lieu." : "Sans remboursement, le versement est considéré comme n'ayant jamais été encaissé : il sort des totaux de caisse mais reste visible, annulé."}</p>
+                    {voidRefunded && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div><Label htmlFor={`void-amount-${entry.number}`}>Montant remboursé</Label><Input id={`void-amount-${entry.number}`} data-testid="ledger-void-amount" inputMode="numeric" value={voidRefundAmount} onChange={(event) => setVoidRefundAmount(event.target.value.replace(/[^\d]/g, ""))} /></div>
+                        <div><Label htmlFor={`void-method-${entry.number}`}>Mode de restitution</Label><Input id={`void-method-${entry.number}`} data-testid="ledger-void-method" maxLength={120} value={voidRefundMethod} onChange={(event) => setVoidRefundMethod(event.target.value)} placeholder="Espèces, Mobile Money…" /></div>
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <Button type="button" size="sm" className="bg-rose-700 text-white hover:bg-rose-800" data-testid="ledger-void-confirm" disabled={busy || voidReason.trim().length < 5 || (voidRefunded && (!Number(voidRefundAmount) || !voidRefundMethod.trim()))} onClick={() => voidPayment.mutate({ sessionToken, candidateId, entryId: entry.id, reason: voidReason.trim(), refund: voidRefunded ? { amount: Number(voidRefundAmount), method: voidRefundMethod.trim() } : null })}>Confirmer l'annulation</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setVoidTarget(null)}>Garder le versement</Button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {data.cancellations.length > 0 && (
+        <div data-testid="ledger-cancellations">
+          <h4 className="mb-1 text-sm font-semibold text-slate-800">Annulations et remboursements</h4>
+          <ul className="space-y-2">
+            {data.cancellations.map((item) => (
+              <li key={item.id} className="rounded-lg border border-slate-200 bg-white p-2 text-sm" data-testid="ledger-cancellation">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span><strong>{item.label}</strong> · {formatMoney(item.amount, item.currency)}{item.receiptNumber ? <span className="ml-1 font-mono text-xs text-slate-600">{item.receiptNumber}</span> : null}</span>
+                  {item.refund && <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid="ledger-refund-slip" onClick={() => refundSlip.mutate({ sessionToken, candidateId, cancellationId: item.id })}><Printer className="h-3 w-3" />Reçu de remboursement (A5)</Button>}
+                </div>
+                <p className="text-xs text-slate-600">Annulé le {new Date(item.cancelledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} par {item.cancelledBy} · motif : {item.reason} · {item.refund ? refundSentence(item.refund, item.currency) : "aucun remboursement (paiement considéré comme jamais encaissé)"}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

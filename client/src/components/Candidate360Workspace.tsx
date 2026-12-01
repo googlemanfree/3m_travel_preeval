@@ -222,6 +222,10 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
   const [bilanConfirmReason, setBilanConfirmReason] = useState("");
   const [cancelPaymentDialogOpen, setCancelPaymentDialogOpen] = useState(false);
   const [cancelPaymentReason, setCancelPaymentReason] = useState("");
+  // Annulation d'un paiement : l'argent a-t-il été restitué ? (montant, mode) — décide du traitement en caisse.
+  const [cancelRefunded, setCancelRefunded] = useState(false);
+  const [cancelRefundAmount, setCancelRefundAmount] = useState("");
+  const [cancelRefundMethod, setCancelRefundMethod] = useState("");
   const [correctPaymentOpen, setCorrectPaymentOpen] = useState(false);
   const [correctPaymentAmount, setCorrectPaymentAmount] = useState("");
   const [correctPaymentReference, setCorrectPaymentReference] = useState("");
@@ -592,7 +596,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
     onError: (mutationError) => toast.error(mutationError.message || "Correction du reçu impossible."),
   });
   const cancelValidatedPaymentMutation = trpc.admin.cancelValidatedDossierPayment.useMutation({
-    onSuccess: async (result) => { setCancelPaymentDialogOpen(false); setCancelPaymentReason(""); toast.success("Paiement annulé", { description: `${result.dossierNumber} est remis en attente de règlement.` }); await refresh(); },
+    onSuccess: async (result) => { setCancelPaymentDialogOpen(false); setCancelPaymentReason(""); setCancelRefunded(false); setCancelRefundAmount(""); setCancelRefundMethod(""); toast.success("Paiement annulé", { description: `${result.dossierNumber} est remis en attente de règlement.` }); await refresh(); },
     onError: (mutationError) => toast.error("Annulation du paiement impossible", { description: mutationError.message }),
   });
   const documentReminderMutation = trpc.admin.sendCandidate360DocumentReminder.useMutation({
@@ -2221,9 +2225,19 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               <Label htmlFor="cancel-payment-reason">Motif obligatoire (au moins 8 caractères)</Label>
               <Textarea id="cancel-payment-reason" className="mt-2" value={cancelPaymentReason} onChange={(event) => setCancelPaymentReason(event.target.value)} maxLength={2000} placeholder="Ex. Preuve invalide ou paiement à recontrôler…" />
             </div>
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3" data-testid="cancel-refund-block">
+              <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" data-testid="cancel-refunded" checked={cancelRefunded} onChange={(event) => setCancelRefunded(event.target.checked)} />De l’argent a été restitué au client</label>
+              <p className="text-xs text-slate-600">{cancelRefunded ? "Le reçu annulé reste compté le jour où l’argent est entré, et le remboursement apparaît en négatif au journal de caisse le jour où il est sorti." : "Sans remboursement, le paiement est considéré comme n’ayant jamais été encaissé (par exemple une validation faite par erreur) : il sort des totaux de caisse mais reste visible, annulé, avec son motif."}</p>
+              {cancelRefunded && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div><Label htmlFor="cancel-refund-amount">Montant remboursé</Label><Input id="cancel-refund-amount" data-testid="cancel-refund-amount" inputMode="numeric" value={cancelRefundAmount} onChange={(event) => setCancelRefundAmount(event.target.value.replace(/[^\d]/g, ""))} placeholder={String(paymentSnapshot?.amount ?? "")} /></div>
+                  <div><Label htmlFor="cancel-refund-method">Mode de restitution</Label><Input id="cancel-refund-method" data-testid="cancel-refund-method" maxLength={120} value={cancelRefundMethod} onChange={(event) => setCancelRefundMethod(event.target.value)} placeholder="Espèces, Mobile Money…" /></div>
+                </div>
+              )}
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCancelPaymentDialogOpen(false)}>Conserver le paiement</Button>
-              <Button type="button" className="bg-rose-700 text-white hover:bg-rose-800" disabled={cancelPaymentReason.trim().length < 8 || cancelValidatedPaymentMutation.isPending} onClick={() => cancelValidatedPaymentMutation.mutate({ sessionToken, candidateId: candidate.id, reason: cancelPaymentReason.trim() })}>
+              <Button type="button" className="bg-rose-700 text-white hover:bg-rose-800" disabled={cancelPaymentReason.trim().length < 8 || cancelValidatedPaymentMutation.isPending || (cancelRefunded && (!Number(cancelRefundAmount) || !cancelRefundMethod.trim()))} onClick={() => cancelValidatedPaymentMutation.mutate({ sessionToken, candidateId: candidate.id, reason: cancelPaymentReason.trim(), refund: cancelRefunded ? { amount: Number(cancelRefundAmount), method: cancelRefundMethod.trim() } : null })}>
                 {cancelValidatedPaymentMutation.isPending ? "Annulation…" : "Confirmer l’annulation"}
               </Button>
             </DialogFooter>

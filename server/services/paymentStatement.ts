@@ -4,6 +4,7 @@ import type { getDb } from "../db";
 import { buildPaymentStatementPdf } from "../utils/paymentStatementPdf";
 import { applyReceiptDraft, readReceiptDraft } from "./documentDrafts";
 import { readLedger } from "./paymentLedger";
+import { readCancellations } from "./paymentCancellations";
 import { loadDossier, type PaymentReference } from "./paymentPackage";
 import { findReceiptNumbers } from "./receiptNumbers";
 
@@ -22,6 +23,12 @@ export async function loadPaymentStatement(db: Db, reference: PaymentReference):
   }
   for (const entry of entries) {
     lines.push({ at: new Date(entry.paymentDate).toISOString(), receiptNumber: entry.receiptNumber ?? numbers.get(entryReceiptKey(reference, entry.id)) ?? null, label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", method: entry.method, amount: entry.amount, currency: entry.currency, reference: entry.reference });
+  }
+  // Reçus annulés avec remboursement : le reçu reste (annulé) et le remboursement est une ligne négative. Sans remboursement : jamais encaissé, absent.
+  for (const item of await readCancellations(db, reference)) {
+    if (!item.refund) continue;
+    lines.push({ at: item.paidAt, receiptNumber: item.receiptNumber, label: `${item.label} (reçu annulé, remboursé)`, method: item.method, amount: item.amount, currency: item.currency });
+    lines.push({ at: item.refund.at, receiptNumber: item.receiptNumber, label: `Remboursement — ${item.label}`, method: item.refund.method, amount: -item.refund.amount, currency: item.currency, reference: item.refund.reference, refund: true });
   }
   return { dossierNumber: dossier.dossierNumber, fullName: dossier.fullName, destination: dossier.destination, statement: buildStatement(lines) };
 }

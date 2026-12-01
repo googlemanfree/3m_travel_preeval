@@ -1435,6 +1435,8 @@ export const adminRouter = router({
       sessionToken: z.string().min(1).max(512),
       candidateId: z.string().regex(/^(online|agency)_\d+$/),
       reason: z.string().trim().min(8).max(2000),
+      /** Argent restitué au client (absent : aucun remboursement, le paiement est considéré comme jamais encaissé). */
+      refund: z.object({ amount: z.number().positive().max(1_000_000_000), method: z.string().trim().min(1).max(120), reference: z.string().trim().max(120).nullable().optional() }).nullable().optional(),
     }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
@@ -1443,12 +1445,30 @@ export const adminRouter = router({
       const reference = parseAdminCandidateReference(input.candidateId);
       if (!reference) throw new TRPCError({ code: "BAD_REQUEST", message: "Référence dossier invalide." });
       const actor = admin.fullName || admin.email || "Admin";
+      // Montant, mode et date du paiement AVANT l'annulation : ils servent à tracer l'annulation (journal de caisse, relevé, reçu de remboursement).
+      const [{ loadDossier }, { applyReceiptDraft, readReceiptDraft }, { cancellationError }] = await Promise.all([import("../services/paymentPackage"), import("../services/documentDrafts"), import("../../shared/paymentCancellation")]);
+      const paid = await loadDossier(db, reference).catch(() => null);
+      if (paid) applyReceiptDraft(paid, await readReceiptDraft(db, reference));
+      const cancelProblem = paid ? cancellationError(input.reason, input.refund, paid.amount) : null;
+      if (cancelProblem) throw new TRPCError({ code: "BAD_REQUEST", message: cancelProblem });
+      const traceCancellation = async () => {
+        if (!paid) return;
+        const [{ recordCancellation }, { retireReceiptNumber }, { openingReceiptKey }] = await Promise.all([import("../services/paymentCancellations"), import("../services/receiptNumbers"), import("../../shared/receiptNumber")]);
+        await recordCancellation(db, reference, {
+          kind: "opening", receiptNumber: await retireReceiptNumber(db, openingReceiptKey(reference)),
+          fullName: paid.fullName, dossier: paid.dossierNumber, label: "Frais d'ouverture de dossier",
+          amount: paid.amount, currency: paid.currency, method: paid.paymentMethod, paidAt: paid.paymentDate.toISOString(),
+          reason: input.reason.trim().slice(0, 300), cancelledBy: actor,
+          refund: input.refund ? { amount: Math.round(input.refund.amount), method: input.refund.method.trim().slice(0, 120), reference: input.refund.reference?.trim() ? input.refund.reference.trim().slice(0, 120) : null, at: new Date().toISOString() } : null,
+        });
+      };
       if (reference.source === "online") {
         const [application] = await db.select().from(applications).where(eq(applications.id, reference.id)).limit(1);
         if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier en ligne introuvable." });
         if (application.paymentStatus !== "SUCCESS") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le paiement de ce dossier n’est pas validé." });
         await db.update(applications).set({ paymentStatus: "PENDING", dossierStatus: "en_attente_paiement", lastStatusUpdateAt: new Date(), lastStatusUpdatedBy: actor }).where(eq(applications.id, reference.id));
         await db.insert(adminActivityLogs).values({ adminEmail: admin.email, action: "status_changed", evaluationType: "candidate_workflow", evaluationId: String(reference.id), oldStatus: "SUCCESS", newStatus: "PENDING", details: JSON.stringify({ event: "payment_cancelled", reason: input.reason, dossierNumber: application.dossierNumber }) });
+        await traceCancellation();
         return { success: true, dossierNumber: application.dossierNumber, status: "PENDING" as const };
       }
       const [dossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1);
@@ -1456,6 +1476,7 @@ export const adminRouter = router({
       if (dossier.initialPaymentStatus !== "paid") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le paiement de ce dossier n’est pas validé." });
       await db.update(agencyDossiers).set({ initialPaymentStatus: "pending", lastStatusChangeAt: new Date(), lastStatusChangeBy: actor }).where(eq(agencyDossiers.id, reference.id));
       await db.insert(adminActivityLogs).values({ adminEmail: admin.email, action: "status_changed", evaluationType: "candidate_workflow", evaluationId: String(reference.id), oldStatus: "paid", newStatus: "pending", details: JSON.stringify({ event: "payment_cancelled", reason: input.reason, dossierNumber: `3M-AGN-${reference.id.toString().padStart(4, "0")}` }) });
+      await traceCancellation();
       return { success: true, dossierNumber: `3M-AGN-${reference.id.toString().padStart(4, "0")}`, status: "PENDING" as const };
     }),
 
