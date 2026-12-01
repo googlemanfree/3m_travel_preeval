@@ -12,13 +12,19 @@ import { sendEmail } from "../_core/email";
 import type { getDb } from "../db";
 import {
   EMPTY_LEDGER,
+  REFUND_NOTE_MAX,
+  REFUND_POLICIES,
+  REFUND_POLICY_LABEL,
   VOID_REASON_MIN_LENGTH,
   addPaymentError,
   formatMoney,
   ledgerSentence,
+  refundMention,
+  refundPolicyOf,
   summarizeLedger,
   targetTotalError,
   type AddPaymentInput,
+  type RefundPolicy,
   type Ledger,
   type LedgerEntry,
   type LedgerSummary,
@@ -93,6 +99,10 @@ export async function addPayment(db: Db, reference: PaymentReference, input: Add
     reference: input.reference?.trim() ? input.reference.trim().slice(0, 120) : null,
     note: input.note?.trim() ? input.note.trim().slice(0, 300) : null,
     purpose: input.purpose?.trim() ? input.purpose.trim().slice(0, 140) : null,
+    refundPolicy: input.refundPolicy && (REFUND_POLICIES as readonly string[]).includes(input.refundPolicy) ? input.refundPolicy : "to_confirm",
+    refundPolicyNote: input.refundPolicyNote?.trim() ? input.refundPolicyNote.trim().slice(0, REFUND_NOTE_MAX) : null,
+    refundPolicyBy: input.refundPolicy && input.refundPolicy !== "to_confirm" ? actor : null,
+    refundPolicyAt: input.refundPolicy && input.refundPolicy !== "to_confirm" ? now : null,
     recordedBy: actor, recordedAt: now, receiptSentAt: null,
   };
   // Numéro de reçu séquentiel attribué dès l'enregistrement : le reçu (PDF, A5, e-mail, relevé, journal de caisse) le porte toujours.
@@ -137,7 +147,7 @@ async function buildEntryReceipt(db: Db, reference: PaymentReference, entryId: s
     dossierNumber: dossier.dossierNumber, fullName: dossier.fullName, email: dossier.email, amount: entry.amount, currency: entry.currency,
     paymentDate: new Date(entry.paymentDate), paymentMethod: entry.method, paymentReference: entry.reference, validatedBy: options.asRecorded ? entry.recordedBy : actor,
     destination: dossier.destination, visaType: dossier.visaType,
-    complement: { number: entry.number, situation: purpose ? `Montant reçu : ${formatMoney(entry.amount, entry.currency)}.` : ledgerSentence(atThatTime), purpose },
+    complement: { number: entry.number, situation: `${purpose ? `Montant reçu : ${formatMoney(entry.amount, entry.currency)}.` : ledgerSentence(atThatTime)}${refundMention(entry) ? ` ${refundMention(entry)}` : ""}`, purpose },
   };
   const label = purpose ? "Recu-paiement" : "Recu-complementaire";
   return { dossier, ledger, summary, entry, purpose, receiptNumber, input, fileName: `${label}-${entry.number}-${dossier.dossierNumber}.pdf`, pdf: options.pdf === false ? Buffer.alloc(0) : await buildPaymentReceiptPdf(input) };
@@ -159,13 +169,32 @@ export async function generateEntryReceiptA5Html(db: Db, reference: PaymentRefer
     paymentReference: entry.reference,
     agentName: actor || "Conseiller 3M",
     agencyLocation: "Yaoundé — Biyem-Assi",
-    description: purpose ? `${purpose} — dossier ${dossier.dossierNumber}` : `Versement complémentaire n°${entry.number} — dossier ${dossier.dossierNumber}`,
+    description: `${purpose ? `${purpose} — dossier ${dossier.dossierNumber}` : `Versement complémentaire n°${entry.number} — dossier ${dossier.dossierNumber}`}${refundMention(entry) ? ` — ${refundMention(entry)}` : ""}`,
   });
   await db.insert(paymentAuditLogs).values({
     adminName: actor, adminEmail: actor, action: "ledger_receipt_a5_printed", paymentId: reference.id, candidateEmail: dossier.email,
     amount: `${entry.amount} ${entry.currency}`, details: `Reçu A5 du versement n°${entry.number} (${dossier.dossierNumber}) généré pour impression.`,
   }).catch(() => undefined);
   return { html, receiptNumber };
+}
+
+/** Précise (ou corrige) si un versement est remboursable. Tracé : qui, quand, et au journal des paiements. N'altère aucun montant. */
+export async function setRefundPolicy(db: Db, reference: PaymentReference, entryId: string, policy: RefundPolicy, note: string | null, actor: string): Promise<LedgerEntry> {
+  if (!(REFUND_POLICIES as readonly string[]).includes(policy)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choix de remboursabilité inconnu." });
+  const { dossier, ledger } = await loadLedgerState(db, reference);
+  const entry = ledger.entries.find((item) => item.id === entryId);
+  if (!entry || entry.voidedAt) throw new TRPCError({ code: "NOT_FOUND", message: "Versement introuvable ou annulé." });
+  const updated: LedgerEntry = {
+    ...entry, refundPolicy: policy, refundPolicyNote: note?.trim() ? note.trim().slice(0, REFUND_NOTE_MAX) : null,
+    refundPolicyBy: policy === "to_confirm" ? null : actor, refundPolicyAt: policy === "to_confirm" ? null : new Date().toISOString(),
+  };
+  await saveLedger(db, reference, { ...ledger, entries: ledger.entries.map((item) => (item.id === entryId ? updated : item)) });
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_refund_policy_set", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: `${entry.amount} ${entry.currency}`,
+    details: `Dossier ${dossier.dossierNumber} : versement n°${entry.number} — ${REFUND_POLICY_LABEL[policy]}${updated.refundPolicyNote ? ` (${updated.refundPolicyNote})` : ""} (avant : ${REFUND_POLICY_LABEL[refundPolicyOf(entry)]}).`,
+  }).catch(() => undefined);
+  return updated;
 }
 
 /** Génère le PDF d'un reçu pour téléchargement ou impression, sans rien envoyer. */

@@ -97,6 +97,33 @@ describe.skipIf(!URL)("caisse et reçus (vraie base)", () => {
     expect(pdf.fileName).toMatch(/^Releve-paiements-3M-AGN-/);
   });
 
+  it("remboursabilité : choisie à la saisie, modifiable et tracée, imprimée sur le reçu A5 et visible du client seulement si précisée", async () => {
+    const email = `zc${stamp}.remb@mail.test`;
+    const id = await agencyDossier("remb", email, false);
+    const ref = { source: "agency" as const, id };
+    const base = { amount: 20000, currency: "XAF", paymentDate: now.toISOString(), method: "Espèces", sendReceipt: false };
+    const unset = await ledger.addPayment(db, ref, { ...base, purpose: "Traduction des actes" }, "caissier@3m.test");
+    const no = await ledger.addPayment(db, ref, { ...base, purpose: "Frais de dossier consulaire", refundPolicy: "non_refundable", refundPolicyNote: "frais engagés auprès de tiers" }, "caissier@3m.test");
+    expect(unset.entry.refundPolicy).toBe("to_confirm");
+    expect(no.entry).toMatchObject({ refundPolicy: "non_refundable", refundPolicyBy: "caissier@3m.test" });
+    const me = { id: 999011, email };
+    let listed = await client.listClientReceipts(db, me);
+    const byLabel = (label: string) => listed[0].receipts.find((item: any) => item.label === label);
+    expect(byLabel("Traduction des actes").refundMention).toBeNull(); // rien n'est affiché tant que ce n'est pas précisé
+    expect(byLabel("Frais de dossier consulaire").refundMention).toBe("Remboursable : NON (frais engagés auprès de tiers).");
+    const htmlBefore = (await ledger.generateEntryReceiptA5Html(db, ref, unset.entry.id, "caissier@3m.test")).html;
+    expect(htmlBefore).not.toMatch(/Remboursable/);
+    const updated = await ledger.setRefundPolicy(db, ref, unset.entry.id, "refundable", "avant l'envoi du dossier", "responsable@3m.test");
+    expect(updated).toMatchObject({ refundPolicy: "refundable", refundPolicyBy: "responsable@3m.test", amount: 20000 });
+    expect((await ledger.generateEntryReceiptA5Html(db, ref, unset.entry.id, "caissier@3m.test")).html).toContain("Remboursable : OUI (avant l&#39;envoi du dossier).".replace("&#39;", "'"));
+    listed = await client.listClientReceipts(db, me);
+    expect(listed[0].receipts.find((item: any) => item.label === "Traduction des actes").refundMention).toBe("Remboursable : OUI (avant l'envoi du dossier).");
+    const trail = await db.select().from(s.paymentAuditLogs).where(eq(s.paymentAuditLogs.paymentId, id));
+    expect(trail.some((row: any) => row.action === "ledger_refund_policy_set" && /Remboursable.*avant : Remboursabilité à préciser/.test(row.details))).toBe(true);
+    await expect(ledger.setRefundPolicy(db, ref, "n-existe-pas", "refundable", null, "x")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(ledger.setRefundPolicy(db, ref, unset.entry.id, "peut-etre" as never, null, "x")).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("mes reçus : le client voit ses versements, télécharge son PDF, et jamais ceux d'un autre", async () => {
     const mineEmail = `zc${stamp}.client@mail.test`, otherEmail = `zc${stamp}.autre@mail.test`;
     const mineId = await agencyDossier("client", mineEmail, false); // frais d'ouverture non confirmés : seul un autre objet est possible

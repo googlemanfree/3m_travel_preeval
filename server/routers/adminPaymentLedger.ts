@@ -6,7 +6,7 @@ import { readTariffs, saveTariffs } from "../services/openingFeeTariffs";
 import { TARIFF_KINDS, validateTariffs } from "../../shared/openingFeeTariff";
 import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
-import { addPayment, generateEntryReceiptA5Html, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setTargetTotal, voidPayment } from "../services/paymentLedger";
+import { addPayment, generateEntryReceiptA5Html, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setRefundPolicy, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
 import { generateRefundSlipA5Html, readCancellations } from "../services/paymentCancellations";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
@@ -95,11 +95,20 @@ export const adminPaymentLedgerRouter = router({
     note: z.string().trim().max(300).nullable().optional(),
     /** Autre objet que les frais d'ouverture : reçu à part, hors solde. */
     purpose: z.string().trim().max(140).nullable().optional(),
+    /** Remboursable, non remboursable, ou à préciser (défaut). */
+    refundPolicy: z.enum(["refundable", "non_refundable", "to_confirm"]).default("to_confirm"),
+    refundPolicyNote: z.string().trim().max(200).nullable().optional(),
     sendReceipt: z.boolean().default(true),
   })).mutation(async ({ input, ctx }) => {
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
-    const result = await addPayment(db, reference, { amount: input.amount, currency: input.currency, paymentDate: input.paymentDate, method: input.method, reference: input.reference, note: input.note, purpose: input.purpose, sendReceipt: input.sendReceipt }, actor);
+    const result = await addPayment(db, reference, { amount: input.amount, currency: input.currency, paymentDate: input.paymentDate, method: input.method, reference: input.reference, note: input.note, purpose: input.purpose, refundPolicy: input.refundPolicy, refundPolicyNote: input.refundPolicyNote, sendReceipt: input.sendReceipt }, actor);
     return { entry: result.entry, summary: { ...result.summary, activeEntries: undefined }, emailSent: result.emailSent, emailError: result.emailError };
+  }),
+
+  /** Précise (ou corrige) si un versement est remboursable : tracé, aucun montant modifié. */
+  setRefundPolicy: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64), refundPolicy: z.enum(["refundable", "non_refundable", "to_confirm"]), refundPolicyNote: z.string().trim().max(200).nullable().optional() })).mutation(async ({ input, ctx }) => {
+    const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
+    return { entry: await setRefundPolicy(db, reference, input.entryId, input.refundPolicy, input.refundPolicyNote ?? null, actor) };
   }),
 
   resendReceipt: publicProcedure.input(base.extend({ entryId: z.string().min(1).max(64) })).mutation(async ({ input, ctx }) => {

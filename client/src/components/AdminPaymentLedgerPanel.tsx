@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buildLedgerReceiptWhatsApp, formatMoney, ledgerSentence, type LedgerSummary } from "@shared/paymentLedger";
+import { REFUND_NOTE_MAX, REFUND_POLICIES, REFUND_POLICY_LABEL, buildLedgerReceiptWhatsApp, formatMoney, ledgerSentence, refundPolicyOf, type LedgerSummary, type RefundPolicy } from "@shared/paymentLedger";
 import { refundSentence } from "@shared/paymentCancellation";
 import { whatsappLink } from "@shared/candidateRelance";
 
@@ -47,15 +47,23 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
   const [voidRefundAmount, setVoidRefundAmount] = React.useState("");
   const [voidRefundMethod, setVoidRefundMethod] = React.useState("");
 
+  // Remboursabilité d'un versement : à la saisie, puis modifiable (tracé côté serveur).
+  const [refundPolicy, setRefundPolicy] = React.useState<RefundPolicy>("to_confirm");
+  const [refundNote, setRefundNote] = React.useState("");
+  const [editRefund, setEditRefund] = React.useState<string | null>(null);
+  const [editPolicy, setEditPolicy] = React.useState<RefundPolicy>("to_confirm");
+  const [editNote, setEditNote] = React.useState("");
+
   const refresh = () => void utils.adminPaymentLedger.get.invalidate();
   const fail = (title: string) => (error: { message: string }) => toast.error(title, { description: error.message });
   const addPayment = trpc.adminPaymentLedger.addPayment.useMutation({
     onSuccess: (result) => {
       toast.success(`Versement n°${result.entry.number} enregistré`, { description: result.emailSent ? "Le reçu complémentaire a été envoyé au candidat." : result.emailError ? `Reçu non envoyé : ${result.emailError}` : undefined });
-      setAmount(""); setReference(""); setNote(""); setPurpose(""); refresh();
+      setAmount(""); setReference(""); setNote(""); setPurpose(""); setRefundPolicy("to_confirm"); setRefundNote(""); refresh();
     },
     onError: fail("Versement non enregistré"),
   });
+  const setRefund = trpc.adminPaymentLedger.setRefundPolicy.useMutation({ onSuccess: () => { toast.success("Remboursabilité enregistrée"); setEditRefund(null); refresh(); }, onError: fail("Remboursabilité non enregistrée") });
   const setTargetMutation = trpc.adminPaymentLedger.setTarget.useMutation({ onSuccess: () => { toast.success("Total convenu enregistré"); refresh(); }, onError: fail("Total non enregistré") });
   const resend = trpc.adminPaymentLedger.resendReceipt.useMutation({ onSuccess: (result) => { result.sent ? toast.success("Reçu complémentaire envoyé") : toast.error("Reçu non envoyé", { description: result.error ?? undefined }); refresh(); }, onError: fail("Envoi impossible") });
   const voidPayment = trpc.adminPaymentLedger.voidPayment.useMutation({ onSuccess: () => { toast.success("Versement annulé"); setVoidTarget(null); setVoidReason(""); setVoidRefunded(false); setVoidRefundAmount(""); setVoidRefundMethod(""); refresh(); }, onError: fail("Annulation impossible") });
@@ -92,7 +100,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
     onError: fail("Relevé non généré"),
   });
   const reminder = trpc.adminPaymentLedger.sendBalanceReminder.useMutation({ onSuccess: () => toast.success("Rappel de solde envoyé"), onError: fail("Rappel impossible") });
-  const busy = [addPayment, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf, refundSlip].some((mutation) => mutation.isPending);
+  const busy = [addPayment, setRefund, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf, refundSlip].some((mutation) => mutation.isPending);
 
   if (query.isLoading) return <p className="py-6 text-center text-sm text-slate-600">Chargement…</p>;
   if (query.isError || !data) return <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{query.error?.message ?? "Suivi indisponible."}</p>;
@@ -124,20 +132,32 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
       )}
 
       {(
-        <div className="grid gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 sm:grid-cols-4" data-testid="ledger-add-form">
+        <div className="grid gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:grid-cols-4" data-testid="ledger-add-form">
           {!data.paymentConfirmed && <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950 sm:col-span-4" data-testid="ledger-unconfirmed-note">Les frais d'ouverture ne sont pas encore confirmés : vous pouvez néanmoins enregistrer un paiement d'un autre objet (traduction, honoraires, autre prestation) et éditer son reçu.</p>}
-          <div><Label htmlFor="ledger-amount">Montant du versement</Label><Input id="ledger-amount" data-testid="ledger-amount" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d\s]/g, ""))} /></div>
-          <div><Label htmlFor="ledger-method">Mode de paiement</Label><Input id="ledger-method" data-testid="ledger-method" maxLength={120} value={method} onChange={(event) => setMethod(event.target.value)} placeholder="Mobile Money, espèces…" /></div>
-          <div className="sm:col-span-2"><Label htmlFor="ledger-date">Date et heure</Label><Input id="ledger-date" type="datetime-local" value={date} onChange={(event) => setDate(event.target.value)} /></div>
+          <div><Label htmlFor="ledger-amount">Montant du versement</Label><Input className="h-11 text-base" id="ledger-amount" data-testid="ledger-amount" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d\s]/g, ""))} /></div>
+          <div><Label htmlFor="ledger-method">Mode de paiement</Label><Input className="h-11 text-base" id="ledger-method" data-testid="ledger-method" maxLength={120} value={method} onChange={(event) => setMethod(event.target.value)} placeholder="Mobile Money, espèces…" /></div>
+          <div className="sm:col-span-2"><Label htmlFor="ledger-date">Date et heure</Label><Input className="h-11 text-base" id="ledger-date" type="datetime-local" value={date} onChange={(event) => setDate(event.target.value)} /></div>
           <div className="sm:col-span-4" data-testid="ledger-purpose-block">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="ledger-other-purpose" checked={otherPurpose || !data.paymentConfirmed} disabled={!data.paymentConfirmed} onChange={(event) => { setOtherPurpose(event.target.checked); if (!event.target.checked) setPurpose(""); }} />Ce paiement a un autre objet que les frais d'ouverture (traduction, honoraires, autre prestation) : reçu à part, hors solde</label>
-            {(otherPurpose || !data.paymentConfirmed) && <div className="mt-2"><Label htmlFor="ledger-purpose">Objet du paiement</Label><Input id="ledger-purpose" data-testid="ledger-purpose" maxLength={140} value={purpose} onChange={(event) => setPurpose(event.target.value)} placeholder="Ex. Frais de traduction des diplômes" /></div>}
+            {(otherPurpose || !data.paymentConfirmed) && <div className="mt-2"><Label htmlFor="ledger-purpose">Objet du paiement</Label><Input className="h-11 text-base" id="ledger-purpose" data-testid="ledger-purpose" maxLength={140} value={purpose} onChange={(event) => setPurpose(event.target.value)} placeholder="Ex. Frais de traduction des diplômes" /></div>}
           </div>
-          <div className="sm:col-span-2"><Label htmlFor="ledger-reference">Référence de transaction (facultatif)</Label><Input id="ledger-reference" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} /></div>
-          <div className="sm:col-span-2"><Label htmlFor="ledger-note">Note (facultatif)</Label><Input id="ledger-note" maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} /></div>
+          <div className="sm:col-span-2"><Label htmlFor="ledger-reference">Référence de transaction (facultatif)</Label><Input className="h-11 text-base" id="ledger-reference" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} /></div>
+          <div className="sm:col-span-2"><Label htmlFor="ledger-note">Note (facultatif)</Label><Input className="h-11 text-base" id="ledger-note" maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} /></div>
+          <fieldset className="sm:col-span-4 rounded-xl border border-blue-200 bg-white p-3" data-testid="ledger-refund-fieldset">
+            <legend className="px-1 text-sm font-bold text-slate-900">Ce versement est-il remboursable ?</legend>
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Remboursabilité du versement">
+              {REFUND_POLICIES.map((value) => (
+                <label key={value} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-semibold ${refundPolicy === value ? "border-blue-600 bg-blue-50 ring-2 ring-blue-300" : "border-slate-300 bg-white"}`}>
+                  <input type="radio" name="ledger-new-refund" checked={refundPolicy === value} onChange={() => setRefundPolicy(value)} data-testid={`ledger-new-refund-${value}`} />{REFUND_POLICY_LABEL[value]}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-600">Le choix s'imprime sur le reçu et apparaît dans « Mes reçus » du client. Tant qu'il n'est pas précisé, le reçu ne dit rien à ce sujet. Vous pourrez le modifier ensuite.</p>
+            <Input className="mt-2 h-11" aria-label="Précision sur la remboursabilité" maxLength={REFUND_NOTE_MAX} value={refundNote} onChange={(event) => setRefundNote(event.target.value)} placeholder="Précision (facultatif), ex. « avant l'envoi du dossier »" />
+          </fieldset>
           <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" checked={sendReceipt} onChange={(event) => setSendReceipt(event.target.checked)} />Envoyer le reçu complémentaire au candidat par e-mail</label>
           <Button type="button" className="gap-1 bg-blue-700 hover:bg-blue-800" disabled={busy || !Number(amount.replace(/\s/g, "")) || !method.trim() || ((otherPurpose || !data.paymentConfirmed) && purpose.trim().length < 3)} data-testid="ledger-add"
-            onClick={() => addPayment.mutate({ sessionToken, candidateId, amount: Number(amount.replace(/\s/g, "")), currency: summary.currency, paymentDate: new Date(date).toISOString(), method, reference: reference.trim() || null, note: note.trim() || null, purpose: (otherPurpose || !data.paymentConfirmed) && purpose.trim() ? purpose.trim() : null, sendReceipt })}>
+            onClick={() => addPayment.mutate({ sessionToken, candidateId, amount: Number(amount.replace(/\s/g, "")), currency: summary.currency, paymentDate: new Date(date).toISOString(), method, reference: reference.trim() || null, note: note.trim() || null, purpose: (otherPurpose || !data.paymentConfirmed) && purpose.trim() ? purpose.trim() : null, refundPolicy, refundPolicyNote: refundNote.trim() || null, sendReceipt })}>
             {addPayment.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Enregistrer le versement
           </Button>
         </div>
@@ -145,26 +165,68 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
 
       <div data-testid="ledger-entries">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold text-slate-800">Reçus supplémentaires du dossier</h4>
+          <h4 className="text-lg font-bold text-slate-950">Reçus supplémentaires du dossier</h4>
           <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid="ledger-statement" title="Tout ce que le client a versé, reçu par reçu (PDF)" onClick={() => statementPdf.mutate({ sessionToken, candidateId })}><Download className="h-3 w-3" />Relevé de paiements (PDF)</Button>
         </div>
         {data.entries.length === 0 ? <p className="text-sm text-slate-600">Aucun reçu supplémentaire pour l'instant : ajoutez un versement ci-dessus, le reçu est généré à la demande (téléchargement, impression ou envoi).</p> : (
-          <ul className="space-y-2">
+          <ul className="space-y-4">
             {data.entries.map((entry) => (
-              <li key={entry.id} className={`rounded-lg border p-2 text-sm ${entry.voidedAt ? "border-slate-200 bg-slate-50 text-slate-500 line-through" : "border-slate-200 bg-white"}`} data-testid={`ledger-entry-${entry.number}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span><strong>n°{entry.number}</strong>{entry.receiptNumber ? <span className="ml-1 font-mono text-xs text-slate-600" data-testid={`ledger-receipt-number-${entry.number}`}>{entry.receiptNumber}</span> : null}{entry.purpose ? <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-900">{entry.purpose}</span> : null} · {formatMoney(entry.amount, entry.currency)} · {entry.method} · {new Date(entry.paymentDate).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
-                  {!entry.voidedAt && (
-                    <span className="flex gap-1">
-                      <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid={`ledger-a5-${entry.number}`} title="Imprimer le reçu A5 (caisse)" onClick={() => printA5.mutate({ sessionToken, candidateId, entryId: entry.id })}><Printer className="h-3 w-3" />A5</Button>
-                      {(() => { const link = whatsappLink(data.whatsapp, buildLedgerReceiptWhatsApp({ fullName: data.fullName, amount: entry.amount, currency: entry.currency, purpose: entry.purpose, number: entry.number, dossierNumber: data.dossierNumber })); return link ? <a href={link} target="_blank" rel="noopener noreferrer" data-testid={`ledger-whatsapp-${entry.number}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-300 px-2 text-xs font-medium text-emerald-900 hover:bg-emerald-50"><MessageCircle className="h-3 w-3" />WhatsApp</a> : <span className="inline-flex h-7 items-center px-2 text-xs text-slate-500" data-testid={`ledger-whatsapp-none-${entry.number}`} title="Aucun numéro WhatsApp pour ce dossier">Pas de WhatsApp</span>; })()}
-                      <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} data-testid={`ledger-download-${entry.number}`} onClick={() => downloadReceipt.mutate({ sessionToken, candidateId, entryId: entry.id })}><Download className="h-3 w-3" />Télécharger le PDF</Button>
-                      <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} onClick={() => resend.mutate({ sessionToken, candidateId, entryId: entry.id })}><Send className="h-3 w-3" />{entry.receiptSentAt ? "Renvoyer le reçu" : "Envoyer le reçu"}</Button>
-                      <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs text-rose-800" disabled={busy} data-testid={`ledger-void-${entry.number}`} onClick={() => { setVoidTarget(entry.id); setVoidReason(""); setVoidRefunded(false); setVoidRefundAmount(String(entry.amount)); setVoidRefundMethod(""); }}><Undo2 className="h-3 w-3" />Annuler</Button>
-                    </span>
-                  )}
+              <li key={entry.id} className={`rounded-2xl border p-4 text-base shadow-sm ${entry.voidedAt ? "border-slate-200 bg-slate-50 text-slate-500" : "border-slate-200 bg-white"}`} data-testid={`ledger-entry-${entry.number}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-slate-900 px-2 py-0.5 text-sm font-bold text-white">n°{entry.number}</span>
+                      {entry.receiptNumber ? <span className="rounded-md border border-slate-300 bg-slate-50 px-2 py-0.5 font-mono text-sm font-semibold text-slate-800" data-testid={`ledger-receipt-number-${entry.number}`}>{entry.receiptNumber}</span> : <span className="text-sm text-amber-800">reçu à numéroter</span>}
+                      {entry.purpose ? <span className="rounded-md bg-violet-100 px-2 py-0.5 text-sm font-semibold text-violet-900">{entry.purpose}</span> : <span className="rounded-md bg-sky-100 px-2 py-0.5 text-sm font-semibold text-sky-900">Frais d'ouverture (complément)</span>}
+                      {entry.voidedAt && <span className="rounded-md bg-rose-100 px-2 py-0.5 text-sm font-bold text-rose-900">ANNULÉ</span>}
+                    </div>
+                    {!entry.voidedAt && (() => {
+                      const policy = refundPolicyOf(entry);
+                      const tone = policy === "refundable" ? "border-emerald-300 bg-emerald-50 text-emerald-950" : policy === "non_refundable" ? "border-rose-300 bg-rose-50 text-rose-950" : "border-amber-300 bg-amber-50 text-amber-950";
+                      return (
+                        <div className="flex flex-wrap items-center gap-2" data-testid={`ledger-refund-${entry.number}`} data-policy={policy}>
+                          <span className={`rounded-lg border px-3 py-1 text-sm font-bold ${tone}`}>{policy === "refundable" ? "✔ " : policy === "non_refundable" ? "✖ " : "? "}{REFUND_POLICY_LABEL[policy]}</span>
+                          {entry.refundPolicyNote ? <span className="text-sm text-slate-700">{entry.refundPolicyNote}</span> : null}
+                          <button type="button" className="text-sm font-semibold text-blue-800 underline-offset-2 hover:underline" data-testid={`ledger-refund-edit-${entry.number}`} onClick={() => { setEditRefund(editRefund === entry.id ? null : entry.id); setEditPolicy(policy); setEditNote(entry.refundPolicyNote ?? ""); }}>{editRefund === entry.id ? "Fermer" : "Préciser / modifier"}</button>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  <p className={`text-2xl font-black tabular-nums ${entry.voidedAt ? "text-slate-500 line-through" : "text-slate-950"}`} data-testid={`ledger-amount-${entry.number}`}>{formatMoney(entry.amount, entry.currency)}</p>
                 </div>
-                <p className="text-xs text-slate-600">{entry.receiptSentAt ? `Reçu envoyé le ${new Date(entry.receiptSentAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}` : "Reçu non envoyé"} · saisi par {entry.recordedBy}{entry.reference ? ` · réf. ${entry.reference}` : ""}{entry.note ? ` · ${entry.note}` : ""}{entry.voidedAt ? ` · annulé : ${entry.voidReason}` : ""}</p>
+                <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                  <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Mode de paiement</dt><dd className="font-medium text-slate-900">{entry.method}</dd></div>
+                  <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Date du paiement</dt><dd className="font-medium text-slate-900">{new Date(entry.paymentDate).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+                  <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Saisi par</dt><dd className="break-all font-medium text-slate-900">{entry.recordedBy}</dd></div>
+                  <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Référence</dt><dd className="break-all font-medium text-slate-900">{entry.reference ?? "—"}</dd></div>
+                </dl>
+                <p className="mt-2 text-sm text-slate-600" data-testid={`ledger-sent-${entry.number}`}>{entry.receiptSentAt ? `✔ Reçu envoyé le ${new Date(entry.receiptSentAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}` : "Reçu non envoyé au client"}{entry.note ? ` · ${entry.note}` : ""}{entry.voidedAt ? ` · annulé : ${entry.voidReason}` : ""}</p>
+                {editRefund === entry.id && !entry.voidedAt && (
+                  <div className="mt-3 space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-4" data-testid={`ledger-refund-form-${entry.number}`}>
+                    <p className="text-sm font-semibold text-slate-900">Ce versement est-il remboursable ? Le choix apparaît sur le reçu et dans « Mes reçus » du client.</p>
+                    <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Remboursabilité">
+                      {REFUND_POLICIES.map((value) => (
+                        <label key={value} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-semibold ${editPolicy === value ? "border-blue-600 bg-white ring-2 ring-blue-300" : "border-slate-300 bg-white"}`}>
+                          <input type="radio" name={`refund-${entry.number}`} checked={editPolicy === value} onChange={() => setEditPolicy(value)} data-testid={`ledger-refund-option-${value}`} />{REFUND_POLICY_LABEL[value]}
+                        </label>
+                      ))}
+                    </div>
+                    <div><Label htmlFor={`refund-note-${entry.number}`}>Précision (facultatif, ex. « avant l'envoi du dossier »)</Label><Input id={`refund-note-${entry.number}`} className="h-11" maxLength={REFUND_NOTE_MAX} value={editNote} onChange={(event) => setEditNote(event.target.value)} /></div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" className="h-11" disabled={busy} data-testid="ledger-refund-save" onClick={() => setRefund.mutate({ sessionToken, candidateId, entryId: entry.id, refundPolicy: editPolicy, refundPolicyNote: editNote.trim() || null })}>Enregistrer</Button>
+                      <Button type="button" variant="outline" className="h-11" onClick={() => setEditRefund(null)}>Fermer</Button>
+                    </div>
+                  </div>
+                )}
+                {!entry.voidedAt && (
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                    <Button type="button" variant="outline" className="h-10 gap-2 px-3 text-sm" disabled={busy} data-testid={`ledger-a5-${entry.number}`} title="Imprimer le reçu A5 (caisse)" onClick={() => printA5.mutate({ sessionToken, candidateId, entryId: entry.id })}><Printer className="h-4 w-4" />Imprimer A5</Button>
+                    {(() => { const link = whatsappLink(data.whatsapp, buildLedgerReceiptWhatsApp({ fullName: data.fullName, amount: entry.amount, currency: entry.currency, purpose: entry.purpose, number: entry.number, dossierNumber: data.dossierNumber })); return link ? <a href={link} target="_blank" rel="noopener noreferrer" data-testid={`ledger-whatsapp-${entry.number}`} className="inline-flex h-10 items-center gap-2 rounded-md border border-emerald-300 px-3 text-sm font-medium text-emerald-900 hover:bg-emerald-50"><MessageCircle className="h-4 w-4" />WhatsApp</a> : <span className="inline-flex h-10 items-center px-3 text-sm text-slate-500" data-testid={`ledger-whatsapp-none-${entry.number}`} title="Aucun numéro WhatsApp pour ce dossier">Pas de WhatsApp</span>; })()}
+                    <Button type="button" variant="outline" className="h-10 gap-2 px-3 text-sm" disabled={busy} data-testid={`ledger-download-${entry.number}`} onClick={() => downloadReceipt.mutate({ sessionToken, candidateId, entryId: entry.id })}><Download className="h-4 w-4" />Télécharger le PDF</Button>
+                    <Button type="button" variant="outline" className="h-10 gap-2 px-3 text-sm" disabled={busy} onClick={() => resend.mutate({ sessionToken, candidateId, entryId: entry.id })}><Send className="h-4 w-4" />{entry.receiptSentAt ? "Renvoyer le reçu" : "Envoyer le reçu"}</Button>
+                    <Button type="button" variant="ghost" className="ml-auto h-10 gap-2 px-3 text-sm text-rose-800" disabled={busy} data-testid={`ledger-void-${entry.number}`} onClick={() => { setVoidTarget(entry.id); setVoidReason(""); setVoidRefunded(false); setVoidRefundAmount(String(entry.amount)); setVoidRefundMethod(""); }}><Undo2 className="h-4 w-4" />Annuler ce versement</Button>
+                  </div>
+                )}
                 {voidTarget === entry.id && !entry.voidedAt && (
                   <div className="mt-2 space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3" data-testid={`ledger-void-form-${entry.number}`}>
                     <Label htmlFor={`void-reason-${entry.number}`}>Motif de l'annulation (obligatoire)</Label>
