@@ -155,7 +155,7 @@ const PROCEDURE_DETAILS: Record<string, {
       "Certificat médical",
       "Justificatif de logement au Luxembourg",
     ],
-    budgetDetail: "Salaire minimum légal : 3 165 EUR/mois net. Frais de visa : 80 EUR. Frais de déménagement : 500 000–1 500 000 FCFA",
+    budgetDetail: "Salaire minimum légal : 3 165 EUR/mois net. Frais de visa : selon le type (Schengen C : 90 EUR depuis le 11 juin 2024 ; taxe du titre de séjour : 80 EUR après accord), à confirmer sur Guichet.lu. Frais de déménagement : 500 000–1 500 000 FCFA",
     processSteps: [
       "Identification et signature du contrat avec l'employeur",
       "Dépôt du dossier au MAEE Luxembourg",

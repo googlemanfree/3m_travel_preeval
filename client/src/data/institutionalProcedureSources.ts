@@ -472,7 +472,7 @@ export const INSTITUTIONAL_PROCEDURE_SOURCES: InstitutionalProcedureSource[] = [
       "Vérifier d’abord si votre nationalité est soumise à visa (assistant France-Visas)",
       "Passeport : validité d’au moins 3 mois après la date prévue de départ de l’espace Schengen, délivré depuis moins de 10 ans, avec pages libres",
       "Justificatifs adaptés au motif (hébergement, ressources, assurance voyage, billet) — la liste exacte dépend de votre situation",
-      "Frais indicatifs barème UE : 80 EUR (adulte, visa Schengen C) — confirmez le montant exact sur France-Visas"
+      "Frais barème UE : 90 EUR (adulte, visa Schengen C, depuis le 11 juin 2024 ; vérifié le 1er décembre 2026) — confirmez le montant exact sur France-Visas"
     ],
     "caveat": "Court séjour Schengen ≠ séjour touristique de plus de 3 mois. Les pièces, délais et frais varient selon la nationalité et le motif ; confirmez toujours sur France-Visas avant toute demande."
   },

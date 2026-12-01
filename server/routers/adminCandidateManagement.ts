@@ -2343,6 +2343,35 @@ export const adminCandidateManagementRouter = router({
       return { date: data.date, voided: data.voided, truncated: data.truncated, ...buildCashJournal(data.lines, input.countedAmount == null ? null : { amount: input.countedAmount, currency: input.currency }) };
     }),
 
+  /** Agenda unifié : séjours confirmés, départs de vol, rendez-vous et passeports à renouveler sur les jours à venir. Lecture seule. */
+  unifiedAgenda: publicProcedure
+    .input(z.object({ days: z.number().int().min(7).max(180).default(60) }).optional())
+    .query(async ({ ctx, input }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { todayLocal } = await import("../../shared/cashJournal");
+      const { addDays, countByKind } = await import("../../shared/unifiedAgenda");
+      const { loadUnifiedAgenda } = await import("../services/unifiedAgenda");
+      const from = todayLocal();
+      const to = addDays(from, input?.days ?? 60);
+      const events = await loadUnifiedAgenda(db, from, to);
+      return { from, to, events, counts: countByKind(events) };
+    }),
+
+  /** Rapport de transparence d'un trimestre : chiffres agrégés, sans nom, en brouillon (jamais publié d'ici). Lecture seule. */
+  transparencyReport: publicProcedure
+    .input(z.object({ year: z.number().int().min(2024).max(2100), quarter: z.number().int().min(1).max(4) }))
+    .query(async ({ ctx, input }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+      const { loadTransparencyReport } = await import("../services/transparencyReport");
+      const { renderTransparencyText } = await import("../../shared/transparencyReport");
+      const report = await loadTransparencyReport(db, input.year, input.quarter as 1 | 2 | 3 | 4);
+      return { report, text: renderTransparencyText(report) };
+    }),
+
   /** Diagnostic des limites de débit : ce que le serveur voit comme adresse de l'appelant (masquée, sans donnée personnelle). */
   clientAddressCheck: publicProcedure.query(async ({ ctx }) => {
     await requireAdminSessionFromCookie(ctx.req.headers.cookie);

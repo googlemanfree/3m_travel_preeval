@@ -23,8 +23,10 @@ describe("suite audit suivante — overlay, frais, SEO, preuves, CTA", () => {
     expect(fees).toContain("luxembourg-visiteur");
     expect(fees).toContain("currency: \"EUR\"");
     expect(fees).toContain("currency: \"CAD\"");
-    expect(fees).toContain("80 EUR");
-    expect(procedures).toContain("80 EUR (Schengen C adulte — barème UE)");
+    // Visa Schengen C adulte : 90 EUR depuis le 11 juin 2024 (voir shared/officialFees.ts et server/montantsOfficiels.test.ts).
+    expect(fees).toContain("SCHENGEN_C_FEE_LABEL");
+    expect(procedures).toContain("90 EUR (Schengen C adulte — barème UE depuis le 11 juin 2024)");
+    expect(procedures).not.toContain("80 EUR (Schengen C adulte");
     expect(procedures).toContain("155 CAD + 85 CAD biométrie");
     expect(detail).toContain("getVerifiedProcedureFee");
     expect(detail).toContain("procedure-fee-summary");

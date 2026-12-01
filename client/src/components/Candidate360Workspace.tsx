@@ -1123,7 +1123,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900">
                       {item.viewingRedundant
-                        ? `Fusionner avec ${item.activeDossierReference}`
+                        ? `Dossier actif déjà ouvert : ${item.activeDossierReference}`
                         : `Archiver ${item.reference}`}
                       <Badge className={`ml-2 ${item.confidence === "certain" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
                         {item.confidence === "certain" ? "Certain" : "À vérifier"}
@@ -1153,9 +1153,9 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
                       data-testid="candidate360-duplicate-archive"
                       onClick={() => {
                         const label = item.viewingRedundant
-                          ? `Archiver ${item.reference} et conserver ${item.activeDossierReference}`
+                          ? `Archiver le pré-compte ${item.reference} et conserver le dossier actif ${item.activeDossierReference}`
                           : `Archiver le pré-compte ${item.reference}`;
-                        if (!window.confirm(`${label} ? Action réversible (corbeille).`)) return;
+                        if (!window.confirm(`${label} ?\n\nRien n'est fusionné ni déplacé : le pré-compte part en corbeille (vous pourrez le restaurer), le dossier actif reste tel quel. Votre nom et la date sont enregistrés dans le journal.`)) return;
                         archiveRedundantMutation.mutate({
                           sessionToken,
                           items: [{ kind: item.kind, id: item.id }],
@@ -1164,7 +1164,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
                       }}
                     >
                       {archiveRedundantMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                      {item.viewingRedundant ? "Fusionner (archiver)" : "Archiver le doublon"}
+                      {item.viewingRedundant ? "Archiver ce pré-compte (rien n'est déplacé)" : "Archiver le doublon"}
                     </Button>
                   </div>
                 </li>
