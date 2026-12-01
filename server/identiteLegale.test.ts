@@ -32,9 +32,9 @@ const scanned = FILES.filter((file) => !SELF.some((name) => file.endsWith(name))
 
 describe("identité légale : source unique", () => {
   it("les données officielles sont celles de la direction", () => {
-    expect(LEGAL_IDENTITY).toMatchObject({ legalName: "3M GROUP SARL", brandName: "3M TRAVEL AGENCY", legalForm: "SARL unipersonnelle", rccm: "CM-NSI-01-2026-B13-01038", niu: "M092618996818Q", shareCapital: "1 000 000 FCFA" });
-    expect(LEGAL_ENTITY).toBe("3M GROUP SARL (SARL unipersonnelle, capital 1 000 000 FCFA)");
-    expect(LEGAL_ENTITY_EN).toContain("capital FCFA 1,000,000");
+    expect(LEGAL_IDENTITY).toMatchObject({ legalName: "3M GROUP SARL", brandName: "3M TRAVEL AGENCY", legalForm: "SARL unipersonnelle", rccm: "CM-NSI-01-2026-B13-01038", niu: "M092618996818Q" });
+    expect(LEGAL_ENTITY).toBe("3M GROUP SARL (SARL unipersonnelle)");
+    expect(LEGAL_ENTITY_EN).toBe("3M GROUP SARL (single-member limited company, SARL unipersonnelle)");
   });
   it("le site, la marque et le papier à en-tête lisent ce fichier (aucune copie parallèle)", () => {
     expect(COMPANY_PROFILE.legalIdentifiers.registration).toBe(LEGAL_IDENTITY.rccm);
@@ -131,5 +131,64 @@ describe("rappel « activité depuis 2019 »", () => {
       expect(html, path).not.toMatch(/depuis 2019|enregistrée depuis|since 2019/i);
     }
     for (const file of ["client/src/components/Footer.tsx", "client/src/pages/MentionsLegales.tsx", "client/src/pages/ConditionsUtilisation.tsx", "client/src/pages/VerifierAgence.tsx"]) expect(read(file), file).not.toMatch(/depuis 2019|enregistrée depuis/i);
+  });
+});
+
+describe("capital social : retiré partout", () => {
+  it("la source unique ne porte plus de capital, et aucun texte d'identité ne l'affiche", () => {
+    expect("shareCapital" in LEGAL_IDENTITY).toBe(false);
+    expect("shareCapital" in COMPANY_PROFILE).toBe(false);
+    for (const text of [LEGAL_ENTITY, LEGAL_ENTITY_EN, LEGAL_LINE]) expect(text).not.toMatch(/capital/i);
+  });
+  it("aucune page publique, aucun document ni aucune image légale n'affiche le capital de la société", () => {
+    const template = '<!doctype html><html lang="fr"><head><title>t</title></head><body><div id="root"><!--prerender-app--></div></body></html>';
+    for (const path of ["/", "/mentions-legales", "/about", "/contact", "/conditions-utilisation", "/politique-confidentialite"]) {
+      expect(composePublicPrerender(template, path).html, path).not.toMatch(/capital (social|de|1)|au capital|1 000 000 FCFA, RCCM/i);
+    }
+    expect(renderOgImageSvg("3M TRAVEL AGENCY", "/")).not.toMatch(/capital/i);
+    const bad: string[] = [];
+    for (const file of scanned) {
+      if (/procedureData|protocole-accord-02|agreementProtocolCountryTemplates\.ts|i18n\/(batches|frToEn)|\.test\./.test(file)) continue;
+      if (/(au capital(?! humain)|capital social|capital de la société|capital 1 000 000)/i.test(readFileSync(file, "utf8"))) bad.push(file.replace(root, ""));
+    }
+    expect(bad).toEqual([]);
+    const agreements = read("shared/agreementProtocolCountryTemplates.ts");
+    expect(agreements).not.toMatch(/au capital enregistré|capital 1 000 000/);
+  });
+});
+
+describe("assistant du site : « Assistant virtuel 3M », explicitement automatique", () => {
+  it("le nom affiché est celui de l'assistant virtuel, jamais une personne ; les consignes imposent la transparence et la citation des sources", () => {
+    const prompt = read("shared/aureolSiteKnowledge.ts");
+    expect(prompt).toContain('Tu es l\'"Assistant virtuel 3M", l\'assistant automatique (intelligence artificielle)');
+    expect(prompt).toMatch(/TRANSPARENCE : tu es un assistant automatique/);
+    expect(prompt).toMatch(/SOURCES : quand tu t'appuies sur une fiche pays ou un guide, cite la source officielle et sa date de dernière vérification/);
+    expect(prompt).not.toMatch(/Ne mentionne jamais l'utilisation d'un outil automatisé/);
+    for (const file of ["client/src/components/AiCopilotWidgetEnhanced.tsx", "client/src/components/AureolAssistantChat.tsx", "client/src/components/AureolQuestionField.tsx"]) {
+      const text = read(file);
+      expect(text, file).toMatch(/Assistant virtuel 3M/);
+      expect(text, file).not.toMatch(/je suis Aureol|I am Aureol|Aureol —|Demander à Aureol|Ask Aureol/);
+    }
+    expect(read("client/src/components/AiCopilotWidgetEnhanced.tsx")).toMatch(/assistant automatique \(intelligence artificielle\), pas un conseiller humain/);
+    expect(read("client/src/pages/AdminDashboard.tsx")).toMatch(/Assistant virtuel 3M \(assistant automatique\)/);
+  });
+});
+
+describe("taux de satisfaction FAQ sans vote", () => {
+  it("« — » à l'écran, null côté serveur : jamais 100 % sans aucun vote", () => {
+    const server = read("server/routers/admin.ts");
+    expect(server).toMatch(/const satisfactionRate = totalVotes > 0 \? Math\.round\(\(totalHelpful \/ totalVotes\) \* 100\) : null;/);
+    expect(server).toMatch(/const qRate = qTotal > 0 \? Math\.round\(\(stats\.helpful \/ qTotal\) \* 100\) : null;/);
+    expect(read("client/src/pages/AdminDashboard.tsx")).toMatch(/satisfactionRate === null \? "—"/);
+  });
+});
+
+describe("isolation des sessions dans le même navigateur", () => {
+  it("la connexion et la déconnexion candidat vident tout le cache des données", () => {
+    const hook = read("client/src/hooks/useCandidateAuth.ts");
+    expect((hook.match(/clearAllClientCaches\(\)/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(hook).toMatch(/const login = useCallback\([^)]*\) => \{[\s\S]{0,200}clearAllClientCaches\(\)/);
+    expect(hook).toMatch(/const logout = useCallback\(\(\) => \{[\s\S]{0,500}clearAllClientCaches\(\)/);
+    expect(read("client/src/main.tsx")).toMatch(/registerQueryClient\(queryClient\)/);
   });
 });

@@ -7,7 +7,7 @@ import { whatsAppMessageForPage } from "@/lib/whatsappContext";
 
 /**
  * Point de contact WhatsApp global, discret et toujours accessible.
- * Le bouton Aureol est monté séparément par App.tsx pour éviter tout chevauchement.
+ * Le bouton de l’Assistant virtuel 3M est monté séparément par App.tsx pour éviter tout chevauchement.
  * Le message est adapté à la page consultée (procédure, vols, assurance…).
  */
 export function FloatingActionMenu() {

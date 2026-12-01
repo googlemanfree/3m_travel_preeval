@@ -98,7 +98,7 @@ export const FLIGHT_BOOKING_STEPS: Array<{ title: string; text: string }> = [
 
 export const FLIGHT_ADVANTAGES: Array<{ title: string; text: string }> = [
   { title: "Tarifs comparés, origine indiquée", text: "Chaque résultat précise d’où vient le tarif, et signale un résultat mémorisé ou de démonstration." },
-  { title: "Un conseiller à chaque étape", text: "Assistance WhatsApp, agence physique, et assistant Aureol pour préparer un itinéraire sur mesure." },
+  { title: "Un conseiller à chaque étape", text: "Assistance WhatsApp, agence physique, et Assistant virtuel 3M (assistant automatique) pour préparer un itinéraire sur mesure." },
   { title: "Paiement en ligne ou en agence", text: "Vous choisissez ce qui vous rassure ; votre PNR est validé avant tout règlement." },
   { title: "Un seul interlocuteur pour tout le voyage", text: "Visa, assurance, hôtel et billet : votre dossier reste au même endroit." },
 ];

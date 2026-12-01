@@ -3,6 +3,7 @@
  * Stocke le JWT dans localStorage et l'injecte dans les headers tRPC.
  */
 import { useCallback, useEffect, useState } from "react";
+import { clearAllClientCaches } from "@/lib/queryClientRegistry";
 
 const STORAGE_KEY = "3m_candidate_token";
 const CANDIDATE_KEY = "3m_candidate_info";
@@ -49,6 +50,8 @@ export function useCandidateAuth() {
    * selon le choix "Se souvenir de moi". Ici on se contente de mettre à jour le state.
    */
   const login = useCallback((newToken: string, info: CandidateInfo) => {
+    // Un autre compte peut avoir été utilisé dans ce navigateur : on efface tout ce qui restait en mémoire.
+    clearAllClientCaches();
     setToken(newToken);
     setCandidate(info);
   }, []);
@@ -60,6 +63,7 @@ export function useCandidateAuth() {
     sessionStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(CANDIDATE_KEY);
     sessionStorage.removeItem(EXPIRY_KEY);
+    clearAllClientCaches();
     setToken(null);
     setCandidate(null);
   }, []);

@@ -40,7 +40,6 @@ export default function MentionsLegales() {
                 Enseigne commerciale : <strong>{COMPANY_PROFILE.publicName}</strong>
               </li>
               <li>Forme juridique : {COMPANY_PROFILE.legalForm}</li>
-              <li>Capital social : {COMPANY_PROFILE.shareCapital}</li>
               <li>
                 Immatriculation (RCCM) : {COMPANY_PROFILE.legalIdentifiers.registration} — {identity.registryAuthority}
               </li>
