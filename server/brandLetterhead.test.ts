@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import { describe, expect, it } from "vitest";
 import { applyLetterhead, BRAND, letterheadLayout, renderBrandedEmailHtml, serviceFocusLabel } from "../shared/brandLetterhead";
 import { buildPaymentReceiptEmailHtml, buildPaymentReceiptPdf } from "./utils/paymentReceipt";
+import { LEGAL_LINE } from "../shared/legalIdentity";
 
 describe("papier à en-tête officiel", () => {
   it("conserve les deux bandeaux dans le dossier public Vite", () => {
@@ -38,9 +39,9 @@ describe("papier à en-tête officiel", () => {
 
   it("les coordonnées légales et l'identité sont celles de l'agence, échappées dans l'e-mail", () => {
     const html = renderBrandedEmailHtml({ title: "<b>Titre</b>", bodyHtml: "<p>ok</p>", reference: "3M-AGN-0001" });
-    expect(html).toContain("RC/YAO/2019/A/2567");
+    expect(html).toContain("CM-NSI-01-2026-B13-01038");
     expect(html).toContain("M092618996818Q");
-    expect(html).toContain("3M Group SARL");
+    expect(html).toContain("3M GROUP SARL");
     expect(html).toContain("&lt;b&gt;Titre&lt;/b&gt;");
     expect(html).toContain("3M-AGN-0001");
   });
@@ -68,7 +69,7 @@ describe("papier à en-tête officiel", () => {
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
     const html = buildPaymentReceiptEmailHtml(input);
     expect(html).toContain("Visa travail · Canada");
-    expect(html).toContain("RC/YAO/2019/A/2567");
+    expect(html).toContain("CM-NSI-01-2026-B13-01038");
   });
 });
 
@@ -79,7 +80,7 @@ describe("habillage automatique des e-mails existants", () => {
     const framed = frameLegacyEmailHtml(legacy);
     expect(framed).toContain("Contenu d'origine");
     expect(framed).toContain("Accompagnement visa et mobilité internationale");
-    expect(framed).toContain("RC/YAO/2019/A/2567");
+    expect(framed).toContain("CM-NSI-01-2026-B13-01038");
     expect(framed.startsWith(BRAND_EMAIL_MARKER)).toBe(true);
     expect(framed.match(/<html/g)?.length).toBe(1);
     expect(frameLegacyEmailHtml(framed)).toBe(framed);
@@ -95,7 +96,8 @@ describe("habillage automatique des e-mails existants", () => {
 });
 
 describe("identité légale peinte dans les bandeaux", () => {
-  const legalLine = `${BRAND.legalName} · RC : ${BRAND.rc} · NIU : ${BRAND.niu}`;
+  // Source unique : shared/legalIdentity.ts (le papier à en-tête et ses images générées doivent la reprendre à l'identique).
+  const legalLine = LEGAL_LINE;
 
   it("le pied de page des PDF (images générées) porte la mention légale officielle", () => {
     const generated = readFileSync(resolve(process.cwd(), "shared/brandLetterheadAssets.ts"), "utf8");

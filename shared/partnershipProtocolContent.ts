@@ -19,7 +19,6 @@ export type PartnershipProtocolProvider = {
   legalName: string;
   commercialName: string;
   legalForm: string;
-  shareCapital: string;
   registration: string;
   registryAuthority: string;
   taxpayerId: string;
@@ -123,7 +122,7 @@ export function buildPartnershipProtocolText(variables: PartnershipProtocolVaria
 
   const blocks: string[] = [
     "Entre les soussignés",
-    `${provider.legalName}, ${lowerFirst(provider.legalForm)}, au capital de ${noBreak(provider.shareCapital)}, immatriculée sous le numéro ${provider.registration}, ${provider.registryAuthority}, identifiant fiscal ${provider.taxpayerId}, dont le siège est situé à ${provider.addressLine}, exploitant l’enseigne commerciale ${provider.commercialName}, représentée par ${provider.representativeName}, ${provider.representativeTitle}, ci-après « 3M ».`,
+    `${provider.legalName}, ${lowerFirst(provider.legalForm)}, immatriculée sous le numéro ${provider.registration}, ${provider.registryAuthority}, identifiant fiscal ${provider.taxpayerId}, dont le siège est situé à ${provider.addressLine}, exploitant l’enseigne commerciale ${provider.commercialName}, représentée par ${provider.representativeName}, ${provider.representativeTitle}, ci-après « 3M ».`,
     `Et : ${partnerParty}`,
     "3M et le Partenaire sont ci-après désignés ensemble « les Parties ».",
     "Préambule",

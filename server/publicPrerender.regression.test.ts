@@ -9,7 +9,7 @@ describe("pré-rendu public indexable", () => {
     const rendered = composePublicPrerender(template, "/procedures");
     expect(rendered.status).toBe(200);
     expect(rendered.html).toContain("<h1>Procédures par destination</h1>");
-    expect(rendered.html).toContain("RC/YAO/2019/A/2567 · NIU M092618996818Q");
+    expect(rendered.html).toContain("CM-NSI-01-2026-B13-01038 · NIU M092618996818Q");
     expect(rendered.html).toContain('<link rel="canonical" href="https://www.3mtravelagency.com/procedures" />');
     expect((rendered.html.match(/<title>/g) ?? []).length).toBe(1);
   });
@@ -120,22 +120,22 @@ describe("pré-rendu public indexable", () => {
     expect(about.html).toContain('"@type":"Person"');
     expect(about.html).toContain('"@type":"AboutPage"');
     expect(about.html).toContain("fondateur");
-    expect(about.html).toContain("<h1>Aureol DONFACK, fondateur et PDG de 3M Group SARL</h1>");
-    expect(about.html).toContain('"legalName":"3M Group SARL"');
+    expect(about.html).toContain("<h1>Aureol DONFACK, fondateur et PDG de 3M GROUP SARL</h1>");
+    expect(about.html).toContain('"legalName":"3M GROUP SARL"');
     expect(about.html).toContain('"givenName":"Aureol"');
     expect(about.html).toContain('"familyName":"DONFACK"');
   });
 
-  it("l’accueil rattache Aureol DONFACK à 3M Group SARL dans le JSON-LD", () => {
+  it("l’accueil rattache Aureol DONFACK à 3M GROUP SARL dans le JSON-LD", () => {
     const home = composePublicPrerender(template, "/");
     const jsonLd = home.html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "";
     const graph = (JSON.parse(jsonLd) as { "@graph": Array<Record<string, unknown>> })["@graph"];
     const organization = graph.find((node) => node["@type"] === "Organization") as Record<string, unknown>;
     const person = graph.find((node) => node["@type"] === "Person") as Record<string, unknown>;
-    expect(organization?.legalName).toBe("3M Group SARL");
-    expect(JSON.stringify(organization?.alternateName)).toContain("3M Group SARL");
+    expect(organization?.legalName).toBe("3M GROUP SARL");
+    expect(JSON.stringify(organization?.alternateName)).toContain("3M GROUP SARL");
     expect(person?.name).toBe("Aureol DONFACK");
-    expect(person?.jobTitle).toContain("3M Group SARL");
+    expect(person?.jobTitle).toContain("3M GROUP SARL");
     expect(JSON.stringify(person)).toContain("about#aureol-donfack");
   });
 });

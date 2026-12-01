@@ -604,6 +604,8 @@ export function FlightAfricaCarriersBand() {
 export function FlightMobilityProofBridge() {
   const reduceMotion = useReducedMotion();
   const samples = PROOF_PHOTOS.filter((photo) => ["canada", "schengen", "chine"].includes(photo.category)).slice(0, 6);
+  // Sans cas publiable (daté, consentement prouvé) : aucun pont de preuves.
+  if (samples.length === 0) return null;
   return (
     <section
       aria-labelledby="flight-mobility-bridge-title"

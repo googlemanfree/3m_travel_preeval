@@ -70,6 +70,7 @@ import {
   notifyPaymentReceiptApprovedWhatsApp,
 } from "../services/clientWhatsAppNotify";
 import { resendClientAccessLink as issueClientAccessLinkResend } from "../services/resendClientAccessLink";
+import { dossierQualificationError } from "../../shared/dossierQualification";
 import {
   loadAgencyAgreementSignature,
   loadAgencyAgreementSignaturesByIds,
@@ -3351,6 +3352,9 @@ export const adminCandidateManagementRouter = router({
         paymentAmountValue = Number(application.paymentConfirmedAmount ?? application.paymentAmount) || undefined;
       }
       if (!paymentConfirmed) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le protocole ne peut être envoyé qu’après confirmation du paiement." });
+      // Même règle que l'espace client : aucun protocole sans dossier qualifié (pays et type de visa précis).
+      const qualificationProblem = dossierQualificationError({ destination, visaType });
+      if (qualificationProblem) throw new TRPCError({ code: "PRECONDITION_FAILED", message: qualificationProblem });
       // Protocole généré selon pays + type de visa (guides PDF publiés / COUNTRY_PROTOCOL_PROFILES).
       const empreinteSha = crypto.createHash("sha256").update(`${dossierNumber}|${email}|${destination}|${Date.now()}`).digest("hex").slice(0, 24);
       const protocolVariables = {
@@ -3410,7 +3414,7 @@ export const adminCandidateManagementRouter = router({
     </div>
     <div style="border-top:2px solid #f1f5f9;padding:20px 30px;text-align:center;background:#fafbfc;">
       <p style="margin:0 0 6px;font-size:12px;color:#94a3b8;">Ce document est une preuve officielle de votre engagement. Conservez-le précieusement.</p>
-      <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;">3M TRAVEL AGENCY — RC/YAO/2019/A/2567 | NIU : M092618996818Q</p>
+      <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;">3M TRAVEL AGENCY — RCCM CM-NSI-01-2026-B13-01038 | NIU : M092618996818Q</p>
       <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;">Yaoundé, Cameroun • hello@3mtravelagency.com</p>
       <p style="margin:0;font-size:11px;color:#c7cdd6;">Document généré le ${generatedOn}</p>
     </div>

@@ -25,7 +25,7 @@ describe("microcopies publiques bilingues", () => {
     expect(login).toContain('t("Se connecter", "Sign in")');
     expect(login).toContain('t("Mot de passe oublié ?", "Forgot password?")');
     expect(accessibility).toContain('t("Accessibilité & confort", "Accessibility & comfort")');
-    expect(aureol).toContain('t("Demander à Aureol", "Ask Aureol")');
+    expect(aureol).toContain('t("Demander à l’Assistant virtuel 3M", "Ask the 3M Virtual Assistant")');
   });
 
   it("évite une promesse automatique dans le guide conversationnel public", () => {

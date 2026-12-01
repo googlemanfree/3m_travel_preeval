@@ -227,6 +227,22 @@ export default function ProofGallerySection({
   };
 
   if (hideWhenEmpty && filtered.length === 0) return null;
+  // Aucun cas ne remplit les conditions de publication (daté + consentement prouvé) : message honnête, pas de galerie vide ni de faux exemples.
+  if (PROOF_PHOTOS.length === 0) {
+    return (
+      <section id="preuves-dossiers" aria-labelledby="proof-gallery-title" className={className} data-testid="proof-gallery-empty">
+        <div className="mx-auto max-w-3xl text-center">
+          <h2 id="proof-gallery-title" className="premium-section-title text-2xl md:text-3xl">{t("Exemples de dossiers", "Examples of files")}</h2>
+          <p className="premium-section-lead mx-auto mt-3 text-center">
+            {t(
+              "Nous ne publions un exemple de dossier qu’avec l’accord écrit et daté du client. Aucun exemple n’est publié pour le moment ; ils seront ajoutés au fil des accords reçus, chacun avec sa date.",
+              "We only publish an example file with the client’s written and dated consent. No example is published for now; they will be added as consents are received, each with its date.",
+            )}
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -258,8 +274,8 @@ export default function ProofGallerySection({
           </p>
           <p className="mx-auto mt-2 max-w-2xl text-center text-xs font-semibold text-slate-500" data-testid="proof-brand-note">
             {t(
-              "Marque publique : 3M TRAVEL AGENCY — raison sociale 3M Group SARL (tout filigrane « Travel & Services » sur d’anciens extraits désigne la même agence).",
-              "Public brand: 3M TRAVEL AGENCY — legal name 3M Group SARL (any legacy “Travel & Services” watermark refers to the same agency).",
+              "Marque publique : 3M TRAVEL AGENCY — raison sociale 3M GROUP SARL (tout filigrane « Travel & Services » sur d’anciens extraits désigne la même agence).",
+              "Public brand: 3M TRAVEL AGENCY — legal name 3M GROUP SARL (any legacy “Travel & Services” watermark refers to the same agency).",
             )}
           </p>
           {!lockFilter && (

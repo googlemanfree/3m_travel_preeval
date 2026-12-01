@@ -63,7 +63,7 @@ describe("UX mobile accueil — navigation, hero et zones tactiles", () => {
     expect(styles).toContain('body:has([data-testid="home-sticky-cta"]) .safe-bottom-floating-whatsapp');
   });
 
-  it("affiche Aureol, l’assistant de vol et WhatsApp via un dock rétractable mobile", () => {
+  it("affiche l’Assistant virtuel 3M, l’assistant de vol et WhatsApp via un dock rétractable mobile", () => {
     const app = read("client/src/App.tsx");
     const dock = read("client/src/components/FloatingToolsDock.tsx");
     expect(app).toContain("<FloatingToolsDock />");
@@ -72,7 +72,7 @@ describe("UX mobile accueil — navigation, hero et zones tactiles", () => {
     expect(dock).toContain("<SmartFlightAssistant />");
     expect(dock).toContain('data-testid="floating-tools-toggle"');
     expect(dock).toContain('data-testid="floating-tools-hint"');
-    expect(dock).toContain("Touchez ici pour afficher WhatsApp, Aureol et l’assistant de vol");
+    expect(dock).toContain("Touchez ici pour afficher WhatsApp, l’Assistant virtuel 3M et l’assistant de vol");
     expect(dock).toContain("floating-dock-collapsed");
     expect(styles).toContain("body.floating-dock-collapsed");
     expect(styles).toContain("transition-delay: 55ms");

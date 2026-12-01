@@ -20,7 +20,6 @@ export function partnershipProvider(): PartnershipProtocolProvider {
     legalName: COMPANY_PROFILE.legalName,
     commercialName: COMPANY_PROFILE.publicName,
     legalForm: COMPANY_PROFILE.legalForm,
-    shareCapital: COMPANY_PROFILE.shareCapital,
     registration: COMPANY_PROFILE.legalIdentifiers.registration,
     registryAuthority: COMPANY_PROFILE.legalIdentifiers.registryAuthority,
     taxpayerId: COMPANY_PROFILE.legalIdentifiers.taxpayerId,

@@ -467,7 +467,7 @@ export default function Home() {
                 <dd className="mt-0.5 font-bold text-slate-900">{COMPANY_PROFILE.legalIdentifiers.registryAuthority}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">N° RC</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">N° RCCM</dt>
                 <dd className="mt-0.5 font-mono font-bold text-slate-900">{COMPANY_PROFILE.legalIdentifiers.registration}</dd>
               </div>
               <div>
@@ -722,12 +722,11 @@ function PricingSection() {
       borderColor: "border-emerald-500/40",
       badgeBg: "bg-emerald-400 text-emerald-900",
       textAccent: "text-emerald-300",
-      description: "Sous réserve d’éligibilité écrite, une part des honoraires peut être différée en fin de suivi. Ce n’est pas un « permis garanti » : aucun résultat consulaire n’est promis.",
+      description: "Sous réserve d’éligibilité écrite, une part des honoraires peut être différée en fin de suivi. Aucun résultat consulaire n’est promis.",
       features: [
         "Critères d’éligibilité validés avant proposition",
         "Part différée définie dans le contrat",
         "Remboursement / arrêt : selon le protocole signé",
-        "Distinct du produit « Permis Garanti » (CGU)",
         "Frais tiers exclus · décision de visa hors contrôle",
       ],
       cta: "Vérifier mon éligibilité",

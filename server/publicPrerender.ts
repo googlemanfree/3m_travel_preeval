@@ -35,6 +35,7 @@ import { clampSeoDescription, clampSeoTitle } from "../client/src/lib/seoText";
 import { PATHWAY_LABELS, ROUTE_TYPE_LABELS, STEP_ACTOR_LABELS, OFFER_REQUIREMENT_LABELS } from "@shared/countryCatalog";
 import { guideCodeForSlug, guideCountryName, guidePath } from "@shared/countryGuides";
 import { getCountryGuide, getCountryGuides, type CountryGuide } from "./services/countryGuidesSnapshot";
+import { LEGAL_ENTITY, LEGAL_IDS_FR } from "@shared/legalIdentity";
 
 const LOCAL_BUSINESS_STRUCTURED_DATA = {
   "@type": "TravelAgency",
@@ -96,7 +97,7 @@ const LOCAL_BUSINESS_STRUCTURED_DATA = {
   },
   areaServed: { "@type": "City", name: "Yaoundé" },
   identifier: [
-    { "@type": "PropertyValue", propertyID: "RC", value: COMPANY_PROFILE.legalIdentifiers.registration },
+    { "@type": "PropertyValue", propertyID: "RCCM", value: COMPANY_PROFILE.legalIdentifiers.registration },
     { "@type": "PropertyValue", propertyID: "NIU", value: COMPANY_PROFILE.legalIdentifiers.taxpayerId },
   ],
 };
@@ -106,14 +107,14 @@ const SERVICE_PAGE_PATHS = ["/etudes", "/travail", "/services"];
 
 const ORIGIN = OFFICIAL_SITE_ORIGIN;
 const SITE = BRAND_PUBLIC_NAME;
-const LEGAL = "RC/YAO/2019/A/2567 · NIU M092618996818Q";
+const LEGAL = LEGAL_IDS_FR;
 const SOCIAL_IMAGE_ALT = `Aperçu ${BRAND_PUBLIC_NAME}`;
 /** Métadonnées d'accueil courtes, descriptives et alignées sur les recherches locales et internationales. */
 const HOME_TITLE = `${BRAND_PUBLIC_NAME} | Agence de voyage, visas et mobilité`;
 const HOME_DESCRIPTION = `Agence de voyage à Yaoundé et Ottawa : billets, hôtels, visas, études à l’étranger et préparation de dossiers de mobilité internationale.`;
 /** Logo stable (image carrée du site) : le logo des données structurées ne doit pas être l'image de partage, qui change à chaque page. */
 const LOGO_URL = `${OFFICIAL_SITE_ORIGIN}/icon-512.png`;
-/** Portrait SEO du fondateur — Meta / Google doivent identifier Aureol DONFACK ↔ 3M Group SARL. */
+/** Portrait SEO du fondateur — Meta / Google doivent identifier Aureol DONFACK ↔ 3M GROUP SARL. */
 const FOUNDER = {
   name: COMPANY_FOUNDER.name,
   givenName: COMPANY_FOUNDER.givenName,
@@ -232,6 +233,8 @@ const HREFLANG_PAIRS: Record<string, string> = {
   "/en/faq": "/faq",
   "/verifier-une-agence": "/en/verify-an-agency",
   "/en/verify-an-agency": "/verifier-une-agence",
+  "/recruter-des-talents-africains": "/en/hire-african-talent",
+  "/en/hire-african-talent": "/recruter-des-talents-africains",
 };
 for (const detail of PUBLIC_DESTINATION_DETAILS) {
   const englishContent = getEnglishContentByFrId(detail.procedure.id);
@@ -294,20 +297,20 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/contact": { title: `Nous contacter | ${SITE}`, description: "Contact 3M TRAVEL AGENCY : WhatsApp Yaoundé +237 698 104 832 (canal principal), fixe +237 620 996 045 (appels), Ottawa sur rendez-vous.", keywords: ["contact 3M TRAVEL AGENCY", "agence visa Yaoundé", "WhatsApp Yaoundé", "agence voyage Cameroun", "Ottawa"], heading: "Contacter 3M TRAVEL AGENCY", lead: "Canal principal Yaoundé : WhatsApp +237 698 104 832 (messages, dossiers). Fixe +237 620 996 045 pour les appels vocaux uniquement. Ottawa : WhatsApp secondaire sur rendez-vous." },
   "/consultation": { title: `Prendre rendez-vous | ${SITE}`, description: "Demandez une consultation avec un conseiller 3M TRAVEL AGENCY : indiquez votre projet et votre pays cible, l’équipe vous recontacte sous 24 à 48 h ouvrées.", keywords: ["rendez-vous conseiller", "consultation visa", "consultation immigration", "agence visa Yaoundé", "3M TRAVEL AGENCY"], heading: "Prendre rendez-vous avec un conseiller", lead: "Indiquez votre projet et votre pays de destination ; un conseiller vous recontacte pour cadrer votre démarche, sans engagement ni promesse de résultat." },
   "/about": {
-    title: `Aureol DONFACK, fondateur PDG 3M Group SARL | ${SITE}`,
+    title: `Aureol DONFACK, fondateur PDG 3M GROUP SARL | ${SITE}`,
     description:
-      "Aureol DONFACK, fondateur et PDG de 3M Group SARL : direction de l’agence, engagements de transparence et accompagnement mobilité à Yaoundé.",
+      "Aureol DONFACK, fondateur et PDG de 3M GROUP SARL : direction de l’agence, engagements de transparence et accompagnement mobilité à Yaoundé.",
     keywords: [
       "Aureol DONFACK",
       "Aureol DONFACK fondateur",
-      "fondateur 3M Group SARL",
-      "PDG 3M Group SARL",
-      "3M Group SARL",
+      "fondateur 3M GROUP SARL",
+      "PDG 3M GROUP SARL",
+      "3M GROUP SARL",
       "3M TRAVEL AGENCY",
       "agence voyage Yaoundé",
     ],
-    heading: "Aureol DONFACK, fondateur et PDG de 3M Group SARL",
-    lead: "Aureol DONFACK dirige 3M Group SARL et 3M TRAVEL AGENCY. Notre rôle est d’accompagner la préparation administrative des projets de mobilité internationale ; les décisions externes restent indépendantes.",
+    heading: "Aureol DONFACK, fondateur et PDG de 3M GROUP SARL",
+    lead: "Aureol DONFACK dirige 3M GROUP SARL et 3M TRAVEL AGENCY. Notre rôle est d’accompagner la préparation administrative des projets de mobilité internationale ; les décisions externes restent indépendantes.",
   },
   "/politique-confidentialite": {
     title: `Politique de confidentialité | ${SITE}`,
@@ -317,14 +320,18 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   },
   "/mentions-legales": {
     title: `Mentions légales | ${SITE}`,
-    description: "Mentions légales 3M TRAVEL AGENCY : éditeur, RC et NIU, directeur de publication, hébergeur et contact.",
+    description: "Mentions légales 3M TRAVEL AGENCY : éditeur, RCCM et NIU, directeur de publication, hébergeur et contact.",
     heading: "Mentions légales",
-    lead: "Éditeur 3M Group SARL (enseigne 3M TRAVEL AGENCY), SARL unipersonnelle au capital de 1 000 000 FCFA, RC/YAO/2019/A/2567, NIU M092618996818Q.",
+    lead: "Éditeur 3M GROUP SARL (enseigne 3M TRAVEL AGENCY), SARL unipersonnelle, RCCM CM-NSI-01-2026-B13-01038, NIU M092618996818Q.",
   },
   "/conditions-utilisation": { title: `Conditions d’utilisation | ${SITE}`, description: "Conditions d’utilisation des services et informations de responsabilité.", heading: "Conditions d’utilisation", lead: "Les services d’accompagnement ne remplacent ni les autorités compétentes ni les décisions de partenaires externes." },
   "/accessibilite": { title: `Accessibilité | ${SITE}`, description: "Engagements et informations d’accessibilité du site 3M TRAVEL AGENCY : ce qui est déjà en place et comment signaler une difficulté.", heading: "Accessibilité", lead: "Nous cherchons à rendre le site utilisable par le plus grand nombre ; signalez-nous toute difficulté rencontrée." },
   "/faq": { title: `Questions fréquentes | ${SITE}`, description: "Évaluation gratuite, frais et paiement, documents, délais, sécurité, visas et e-Visa : les réponses de 3M TRAVEL AGENCY aux questions les plus posées.", heading: "Questions fréquentes", lead: "Des réponses claires avant de lancer votre projet de mobilité internationale, sans promesse de résultat : les décisions appartiennent aux autorités, écoles et employeurs." },
   "/verifier-document": { title: `Vérifier un reçu ou un protocole | ${SITE}`, description: "Contrôlez qu’un reçu ou un protocole d’accord a bien été émis par 3M TRAVEL AGENCY grâce au code imprimé sur le document.", heading: "Vérifier un reçu ou un protocole", lead: "Chaque reçu et chaque protocole d’accord émis par l’agence porte un code et un QR code : saisissez le code pour contrôler l’authenticité du document." },
+  "/recruter-des-talents-africains": { title: `Recruter des talents africains | ${SITE}`, description: "Déposez un besoin de recrutement : présélection, vérification et profils anonymisés de candidats africains, avec l’accord de chaque candidat et sans frais pour le candidat.", heading: "Recruter des talents africains", lead: "Déposez votre besoin : nous présélectionnons, vérifions, puis présentons des profils anonymisés avec l’accord de chaque candidat." },
+  "/en/hire-african-talent": { title: `Hire African talent | ${SITE}`, description: "Submit a hiring need: shortlisting, verification and anonymised profiles of African candidates, with each candidate’s agreement and no fee to the candidate.", heading: "Hire African talent", lead: "Submit your hiring need: we shortlist, verify, then present anonymised profiles with each candidate’s agreement." },
+  "/partenaires-verifies": { title: `Partenaires vérifiés | ${SITE}`, description: "Annuaire des partenaires ayant donné leur accord écrit : en cours de constitution.", heading: "Partenaires vérifiés", lead: "Annuaire en cours de constitution : seuls les partenaires ayant donné leur accord écrit y figureront.", noindex: true },
+  "/alerte-arnaque": { title: `Alerte arnaque : nos seuls canaux officiels | ${SITE}`, description: "Les seuls canaux officiels de 3M TRAVEL AGENCY, comment vérifier un message suspect et comment signaler une tentative d’arnaque.", heading: "Alerte arnaque : nos seuls canaux officiels", lead: "Des personnes peuvent usurper le nom d’une agence : voici comment reconnaître nos vrais canaux et signaler une tentative." },
   "/verifier-une-agence": { title: `Vérifier une agence avant de payer | ${SITE}`, description: "Signes d’une offre frauduleuse, vérifications à faire avant de payer une agence de visa, d’études ou d’emploi, et engagements de 3M TRAVEL AGENCY.", heading: "Vérifier une agence avant de payer", lead: "Une promesse de visa, d’emploi ou d’admission « assuré » est le signe le plus courant d’une escroquerie : voici comment vérifier avant de payer." },
   "/outils/liste-de-pieces": { title: `Liste des pièces à préparer pour un visa | ${SITE}`, description: "Choisissez un pays et un projet (travail, études, visiteur) : la liste des pièces à préparer, à cocher et à copier, gratuite et sans compte.", heading: "Liste des pièces à préparer", lead: "Outil gratuit : la liste générale des pièces par pays et par projet, à cocher sur votre appareil, sans compte.", keywords: ["liste des pièces visa", "documents visa", "checklist visa", "pièces à fournir visa", "dossier visa"] },
   "/outils/budget-mobilite": { title: `Simulateur de budget de mobilité | ${SITE}`, description: "Estimez le budget de votre projet de mobilité avec vos propres montants : visa, dossier, traductions, billet, logement, frais de vie et fonds à justifier. Gratuit, sans compte.", heading: "Simulateur de budget de mobilité", lead: "Outil gratuit : vous saisissez vos montants, le total se calcule devise par devise sur votre appareil, et vous pouvez l'imprimer.", keywords: ["budget mobilité internationale", "combien coûte un visa", "budget études à l'étranger", "fonds à justifier visa", "simulateur budget expatriation"] },
@@ -509,7 +516,7 @@ const routeSpecificPrerender = (path: string) => {
     const ids = COMPANY_PROFILE.legalIdentifiers;
     return [
       `<section aria-label="Accueil 3M TRAVEL AGENCY"><h2>${esc(BRAND_PUBLIC_NAME)} — de l’Afrique vers le monde</h2><p>Voyages, visas, études et mobilité internationale : évaluation gratuite depuis un compte candidat gratuit, accompagnement documenté, bureaux à Yaoundé et Ottawa. Aucune décision de visa ou d’emploi n’est garantie.</p></section>`,
-      `<section aria-label="Preuve d’enregistrement vérifiable"><h2>Identité légale</h2><p><strong>${esc(COMPANY_PROFILE.legalName)}</strong> — ${esc(ids.country)}. Registre : ${esc(ids.registryAuthority)}. N° RC : ${esc(ids.registration)}. NIU : ${esc(ids.taxpayerId)}.</p><p><a href="${esc(ids.registryPortalUrl)}" rel="noopener noreferrer">Portail RCCM Cameroun (OHADA)</a> · <a href="${esc(ids.registrySearchUrl)}" rel="noopener noreferrer">Recherche au registre</a> · <a href="/about">À propos</a></p></section>`,
+      `<section aria-label="Preuve d’enregistrement vérifiable"><h2>Identité légale</h2><p><strong>${esc(LEGAL_ENTITY)}</strong> — ${esc(ids.country)}. Registre : ${esc(ids.registryAuthority)}. N° RCCM : ${esc(ids.registration)}. NIU : ${esc(ids.taxpayerId)}.</p><p><a href="${esc(ids.registryPortalUrl)}" rel="noopener noreferrer">Portail RCCM Cameroun (OHADA)</a> · <a href="${esc(ids.registrySearchUrl)}" rel="noopener noreferrer">Recherche au registre</a> · <a href="/about">À propos</a></p></section>`,
       `<section aria-label="Services principaux"><h2>Services</h2><ul><li><a href="/?project=travail#evaluation-multi">Évaluation gratuite (compte candidat gratuit)</a></li><li><a href="/procedures">Procédures et destinations</a></li><li><a href="/travail">Visa travail</a></li><li><a href="/etudes">Visa études</a></li><li><a href="/flights">Vols et réservation</a></li><li><a href="/tarifs">Tarifs et honoraires</a></li><li><a href="/sources-officielles">Sources officielles</a></li><li><a href="/contact">Contact</a></li><li><a href="/about">À propos</a></li><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/conditions-utilisation">Conditions d’utilisation</a></li><li><a href="/politique-confidentialite">Politique de confidentialité</a></li></ul></section>`,
       `<section aria-label="Destinations prioritaires"><h2>Corridors les plus demandés</h2><ul><li><a href="/canada">Canada</a></li><li><a href="/procedures/france-visiteur">France — visiteur</a></li><li><a href="/procedures/france-etudes">France — études</a></li><li><a href="/procedures/france-travail">France — travail</a></li><li><a href="/procedures/allemagne-travail">Allemagne — travail</a></li><li><a href="/schengen">Espace Schengen</a></li></ul></section>`,
       `<section aria-label="Bureaux"><h2>Bureaux et canaux</h2><p><strong>${esc(yaounde.label)}</strong> — ${yaounde.addressLines.map(esc).join(", ")}. ${esc(COMPANY_PROFILE.contactRoles.yaoundeWhatsapp)} : ${esc(yaounde.whatsappDisplay)}${yaounde.phoneDisplay ? ` · ${esc(COMPANY_PROFILE.contactRoles.yaoundePhone)} : ${esc(yaounde.phoneDisplay)}` : ""}. ${esc(yaounde.openingHours.join(" · "))}</p><p><strong>${esc(ottawa.label)}</strong> — ${ottawa.addressLines.map(esc).join(", ")}. ${esc(COMPANY_PROFILE.contactRoles.ottawaWhatsapp)} : ${esc(ottawa.whatsappDisplay)}. ${esc(ottawa.openingHours.join(" · "))}</p><p>Délai de réponse indicatif : ${esc(COMPANY_PROFILE.responseSla.label)}. ${esc(COMPANY_PROFILE.responseSla.definition)}</p><p><a href="mailto:${esc(COMPANY_PROFILE.publicEmail)}">${esc(COMPANY_PROFILE.publicEmail)}</a> · <a href="/contact">Page contact</a> · <a href="/tarifs">Tarifs</a></p></section>`,
@@ -547,6 +554,11 @@ const routeSpecificPrerender = (path: string) => {
   }
   if (path === "/verifier-une-agence") {
     return `<section aria-label="Signaux d’alerte"><h2>Les signaux d’alerte</h2><ul>${AGENCY_RED_FLAGS.map((flag) => `<li><strong>${esc(flag.title)}</strong> — ${esc(flag.text)}</li>`).join("")}</ul></section><section aria-label="Vérifications avant paiement"><h2>Ce qu’il faut vérifier avant de payer</h2><ol>${AGENCY_CHECKS.map((step) => `<li><strong>${esc(step.title)}</strong> — ${esc(step.text)}</li>`).join("")}</ol></section>`;
+  }
+  if (path === "/alerte-arnaque") {
+    const c = COMPANY_PROFILE.offices;
+    return `<section aria-label="Nos seuls canaux officiels"><h2>Nos seuls canaux officiels</h2><ul><li>WhatsApp Yaoundé (canal principal) : ${esc(c.cameroon.whatsappDisplay)}</li><li>Ligne fixe Yaoundé (appels) : ${esc(c.cameroon.phoneDisplay)}</li><li>WhatsApp Ottawa (sur rendez-vous) : ${esc(c.ottawa.whatsappDisplay)}</li><li>E-mail : ${esc(COMPANY_PROFILE.publicEmail)}</li></ul></section>`
+      + `<section aria-label="Avant de répondre ou de payer"><h2>Avant de répondre ou de payer</h2><p>Aucune agence sérieuse ne promet un visa, un emploi ou une admission « garantis » : vérifiez toujours l’expéditeur sur un canal officiel avant de payer.</p></section>`;
   }
   if (path === "/canada/crs") {
     return `<section aria-label="Calculatrice CRS Canada"><h2>Simulateur du Système de classement global</h2><p>Le parcours dédié Canada permet d’examiner l’âge, les études, les langues officielles, l’expérience canadienne, le conjoint, la transférabilité et les points additionnels.</p><p>Les quatre compétences linguistiques — lecture, écriture, écoute et expression orale — doivent être saisies selon le test reconnu par IRCC.</p><p><a href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/immigrer-canada/entree-express/verifier-note.html#calculatrice" target="_blank" rel="noopener noreferrer">Comparer avec la calculatrice officielle IRCC</a> · <a href="/evaluation?destination=canada">Faire une évaluation complète du profil</a> · <a href="/canada">Retourner à la page Canada</a></p></section>`;
@@ -586,11 +598,11 @@ const routeSpecificPrerender = (path: string) => {
   }
   if (path === "/mentions-legales") {
     const yaounde = COMPANY_PROFILE.offices.cameroon;
-    return `<section aria-label="Mentions légales"><h2>Mentions légales</h2><p>Éditeur : ${esc(COMPANY_PROFILE.legalDisplayName)}. ${esc(COMPANY_PROFILE.legalForm)}, capital ${esc(COMPANY_PROFILE.shareCapital)}. RC ${esc(COMPANY_PROFILE.legalIdentifiers.registration)}, NIU ${esc(COMPANY_PROFILE.legalIdentifiers.taxpayerId)}. Siège : ${yaounde.addressLines.map(esc).join(", ")}.</p><p>Directeur de la publication : ${esc(COMPANY_FOUNDER.name)}. Hébergeur : ${esc(COMPANY_PROFILE.hosting.providerName)}. Contact : <a href="mailto:${esc(COMPANY_PROFILE.publicEmail)}">${esc(COMPANY_PROFILE.publicEmail)}</a>.</p><p>${esc(COMPANY_PROFILE.groupRole)}</p><p>Le domaine officiel est www.3mtravelagency.com ; 3mtravelagency.click doit renvoyer en 301 vers le .com.</p><p><a href="/conditions-utilisation">Conditions d’utilisation</a> · <a href="/politique-confidentialite">Politique de confidentialité</a></p></section>`;
+    return `<section aria-label="Mentions légales"><h2>Mentions légales</h2><p>Éditeur : ${esc(COMPANY_PROFILE.legalDisplayName)}. ${esc(COMPANY_PROFILE.legalForm)}. RCCM ${esc(COMPANY_PROFILE.legalIdentifiers.registration)}, NIU ${esc(COMPANY_PROFILE.legalIdentifiers.taxpayerId)}. Siège : ${yaounde.addressLines.map(esc).join(", ")}.</p><p>Directeur de la publication : ${esc(COMPANY_FOUNDER.name)}. Hébergeur : ${esc(COMPANY_PROFILE.hosting.providerName)}. Contact : <a href="mailto:${esc(COMPANY_PROFILE.publicEmail)}">${esc(COMPANY_PROFILE.publicEmail)}</a>.</p><p>${esc(COMPANY_PROFILE.groupRole)}</p><p>Le domaine officiel est www.3mtravelagency.com ; 3mtravelagency.click doit renvoyer en 301 vers le .com.</p><p><a href="/conditions-utilisation">Conditions d’utilisation</a> · <a href="/politique-confidentialite">Politique de confidentialité</a></p></section>`;
   }
   if (path === "/politique-confidentialite") {
     const yaounde = COMPANY_PROFILE.offices.cameroon;
-    return `<section aria-label="Politique de confidentialité" id="politique-confidentialite-complete"><h2>Politique de confidentialité — texte complet</h2><p>Dernière mise à jour : 14 octobre 2026. Entité : ${esc(COMPANY_PROFILE.legalName)} (RC ${esc(COMPANY_PROFILE.legalIdentifiers.registration)}, NIU ${esc(COMPANY_PROFILE.legalIdentifiers.taxpayerId)}), Yaoundé, Biyem-Assi, Montée Chapelle Obili.</p><h3>1. Objet</h3><p>3M Group SARL accorde une importance particulière à la protection des données personnelles de ses clients et visiteurs.</p><h3>2. En résumé</h3><ul><li>Qui consulte vos documents : vous (Mon espace) et les conseillers 3M affectés à votre dossier. Pas de consultation publique ni par des partenaires B2B, sauf transmission volontaire vers une autorité pour votre procédure.</li><li>Conservation : pendant le traitement actif, puis archivage interne jusqu’à 5 ans après clôture (obligations comptables / litiges), sauf suppression anticipée recevable.</li></ul><h3>3. Données collectées</h3><p>Identité (nom, prénom, date de naissance, nationalité), coordonnées (e-mail, téléphone, adresse), documents d’immigration (passeport, diplômes, relevés, casier, justificatifs financiers), données de connexion du compte candidat.</p><h3>4. Finalités</h3><p>Évaluation d’éligibilité, constitution et suivi de dossier, communication liée au dossier, amélioration des services.</p><h3>5. Qui peut consulter vos documents</h3><ul><li>Vous, via Mon espace</li><li>L’équipe 3M affectée à votre dossier</li><li>Autorités compétentes uniquement si la transmission est nécessaire à votre démarche</li><li>Non concernés : public, moteurs de recherche, partenaires B2B (profils anonymisés seulement avec consentement)</li></ul><p>Vos données ne sont jamais vendues à des tiers à des fins commerciales.</p><h3>6. Conservation — combien de temps</h3><ul><li>Dossier actif : durée du traitement</li><li>Après clôture : jusqu’à 5 ans</li><li>Suppression anticipée : demande à ${esc(COMPANY_PROFILE.publicEmail)}</li></ul><h3>7. Sécurité</h3><p>Chiffrement SSL ; authentification du coffre. Seuls votre compte et l’équipe 3M affectée y accèdent.</p><h3>8. Vos droits</h3><p>Droits d’accès, rectification et suppression : ${esc(COMPANY_PROFILE.publicEmail)} ou WhatsApp ${esc(yaounde.whatsappDisplay)}.</p><h3>9. Cookies</h3><p>Cookies techniques nécessaires au fonctionnement (session, préférences).</p><h3>10. Contact</h3><p>${esc(COMPANY_PROFILE.legalName)} — Yaoundé, Biyem-Assi. ${esc(COMPANY_PROFILE.publicEmail)}. WhatsApp (canal principal) : ${esc(yaounde.whatsappDisplay)} · Fixe (appels) : ${esc(yaounde.phoneDisplay || "")}.</p></section>`;
+    return `<section aria-label="Politique de confidentialité" id="politique-confidentialite-complete"><h2>Politique de confidentialité — texte complet</h2><p>Dernière mise à jour : 14 octobre 2026. Entité : ${esc(COMPANY_PROFILE.legalName)} (RCCM ${esc(COMPANY_PROFILE.legalIdentifiers.registration)}, NIU ${esc(COMPANY_PROFILE.legalIdentifiers.taxpayerId)}), Yaoundé, Biyem-Assi, Montée Chapelle Obili.</p><h3>1. Objet</h3><p>3M GROUP SARL accorde une importance particulière à la protection des données personnelles de ses clients et visiteurs.</p><h3>2. En résumé</h3><ul><li>Qui consulte vos documents : vous (Mon espace) et les conseillers 3M affectés à votre dossier. Pas de consultation publique ni par des partenaires B2B, sauf transmission volontaire vers une autorité pour votre procédure.</li><li>Conservation : pendant le traitement actif, puis archivage interne jusqu’à 5 ans après clôture (obligations comptables / litiges), sauf suppression anticipée recevable.</li></ul><h3>3. Données collectées</h3><p>Identité (nom, prénom, date de naissance, nationalité), coordonnées (e-mail, téléphone, adresse), documents d’immigration (passeport, diplômes, relevés, casier, justificatifs financiers), données de connexion du compte candidat.</p><h3>4. Finalités</h3><p>Évaluation d’éligibilité, constitution et suivi de dossier, communication liée au dossier, amélioration des services.</p><h3>5. Qui peut consulter vos documents</h3><ul><li>Vous, via Mon espace</li><li>L’équipe 3M affectée à votre dossier</li><li>Autorités compétentes uniquement si la transmission est nécessaire à votre démarche</li><li>Non concernés : public, moteurs de recherche, partenaires B2B (profils anonymisés seulement avec consentement)</li></ul><p>Vos données ne sont jamais vendues à des tiers à des fins commerciales.</p><h3>6. Conservation — combien de temps</h3><ul><li>Dossier actif : durée du traitement</li><li>Après clôture : jusqu’à 5 ans</li><li>Suppression anticipée : demande à ${esc(COMPANY_PROFILE.publicEmail)}</li></ul><h3>7. Sécurité</h3><p>Chiffrement SSL ; authentification du coffre. Seuls votre compte et l’équipe 3M affectée y accèdent.</p><h3>8. Vos droits</h3><p>Droits d’accès, rectification et suppression : ${esc(COMPANY_PROFILE.publicEmail)} ou WhatsApp ${esc(yaounde.whatsappDisplay)}.</p><h3>9. Cookies</h3><p>Cookies techniques nécessaires au fonctionnement (session, préférences).</p><h3>10. Contact</h3><p>${esc(COMPANY_PROFILE.legalName)} — Yaoundé, Biyem-Assi. ${esc(COMPANY_PROFILE.publicEmail)}. WhatsApp (canal principal) : ${esc(yaounde.whatsappDisplay)} · Fixe (appels) : ${esc(yaounde.phoneDisplay || "")}.</p></section>`;
   }
   if (path === "/sources-officielles") {
     const sources = OFFICIAL_SOURCE_DESTINATIONS.map(([key, country, authority]) => {

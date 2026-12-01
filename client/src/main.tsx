@@ -16,6 +16,7 @@ import { adminLoginUrl, clearAdminSession, getAdminSessionToken, isAdminSessionE
 import { API_NETWORK_ERROR_EVENT } from "./components/ApiConnectionFallback";
 import { captureAcquisition } from "./lib/acquisition";
 import "./index.css";
+import { registerQueryClient } from "./lib/queryClientRegistry";
 
 captureAcquisition();
 
@@ -30,6 +31,7 @@ const queryClient = new QueryClient({
     },
   },
 });
+registerQueryClient(queryClient);
 
 // Filet de sécurité global : un échec de chargement de "chunk" (fichier
 // JavaScript différé, ex: React.lazy) après un redéploiement du site

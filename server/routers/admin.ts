@@ -87,6 +87,7 @@ import { proposedOpeningFee } from "../../shared/openingFee";
 import { procedureChecklistProgress } from "../../drizzle/caseTrackingSchema";
 
 import { loadCvToProcessEmails } from "../services/candidateListQuery";
+import { messageContentError } from "../../shared/messageContent";
 
 /**
  * Colonnes réellement utilisées par la liste principale du tableau de bord. Avant, `select()` rapatriait les 70 colonnes et plus de chaque dossier
@@ -1568,11 +1569,12 @@ export const adminRouter = router({
         }
 
         const totalVotes = totalHelpful + totalNotHelpful;
-        const satisfactionRate = totalVotes > 0 ? Math.round((totalHelpful / totalVotes) * 100) : 100;
+        // Aucun vote : pas de taux (« — » à l'écran), jamais un « 100 % » qui laisserait croire à une satisfaction mesurée.
+        const satisfactionRate = totalVotes > 0 ? Math.round((totalHelpful / totalVotes) * 100) : null;
 
         const questionsBreakdown = Object.entries(perQuestionMap).map(([questionKey, stats]) => {
           const qTotal = stats.helpful + stats.notHelpful;
-          const qRate = qTotal > 0 ? Math.round((stats.helpful / qTotal) * 100) : 100;
+          const qRate = qTotal > 0 ? Math.round((stats.helpful / qTotal) * 100) : null;
           return {
             questionKey,
             helpful: stats.helpful,
@@ -1600,7 +1602,7 @@ export const adminRouter = router({
             totalVotes: 0,
             totalHelpful: 0,
             totalNotHelpful: 0,
-            satisfactionRate: 100,
+            satisfactionRate: null,
             questionsBreakdown: [],
           },
         };
@@ -2937,7 +2939,7 @@ export const adminRouter = router({
                   <a href="https://3mtravelagency.com/mon-espace?section=documents" style="display: inline-block; background: #1E3A8A; color: #fff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; margin: 16px 0;">Accéder à mes documents</a>`}
                 </div>
                 <div style="background: #f8faff; padding: 20px 28px; text-align: center; font-size: 12px; color: #9ca3af; border-top: 1px solid #e5e7eb;">
-                  <p>3M TRAVEL AGENCY — RC/YAO/2019/A/2567 | NIU : M092618996818Q</p>
+                  <p>3M TRAVEL AGENCY — RCCM CM-NSI-01-2026-B13-01038 | NIU : M092618996818Q</p>
                   <p>Yaoundé, Cameroun | +237 620-996-045 | hello@3mtravelagency.com</p>
                 </div>
               </div>
@@ -6540,7 +6542,7 @@ export const adminRouter = router({
     .input(z.object({
       sessionToken: z.string().min(1).max(512),
       candidateId: z.string().min(1),
-      content: z.string().trim().min(3).max(12_000),
+      content: z.string().trim().min(3).max(12_000).refine((value) => messageContentError(value) === null, { message: "Ce message ne contient pas de texte lisible : reformulez-le avec des mots avant de l'envoyer au candidat." }),
       attachmentUrl: z.string().url().max(500).optional(),
       attachmentName: z.string().max(255).optional(),
       attachmentMimeType: z.string().max(100).optional(),

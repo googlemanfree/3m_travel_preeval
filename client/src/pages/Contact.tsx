@@ -14,6 +14,7 @@ import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from '@/lib/compan
 import { officeMapEmbedUrl, officeMapsUrl } from '@/lib/officeContacts';
 import DeferredMapFrame from '@/components/DeferredMapFrame';
 import { INTERNATIONAL_BRAND } from '@/data/internationalBrand';
+import { LegalSince } from "@/components/LegalSince";
 import {
   CONTACT_DRAFT_STORAGE_KEY,
   CONTACT_QUEUE_STORAGE_KEY,
@@ -323,10 +324,11 @@ export default function Contact() {
                 {COMPANY_FOUNDER.name}
               </a>
               {" "}
-              ({GROUP_LEGAL_NAME}). RC {COMPANY_PROFILE.legalIdentifiers.registration}
+              ({GROUP_LEGAL_NAME}). RCCM {COMPANY_PROFILE.legalIdentifiers.registration}
               {COMPANY_PROFILE.legalIdentifiers.taxpayerId ? ` · NIU ${COMPANY_PROFILE.legalIdentifiers.taxpayerId}` : ""}.
             </p>
             <p className="mt-2 text-slate-600">{COMPANY_PROFILE.groupRole}</p>
+            <LegalSince language="fr" className="mt-2 text-sm text-slate-600" />
             <p className="mt-2">
               <a href="/mentions-legales" className="font-semibold text-blue-800 underline-offset-2 hover:underline">
                 Mentions légales

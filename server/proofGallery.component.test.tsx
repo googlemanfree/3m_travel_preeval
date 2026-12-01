@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// La galerie ne publie que des cas datés avec consentement prouvé : ici, l'archive est rendue « publiable » pour tester l'affichage.
+vi.mock("@/data/proofPhotos", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/proofPhotos")>();
+  const published = real.PROOF_PHOTO_ARCHIVE.map((photo, index) => ({ ...photo, obtainedOn: "2026-10-01", consent: { proofRef: `TEST-${index}`, date: "2026-09-30" } }));
+  return { ...real, PROOF_PHOTOS: published };
+});
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 

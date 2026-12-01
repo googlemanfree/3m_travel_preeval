@@ -16,7 +16,7 @@ function persistHintSeen() {
 }
 
 /**
- * Sur mobile : un seul bouton ouvre/ferme la pile WhatsApp + Aureol + vols.
+ * Sur mobile : un seul bouton ouvre/ferme la pile WhatsApp + Assistant virtuel 3M + vols.
  * Sur desktop : les trois pastilles restent toujours visibles.
  * L’infobulle mobile est courte, auto-fermée, et ne masque plus durablement les CTA.
  */
@@ -100,7 +100,7 @@ export function FloatingToolsDock() {
             >
               <p className="text-[11px] font-bold text-[#0b2f6f]">Assistants 3M</p>
               <p className="mt-0.5 text-[10px] leading-snug text-slate-600">
-                Touchez ici pour afficher WhatsApp, Aureol et l’assistant de vol — puis refermez pour libérer l’écran.
+                Touchez ici pour afficher WhatsApp, l’Assistant virtuel 3M et l’assistant de vol — puis refermez pour libérer l’écran.
               </p>
               <button
                 type="button"
@@ -121,8 +121,8 @@ export function FloatingToolsDock() {
           type="button"
           aria-expanded={expanded}
           aria-controls="floating-tools-stack"
-          aria-label={expanded ? "Masquer les assistants" : "Afficher WhatsApp, Aureol et l’assistant de vol"}
-          title={expanded ? "Masquer les assistants" : "Ouvrir WhatsApp, Aureol et l’assistant de vol"}
+          aria-label={expanded ? "Masquer les assistants" : "Afficher WhatsApp, l’Assistant virtuel 3M et l’assistant de vol"}
+          title={expanded ? "Masquer les assistants" : "Ouvrir WhatsApp, l’Assistant virtuel 3M et l’assistant de vol"}
           onClick={toggleDock}
           whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}

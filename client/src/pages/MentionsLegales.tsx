@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
 import { setPageSeo } from "@/lib/pageSeo";
+import { LegalSince } from "@/components/LegalSince";
 
 export default function MentionsLegales() {
   useEffect(() => {
     setPageSeo({
       title: "Mentions légales | 3M TRAVEL AGENCY",
       description:
-        "Mentions légales 3M TRAVEL AGENCY : éditeur, RC et NIU, directeur de publication, hébergeur et contact.",
+        "Mentions légales 3M TRAVEL AGENCY : éditeur, RCCM et NIU, directeur de publication, hébergeur et contact.",
     });
   }, []);
 
@@ -39,9 +40,8 @@ export default function MentionsLegales() {
                 Enseigne commerciale : <strong>{COMPANY_PROFILE.publicName}</strong>
               </li>
               <li>Forme juridique : {COMPANY_PROFILE.legalForm}</li>
-              <li>Capital social : {COMPANY_PROFILE.shareCapital}</li>
               <li>
-                Immatriculation (RC) :{COMPANY_PROFILE.legalIdentifiers.registration} — {identity.registryAuthority}
+                Immatriculation (RCCM) : {COMPANY_PROFILE.legalIdentifiers.registration} — {identity.registryAuthority}
               </li>
               <li>NIU : {COMPANY_PROFILE.legalIdentifiers.taxpayerId}</li>
               <li>Siège : {yaounde.addressLines.join(", ")}</li>
@@ -57,6 +57,7 @@ export default function MentionsLegales() {
               </li>
             </ul>
             <p className="mt-4 text-sm text-slate-600">{COMPANY_PROFILE.groupRole}</p>
+            <LegalSince language="fr" />
             <p className="mt-3 text-sm">
               Vérification au registre :{" "}
               <a href={identity.registrySearchUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 underline underline-offset-2 hover:no-underline">

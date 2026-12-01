@@ -125,6 +125,7 @@ import { consistencyRouter } from "./routers/consistency";
 import { bilanAiRouter } from "./routers/bilanAi";
 import { opportunitiesInboxRouter } from "./routers/opportunitiesInbox";
 import { employerOffersRouter } from "./routers/employerOffers";
+import { hiringNeedsRouter } from "./routers/hiringNeeds";
 import { jobOffersRouter } from "./routers/jobOffers";
 import { simulatorDiagnosticsRouter } from "./routers/simulatorDiagnostics";
 import { accessRecoveryRouter } from "./routers/accessRecovery";
@@ -134,6 +135,7 @@ import { ambassadorRouter } from "./routers/ambassador";
 import { schedulerAdminRouter } from "./routers/schedulerAdmin";
 import { adminPassportIdentityRouter } from "./routers/adminPassportIdentity";
 import { adminDocumentInsightsRouter } from "./routers/adminDocumentInsights";
+import { pageReviewRouter } from "./routers/pageReview";
 
 // evaluationRouterNew (routers/evaluationRouter.ts, ex-`evaluationV2`) a été RETIRÉ : `create` était public,
 // sans authentification ni consentement, et insérait dans la même table `evaluations` que le vrai parcours
@@ -246,6 +248,7 @@ export const appRouter = router({
   consularRegistry: consularRegistryRouter,
   routeHealth: routeHealthRouter,
   richTextTemplates: richTextTemplatesRouter,
+  pageReview: pageReviewRouter,
   digitalServices: digitalServicesRouter,
   jinkoHotelSearch: jinkoHotelSearchRouter,
   // Alias de compatibilité consommé par le panneau de recherche d’hôtels.
@@ -288,6 +291,7 @@ export const appRouter = router({
   bilanAi: bilanAiRouter,
   opportunitiesInbox: opportunitiesInboxRouter,
   employerOffers: employerOffersRouter,
+  hiringNeeds: hiringNeedsRouter,
   jobOffers: jobOffersRouter,
   simulatorDiagnostics: simulatorDiagnosticsRouter,
   evisaFavorites: evisaFavoritesRouter,

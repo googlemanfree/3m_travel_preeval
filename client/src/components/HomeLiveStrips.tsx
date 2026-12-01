@@ -171,7 +171,7 @@ export default function HomeLiveStrips({ bands = ALL_BANDS, proofsHref = "#preuv
           <LiveMarquee items={procedureItems} label={t("Procédures par destination", "Procedures by destination")} secondsPerItem={3} testId="live-strip-procedures" />
         </div>}
 
-        {bands.includes("proofs") && <div>
+        {bands.includes("proofs") && proofItems.length > 0 && <div>
           <StripHeader
             id="home-live-proofs-title"
             icon={<BadgeCheck className="h-5 w-5 text-amber-700" aria-hidden="true" />}

@@ -4,6 +4,14 @@ import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { requireValidAdminSession } from "./adminAuth";
 import { isTrackableRef, issueTrackingLink, loadTrackingView, resolveTrackingToken, revokeTrackingLink } from "../services/trackingLinks";
+import { createSubmissionGuard } from "../_core/publicRateLimit";
+
+/** Essais de code de suivi : par connexion, et au total (protège aussi contre un balayage réparti). */
+const trackingAttemptGuard = createSubmissionGuard({
+  perClient: { limit: 30, windowMs: 60 * 60_000 },
+  perEmail: { limit: 200, windowMs: 60 * 60_000 },
+  global: { limit: 5000, windowMs: 60 * 60_000 },
+});
 
 /**
  * Suivi de dossier par lien privé. Côté conseiller : générer (ou remplacer) et révoquer le lien. Côté client : lecture seule par jeton ;
@@ -38,7 +46,9 @@ export const dossierTrackingRouter = router({
 
   view: publicProcedure
     .input(z.object({ token: z.string().min(8).max(64) }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      // Limite d'essais par connexion : impossible de deviner des codes de suivi en série (30 essais par heure et par connexion).
+      trackingAttemptGuard.assertAllowed((ctx as { req?: unknown })?.req as never, input.token.slice(0, 6));
       const invalid = new TRPCError({ code: "NOT_FOUND", message: "Ce lien est invalide ou a expiré. Demandez-en un nouveau à votre conseiller." });
       const db = await getDb();
       if (!db) throw invalid;

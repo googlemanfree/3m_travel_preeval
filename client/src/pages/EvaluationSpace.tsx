@@ -93,6 +93,7 @@ import { CLIENT_SPACE_SUMMARY_POLL_MS, buildClientSpaceSnapshot, clientSpacePoll
 import { SECONDARY_PROJECT_OPTIONS, procedureLabelForDossier, secondaryDossierEvaluationPath, type SecondaryProjectType } from "@shared/clientMultiDossier";
 
 import { clientDossierStatusSummary, type ClientDossierStatusSummary } from "@shared/clientDossierSummary";
+import { displayPersonName } from "@shared/personName";
 export { clientDossierStatusSummary, type ClientDossierStatusSummary };
 
 export default function EvaluationSpace() {
@@ -652,7 +653,7 @@ export default function EvaluationSpace() {
                     <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-700 flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center" role="status" data-testid="agreement-signature-success"><CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-700" /><div className="min-w-0 flex-1"><p className="font-semibold text-emerald-900">Protocole signé et transmis</p><p className="text-sm text-emerald-800">Votre signature est enregistrée. Un exemplaire PDF signé (en-tête et pied de page 3M TRAVEL AGENCY) vous a été envoyé par e-mail et reste disponible dans vos documents.</p></div>{signedProtocolDocument?.documentUrl && <Button asChild type="button" className="shrink-0 bg-emerald-700 text-white hover:bg-emerald-800" data-testid="download-signed-agreement"><a href={signedProtocolDocument.documentUrl} target="_blank" rel="noreferrer" download><Download className="mr-2 h-4 w-4" />Télécharger le PDF signé</a></Button>}</div>
                   ) : (
                     <div className="space-y-4" data-testid="agency-agreement-sign-panel">
-                      <div className="max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:max-h-80" tabIndex={0} aria-label="Texte du protocole d’accord"><p className="font-bold text-slate-950">Protocole d’accord — 3M Group SARL</p>{INITIAL_AGREEMENT_PROTOCOL.split("\n\n").map((paragraph, index) => <p key={index} className="mt-2 whitespace-pre-line">{paragraph}</p>)}</div>
+                      <div className="max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:max-h-80" tabIndex={0} aria-label="Texte du protocole d’accord"><p className="font-bold text-slate-950">Protocole d’accord — 3M GROUP SARL</p>{INITIAL_AGREEMENT_PROTOCOL.split("\n\n").map((paragraph, index) => <p key={index} className="mt-2 whitespace-pre-line">{paragraph}</p>)}</div>
                       <p className="-mt-2 text-xs text-slate-500">Faites défiler le cadre ci-dessus pour lire l’intégralité du protocole.</p>
                       <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="note"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><p><strong>À savoir :</strong> les frais d’ouverture de dossier ne sont pas remboursables une fois le traitement engagé, sauf disposition légale impérative contraire.</p></div>
                       <label className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><input type="checkbox" className="mt-1 h-4 w-4" checked={agreementAccepted} onChange={(event) => setAgreementAccepted(event.target.checked)} disabled={signAgreementMutation.isPending} /><span>J’ai lu le protocole, compris ses limites et autorise la poursuite de l’instruction humaine de mon dossier.</span></label>
@@ -798,7 +799,7 @@ export default function EvaluationSpace() {
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Espace client · 3M TRAVEL AGENCY</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <h1 className="premium-section-title text-xl sm:text-2xl">{cProfile.fullName}</h1>
+                <h1 className="premium-section-title text-xl sm:text-2xl" data-testid="client-display-name">{displayPersonName(cProfile.fullName)}</h1>
                 <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
                   {formerAccountReference ? "Dossier" : "Compte"} {displayReference}
                 </span>
@@ -979,10 +980,11 @@ export default function EvaluationSpace() {
                     className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-black ${
                       isActive ? "bg-white/25 text-white" : "bg-amber-100 text-amber-900"
                     }`}
-                    aria-label={`${badge} action${badge > 1 ? "s" : ""}`}
+                    aria-label={tab.id === "documents" ? `${badge} document${badge > 1 ? "s" : ""} à envoyer` : `${badge} action${badge > 1 ? "s" : ""}`}
+                    title={tab.id === "documents" ? `${badge} document${badge > 1 ? "s" : ""} à envoyer` : undefined}
                     data-testid={`client-tab-badge-${tab.id}`}
                   >
-                    {badge > 99 ? "99+" : badge}
+                    {tab.id === "documents" ? `${badge} document${badge > 1 ? "s" : ""} à envoyer` : badge > 99 ? "99+" : badge}
                   </span>
                 ) : null}
               </button>
@@ -1888,7 +1890,7 @@ export default function EvaluationSpace() {
               <div className="border-b border-amber-500 px-5 py-4 text-xs text-slate-600"><p>Dossier : <strong>{activeDossier?.dossierNumber ?? "—"}</strong></p><p>Candidat : <strong>{cProfile.fullName}</strong></p></div>
               <div className="max-h-64 overflow-y-auto whitespace-pre-line px-5 py-5 text-sm leading-6 text-slate-700">{INITIAL_AGREEMENT_PROTOCOL}</div>
               <div className="mt-3 border-t border-slate-200 px-5 pt-4"><p className="font-bold text-blue-950">Signature électronique du candidat</p><p className="mt-2 text-sm text-slate-700">Signataire : <strong>{agreementSignatureName || "—"}</strong></p>{agreementSignatureDataUrl && <img src={agreementSignatureDataUrl} alt="Aperçu de votre signature" className="mt-3 h-20 max-w-[220px] rounded border border-slate-200 bg-white object-contain p-2" />}<p className="mt-3 text-xs text-slate-500">La date et l’adresse IP seront ajoutées automatiquement lors de la validation sécurisée.</p></div>
-              <div className="mt-5 border-t-2 border-amber-500 px-5 pt-3 text-[11px] text-slate-500">3M TRAVEL AGENCY — RC/YAO/2019/A/2567 | NIU : M092618996818Q<br />Yaoundé, Cameroun · hello@3mtravelagency.com · +237 698 104 832</div>
+              <div className="mt-5 border-t-2 border-amber-500 px-5 pt-3 text-[11px] text-slate-500">3M TRAVEL AGENCY — RCCM CM-NSI-01-2026-B13-01038 | NIU : M092618996818Q<br />Yaoundé, Cameroun · hello@3mtravelagency.com · +237 698 104 832</div>
             </div>
           </div>
           <DialogFooter>

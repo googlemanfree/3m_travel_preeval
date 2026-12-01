@@ -474,7 +474,7 @@ export default function ProcedureResourceGuide() {
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <div className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950 md:p-6">
-            <strong>Besoin d’une orientation personnalisée ?</strong> Posez votre question à Aureol depuis
+            <strong>Besoin d’une orientation personnalisée ?</strong> Posez votre question à l’Assistant virtuel 3M (assistant automatique) depuis
             l’accueil ou utilisez WhatsApp pour être accompagné par un conseiller.
           </div>
           <div className="rounded-3xl border border-amber-100 bg-amber-50 p-5 text-sm leading-6 text-amber-950 md:p-6">

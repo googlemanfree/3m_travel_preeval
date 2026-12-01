@@ -2,6 +2,8 @@
  * Dashboard Administrateur — 3M TRAVEL AGENCY
  * Gestion unifiée des candidats (dossiers en ligne + dossiers agence)
  */
+import { describeCommissionChange } from "@shared/commissionHistory";
+import { providerDisplayState } from "@shared/providerStatus";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import { cvBadgeLabel, dossierCvNote, passportPhotoForEmployersApplies } from "@shared/procedureVocabulary";
 import AdminBilansBanner from "@/components/AdminBilansBanner";
@@ -2377,7 +2379,7 @@ export default function AdminDashboard() {
 
   const addRagDocMutation = trpc.admin.addDestinationDocumentAdmin.useMutation({
     onSuccess: () => {
-      toast({ title: "Guide PDF ajouté", description: "Le guide a été indexé et ajouté avec succès dans la base RAG d'Aureol." });
+      toast({ title: "Guide PDF ajouté", description: "Le guide a été indexé et ajouté avec succès dans la base de connaissances de l’Assistant virtuel 3M (assistant automatique)." });
       trpcUtils.admin.listDestinationDocumentsAdmin.invalidate();
     },
     onError: (err) => {
@@ -3331,7 +3333,7 @@ export default function AdminDashboard() {
                     Gestion Documentaire RAG (catalogue documenté)
                   </h3>
                   <p className="text-sm text-gray-500 mt-1">
-                    Téléchargez et mettez à jour les guides PDF officiels de chaque pays pour enrichir instantanément les connaissances d’Aureol.
+                    Téléchargez et mettez à jour les guides PDF officiels de chaque pays pour enrichir instantanément les connaissances de l’Assistant virtuel 3M (assistant automatique).
                   </p>
                 </div>
               </div>
@@ -3394,7 +3396,7 @@ export default function AdminDashboard() {
                     className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-2"
                   >
                     <Upload className={`w-3.5 h-3.5 ${addRagDocMutation.isPending ? "animate-spin" : ""}`} />
-                    {addRagDocMutation.isPending ? "Indexation en cours..." : "Enregistrer et indexer pour Aureol"}
+                    {addRagDocMutation.isPending ? "Indexation en cours..." : "Enregistrer et indexer pour l’Assistant virtuel 3M"}
                   </Button>
                 </div>
               </div>
@@ -3419,7 +3421,7 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-500 text-sm border border-dashed rounded-xl bg-white">
-                    📚 Guides pays du catalogue documenté, indexés par défaut dans le moteur RAG d’Aureol.
+                    📚 Guides pays du catalogue documenté, indexés par défaut dans le moteur de l’Assistant virtuel 3M (assistant automatique).
                   </div>
                 )}
               </div>
@@ -3441,7 +3443,7 @@ export default function AdminDashboard() {
                 {faqSatisfaction?.stats && (
                   <div className="flex items-center gap-4 bg-gray-50 p-3 rounded-xl border">
                     <div className="text-center px-3 border-r">
-                      <p className="text-2xl font-black text-blue-600">{faqSatisfaction.stats.satisfactionRate}%</p>
+                      <p className="text-2xl font-black text-blue-600" data-testid="faq-satisfaction-rate">{faqSatisfaction.stats.satisfactionRate === null ? "—" : `${faqSatisfaction.stats.satisfactionRate}%`}</p>
                       <p className="text-xs text-gray-500">Taux de satisfaction</p>
                     </div>
                     <div className="text-center px-3 border-r">
@@ -3568,8 +3570,8 @@ export default function AdminDashboard() {
                               <td className="px-4 py-3 text-center text-rose-600 font-semibold">{item.notHelpful}</td>
                               <td className="px-4 py-3 text-center text-gray-700">{item.total}</td>
                               <td className="px-4 py-3 text-right">
-                                <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold ${item.satisfactionRate >= 70 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                                  {item.satisfactionRate}%
+                                <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold ${item.satisfactionRate === null ? 'bg-slate-100 text-slate-600' : item.satisfactionRate >= 70 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                  {item.satisfactionRate === null ? '—' : `${item.satisfactionRate}%`}
                                 </span>
                               </td>
                             </tr>
@@ -4409,8 +4411,11 @@ function FlightCommissionSettings() {
     }
   }, [data]);
 
+  const historySession = localStorage.getItem("adminSessionToken") || sessionStorage.getItem("adminSessionToken");
+  const historyQuery = trpc.flights.commissionHistory.useQuery({ sessionToken: historySession || "missing" }, { enabled: Boolean(historySession), refetchOnWindowFocus: false });
   const updateMutation = trpc.flights.updateCommission.useMutation({
     onSuccess: () => {
+      void historyQuery.refetch();
       toast({ title: "Commission mise à jour", description: `Le taux de commission est désormais de ${commission}%` });
       refetch();
     },
@@ -4474,6 +4479,18 @@ function FlightCommissionSettings() {
       <p className="text-xs text-gray-400">
         Une fois enregistrée, cette commission est automatiquement incluse dans les grilles tarifaires de vols présentées aux candidats et sur les récapitulatifs e-mail.
       </p>
+      <section className="rounded-lg border border-slate-200 bg-white p-3" aria-label="Historique des changements de commission" data-testid="commission-history">
+        <h4 className="text-xs font-bold uppercase text-slate-700">Historique des changements</h4>
+        {historyQuery.data && historyQuery.data.history.length > 0 ? (
+          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-slate-700">
+            {historyQuery.data.history.map((change) => (
+              <li key={change.at}>{new Date(change.at).toLocaleString("fr-FR")} · {describeCommissionChange(change as import("@shared/commissionHistory").CommissionChange)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-slate-600">Aucun changement tracé depuis la mise en place de l'historique.</p>
+        )}
+      </section>
       <AlertDialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -4516,10 +4533,11 @@ function SearchApiMonitoring() {
     live_no_results: { label: "Connecté — aucun résultat", className: "bg-sky-50 text-sky-700 border-sky-200" },
     quota_limited: { label: "Quota quotidien atteint", className: "bg-amber-50 text-amber-700 border-amber-200" },
     not_configured: { label: "Clé non configurée", className: "bg-rose-50 text-rose-700 border-rose-200" },
+    untested: { label: "Clé configurée — pas encore testée (aucune recherche depuis le démarrage)", className: "bg-slate-50 text-slate-700 border-slate-200" },
     error: { label: "Incident API à vérifier", className: "bg-rose-50 text-rose-700 border-rose-200" },
     simulation: { label: "Mode simulation", className: "bg-amber-50 text-amber-700 border-amber-200" },
   } as const;
-  const state = status ? statusPresentation[status.apiStatus] ?? statusPresentation.error : null;
+  const state = status ? statusPresentation[providerDisplayState(status.apiStatus, status.keyConfigured)] ?? statusPresentation.error : null;
 
   const copySecretName = async (name: string) => {
     try {
