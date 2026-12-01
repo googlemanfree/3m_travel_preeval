@@ -4,6 +4,8 @@
  */
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { agencyDossiers, applications, candidates, clientDocuments } from "../../drizzle/schema";
+import { silenceDetail } from "../../shared/documentSilence";
+import { followUpDue } from "../../shared/hiringNeeds";
 import { backupStatus, type BackupEntry } from "../../shared/advisorWorkload";
 import { loadBilanNameMismatches } from "./bilanNameAudit";
 import { queryCandidateList, type ListFilter } from "./candidateListQuery";
@@ -20,13 +22,17 @@ const BASE_FILTER: ListFilter = { search: "", status: "all", paymentStatus: "all
 export type TodaySection = { key: string; title: string; hint: string; count: number; items: Array<{ id: string; fullName: string; detail: string; phone?: string }> };
 
 export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ sections: TodaySection[]; generatedAt: string }> {
-  const [queue, unused, toRelaunch, toValidate, passports] = await Promise.all([
+  const [queue, unused, toRelaunch, toValidate, passports, silent, hiring] = await Promise.all([
     loadPilotageQueue(db, now),
     loadUnusedAgencyAccesses(db, now),
     queryCandidateList(db, { ...BASE_FILTER, action: "relaunch_payment" }),
     queryCandidateList(db, { ...BASE_FILTER, action: "validate_payment" }),
     loadPassportAlerts(db, now).catch(() => []),
+    import("./documentSilence").then((module) => module.loadSilentDossiers(db, now)).catch(() => []),
+    import("./hiringNeeds").then((module) => module.listHiringNeeds(db)).catch(() => []),
   ]);
+  const unanswered = hiring.filter((need) => need.stage === "need_received" && !need.lastContactAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const dueFollowUps = hiring.filter((need) => followUpDue(need, now)).sort((a, b) => String(a.nextFollowUpAt).localeCompare(String(b.nextFollowUpAt)));
   const of = (category: string) => queue.items.filter((item) => item.category === category);
   const fromQueue = (key: string, title: string, hint: string, category: string): TodaySection => {
     const items = of(category);
@@ -45,6 +51,9 @@ export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ secti
       fromList("payments_relaunch", "Ouvertures à relancer", "Bilan envoyé, dossier pas encore ouvert : relancez par WhatsApp.", toRelaunch),
       { key: "access", title: "Accès jamais finalisés", hint: "Mot de passe provisoire jamais remplacé : rappelez le client.", count: unused.length, items: unused.slice(0, 8).map((item) => ({ id: item.ref, fullName: item.fullName, detail: `${item.email} · ouvert il y a ${item.daysSinceOpened} j${item.expired ? " · expiré" : ""}`, phone: item.phone })) },
       { key: "passports", title: "Passeports à vérifier", hint: "Expirés ou valables moins de 6 mois : à contrôler selon la destination, renouvellement à anticiper.", count: passports.length, items: passports.slice(0, 8).map((item) => ({ id: `account_${item.candidateId}`, fullName: item.fullName, detail: item.status === "expired" ? `Expiré (${item.expiryDate})` : `Valable ${item.daysLeft ?? "?"} jour(s) (${item.expiryDate})`, ...(item.phone ? { phone: item.phone } : {}) })) },
+      { key: "documents_silent", title: "Pièces : aucun dépôt depuis 7 jours", hint: "Dossier à l'étape « documents » sans nouvelle pièce : relancez par WhatsApp (message prérédigé, envoi par vous).", count: silent.length, items: silent.slice(0, 8).map((item) => ({ id: `account_${item.candidateId}`, fullName: item.fullName, detail: silenceDetail(item), phone: item.phone ?? undefined })) },
+      { key: "hiring_new", title: "Besoins employeurs sans réponse", hint: "Besoin reçu par le site, aucun contact noté : répondez (onglet « Besoins employeurs » ; modèle d'e-mail en brouillon, envoi par vous).", count: unanswered.length, items: unanswered.slice(0, 8).map((need) => ({ id: `hiring_${need.code}`, fullName: need.company, detail: `${need.role} ×${need.positions} · ${need.country} · reçu le ${need.createdAt.slice(0, 10)} · ${need.contactEmail}` })) },
+      { key: "hiring_followup", title: "Relances employeurs dues", hint: "Date de relance atteinte : voir l'onglet « Besoins employeurs ».", count: dueFollowUps.length, items: dueFollowUps.slice(0, 8).map((need) => ({ id: `hiring_${need.code}`, fullName: need.company, detail: `${need.role} · relance prévue le ${need.nextFollowUpAt} · ${need.contactEmail}` })) },
       fromQueue("stalled", "Dossiers sans mouvement", "Plus de 7 jours sans changement d'étape.", "stalled"),
     ],
   };

@@ -2343,6 +2343,13 @@ export const adminCandidateManagementRouter = router({
       return { date: data.date, voided: data.voided, truncated: data.truncated, ...buildCashJournal(data.lines, input.countedAmount == null ? null : { amount: input.countedAmount, currency: input.currency }) };
     }),
 
+  /** Diagnostic des limites de débit : ce que le serveur voit comme adresse de l'appelant (masquée, sans donnée personnelle). */
+  clientAddressCheck: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const { describeClientAddresses } = await import("../_core/publicRateLimit");
+    return describeClientAddresses(ctx.req as never);
+  }),
+
   /** Clôtures de caisse (une par jour et par devise, jamais modifiables) : celles d'un jour, ou les plus récentes. Lecture seule. */
   cashClosings: publicProcedure
     .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional())

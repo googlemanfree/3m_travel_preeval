@@ -21,6 +21,7 @@ function messageFor(sectionKey: string, item: { fullName: string; detail: string
   const url = `${window.location.origin}/mon-espace`;
   if (sectionKey === "payments_relaunch") return buildRelanceMessage("relaunch_payment", { fullName: item.fullName, url });
   if (sectionKey === "payments_validate") return buildRelanceMessage("validate_payment", { fullName: item.fullName, url });
+  if (sectionKey === "documents_silent") return buildRelanceMessage("follow", { fullName: item.fullName, url });
   if (sectionKey === "access") return buildAccessReminderMessage({ fullName: item.fullName, loginEmail: item.detail.split(" · ")[0], url: `${window.location.origin}/login`, expired: item.detail.includes("expiré") });
   return null;
 }
@@ -101,6 +102,7 @@ function HealthTab() {
           <div key={label} className="rounded-lg border border-slate-200 p-2"><p className="text-xs text-slate-600">{label}</p><p className="text-lg font-bold">{value < 0 ? "—" : value}</p></div>
         ))}
       </section>
+      <AddressDiagnostic />
       <p className="text-xs text-slate-600">Base de données : réponse en {health.databaseMs} ms · stockage des fichiers : {health.storageDriver === "s3" ? "S3" : "Manus"}.</p>
       <section className="space-y-1" aria-label="Anomalies">
         <h4 className="font-bold text-slate-950">Anomalies à traiter</h4>
@@ -124,6 +126,18 @@ function HealthTab() {
         {health.backup.log.length > 0 && <ul className="text-xs text-slate-700">{health.backup.log.map((entry) => <li key={entry.at}>{new Date(entry.at).toLocaleString("fr-FR")} · {entry.by}{entry.note ? ` · ${entry.note}` : ""}</li>)}</ul>}
       </section>
     </div>
+  );
+}
+
+function AddressDiagnostic() {
+  const query = trpc.adminCandidateManagement.clientAddressCheck.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const data = query.data;
+  if (!data) return null;
+  return (
+    <p className="rounded-lg border border-slate-200 p-2 text-xs text-slate-700" data-testid="pilotage-address-check">
+      Limites anti-abus : le serveur voit {data.forwardedEntries} relais ; première adresse {data.first ?? "—"}, dernière {data.last ?? "—"}, connexion directe {data.socket ?? "—"}.
+      {data.sameFirstAndLast ? " Un seul relais : les adresses se confondent, les limites par adresse sont fiables." : " Plusieurs relais : la première adresse peut être fixée par l'appelant ; un plafond large sur la dernière adresse protège contre un balayage."}
+    </p>
   );
 }
 

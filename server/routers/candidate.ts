@@ -5,6 +5,7 @@
 import { deliverCountryFormsForCandidateSafely } from "../services/candidateCountryForms";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { isActivatedStatus } from "../../shared/candidateStatus";
+import { fillProfileGaps } from "../../shared/profileFromEvaluation";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
@@ -368,6 +369,22 @@ export async function finalizeEmailVerification(db: NonNullable<Awaited<ReturnTy
   try { await sendWelcomeEmail(candidate.email, candidate.fullName, primaryDestinationOf(candidate)); } catch {}
   // Formulaire d’évaluation de chaque pays choisi : e-mail (PDF) + coffre, sans bloquer l’activation.
   void deliverCountryFormsForCandidateSafely(db, candidate);
+}
+
+/** Dernières réponses d'évaluation de ce compte (par e-mail) : sert uniquement à préremplir les champs vides du profil. */
+async function latestEvaluationAnswers(email: string | null | undefined) {
+  if (!email) return null;
+  const db = await getDb();
+  if (!db) return null;
+  try {
+    const [row] = await db.select({
+      phone: evaluations.phone, nationality: evaluations.nationality, dateOfBirth: evaluations.dateOfBirth, educationLevel: evaluations.educationLevel,
+      employmentStatus: evaluations.employmentStatus, frenchLevel: evaluations.frenchLevel, englishLevel: evaluations.englishLevel,
+    }).from(evaluations).where(sql`LOWER(${evaluations.email}) = ${email.trim().toLowerCase()}`).orderBy(desc(evaluations.createdAt)).limit(1);
+    return row ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export const candidateRouter = router({
@@ -893,13 +910,17 @@ export const candidateRouter = router({
   getProfile: candidateProcedure.query(async ({ ctx }) => {
     if ((ctx as any).isManuUser && ctx.user) {
       const linkedCandidate = (ctx as any).candidate as Candidate;
+      const manusFilled = fillProfileGaps({
+        phone: linkedCandidate?.phone ?? null, nationality: linkedCandidate?.nationality ?? null, dateOfBirth: linkedCandidate?.dateOfBirth ?? null,
+        educationLevel: linkedCandidate?.educationLevel ?? null, employmentStatus: linkedCandidate?.employmentStatus ?? null, languageLevel: linkedCandidate?.languageLevel ?? null,
+      }, await latestEvaluationAnswers(ctx.user.email || linkedCandidate?.email));
       return {
         id: ctx.user.id,
         fullName: ctx.user.name || '',
         email: ctx.user.email || '',
-        phone: null,
-        nationality: null,
-        dateOfBirth: null,
+        phone: manusFilled.phone,
+        nationality: manusFilled.nationality,
+        dateOfBirth: manusFilled.dateOfBirth,
         destination: 'autre',
         preferredDestinations: null,
         visaType: null,
@@ -907,9 +928,10 @@ export const candidateRouter = router({
         dossierNote: null,
         formulaChosen: null,
         scoreResult: null,
-        educationLevel: null,
-        employmentStatus: null,
-        languageLevel: null,
+        educationLevel: manusFilled.educationLevel,
+        employmentStatus: manusFilled.employmentStatus,
+        languageLevel: manusFilled.languageLevel,
+        prefilledFromEvaluation: manusFilled.prefilledFromEvaluation,
         preferredLanguage: linkedCandidate.preferredLanguage,
         avatarUrl: linkedCandidate.avatarUrl,
         avatarVerificationStatus: linkedCandidate.avatarVerificationStatus,
@@ -927,13 +949,14 @@ export const candidateRouter = router({
       visaType: c.visaType,
       avatarVerificationReason: c.avatarVerificationReason,
     });
+    const filled = fillProfileGaps({ phone: c.phone, nationality: c.nationality, dateOfBirth: c.dateOfBirth, educationLevel: c.educationLevel, employmentStatus: c.employmentStatus, languageLevel: c.languageLevel }, await latestEvaluationAnswers(c.email));
     return {
       id: c.id,
       fullName: c.fullName,
       email: c.email,
-      phone: c.phone,
-      nationality: c.nationality,
-      dateOfBirth: c.dateOfBirth,
+      phone: filled.phone,
+      nationality: filled.nationality,
+      dateOfBirth: filled.dateOfBirth,
       destination: c.destination,
       preferredDestinations: c.preferredDestinations,
       visaType: c.visaType,
@@ -941,9 +964,10 @@ export const candidateRouter = router({
       dossierNote: c.dossierNote,
       formulaChosen: c.formulaChosen,
       scoreResult: c.scoreResult,
-      educationLevel: c.educationLevel,
-      employmentStatus: c.employmentStatus,
-      languageLevel: c.languageLevel,
+      educationLevel: filled.educationLevel,
+      employmentStatus: filled.employmentStatus,
+      languageLevel: filled.languageLevel,
+      prefilledFromEvaluation: filled.prefilledFromEvaluation,
       preferredLanguage: c.preferredLanguage,
       avatarUrl: c.avatarUrl,
       avatarVerificationStatus: c.avatarVerificationStatus,

@@ -101,3 +101,38 @@ describe("formulaires d'évaluation publics : refus AVANT tout accès à la base
     }
   });
 });
+
+import { edgeKeyOf, maskAddress, describeClientAddresses, EDGE_LIMIT_MULTIPLIER } from "./_core/publicRateLimit";
+
+describe("limites de débit : adresse du dernier relais, impossible à falsifier", () => {
+  const request = (forwarded: string) => ({ headers: { "x-forwarded-for": forwarded }, socket: { remoteAddress: "10.0.0.9" } });
+  it("la première valeur est celle de l'appelant, la dernière celle du proxy de la plateforme", () => {
+    expect(clientKeyOf(request("6.6.6.6, 203.0.113.5"))).toBe("6.6.6.6");
+    expect(edgeKeyOf(request("6.6.6.6, 203.0.113.5"))).toBe("203.0.113.5");
+    expect(edgeKeyOf(request("203.0.113.5"))).toBe("203.0.113.5");
+    expect(edgeKeyOf({ headers: {}, socket: { remoteAddress: "10.0.0.9" } })).toBe("10.0.0.9");
+    expect(edgeKeyOf(undefined)).toBeNull();
+  });
+  it("un appelant qui change son en-tête à chaque requête finit bloqué par le plafond du relais", () => {
+    const guard = createSubmissionGuard({ perClient: { limit: 2, windowMs: 3_600_000 }, perEmail: { limit: 1000, windowMs: 3_600_000 }, global: { limit: 100_000, windowMs: 3_600_000 } });
+    let refused = 0;
+    for (let i = 0; i < 2 * EDGE_LIMIT_MULTIPLIER + 5; i += 1) {
+      try { guard.assertAllowed(request(`198.51.100.${i}, 203.0.113.5`), `a${i}@example.com`); } catch { refused += 1; }
+    }
+    // chaque fausse adresse passe la limite par adresse (2), mais le relais (2 × multiplicateur) coupe la série
+    expect(refused).toBe(5);
+  });
+  it("deux visiteurs de relais différents ne se gênent pas", () => {
+    const guard = createSubmissionGuard({ perClient: { limit: 1, windowMs: 3_600_000 }, perEmail: { limit: 1000, windowMs: 3_600_000 }, global: { limit: 100_000, windowMs: 3_600_000 } });
+    expect(() => guard.assertAllowed(request("1.1.1.1, 203.0.113.5"), "a@example.com")).not.toThrow();
+    expect(() => guard.assertAllowed(request("2.2.2.2, 203.0.113.6"), "b@example.com")).not.toThrow();
+  });
+  it("le diagnostic masque les adresses", () => {
+    expect(maskAddress("203.0.113.77")).toBe("203.0.113.•••");
+    expect(maskAddress("2001:db8:85a3::8a2e")).toBe("2001:db8:85a3:…");
+    expect(maskAddress(null)).toBeNull();
+    const info = describeClientAddresses(request("6.6.6.6, 203.0.113.5"));
+    expect(info).toMatchObject({ forwardedEntries: 2, first: "6.6.6.•••", last: "203.0.113.•••", sameFirstAndLast: false });
+    expect(JSON.stringify(info)).not.toContain("203.0.113.5");
+  });
+});
