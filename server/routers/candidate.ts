@@ -73,6 +73,7 @@ import { buildDocumentClarificationHistory } from "../../shared/documentClarific
 import { duplicateConflictMessage, findPotentialDuplicates, normalizeDuplicateEmail } from "../utils/duplicateDetection";
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts } from "../loginAttemptsService";
 import { portraitVerificationTokenSchema, storedUploadUrlSchema } from "../../shared/storedFileUrl";
+import { messageContentError } from "../../shared/messageContent";
 
 // ─── JWT helpers ─────────────────────────────────────────────────────────────
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -1578,6 +1579,9 @@ export const candidateRouter = router({
       }).optional(),
     }).refine((input) => input.content.trim().length > 0 || Boolean(input.attachment), {
       message: "Ajoutez un message ou une pièce jointe.",
+      path: ["content"],
+    }).refine((input) => input.content.trim().length === 0 || messageContentError(input.content) === null, {
+      message: "Ce message ne contient pas de texte lisible : reformulez votre demande avec des mots.",
       path: ["content"],
     }))
     .mutation(async ({ ctx, input }) => {

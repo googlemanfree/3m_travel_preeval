@@ -174,7 +174,7 @@ ${input.bodyHtml}${cta}
 ${input.noteHtml ? `<p style="margin:18px 0 0;font:12px/1.55 Arial,Helvetica,sans-serif;color:${muted}">${input.noteHtml}</p>` : ""}
 </td></tr>
 <tr><td style="padding:14px 0 0;line-height:0;font-size:0"><img src="${escapeBrandHtml(BRAND.footerImageUrl)}" width="640" alt="${escapeBrandHtml([LEGAL_ENTITY, `RCCM : ${BRAND.rccm}`, `NIU : ${BRAND.niu}`, ...BRAND.cameroon.lines, ...BRAND.canada.lines, BRAND.email, BRAND.website].join(" · "))}" style="display:block;width:100%;height:auto;border:0"></td></tr>
-<tr><td style="padding:4px 28px 12px;font:11px/1.5 Arial,Helvetica,sans-serif;color:${muted};text-align:center">© ${new Date().getFullYear()} ${escapeBrandHtml(BRAND.legalName)}</td></tr>
+<tr><td style="padding:4px 28px 12px;font:11px/1.5 Arial,Helvetica,sans-serif;color:${muted};text-align:center">© ${new Date().getFullYear()} ${escapeBrandHtml(BRAND.legalName)}<br>Un message suspect ? <a href="https://${escapeBrandHtml(BRAND.website)}/alerte-arnaque" style="color:${muted};text-decoration:underline">Voir nos seuls canaux officiels</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

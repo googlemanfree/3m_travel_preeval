@@ -10,6 +10,7 @@ import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
+import { usePageReviewDate } from "@/hooks/usePageReview";
 
 type Language = "fr" | "en";
 type Copy = Record<Language, string>;
@@ -62,6 +63,7 @@ const USEFUL_LINKS: FooterLink[] = [
   { key: "useful_legal", label: { fr: "Mentions légales", en: "Legal notice" }, href: "/mentions-legales", description: { fr: "Éditeur, RCCM, NIU, directeur de publication et hébergeur.", en: "Publisher, company registry, tax ID, publication director and host." } },
   { key: "useful_terms", label: { fr: "Conditions d’utilisation", en: "Terms of use" }, href: "/conditions-utilisation", description: { fr: "Lire les conditions d’utilisation et le cadre de service.", en: "Read terms of use and the service framework." } },
   { key: "useful_verify", label: { fr: "Comment nous vérifions", en: "How we verify" }, href: "/verifier-une-agence", description: { fr: "Critères anti-fraude et vérifications avant de payer.", en: "Anti-fraud checks before you pay." } },
+  { key: "useful_scam_alert", label: { fr: "Alerte arnaque", en: "Scam alert" }, href: "/alerte-arnaque", description: { fr: "Nos seuls canaux officiels et comment signaler une tentative d’arnaque.", en: "Our only official channels and how to report a scam attempt." } },
   { key: "useful_sitemap", label: { fr: "Plan du site", en: "Sitemap" }, href: "/plan-du-site", description: { fr: "Retrouver l’ensemble des accès publics en une seule page.", en: "Find all public entry points on a single page." } },
   { key: "useful_accessibility", label: { fr: "Accessibilité", en: "Accessibility" }, href: "/accessibilite", description: { fr: "Adapter l’affichage et les préférences d’interaction.", en: "Adjust display and interaction preferences." } },
   { key: "useful_status", label: { fr: "État du service", en: "Service status" }, href: "/etat-du-service", description: { fr: "Consulter la disponibilité publique et les maintenances annoncées.", en: "Check public availability and announced maintenance." } },
@@ -198,6 +200,7 @@ export default function Footer() {
   const prefersReducedMotion = useReducedMotion();
   const { animationsEnabled } = useAnimationPreferences();
   const { language } = useLanguage();
+  const pageReviewDate = usePageReviewDate();
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isDesktopFooter, setIsDesktopFooter] = useState(false);
   useEffect(() => {
@@ -400,6 +403,7 @@ export default function Footer() {
             </p>
             <p className="mt-1 text-slate-200">{copy(footerCopy.legalNotice)}</p>
             <DataSaverToggle className="mt-2 sm:justify-end" />
+            {pageReviewDate && <p className="mt-1 text-xs text-slate-300" data-testid="footer-page-reviewed">{language === "fr" ? "Page relue le" : "Page reviewed on"} {new Date(pageReviewDate).toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { timeZone: "Africa/Douala" })}</p>}
             <p className="mt-1">© {new Date().getFullYear()} {COMPANY_PROFILE.legalName}. {language === "fr" ? "Tous droits réservés." : "All rights reserved."}</p>
           </div>
         </div>

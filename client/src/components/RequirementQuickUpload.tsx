@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, CheckCircle2, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ACCEPT_ATTRIBUTE, categoryForRequirement, uploadCandidateDocument } from "@/lib/candidateUpload";
@@ -31,6 +31,23 @@ export default function RequirementQuickUpload({ label, replace = false, onUploa
   const [warnings, setWarnings] = useState<string[]>([]);
   const [pending, setPending] = useState<File | null>(null);
   const [retryNote, setRetryNote] = useState("");
+  // Caméra refusée ou fermée sans photo : on propose « Choisir un fichier » avec un message d'aide (aucun blocage possible).
+  const [cameraHint, setCameraHint] = useState(false);
+  const cameraAsked = useRef(false);
+  const cameraGotFile = useRef(false);
+
+  useEffect(() => {
+    const onReturn = () => {
+      if (!cameraAsked.current) return;
+      // Au retour sur la page, laisser au navigateur le temps de signaler le fichier choisi ; sinon la caméra a été refusée ou fermée.
+      window.setTimeout(() => {
+        if (cameraAsked.current && !cameraGotFile.current) setCameraHint(true);
+        cameraAsked.current = false;
+      }, 900);
+    };
+    window.addEventListener("focus", onReturn);
+    return () => window.removeEventListener("focus", onReturn);
+  }, []);
 
   const upload = async (file: File, notes: string[] = []) => {
     setPending(file);
@@ -93,8 +110,16 @@ export default function RequirementQuickUpload({ label, replace = false, onUploa
     await upload(candidate, notes);
   };
 
+  const openCamera = () => {
+    cameraAsked.current = true;
+    cameraGotFile.current = false;
+    setCameraHint(false);
+    cameraRef.current?.click();
+  };
+
   const onPick = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
+    if (files.length > 0) { cameraGotFile.current = true; setCameraHint(false); }
     event.target.value = "";
     void handle(files);
   };
@@ -107,12 +132,19 @@ export default function RequirementQuickUpload({ label, replace = false, onUploa
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
           {phase === "preparing" ? "Préparation…" : phase === "uploading" ? "Envoi…" : replace ? "Envoyer une nouvelle version" : (buttonLabel ?? "Envoyer ce document")}
         </Button>
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => cameraRef.current?.click()} className="h-10 gap-1.5 text-xs font-bold" aria-label={`Photographier : ${label}`}>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={openCamera} className="h-10 gap-1.5 text-xs font-bold" aria-label={`Photographier : ${label}`} data-testid="quick-upload-camera-button">
           <Camera className="h-4 w-4" aria-hidden="true" />Photographier
         </Button>
       </div>
       <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} onChange={onPick} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="quick-upload-file" />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onPick} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="quick-upload-camera" />
+      {cameraHint && (
+        <div className="mt-2 rounded-md border border-sky-200 bg-sky-50 p-2 text-xs text-sky-950" role="status" data-testid="quick-upload-camera-hint">
+          <p className="font-semibold">L’appareil photo ne s’est pas ouvert ?</p>
+          <p className="mt-0.5">Autorisez l’appareil photo pour ce site dans les réglages de votre navigateur, ou choisissez une photo ou un fichier déjà enregistré sur votre téléphone.</p>
+          <Button type="button" size="sm" variant="outline" className="mt-2 h-8 bg-white text-xs font-bold" onClick={() => fileRef.current?.click()} data-testid="quick-upload-choose-file">Choisir un fichier</Button>
+        </div>
+      )}
       <div role="status" aria-live="polite" className="mt-1.5 text-xs">
         {phase === "uploading" && retryNote && <p className="font-semibold text-amber-800" data-testid="quick-upload-retry">{retryNote}</p>}
         {phase === "done" && <p className="flex items-center gap-1 font-semibold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{message}</p>}

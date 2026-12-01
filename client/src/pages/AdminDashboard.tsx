@@ -2,6 +2,7 @@
  * Dashboard Administrateur — 3M TRAVEL AGENCY
  * Gestion unifiée des candidats (dossiers en ligne + dossiers agence)
  */
+import { providerDisplayState } from "@shared/providerStatus";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import { cvBadgeLabel, dossierCvNote, passportPhotoForEmployersApplies } from "@shared/procedureVocabulary";
 import AdminBilansBanner from "@/components/AdminBilansBanner";
@@ -4516,10 +4517,11 @@ function SearchApiMonitoring() {
     live_no_results: { label: "Connecté — aucun résultat", className: "bg-sky-50 text-sky-700 border-sky-200" },
     quota_limited: { label: "Quota quotidien atteint", className: "bg-amber-50 text-amber-700 border-amber-200" },
     not_configured: { label: "Clé non configurée", className: "bg-rose-50 text-rose-700 border-rose-200" },
+    untested: { label: "Clé configurée — pas encore testée (aucune recherche depuis le démarrage)", className: "bg-slate-50 text-slate-700 border-slate-200" },
     error: { label: "Incident API à vérifier", className: "bg-rose-50 text-rose-700 border-rose-200" },
     simulation: { label: "Mode simulation", className: "bg-amber-50 text-amber-700 border-amber-200" },
   } as const;
-  const state = status ? statusPresentation[status.apiStatus] ?? statusPresentation.error : null;
+  const state = status ? statusPresentation[providerDisplayState(status.apiStatus, status.keyConfigured)] ?? statusPresentation.error : null;
 
   const copySecretName = async (name: string) => {
     try {

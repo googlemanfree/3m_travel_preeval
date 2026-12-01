@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const schema = readFileSync(new URL("../drizzle/schema.ts", import.meta.url), "utf8");
@@ -52,7 +53,8 @@ describe("flight booking agent workflow", () => {
 
   it("calcule l’urgence à partir du départ, alerte les conseillers et filtre la file opérationnelle", () => {
     expect(router).toContain("getAutomaticFlightPriority");
-    expect(router).toContain("hoursUntilDeparture <= 48");
+    // Le calcul est partagé (shared/flightUrgency.ts) : 48 h, départ à venir seulement.
+    expect(readFileSync(resolve(process.cwd(), "shared/flightUrgency.ts"), "utf8")).toContain("hours <= URGENT_WITHIN_HOURS");
     expect(router).toContain("resolveDeskRecipients(process.env)"); // comptoir : FLIGHT_DESK_EMAILS, sinon hello@3mtravelagency.com
     expect(router).toContain("await notifyAdmins({");
     expect(router).toContain("assigned advisor notification failed");

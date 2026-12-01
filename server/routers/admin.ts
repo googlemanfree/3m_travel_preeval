@@ -87,6 +87,7 @@ import { proposedOpeningFee } from "../../shared/openingFee";
 import { procedureChecklistProgress } from "../../drizzle/caseTrackingSchema";
 
 import { loadCvToProcessEmails } from "../services/candidateListQuery";
+import { messageContentError } from "../../shared/messageContent";
 
 /**
  * Colonnes réellement utilisées par la liste principale du tableau de bord. Avant, `select()` rapatriait les 70 colonnes et plus de chaque dossier
@@ -6520,7 +6521,7 @@ export const adminRouter = router({
     .input(z.object({
       sessionToken: z.string().min(1).max(512),
       candidateId: z.string().min(1),
-      content: z.string().trim().min(3).max(12_000),
+      content: z.string().trim().min(3).max(12_000).refine((value) => messageContentError(value) === null, { message: "Ce message ne contient pas de texte lisible : reformulez-le avec des mots avant de l'envoyer au candidat." }),
       attachmentUrl: z.string().url().max(500).optional(),
       attachmentName: z.string().max(255).optional(),
       attachmentMimeType: z.string().max(100).optional(),

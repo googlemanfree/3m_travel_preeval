@@ -70,6 +70,7 @@ import {
   notifyPaymentReceiptApprovedWhatsApp,
 } from "../services/clientWhatsAppNotify";
 import { resendClientAccessLink as issueClientAccessLinkResend } from "../services/resendClientAccessLink";
+import { dossierQualificationError } from "../../shared/dossierQualification";
 import {
   loadAgencyAgreementSignature,
   loadAgencyAgreementSignaturesByIds,
@@ -3351,6 +3352,9 @@ export const adminCandidateManagementRouter = router({
         paymentAmountValue = Number(application.paymentConfirmedAmount ?? application.paymentAmount) || undefined;
       }
       if (!paymentConfirmed) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le protocole ne peut être envoyé qu’après confirmation du paiement." });
+      // Même règle que l'espace client : aucun protocole sans dossier qualifié (pays et type de visa précis).
+      const qualificationProblem = dossierQualificationError({ destination, visaType });
+      if (qualificationProblem) throw new TRPCError({ code: "PRECONDITION_FAILED", message: qualificationProblem });
       // Protocole généré selon pays + type de visa (guides PDF publiés / COUNTRY_PROTOCOL_PROFILES).
       const empreinteSha = crypto.createHash("sha256").update(`${dossierNumber}|${email}|${destination}|${Date.now()}`).digest("hex").slice(0, 24);
       const protocolVariables = {
