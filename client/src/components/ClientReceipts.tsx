@@ -52,6 +52,11 @@ export function ClientReceipts({ enabled = true }: { enabled?: boolean }) {
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm" data-testid="client-receipt-item">
                 <div>
                   <p className="font-medium text-slate-900">{item.label}</p>
+                  {item.refundMention && (
+                    <p className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${/NON/.test(item.refundMention) ? "bg-rose-100 text-rose-900" : "bg-emerald-100 text-emerald-900"}`} data-testid="client-receipt-refund">
+                      {t.locale.startsWith("en") ? item.refundMention.replace("Remboursable : OUI", "Refundable: YES").replace("Remboursable : NON", "Refundable: NO") : item.refundMention}
+                    </p>
+                  )}
                   <p className="text-xs text-slate-600">{new Date(item.at).toLocaleDateString(t.locale, { timeZone: "Africa/Douala" })} · {Math.round(item.amount).toLocaleString(t.locale)} {item.currency}{item.receiptNumber ? ` · ${t.number} ${item.receiptNumber}` : ""}</p>
                 </div>
                 <Button type="button" size="sm" className="min-h-11 gap-1" disabled={busy} data-testid="client-receipt-download" onClick={() => receipt.mutate({ receiptId: item.id })}>

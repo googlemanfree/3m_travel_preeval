@@ -3,6 +3,7 @@
  * Règle de sécurité : tout part de l'identité du client connecté ; un identifiant de reçu ne donne accès qu'aux dossiers de CE client
  * (vérifié à chaque téléchargement), jamais à ceux d'un autre, quel que soit l'identifiant fourni.
  */
+import { refundMention } from "../../shared/paymentLedger";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { agencyDossiers, applications, paymentReceiptApprovals } from "../../drizzle/schema";
@@ -19,7 +20,7 @@ import { assignReceiptNumber, findReceiptNumbers } from "./receiptNumbers";
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type ClientIdentity = { id: number; email: string };
 
-export type ClientReceiptItem = { id: string; kind: "opening" | "other"; label: string; amount: number; currency: string; at: string; receiptNumber: string | null };
+export type ClientReceiptItem = { id: string; kind: "opening" | "other"; label: string; amount: number; currency: string; at: string; receiptNumber: string | null; /** Mention « Remboursable : OUI/NON », seulement si elle a été précisée par l'équipe ; sinon null (rien n'est affiché). */ refundMention: string | null };
 export type ClientReceiptDossier = { id: string; dossierNumber: string; destination: string | null; receipts: ClientReceiptItem[] };
 
 const dossierId = (ref: ReceiptRef) => `${ref.source}:${ref.id}`;
@@ -64,10 +65,10 @@ export async function listClientReceipts(db: Db, client: ClientIdentity): Promis
     const receipts: ClientReceiptItem[] = [];
     // Le reçu d'ouverture n'est visible qu'une fois signé par l'agence : jamais un brouillon.
     if (dossier.paymentConfirmed && (await signedOpening(db, ref, dossier))) {
-      receipts.push({ id: `open:${dossierId(ref)}`, kind: "opening", label: "Frais d'ouverture de dossier", amount: dossier.amount, currency: dossier.currency, at: dossier.paymentDate.toISOString(), receiptNumber: numbers.get(openingReceiptKey(ref)) ?? null });
+      receipts.push({ id: `open:${dossierId(ref)}`, kind: "opening", label: "Frais d'ouverture de dossier", amount: dossier.amount, currency: dossier.currency, at: dossier.paymentDate.toISOString(), receiptNumber: numbers.get(openingReceiptKey(ref)) ?? null, refundMention: null });
     }
     for (const entry of entries) {
-      receipts.push({ id: `entry:${dossierId(ref)}:${entry.id}`, kind: entry.purpose ? "other" : "opening", label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", amount: entry.amount, currency: entry.currency, at: new Date(entry.paymentDate).toISOString(), receiptNumber: entry.receiptNumber ?? numbers.get(entryReceiptKey(ref, entry.id)) ?? null });
+      receipts.push({ id: `entry:${dossierId(ref)}:${entry.id}`, kind: entry.purpose ? "other" : "opening", label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", amount: entry.amount, currency: entry.currency, at: new Date(entry.paymentDate).toISOString(), receiptNumber: entry.receiptNumber ?? numbers.get(entryReceiptKey(ref, entry.id)) ?? null, refundMention: refundMention(entry) });
     }
     if (receipts.length === 0) continue;
     receipts.sort((a, b) => (a.at < b.at ? 1 : -1));

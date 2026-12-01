@@ -4,6 +4,24 @@
  * Calculs purs (sans base de données) : le service lit et écrit, ce module décide.
  */
 
+/** Remboursable, non remboursable, ou pas encore précisé : jamais déduit automatiquement, toujours choisi par un agent. */
+export const REFUND_POLICIES = ["refundable", "non_refundable", "to_confirm"] as const;
+export type RefundPolicy = (typeof REFUND_POLICIES)[number];
+export const REFUND_POLICY_LABEL: Record<RefundPolicy, string> = { refundable: "Remboursable", non_refundable: "Non remboursable", to_confirm: "Remboursabilité à préciser" };
+export const refundPolicyOf = (entry: { refundPolicy?: RefundPolicy | null }): RefundPolicy => (entry.refundPolicy && (REFUND_POLICIES as readonly string[]).includes(entry.refundPolicy) ? entry.refundPolicy : "to_confirm");
+export const REFUND_NOTE_MAX = 200;
+
+/**
+ * Mention portée sur le reçu (PDF, A5) et dans « Mes reçus ». Rien n'est imprimé tant que la remboursabilité n'est pas précisée :
+ * le reçu ne dit jamais « remboursable » ou « non remboursable » sans qu'un agent l'ait choisi.
+ */
+export function refundMention(entry: { refundPolicy?: RefundPolicy | null; refundPolicyNote?: string | null }): string | null {
+  const policy = refundPolicyOf(entry);
+  if (policy === "to_confirm") return null;
+  const note = entry.refundPolicyNote?.trim();
+  return `${policy === "refundable" ? "Remboursable : OUI" : "Remboursable : NON"}${note ? ` (${note})` : ""}.`;
+}
+
 export type LedgerEntry = {
   id: string;
   /** Numéro de reçu séquentiel (REC-2026-0001), attribué à l'enregistrement ; absent des versements antérieurs (numérotés à leur premier reçu). */
@@ -26,6 +44,12 @@ export type LedgerEntry = {
    * Absent : complément des frais d'ouverture. Un paiement « autre objet » a son propre reçu et ne compte jamais dans le solde.
    */
   purpose?: string | null;
+  /** Ce versement est-il remboursable ? Choisi par l'agent ; absent = « à préciser ». Voir REFUND_POLICY_LABEL. */
+  refundPolicy?: RefundPolicy;
+  /** Précision libre sur la remboursabilité (ex. « avant l'envoi du dossier »), 200 caractères au plus. */
+  refundPolicyNote?: string | null;
+  refundPolicyBy?: string | null;
+  refundPolicyAt?: string | null;
   /** Versement annulé (jamais effacé : l'historique est conservé). */
   voidedAt?: string | null;
   voidedBy?: string | null;
@@ -79,7 +103,7 @@ export function summarizeLedger(input: { ledger: Ledger; initialAmount: number; 
   return { currency: input.currency, initialAmount: input.initialAmount, complementsTotal, totalPaid, targetTotal, balance, status, activeEntries: entries };
 }
 
-export type AddPaymentInput = { amount: number; currency: string; paymentDate: string; method: string; reference?: string | null; note?: string | null; /** Autre objet que les frais d'ouverture (ex. « Frais de traduction »). */ purpose?: string | null };
+export type AddPaymentInput = { amount: number; currency: string; paymentDate: string; method: string; reference?: string | null; note?: string | null; /** Autre objet que les frais d'ouverture (ex. « Frais de traduction »). */ purpose?: string | null; /** Remboursable, non remboursable ou à préciser (défaut). */ refundPolicy?: RefundPolicy; refundPolicyNote?: string | null };
 
 /** Contrôle d'un nouveau versement. Renvoie un message clair, ou null si tout est valide. */
 export function addPaymentError(input: AddPaymentInput, summary: LedgerSummary, now: Date = new Date()): string | null {
