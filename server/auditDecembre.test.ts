@@ -249,3 +249,50 @@ describe("historique de commission et libellé « dossiers »", () => {
     expect(docs).toContain("complete-dossiers-rule");
   });
 });
+
+describe("pièces : silence de 7 jours", () => {
+  it("signale le silence depuis le dernier dépôt, ou depuis la création sans dépôt, du plus long au plus court", async () => {
+    const { silentCandidates, silenceDetail } = await import("../shared/documentSilence");
+    const now = new Date("2026-12-10T12:00:00Z");
+    const base = { fullName: "Exemple", phone: null, email: "e@example.com", destination: "canada" };
+    const rows = [
+      { ...base, candidateId: 1, createdAt: "2026-11-01T00:00:00Z", lastUploadAt: "2026-12-08T00:00:00Z" }, // 2 jours : pas de relance
+      { ...base, candidateId: 2, createdAt: "2026-11-01T00:00:00Z", lastUploadAt: "2026-12-02T00:00:00Z" }, // 8 jours
+      { ...base, candidateId: 3, createdAt: "2026-11-20T00:00:00Z", lastUploadAt: null }, // 20 jours, aucun dépôt
+      { ...base, candidateId: 4, createdAt: "2026-12-05T00:00:00Z", lastUploadAt: null }, // 5 jours : pas encore
+    ];
+    const silent = silentCandidates(rows, now);
+    expect(silent.map((c) => c.candidateId)).toEqual([3, 2]);
+    expect(silent[0].neverUploaded).toBe(true);
+    expect(silenceDetail(silent[0])).toBe("Aucune pièce reçue depuis 20 jours (aucun dépôt depuis l'ouverture) · canada");
+    expect(silenceDetail(silent[1])).toBe("Aucune pièce reçue depuis 8 jours · canada");
+  });
+  it("la section « Pilotage du jour » relance par message prérédigé, sans envoi automatique", () => {
+    const center = require("node:fs").readFileSync("server/services/pilotageCenter.ts", "utf8") as string;
+    expect(center).toContain('key: "documents_silent"');
+    const dialog = require("node:fs").readFileSync("client/src/components/PilotageCenterDialog.tsx", "utf8") as string;
+    expect(dialog).toContain('sectionKey === "documents_silent"');
+    expect(require("node:fs").readFileSync("server/services/documentSilence.ts", "utf8")).not.toMatch(/sendEmail|sendWhatsApp|notifyAdmins/);
+  });
+});
+
+describe("profil : ce qui est déjà connu n'est pas redemandé", () => {
+  it("complète seulement les champs vides, sans jamais écraser une valeur du profil", async () => {
+    const { fillProfileGaps, languageSummary } = await import("../shared/profileFromEvaluation");
+    const profile = { phone: "", nationality: "Camerounaise", dateOfBirth: null, educationLevel: "  ", employmentStatus: null, languageLevel: null };
+    const filled = fillProfileGaps(profile, { phone: "+237 600 00 00 00", nationality: "Gabonaise", dateOfBirth: "1990-05-01", educationLevel: "Licence", employmentStatus: "Salarié", frenchLevel: "C1", englishLevel: "B1" });
+    expect(filled).toMatchObject({ phone: "+237 600 00 00 00", nationality: "Camerounaise", dateOfBirth: "1990-05-01", educationLevel: "Licence", employmentStatus: "Salarié", languageLevel: "Français : C1 · Anglais : B1" });
+    expect(filled.prefilledFromEvaluation.sort()).toEqual(["dateOfBirth", "educationLevel", "employmentStatus", "languageLevel", "phone"]);
+    expect(languageSummary({ englishLevel: "B2" })).toBe("Anglais : B2");
+    expect(languageSummary({})).toBeNull();
+  });
+  it("sans évaluation, le profil reste tel quel, et le compte relié à la plateforme reprend les données de son dossier", async () => {
+    const { fillProfileGaps } = await import("../shared/profileFromEvaluation");
+    const empty = { phone: null, nationality: null, dateOfBirth: null, educationLevel: null, employmentStatus: null, languageLevel: null };
+    expect(fillProfileGaps(empty, null)).toMatchObject({ ...empty, prefilledFromEvaluation: [] });
+    const src = require("node:fs").readFileSync("server/routers/candidate.ts", "utf8") as string;
+    expect(src).toContain("latestEvaluationAnswers(c.email)");
+    expect(src).toContain("linkedCandidate?.phone");
+    expect(src).not.toMatch(/phone: null,\n\s*nationality: null,\n\s*dateOfBirth: null,\n\s*destination: 'autre'/);
+  });
+});

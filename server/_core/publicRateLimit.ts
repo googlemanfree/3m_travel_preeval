@@ -51,6 +51,44 @@ export function clientKeyOf(request: RequestLike): string | null {
   return first || request.socket?.remoteAddress || null;
 }
 
+/**
+ * Adresse vue par le dernier relais de confiance : la DERNIÈRE valeur de x-forwarded-for, ajoutée par le proxy de la plateforme.
+ * Contrairement à la première (que l'appelant peut fixer lui-même), elle ne se falsifie pas : sert de plafond large qui
+ * résiste à un balayage où l'appelant change son en-tête à chaque requête. Null sans requête HTTP.
+ */
+export function edgeKeyOf(request: RequestLike): string | null {
+  if (!request) return null;
+  const forwarded = request.headers?.["x-forwarded-for"];
+  const raw = Array.isArray(forwarded) ? forwarded.join(",") : forwarded;
+  const entries = (raw ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+  return entries[entries.length - 1] || request.socket?.remoteAddress || null;
+}
+
+/** Adresse masquée pour l'affichage administrateur (dernier groupe caché) : jamais l'adresse complète d'un visiteur. */
+export function maskAddress(address: string | null | undefined): string | null {
+  if (!address) return null;
+  if (address.includes(":")) return address.split(":").slice(0, 3).join(":") + ":…";
+  const parts = address.split(".");
+  return parts.length === 4 ? `${parts[0]}.${parts[1]}.${parts[2]}.•••` : "•••";
+}
+
+/** Diagnostic sans donnée personnelle : combien de relais, et quelles adresses (masquées) le serveur voit. */
+export function describeClientAddresses(request: RequestLike) {
+  const forwarded = request?.headers?.["x-forwarded-for"];
+  const raw = Array.isArray(forwarded) ? forwarded.join(",") : forwarded;
+  const entries = (raw ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+  return {
+    forwardedEntries: entries.length,
+    first: maskAddress(entries[0]),
+    last: maskAddress(entries[entries.length - 1]),
+    socket: maskAddress(request?.socket?.remoteAddress),
+    sameFirstAndLast: entries.length <= 1,
+  };
+}
+
+/** Le plafond « relais » vaut ce multiple de la limite par adresse : large pour ne gêner personne derrière une adresse partagée. */
+export const EDGE_LIMIT_MULTIPLIER = 20;
+
 const formatWait = (seconds: number) => (seconds >= 120 ? `${Math.ceil(seconds / 60)} minutes` : `${seconds} seconde(s)`);
 
 export type SubmissionGuardOptions = {
@@ -64,6 +102,7 @@ export function createSubmissionGuard(options: SubmissionGuardOptions) {
   const byClient = createFixedWindowLimiter(options.perClient);
   const byEmail = createFixedWindowLimiter(options.perEmail);
   const overall = createFixedWindowLimiter({ ...options.global, maxKeys: 1 });
+  const byEdge = createFixedWindowLimiter({ limit: options.perClient.limit * EDGE_LIMIT_MULTIPLIER, windowMs: options.perClient.windowMs });
 
   return {
     /** Lève TOO_MANY_REQUESTS si l'une des limites est atteinte. Sans requête HTTP, ne fait rien. */
@@ -72,6 +111,7 @@ export function createSubmissionGuard(options: SubmissionGuardOptions) {
       if (client === null) return;
       const checks: Array<[string, LimitDecision]> = [
         ["client", byClient.check(client, now)],
+        ["client", byEdge.check(`edge:${edgeKeyOf(request) ?? client}`, now)],
         ["email", byEmail.check(email.trim().toLowerCase(), now)],
         ["global", overall.check("global", now)],
       ];
@@ -86,6 +126,7 @@ export function createSubmissionGuard(options: SubmissionGuardOptions) {
     },
     reset() {
       byClient.reset();
+      byEdge.reset();
       byEmail.reset();
       overall.reset();
     },
