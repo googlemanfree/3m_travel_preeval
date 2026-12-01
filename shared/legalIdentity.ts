@@ -12,7 +12,6 @@ export const LEGAL_IDENTITY = {
   legalName: "3M GROUP SARL",
   /** Forme juridique, en abrégé et en toutes lettres. */
   legalForm: "SARL unipersonnelle",
-  shareCapital: "1 000 000 FCFA",
   legalFormLong: "Société à responsabilité limitée unipersonnelle (SARL unipersonnelle)",
   /** Registre du Commerce et du Crédit Mobilier (OHADA). */
   rccm: "CM-NSI-01-2026-B13-01038",
@@ -24,7 +23,7 @@ export const LEGAL_IDENTITY = {
   activeSince: 2019,
 } as const;
 
-const { brandName, legalName, legalForm, rccm, niu, activeSince, shareCapital } = LEGAL_IDENTITY;
+const { brandName, legalName, legalForm, rccm, niu, activeSince } = LEGAL_IDENTITY;
 
 /**
  * Rappel « l'agence exerce depuis 2019 » à côté de l'identité légale. DÉSACTIVÉ jusqu'à validation par le dirigeant :
@@ -32,10 +31,10 @@ const { brandName, legalName, legalForm, rccm, niu, activeSince, shareCapital } 
  */
 export const SHOW_SINCE_STATEMENT = false;
 
-/** « 3M GROUP SARL (SARL unipersonnelle, capital 1 000 000 FCFA) » */
-export const LEGAL_ENTITY = `${legalName} (${legalForm}, capital ${shareCapital})`;
+/** « 3M GROUP SARL (SARL unipersonnelle) » : le capital social n'est volontairement affiché nulle part. */
+export const LEGAL_ENTITY = `${legalName} (${legalForm})`;
 /** Version anglaise (pages /en). */
-export const LEGAL_ENTITY_EN = `${legalName} (single-member limited company, SARL unipersonnelle, capital FCFA 1,000,000)`;
+export const LEGAL_ENTITY_EN = `${legalName} (single-member limited company, SARL unipersonnelle)`;
 /** Ligne d'identification complète (pied de page, PDF, mentions). */
 export const LEGAL_LINE = `${LEGAL_ENTITY} · RCCM : ${rccm} · NIU : ${niu}`;
 /** Forme compacte pour les pieds d'e-mails et de documents : « 3M TRAVEL AGENCY — RCCM CM-… | NIU : M… ». */

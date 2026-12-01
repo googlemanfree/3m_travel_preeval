@@ -1547,11 +1547,12 @@ export const adminRouter = router({
         }
 
         const totalVotes = totalHelpful + totalNotHelpful;
-        const satisfactionRate = totalVotes > 0 ? Math.round((totalHelpful / totalVotes) * 100) : 100;
+        // Aucun vote : pas de taux (« — » à l'écran), jamais un « 100 % » qui laisserait croire à une satisfaction mesurée.
+        const satisfactionRate = totalVotes > 0 ? Math.round((totalHelpful / totalVotes) * 100) : null;
 
         const questionsBreakdown = Object.entries(perQuestionMap).map(([questionKey, stats]) => {
           const qTotal = stats.helpful + stats.notHelpful;
-          const qRate = qTotal > 0 ? Math.round((stats.helpful / qTotal) * 100) : 100;
+          const qRate = qTotal > 0 ? Math.round((stats.helpful / qTotal) * 100) : null;
           return {
             questionKey,
             helpful: stats.helpful,
@@ -1579,7 +1580,7 @@ export const adminRouter = router({
             totalVotes: 0,
             totalHelpful: 0,
             totalNotHelpful: 0,
-            satisfactionRate: 100,
+            satisfactionRate: null,
             questionsBreakdown: [],
           },
         };

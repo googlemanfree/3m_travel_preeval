@@ -35,7 +35,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: "Agence",
     question: "Comment contacter l'équipe 3M TRAVEL AGENCY en cas de besoin urgent ?",
-    answer: "Notre support client est joignable 7j/7 par WhatsApp depuis les boutons flottants de la plateforme, ou par e-mail à hello@3mtravelagency.com. Notre assistant virtuel Aureol est également disponible pour répondre instantanément à vos questions 24h/24.",
+    answer: "Notre support client est joignable 7j/7 par WhatsApp depuis les boutons flottants de la plateforme, ou par e-mail à hello@3mtravelagency.com. Notre Assistant virtuel 3M (assistant automatique) est également disponible pour répondre instantanément à vos questions 24h/24.",
   },
 ];
 
@@ -208,7 +208,7 @@ export function FlightBookingFAQ() {
         <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-blue-500/20 rounded-full blur-2xl pointer-events-none" />
         <div className="space-y-1 text-center sm:text-left relative z-10">
           <h3 className="text-lg font-bold">Vous avez une autre question spécifique ?</h3>
-          <p className="text-blue-200 text-sm">Nos conseillers et notre assistant Aureol sont à votre écoute pour vous répondre.</p>
+          <p className="text-blue-200 text-sm">Nos conseillers et notre Assistant virtuel 3M (assistant automatique) sont à votre écoute pour vous répondre.</p>
         </div>
         <div className="flex items-center gap-3 relative z-10 flex-wrap justify-center">
           <Button

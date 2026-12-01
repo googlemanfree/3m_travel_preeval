@@ -40,47 +40,47 @@ const QUICK_ACTIONS = [
 const buildWelcomeMessage = (pathname: string): ChatMessage => {
   const path = pathname.replace(/\/+$/, "") || "/";
   let content =
-    "Bienvenue chez 3M TRAVEL AGENCY ! Je suis Aureol, votre guide 3M TRAVEL AGENCY. Pour démarrer vite : lancez une évaluation gratuite, explorez les procédures, ou posez-moi une question sur visas, études et mobilité.";
+    "Bienvenue chez 3M TRAVEL AGENCY ! Je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Pour démarrer vite : lancez une évaluation gratuite, explorez les procédures, ou posez-moi une question sur visas, études et mobilité.";
 
   if (path === "/" || path === "/en") {
     content =
-      "Bienvenue sur l’accueil 3M TRAVEL AGENCY ! Je suis Aureol, votre guide 3M TRAVEL AGENCY. Commencez par « Évaluer mon projet — gratuit », parcourez les procédures, ou demandez-moi par où commencer.";
+      "Bienvenue sur l’accueil 3M TRAVEL AGENCY ! Je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Commencez par « Évaluer mon projet — gratuit », parcourez les procédures, ou demandez-moi par où commencer.";
   } else if (path.startsWith("/travail") || path.startsWith("/visa-travail")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Hub Travail : je vous oriente sur offres, permis et pièces à préparer — sans promettre d’emploi. Posez votre question ou lancez une évaluation gratuite.";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Hub Travail : je vous oriente sur offres, permis et pièces à préparer — sans promettre d’emploi. Posez votre question ou lancez une évaluation gratuite.";
   } else if (path.startsWith("/etudes") || path.startsWith("/visa-etudes")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Hub Études : établissements, dossiers et permis — l’admission reste celle de l’école. Que souhaitez-vous clarifier en premier ?";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Hub Études : établissements, dossiers et permis — l’admission reste celle de l’école. Que souhaitez-vous clarifier en premier ?";
   } else if (path.startsWith("/schengen")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Espace Schengen : visa court séjour, documents et consulats compétents. Je vous oriente vers les sources officielles — la décision reste consulaire.";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Espace Schengen : visa court séjour, documents et consulats compétents. Je vous oriente vers les sources officielles — la décision reste consulaire.";
   } else if (path.startsWith("/canada")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Hub Canada : CRS, Entrée express, études ou travail — je vous aide à structurer les prochaines vérifications IRCC, sans promettre d’invitation.";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Hub Canada : CRS, Entrée express, études ou travail — je vous aide à structurer les prochaines vérifications IRCC, sans promettre d’invitation.";
   } else if (path.startsWith("/destinations")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Hub Destinations : comparez les corridors et les exigences. Dites-moi le pays ou le type de projet (travail, études, visite).";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Hub Destinations : comparez les corridors et les exigences. Dites-moi le pays ou le type de projet (travail, études, visite).";
   } else if (path.startsWith("/partenaires") || path.startsWith("/agences-placement") || path.startsWith("/employeurs")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Espace partenaires B2B : accès vérifié, profils anonymisés et suivi corridor. Quelle étape souhaitez-vous clarifier ?";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Espace partenaires B2B : accès vérifié, profils anonymisés et suivi corridor. Quelle étape souhaitez-vous clarifier ?";
   } else if (path.startsWith("/parcours")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Parcours premium : je vous explique les étapes, livrables et limites avant toute ouverture de dossier. Par où commencer ?";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Parcours premium : je vous explique les étapes, livrables et limites avant toute ouverture de dossier. Par où commencer ?";
   } else if (path.startsWith("/tarifs")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Page Tarifs : honoraires d’agence vs frais tiers. Je peux vous orienter vers une évaluation gratuite avant tout engagement.";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Page Tarifs : honoraires d’agence vs frais tiers. Je peux vous orienter vers une évaluation gratuite avant tout engagement.";
   } else if (path.startsWith("/services")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Catalogue services : travail, études, visas, billets et démarches. Quel objectif voulez-vous prioriser ?";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Catalogue services : travail, études, visas, billets et démarches. Quel objectif voulez-vous prioriser ?";
   } else if (path.startsWith("/procedures") || path.startsWith("/guide-procedures") || path.startsWith("/ressources")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Vous consultez les procédures : profils, documents, frais connus et sources officielles. Que souhaitez-vous clarifier ?";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Vous consultez les procédures : profils, documents, frais connus et sources officielles. Que souhaitez-vous clarifier ?";
   } else if (path.startsWith("/flights") || path.startsWith("/billets") || path.includes("vol")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Pour les vols, l’assistant dédié gère réservation et sièges ; je reste là pour visas, délais et préparation du dossier. Comment puis-je vous aider ?";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Pour les vols, l’assistant dédié gère réservation et sièges ; je reste là pour visas, délais et préparation du dossier. Comment puis-je vous aider ?";
   } else if (path.startsWith("/sources-officielles")) {
     content =
-      "Bonjour, je suis Aureol, votre guide 3M TRAVEL AGENCY. Sources officielles : portails institutionnels à vérifier avant toute démarche. Aucune garantie d’éligibilité ni de décision favorable.";
+      "Bonjour, je suis l’Assistant virtuel 3M, un assistant automatique (intelligence artificielle), pas un conseiller humain. Sources officielles : portails institutionnels à vérifier avant toute démarche. Aucune garantie d’éligibilité ni de décision favorable.";
   }
 
   return { role: "assistant", content, feedback: null, showActions: true };
@@ -222,7 +222,7 @@ export default function AiCopilotWidgetEnhanced() {
               exit={{ scale: 0 }}
               onClick={openAssistant}
               disabled={isOpening}
-              aria-label="Ouvrir Aureol, le guide 3M TRAVEL AGENCY"
+              aria-label="Ouvrir l’Assistant virtuel 3M (assistant automatique)"
               aria-busy={isOpening}
               className="w-11 h-11 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
             >
@@ -247,10 +247,10 @@ export default function AiCopilotWidgetEnhanced() {
                 <Sparkles className="w-5 h-5" />
                 <div>
                   <p className="font-bold text-sm leading-tight">
-                    Aureol
+                    Assistant virtuel 3M
                   </p>
                   <p className="text-xs text-blue-100 leading-tight">
-                    Guide d’information — procédures et visas
+                    Assistant automatique — procédures et visas
                   </p>
                 </div>
               </div>

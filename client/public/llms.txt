@@ -5,7 +5,7 @@
 - Site: https://www.3mtravelagency.com
 - Marque commerciale: 3M TRAVEL AGENCY
 - Groupe: 3M GROUP SARL
-- Nom légal d’exploitation: 3M GROUP SARL (SARL unipersonnelle, capital 1 000 000 FCFA)
+- Nom légal d’exploitation: 3M GROUP SARL (SARL unipersonnelle)
 - Fondateur & PDG: Aureol DONFACK
 - Page fondateur: https://www.3mtravelagency.com/about#aureol-donfack
 - Contact: hello@3mtravelagency.com

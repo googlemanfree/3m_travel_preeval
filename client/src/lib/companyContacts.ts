@@ -63,7 +63,6 @@ export const COMPANY_PROFILE = {
   sinceShort: SINCE_SHORT_FR,
   sinceStatement: SINCE_STATEMENT_FR,
   sinceStatementEn: SINCE_STATEMENT_EN,
-  shareCapital: "1 000 000 FCFA",
   publicEmail: "hello@3mtravelagency.com",
   website: "https://www.3mtravelagency.com",
   /** Hébergeur du site public (mentions légales). */

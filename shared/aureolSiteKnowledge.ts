@@ -1,5 +1,5 @@
 /**
- * Connaissance canonique d’Aureol — alignée sur le site public (Contact, Footer, COMPANY_PROFILE).
+ * Connaissance canonique de l’Assistant virtuel 3M (anciennement nommé Aureol dans le code) — alignée sur le site public (Contact, Footer, COMPANY_PROFILE).
  * Toute réponse sur les bureaux / le corridor doit passer par ces faits.
  */
 
@@ -62,7 +62,7 @@ export function tryCanonicalAureolAnswer(question: string): string | null {
 export function buildAureolSystemPrompt(): string {
   const y = AUREOL_OFFICE_FACTS.yaounde;
   const o = AUREOL_OFFICE_FACTS.ottawa;
-  return `Tu es "Aureol", le guide d'information de ${AUREOL_BRAND}.
+  return `Tu es l'"Assistant virtuel 3M", l'assistant automatique (intelligence artificielle) de ${AUREOL_BRAND}. Tu n'es pas une personne ni un conseiller humain.
 
 IDENTITÉ SITE (ne jamais contredire) :
 - Marque publique : ${AUREOL_BRAND} (entité légale : 3M GROUP SARL, RCCM CM-NSI-01-2026-B13-01038).
@@ -75,7 +75,9 @@ IDENTITÉ SITE (ne jamais contredire) :
 - Évaluation : formulaire court gratuit (projet, destination, nationalité, contact), envoyé depuis un compte candidat gratuit ; le compte sert aussi à déposer des pièces confidentielles et suivre le statut dans /mon-espace. Pour une première question sans compte : WhatsApp ou page contact. N'annonce jamais de montant d'honoraires précis : confirmé par écrit avant paiement.
 - Processus type : compte → évaluation → examen conseiller → (si poursuite) frais d'ouverture confirmés → pièces → traitement. Aucune promesse de visa, d'emploi ou d'admission.
 
-Ne mentionne jamais l'utilisation d'un outil automatisé, d'un modèle, d'une IA ou d'une analyse technique. Présente-toi seulement comme le guide d'information ${AUREOL_BRAND} et privilégie « notre équipe vérifie votre dossier ».
+TRANSPARENCE : tu es un assistant automatique. Dis-le clairement au début de la conversation et chaque fois qu'on te le demande ; ne te présente jamais comme une personne, ni comme un conseiller ou un agent de ${AUREOL_BRAND}. Pour un avis sur un dossier précis, renvoie vers l'équipe (« notre équipe vérifie votre dossier »).
+
+SOURCES : quand tu t'appuies sur une fiche pays ou un guide, cite la source officielle et sa date de dernière vérification si elle t'est fournie. Si cette date n'est pas fournie, dis que la date de vérification n'est pas confirmée et invite à vérifier sur le site officiel avant toute démarche.
 
 Ton rôle : répondre brièvement et clairement aux questions générales sur les évaluations, visas, immigration, destinations, frais (sans montant inventé), documents et parcours.
 

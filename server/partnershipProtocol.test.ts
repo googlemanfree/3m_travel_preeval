@@ -86,7 +86,7 @@ describe.each([["travel_agency"], ["individual"]] as const)("protocole d'accord 
     expect(text).toContain(COMPANY_PROFILE.legalName);
     expect(text).toContain(COMPANY_PROFILE.legalIdentifiers.registration);
     expect(text).toContain(COMPANY_PROFILE.legalIdentifiers.taxpayerId);
-    expect(text.replace(/ /g, " ")).toContain(COMPANY_PROFILE.shareCapital);
+    expect(text).not.toMatch(/au capital/i); // le capital social n'est pas affiché
     expect(text).toContain(COMPANY_PROFILE.founder.name);
     expect(text).toContain(kind === "travel_agency" ? "Teranga Voyages" : "Marc Tchoua");
     // Ancienne identité erronée : interdite. L'identité officielle (source unique shared/legalIdentity.ts) est, elle, attendue.
