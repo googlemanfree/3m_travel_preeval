@@ -735,11 +735,11 @@ export function AdminDocumentsManagement() {
           </Card>
           <Card className="border-sky-100 bg-sky-50/40">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-slate-700">Dossiers complets</CardTitle>
+              <CardTitle className="text-sm font-medium text-slate-700">Dossiers sans pièce à traiter</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-sky-700">{completeDossiers}/{dossierSummaries.length}</div>
-              <p className="text-xs text-slate-500 mt-1">sans pièce en attente</p>
+              <p className="text-xs text-slate-500 mt-1" data-testid="complete-dossiers-rule">Règle : au moins une pièce déposée, aucune en attente ni refusée. Cela ne prouve pas que toutes les pièces requises du pays sont fournies.</p>
             </CardContent>
           </Card>
         </div>

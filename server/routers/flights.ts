@@ -1,6 +1,7 @@
 ﻿import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { getDb } from "../db";
+import { COMMISSION_HISTORY_KEY, appendCommissionChange, parseCommissionHistory } from "../../shared/commissionHistory";
 import { agencySettings, favoriteFlights, flightSearchHistory } from "../../drizzle/schema";
 import { and, eq, desc } from "drizzle-orm";
 import { candidateProcedure } from "./candidate";
@@ -722,14 +723,35 @@ export const flightsRouter = router({
       return { success: true, ...flightSearchCache.getStatus() };
     }),
 
+  commissionHistory: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512) }))
+    .query(async ({ input }) => {
+      await requireValidAdminSession(input.sessionToken);
+      const db = await getDb();
+      if (!db) return { history: [] as import("../../shared/commissionHistory").CommissionChange[] };
+      const rows = await db.select().from(agencySettings).where(eq(agencySettings.settingKey, COMMISSION_HISTORY_KEY));
+      return { history: parseCommissionHistory(rows[0]?.settingValue) };
+    }),
+
   updateCommission: publicProcedure
     .input(z.object({ sessionToken: z.string().min(1).max(512), commissionPercent: z.number().min(0).max(50) }))
     .mutation(async ({ input }) => {
-      await requireValidAdminSession(input.sessionToken);
+      const admin = await requireValidAdminSession(input.sessionToken);
 
       const db = await getDb();
       if (!db) throw new Error("DB non disponible");
       const rows = await db.select().from(agencySettings).where(eq(agencySettings.settingKey, "flight_commission_percent"));
+      // Trace du changement (qui, quand, ancien et nouveau taux) : écrite avant l'application du nouveau taux.
+      const previous = rows.length > 0 ? parseFloat(rows[0].settingValue) : NaN;
+      const historyRows = await db.select().from(agencySettings).where(eq(agencySettings.settingKey, COMMISSION_HISTORY_KEY));
+      const history = appendCommissionChange(parseCommissionHistory(historyRows[0]?.settingValue), {
+        at: new Date().toISOString(),
+        by: (admin as { email?: string }).email || "administrateur",
+        from: Number.isFinite(previous) ? previous : null,
+        to: input.commissionPercent,
+      });
+      if (historyRows.length > 0) await db.update(agencySettings).set({ settingValue: JSON.stringify(history) }).where(eq(agencySettings.settingKey, COMMISSION_HISTORY_KEY));
+      else await db.insert(agencySettings).values({ settingKey: COMMISSION_HISTORY_KEY, settingValue: JSON.stringify(history) });
       if (rows.length > 0) {
         await db.update(agencySettings)
           .set({ settingValue: input.commissionPercent.toString() })

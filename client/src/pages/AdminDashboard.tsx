@@ -2,6 +2,7 @@
  * Dashboard Administrateur — 3M TRAVEL AGENCY
  * Gestion unifiée des candidats (dossiers en ligne + dossiers agence)
  */
+import { describeCommissionChange } from "@shared/commissionHistory";
 import { providerDisplayState } from "@shared/providerStatus";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
 import { cvBadgeLabel, dossierCvNote, passportPhotoForEmployersApplies } from "@shared/procedureVocabulary";
@@ -4410,8 +4411,11 @@ function FlightCommissionSettings() {
     }
   }, [data]);
 
+  const historySession = localStorage.getItem("adminSessionToken") || sessionStorage.getItem("adminSessionToken");
+  const historyQuery = trpc.flights.commissionHistory.useQuery({ sessionToken: historySession || "missing" }, { enabled: Boolean(historySession), refetchOnWindowFocus: false });
   const updateMutation = trpc.flights.updateCommission.useMutation({
     onSuccess: () => {
+      void historyQuery.refetch();
       toast({ title: "Commission mise à jour", description: `Le taux de commission est désormais de ${commission}%` });
       refetch();
     },
@@ -4475,6 +4479,18 @@ function FlightCommissionSettings() {
       <p className="text-xs text-gray-400">
         Une fois enregistrée, cette commission est automatiquement incluse dans les grilles tarifaires de vols présentées aux candidats et sur les récapitulatifs e-mail.
       </p>
+      <section className="rounded-lg border border-slate-200 bg-white p-3" aria-label="Historique des changements de commission" data-testid="commission-history">
+        <h4 className="text-xs font-bold uppercase text-slate-700">Historique des changements</h4>
+        {historyQuery.data && historyQuery.data.history.length > 0 ? (
+          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-slate-700">
+            {historyQuery.data.history.map((change) => (
+              <li key={change.at}>{new Date(change.at).toLocaleString("fr-FR")} · {describeCommissionChange(change as import("@shared/commissionHistory").CommissionChange)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-slate-600">Aucun changement tracé depuis la mise en place de l'historique.</p>
+        )}
+      </section>
       <AlertDialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
