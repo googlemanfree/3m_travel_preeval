@@ -36,7 +36,7 @@ export const getGridOverrides = (): GridOverrides => overrides;
 export const GRID_LABELS: Record<string, string> = {
   "royaume uni": "Royaume-Uni", "etats unis": "États-Unis", irlande: "Irlande", suisse: "Suisse", "pays bas": "Pays-Bas", "emirats arabes unis": "Émirats arabes unis",
   allemagne: "Allemagne", france: "France", italie: "Italie", australie: "Australie", "nouvelle zelande": "Nouvelle-Zélande", qatar: "Qatar", turkiye: "Türkiye", maroc: "Maroc",
-  japon: "Japon", "coree du sud": "Corée du Sud", malaisie: "Malaisie", inde: "Inde", "afrique du sud": "Afrique du Sud", chypre: "Chypre", serbie: "Serbie", rwanda: "Rwanda",
+  portugal: "Portugal", pologne: "Pologne", japon: "Japon", "coree du sud": "Corée du Sud", malaisie: "Malaisie", inde: "Inde", "afrique du sud": "Afrique du Sud", chypre: "Chypre", serbie: "Serbie", rwanda: "Rwanda",
 };
 export const GRID_KIND_LABELS: Record<string, string> = { travail: "Travail", etudes: "Études", visiteur: "Visite", famille: "Regroupement familial", residence: "Résidence", evisa: "e-Visa" };
 
@@ -440,6 +440,33 @@ export const COUNTRY_GRIDS: CountryGrid[] = [
       visiteur: [
         { documentType: "Réservation de voyage", comment: "Billet ou réservation de vol." },
         { documentType: "Justificatif d'hébergement", comment: "Hôtel ou lettre d'invitation." },
+      ],
+    },
+  },
+  // Brouillons relevés le 3 décembre 2026 sur les pages officielles du catalogue des sources : les consulats publient chacun leur liste
+  // (elle varie selon la mission), donc chaque ligne reste « à confirmer » tant qu'un conseiller n'a pas relu la grille dans l'écran de relecture.
+  {
+    countries: ["portugal"], sourceKey: "portugal",
+    byKind: {
+      travail: [
+        { documentType: "Contrat de travail, promesse de contrat ou déclaration de l'employeur", comment: "Une de ces trois pièces atteste le lien de travail ; le consulat indique laquelle il accepte." },
+        { documentType: "Certificat professionnel (profession réglementée)", comment: "Seulement si le métier est réglementé au Portugal : à confirmer auprès du consulat." },
+        { documentType: "Justificatifs de moyens de subsistance", comment: "Le revenu du contrat ou de la promesse peut compter ; certains consulats demandent en plus un solde bancaire d'au moins un salaire minimum portugais." },
+        { documentType: "Casier judiciaire légalisé ou apostillé", comment: "Pièce demandée selon le consulat et le pays d'origine ; la procédure de vérification du casier a changé avec la réforme des services d'immigration portugais, à confirmer." },
+        { documentType: "Formulaire de visa national et lettre explicative", comment: "Formulaire du visa national de résidence pour travail salarié, avec une courte lettre sur le projet." },
+        { documentType: "Traductions certifiées", comment: "Pièces rédigées ni en portugais ni en anglais à faire traduire par un traducteur certifié." },
+      ],
+    },
+  },
+  {
+    countries: ["pologne", "poland"], sourceKey: "pologne",
+    byKind: {
+      travail: [
+        { documentType: "Permis de travail polonais", comment: "Délivré par le bureau de la voïvodie à la demande de l'employeur, avant la demande de visa ; original et copie selon la mission." },
+        { documentType: "Assurance médicale de voyage", comment: "Plusieurs missions exigent une couverture d'au moins 30 000 EUR pour toute la durée du visa : à confirmer auprès de la mission." },
+        { documentType: "Lettre de motivation", comment: "Objet et durée du séjour, liste des pièces jointes, informations utiles." },
+        { documentType: "Preuve d'immatriculation de l'employeur", comment: "Extrait du registre national des sociétés (KRS) ou équivalent, selon la liste de la mission." },
+        { documentType: "Traductions en polonais ou en anglais", comment: "Les pièces doivent être présentées en polonais ou en anglais." },
       ],
     },
   },

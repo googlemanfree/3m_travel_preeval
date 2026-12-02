@@ -1,3 +1,4 @@
+import TwoFactorInlineNotice from "@/components/TwoFactorInlineNotice";
 import { auditActionLabel, auditAmountLabel, paymentStatusPresentation } from "@shared/paymentAuditLabels";
 import { cvExpectationFor, isWorkProcedure } from "@shared/procedureVocabulary";
 import { buildMessageVariables, buildMissingDocumentsMessage, unresolvedVariables } from "@shared/messageVariables";
@@ -2228,6 +2229,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               <DialogTitle>Annuler le paiement effectué</DialogTitle>
               <DialogDescription>Le dossier sera remis en attente de règlement. Cette action est journalisée et ne modifie aucun dossier frère.</DialogDescription>
             </DialogHeader>
+            <TwoFactorInlineNotice action="annuler un paiement" />
             <div>
               <Label htmlFor="cancel-payment-reason">Motif obligatoire (au moins 8 caractères)</Label>
               <Textarea id="cancel-payment-reason" className="mt-2" value={cancelPaymentReason} onChange={(event) => setCancelPaymentReason(event.target.value)} maxLength={2000} placeholder="Ex. Preuve invalide ou paiement à recontrôler…" />

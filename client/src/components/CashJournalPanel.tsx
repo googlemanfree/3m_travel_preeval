@@ -1,3 +1,4 @@
+import TwoFactorInlineNotice from "@/components/TwoFactorInlineNotice";
 import { useState } from "react";
 import { Download, Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -74,6 +75,7 @@ export default function CashJournalPanel() {
           {data.voided.length > 0 && <div className="rounded-lg border border-slate-200 p-2 text-xs text-slate-700" data-testid="cash-voided"><p className="font-semibold">Versements annulés ce jour ({data.voided.length})</p><ul className="list-disc pl-4">{data.voided.map((item, index) => <li key={index}>{item.fullName} · {item.dossier} · {formatAmount(item.amount, item.currency)}{item.receiptNumber ? ` · ${item.receiptNumber}` : ""} — {item.reason}</li>)}</ul></div>}
           <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Clôture de caisse" data-testid="cash-closing">
             <h4 className="text-sm font-bold text-slate-950">Clôture de caisse</h4>
+            <TwoFactorInlineNotice action="clôturer la caisse" />
             {closedToday ? (
               <p role="status" data-testid="cash-closed" className="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-sm text-emerald-950">
                 Journée clôturée par {closedToday.closedBy} le {new Date(closedToday.closedAt).toLocaleString("fr-FR", { timeZone: "Africa/Douala" })} : comptés {formatAmount(closedToday.counted, closedToday.currency)}, attendus {formatAmount(closedToday.expectedCash, closedToday.currency)}, écart {closedToday.difference > 0 ? "+" : ""}{closedToday.difference}.{closedToday.note ? ` Motif : ${closedToday.note}` : ""} Une clôture ne se modifie pas.

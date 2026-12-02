@@ -1,11 +1,12 @@
-import { parseAcquisition, type Acquisition } from "@shared/acquisition";
+import { acquisitionFromReferrer, parseAcquisition, type Acquisition } from "@shared/acquisition";
 
 const KEY = "3m_acquisition_v1";
 
 /** Mémorise le canal de la première visite (premier contact gagnant) pour le rattacher à l'inscription, même plusieurs pages plus tard. */
 export function captureAcquisition(): void {
   try {
-    const found = parseAcquisition(window.location.search);
+    // Priorité à l'adresse du lien (campagne, utm…) ; sinon seulement le site d'origine, jamais une supposition.
+    const found = parseAcquisition(window.location.search) ?? acquisitionFromReferrer(document.referrer, window.location.hostname);
     if (!found) return;
     if (window.localStorage.getItem(KEY)) return;
     window.localStorage.setItem(KEY, JSON.stringify({ ...found, at: Date.now() }));

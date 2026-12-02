@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { inArray, like } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 
 /** Registre de relecture sur une vraie base JETABLE (BILAN_AUTO_TEST_DATABASE_URL), --no-file-parallelism. */
 const URL = process.env.BILAN_AUTO_TEST_DATABASE_URL;
@@ -267,5 +267,93 @@ describe.skipIf(!URL)("second protocole d'un dossier d'agence (vraie base)", () 
     await expect(svc.recordAgencySecondProtocolSignature(db, id, { signedAt: "x", signatureName: "x", ipAddress: "", empreinteSha: "", pdfUrl: null, formulaChosen: null })).rejects.toMatchObject({ code: "BAD_REQUEST" }); // déjà signé
     await expect(svc.activateAgencySecondProtocol(db, { dossierId: id, employer: "Autre société", position: "Autre poste", adminEmail: "agent@3m.test" })).rejects.toMatchObject({ code: "CONFLICT" });
     expect((await svc.loadAgencySecondProtocol(db, id))?.signed?.empreinteSha).toBe("def");
+  });
+});
+
+describe.skipIf(!URL)("suivi du second protocole dans le pilotage (vraie base)", () => {
+  let db: any, s: any, svc: any, sig: any, center: any;
+  const stamp = String(Date.now()).slice(-8);
+  const ids: number[] = [];
+  const dossier = async (name: string) => {
+    const result: any = await db.insert(s.agencyDossiers).values({ fullName: `Zq ${name} ${stamp}`, email: `zq${stamp}.${name}@mail.test`, phone: "+237655000005", destination: "Canada", visaType: "travail", createdByAdmin: "agent@3m.test", initialPaymentStatus: "paid" } as never);
+    const id = Number(result[0]?.insertId ?? result.insertId);
+    ids.push(id);
+    await sig.saveAgencyAgreementSignature(db, { dossierId: id, dossierNumber: svc.agencyDossierNumber(id), signedAt: new Date().toISOString(), signatureName: "Zq", ipAddress: "1.2.3.4", empreinteSha: "abc", pdfUrl: null, candidateEmail: `zq${stamp}.${name}@mail.test` });
+    return id;
+  };
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    svc = await import("./services/agencySecondProtocol");
+    sig = await import("./services/agencyAgreementSignature");
+    center = await import("./services/pilotageCenter");
+  });
+  afterAll(async () => {
+    if (!db) return;
+    for (const id of ids) await db.delete(s.agencySettings).where(inArray(s.agencySettings.settingKey, [`agency_second_protocol:${id}`, `agency_agreement_signed:${id}`]));
+    if (ids.length) await db.delete(s.agencyDossiers).where(inArray(s.agencyDossiers.id, ids));
+  });
+
+  it("une proposition de 9 jours sans signature est à relancer, une signature récente est annoncée, une proposition de 2 jours ne l'est pas", async () => {
+    const now = new Date();
+    const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
+    const waiting = await dossier("attente");
+    const recent = await dossier("recent");
+    const fresh = await dossier("neuf");
+    await svc.activateAgencySecondProtocol(db, { dossierId: waiting, employer: "Société Exemple", position: "Soudeur", adminEmail: "agent@3m.test" }, daysAgo(9));
+    await svc.activateAgencySecondProtocol(db, { dossierId: recent, employer: "Atelier Exemple", position: "Électricien", adminEmail: "agent@3m.test" }, daysAgo(4));
+    await svc.recordAgencySecondProtocolSignature(db, recent, { signedAt: daysAgo(1).toISOString(), signatureName: "Zq recent", ipAddress: "1.2.3.4", empreinteSha: "x", pdfUrl: null, formulaChosen: null });
+    await svc.activateAgencySecondProtocol(db, { dossierId: fresh, employer: "Chantier Exemple", position: "Maçon", adminEmail: "agent@3m.test" }, daysAgo(2));
+    const { sections } = await center.loadTodayCenter(db, now);
+    const mine = (key: string) => sections.find((section: any) => section.key === key).items.filter((item: any) => ids.some((id) => item.id === `agency_${id}`)).map((item: any) => item.id);
+    expect(mine("protocol2_waiting")).toEqual([`agency_${waiting}`]);
+    expect(mine("protocol2_signed")).toEqual([`agency_${recent}`]);
+    const waitingItem = sections.find((section: any) => section.key === "protocol2_waiting").items.find((item: any) => item.id === `agency_${waiting}`);
+    expect(waitingItem.protocolTwo).toEqual({ employer: "Société Exemple", position: "Soudeur" });
+    expect(waitingItem.phone).toBe("+237655000005");
+  });
+});
+
+describe.skipIf(!URL)("comptes de test créés par l'équipe (vraie base)", () => {
+  let db: any, s: any, svc: any, second: any;
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    svc = await import("./services/testAccounts");
+    second = await import("./services/agencySecondProtocol");
+  });
+  afterAll(async () => {
+    if (!db) return;
+    await db.delete(s.agencyDossiers).where(like(s.agencyDossiers.email, "test.%@example.invalid"));
+    await db.delete(s.candidates).where(like(s.candidates.email, "test.%@example.invalid"));
+  });
+
+  it("crée un compte et un dossier payé non signé ; l'archivage ne touche pas aux autres comptes ; rien n'est supprimé", async () => {
+    // un vrai client dont l'adresse ressemble de loin à un test ne doit jamais être archivé
+    await db.insert(s.candidates).values({ fullName: "Vrai Client", email: `test.vraiclient${Date.now()}@gmail.com`, passwordHash: "x", emailVerified: true } as never);
+    const created = await svc.createTestAccount(db, "agent@3m.test");
+    expect(created.email).toMatch(/^test\.[0-9a-f]{6}@example\.invalid$/);
+    expect(created.temporaryPassword).toMatch(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/);
+    const [account] = await db.select().from(s.candidates).where(eq(s.candidates.id, created.candidateId));
+    expect(account).toMatchObject({ emailVerified: true, avatarVerificationStatus: "verified", dossierStatus: "documents", activeDossierNumber: created.dossierNumber });
+    expect(account.passwordHash).not.toContain(created.temporaryPassword); // jamais en clair
+    expect(await (await import("bcryptjs")).default.compare(created.temporaryPassword, account.passwordHash)).toBe(true);
+    const state = await second.readAgencySecondProtocolState(db, created.agencyDossierId);
+    expect(state).toMatchObject({ paymentConfirmed: true, protocolOneSigned: false, record: null });
+    expect((await svc.listTestAccounts(db)).some((row: any) => row.id === created.candidateId)).toBe(true);
+    const archived = await svc.archiveTestAccounts(db, "agent@3m.test");
+    expect(archived.accounts).toBeGreaterThanOrEqual(1);
+    expect(archived.dossiers).toBeGreaterThanOrEqual(1);
+    const [after] = await db.select().from(s.candidates).where(eq(s.candidates.id, created.candidateId));
+    expect(after.deletedAt).not.toBeNull(); // archivé, pas effacé
+    expect(after.deletedBy).toBe("agent@3m.test");
+    expect((await svc.listTestAccounts(db)).some((row: any) => row.id === created.candidateId)).toBe(false);
+    const [real] = await db.select().from(s.candidates).where(like(s.candidates.email, "test.vraiclient%@gmail.com"));
+    expect(real.deletedAt).toBeNull(); // le vrai client n'est pas touché
+    await db.delete(s.candidates).where(like(s.candidates.email, "test.vraiclient%@gmail.com"));
   });
 });

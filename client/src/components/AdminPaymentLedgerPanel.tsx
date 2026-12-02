@@ -1,3 +1,4 @@
+import TwoFactorInlineNotice from "@/components/TwoFactorInlineNotice";
 import React from "react";
 import { Download, Loader2, Mail, MessageCircle, Plus, Printer, Send, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -229,6 +230,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
                 )}
                 {voidTarget === entry.id && !entry.voidedAt && (
                   <div className="mt-2 space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3" data-testid={`ledger-void-form-${entry.number}`}>
+                    <TwoFactorInlineNotice action="annuler ou rembourser un versement" />
                     <Label htmlFor={`void-reason-${entry.number}`}>Motif de l'annulation (obligatoire)</Label>
                     <Input id={`void-reason-${entry.number}`} data-testid="ledger-void-reason" maxLength={300} value={voidReason} onChange={(event) => setVoidReason(event.target.value)} />
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="ledger-void-refunded" checked={voidRefunded} onChange={(event) => setVoidRefunded(event.target.checked)} />De l'argent a été restitué au client</label>

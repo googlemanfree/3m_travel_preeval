@@ -595,6 +595,8 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   return candidateRecords;
 }
 
+let testAccountLimiter: ReturnType<typeof import("../_core/publicRateLimit").createFixedWindowLimiter> | null = null;
+
 export const adminCandidateManagementRouter = router({
   /** Compte dont l'e-mail d'activation n'arrive pas : l'agence renvoie un lien, corrige l'adresse ou confirme l'e-mail après vérification de l'identité. */
   accountEmailAssist: publicProcedure
@@ -2371,6 +2373,40 @@ export const adminCandidateManagementRouter = router({
       const report = await loadTransparencyReport(db, input.year, input.quarter as 1 | 2 | 3 | 4);
       return { report, text: renderTransparencyText(report) };
     }),
+
+  /** Comptes de test gérés (adresse test.xxxxxx@example.invalid) encore actifs. Lecture seule. */
+  testAccounts: publicProcedure.query(async ({ ctx }) => {
+    await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+    const { listTestAccounts } = await import("../services/testAccounts");
+    const accounts = await listTestAccounts(db);
+    return { accounts: accounts.map((account) => ({ id: account.id, email: account.email, fullName: account.fullName, createdAt: account.createdAt, dossierNumber: account.activeDossierNumber })) };
+  }),
+
+  /** Crée un compte candidat de test et un dossier d'agence payé (protocole N°01 non signé). Le mot de passe provisoire n'est montré qu'ici, une fois. */
+  createTestAccount: publicProcedure.mutation(async ({ ctx }) => {
+    const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+    const { TEST_ACCOUNT_LIMIT_PER_HOUR } = await import("../../shared/testAccounts");
+    const { createFixedWindowLimiter } = await import("../_core/publicRateLimit");
+    testAccountLimiter ??= createFixedWindowLimiter({ limit: TEST_ACCOUNT_LIMIT_PER_HOUR, windowMs: 60 * 60_000 });
+    const decision = testAccountLimiter.check(`admin:${(admin as { email?: string }).email ?? "admin"}`);
+    if (!decision.allowed) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Déjà ${TEST_ACCOUNT_LIMIT_PER_HOUR} comptes de test créés cette heure : archivez ceux qui ne servent plus ou réessayez plus tard.` });
+    const { createTestAccount } = await import("../services/testAccounts");
+    const created = await createTestAccount(db, (admin as { email?: string }).email || "administrateur");
+    return { ...created, candidateRef: `agency_${created.agencyDossierId}` };
+  }),
+
+  /** Archive (réversible) les comptes de test gérés et leurs dossiers. Ne touche à aucun autre compte. */
+  archiveTestAccounts: publicProcedure.mutation(async ({ ctx }) => {
+    const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Base de données indisponible." });
+    const { archiveTestAccounts } = await import("../services/testAccounts");
+    return archiveTestAccounts(db, (admin as { email?: string }).email || "administrateur");
+  }),
 
   /** Diagnostic des limites de débit : ce que le serveur voit comme adresse de l'appelant (masquée, sans donnée personnelle). */
   clientAddressCheck: publicProcedure.query(async ({ ctx }) => {
