@@ -150,7 +150,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col overflow-hidden" data-testid="receipt-protocol-editor">
+      <DialogContent className="flex max-h-[92vh] w-[calc(100vw-1rem)] max-w-4xl flex-col overflow-hidden sm:w-full" data-testid="receipt-protocol-editor">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-indigo-700" />Reçu et protocole d'accord{data ? ` — ${data.fullName}` : ""}</DialogTitle>
           <DialogDescription>
@@ -174,7 +174,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
             </div>
 
             <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
                 <TabsTrigger value="receipt" data-testid="editor-tab-receipt">Reçu</TabsTrigger>
                 <TabsTrigger value="protocol" data-testid="editor-tab-protocol">Protocole d'accord</TabsTrigger>
                 <TabsTrigger value="ledger" data-testid="editor-tab-ledger">Versements</TabsTrigger>
@@ -187,8 +187,8 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                   <Button type="button" variant="outline" className="h-11 gap-2 bg-white" data-testid="receipt-add-second-protocol" onClick={() => setTab("protocol")}><ShieldCheck className="h-4 w-4" aria-hidden="true" />Ajouter un second protocole d'accord</Button>
                   <p className="basis-full text-xs text-slate-700">Un autre reçu : nouveau versement ou paiement pour un autre objet (traduction, honoraires…), avec son propre numéro de reçu. Un second protocole : proposé après le Protocole N°01 signé.</p>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
+                <div className="grid gap-4 sm:grid-cols-2" data-testid="receipt-fields-grid">
+                  <div>
                     <Label htmlFor="receipt-amount">Montant des frais d'ouverture</Label>
                     <Input id="receipt-amount" data-testid="receipt-amount" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d\s]/g, ""))} />
                     <p className="mt-1 text-xs text-slate-500">Proposé : {Math.round(data.receipt.defaults.amount).toLocaleString("fr-FR")} {data.receipt.defaults.currency}</p>
@@ -201,18 +201,18 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                     <Label htmlFor="receipt-date">Date et heure du paiement (heure de Douala)</Label>
                     <Input id="receipt-date" data-testid="receipt-date" type="datetime-local" value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <Label htmlFor="receipt-method">Mode de paiement</Label>
                     <Input id="receipt-method" data-testid="receipt-method" maxLength={120} value={method} onChange={(event) => setMethod(event.target.value)} />
                   </div>
                   {Math.round(Number(amount.replace(/\s/g, "")) || 0) !== Math.round(data.receipt.defaults.amount) && (
-                    <div className="sm:col-span-3 rounded-lg border border-amber-300 bg-amber-50 p-3" data-testid="receipt-amount-reason-block">
+                    <div className="sm:col-span-2 rounded-lg border border-amber-300 bg-amber-50 p-3" data-testid="receipt-amount-reason-block">
                       <Label htmlFor="receipt-amount-reason" className="text-amber-950">Motif de la modification du montant (obligatoire)</Label>
                       <Input id="receipt-amount-reason" data-testid="receipt-amount-reason" maxLength={300} value={amountReason} onChange={(event) => setAmountReason(event.target.value)} placeholder="Ex. frais négociés, tarif du visa travail, erreur de saisie corrigée…" />
                       <p className="mt-1 text-xs text-amber-900">Le montant du dossier est {Math.round(data.receipt.defaults.amount).toLocaleString("fr-FR")} {data.receipt.defaults.currency}. Le changement est inscrit au journal des paiements (qui, quand, motif).</p>
                     </div>
                   )}
-                  <div className="sm:col-span-3 rounded-lg border border-blue-200 bg-blue-50 p-3" data-testid="receipt-nature-block">
+                  <div className="sm:col-span-2 rounded-lg border border-blue-200 bg-blue-50 p-3" data-testid="receipt-nature-block">
                     <Label htmlFor="receipt-nature" className="text-blue-950">Les frais déposés sont…</Label>
                     <select
                       id="receipt-nature"
@@ -233,7 +233,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                     )}
                     <p className="mt-1 text-xs text-blue-900">Cette mention figure sur le reçu (PDF et e-mail) et dans l'article 2 du protocole d'accord.</p>
                   </div>
-                  <fieldset className="sm:col-span-3 rounded-lg border border-slate-300 bg-white p-3" data-testid="receipt-refund-block">
+                  <fieldset className="sm:col-span-2 rounded-lg border border-slate-300 bg-white p-3" data-testid="receipt-refund-block">
                     <legend className="px-1 text-sm font-bold text-slate-900">Ces frais sont-ils remboursables ?</legend>
                     <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Remboursabilité des frais d'ouverture">
                       {REFUND_POLICIES.map((value) => (
@@ -245,7 +245,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                     {refundPolicy !== "to_confirm" && <Input className="mt-2 h-11" aria-label="Précision sur la remboursabilité" maxLength={REFUND_NOTE_MAX} value={refundNote} onChange={(event) => setRefundNote(event.target.value)} placeholder="Précision (facultatif), ex. « avant l'envoi du dossier »" />}
                     <p className="mt-2 text-xs text-slate-600">Le choix s'imprime sur le reçu (PDF et e-mail) et apparaît dans « Mes reçus » du client. « À préciser » : le reçu ne dit rien à ce sujet.</p>
                   </fieldset>
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-2">
                     <Label htmlFor="receipt-reference">Référence de transaction (facultatif)</Label>
                     <Input id="receipt-reference" data-testid="receipt-reference" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} />
                   </div>

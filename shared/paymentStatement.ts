@@ -2,7 +2,7 @@
  * Relevé de paiements d'un dossier : tout ce que le client a versé, reçu par reçu, avec le total par devise.
  * Document factuel : ni solde, ni « reste à payer », ni total convenu (ceux-ci relèvent du suivi des versements et du reçu).
  */
-export type StatementLine = { at: string; receiptNumber: string | null; label: string; method: string; amount: number; currency: string; reference?: string | null; /** Remboursement (montant négatif). */ refund?: boolean };
+export type StatementLine = { at: string; receiptNumber: string | null; label: string; method: string; amount: number; currency: string; reference?: string | null; /** Choix remboursable ou non, seulement s'il a été précisé (le relevé client ne dit rien sinon). */ refundPolicy?: "refundable" | "non_refundable" | "to_confirm" | null; /** Remboursement (montant négatif). */ refund?: boolean };
 export type Statement = { lines: StatementLine[]; totals: Array<{ currency: string; count: number; total: number; refunded: number }> };
 
 export function buildStatement(input: StatementLine[]): Statement {

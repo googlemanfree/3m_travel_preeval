@@ -20,7 +20,8 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 const BASE_FILTER: ListFilter = { search: "", status: "all", paymentStatus: "all", scoreBand: "all", destination: "all", portraitStatus: "all", cvStatus: "all", evaluationStatus: "all", sortBy: "retard", sortDirection: "desc", page: 1, pageSize: 10 };
 
-export type TodaySection = { key: string; title: string; hint: string; count: number; items: Array<{ id: string; fullName: string; detail: string; phone?: string }> };
+export type TodayItem = { id: string; fullName: string; detail: string; phone?: string; /** Choix direct de la remboursabilité d'un versement (dossier + versement). */ refund?: { candidateId: string; entryId: string } };
+export type TodaySection = { key: string; title: string; hint: string; count: number; items: TodayItem[] };
 
 export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ sections: TodaySection[]; generatedAt: string }> {
   const [queue, unused, toRelaunch, toValidate, passports, silent, hiring, ledgerRows] = await Promise.all([
@@ -58,7 +59,7 @@ export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ secti
       { key: "documents_silent", title: "Pièces : aucun dépôt depuis 7 jours", hint: "Dossier à l'étape « documents » sans nouvelle pièce : relancez par WhatsApp (message prérédigé, envoi par vous).", count: silent.length, items: silent.slice(0, 8).map((item) => ({ id: `account_${item.candidateId}`, fullName: item.fullName, detail: silenceDetail(item), phone: item.phone ?? undefined })) },
       { key: "hiring_new", title: "Besoins employeurs sans réponse", hint: "Besoin reçu par le site, aucun contact noté : répondez (onglet « Besoins employeurs » ; modèle d'e-mail en brouillon, envoi par vous).", count: unanswered.length, items: unanswered.slice(0, 8).map((need) => ({ id: `hiring_${need.code}`, fullName: need.company, detail: `${need.role} ×${need.positions} · ${need.country} · reçu le ${need.createdAt.slice(0, 10)} · ${need.contactEmail}` })) },
       { key: "hiring_followup", title: "Relances employeurs dues", hint: "Date de relance atteinte : voir l'onglet « Besoins employeurs ».", count: dueFollowUps.length, items: dueFollowUps.slice(0, 8).map((need) => ({ id: `hiring_${need.code}`, fullName: need.company, detail: `${need.role} · relance prévue le ${need.nextFollowUpAt} · ${need.contactEmail}` })) },
-      { key: "refund_unspecified", title: "Remboursabilité à préciser", hint: "Versement enregistré sans choix « remboursable ou non » : le reçu ne dit rien. Ouvrez le dossier, onglet Paiements.", count: toSpecify.length, items: toSpecify.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: describeEntry(row) })) },
+      { key: "refund_unspecified", title: "Remboursabilité à préciser", hint: "Versement enregistré sans choix « remboursable ou non » : le reçu ne dit rien. Ouvrez le dossier, onglet Paiements.", count: toSpecify.length, items: toSpecify.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: describeEntry(row), refund: { candidateId: row.ref, entryId: row.entry.id } })) },
       { key: "receipts_unsent", title: "Reçus non envoyés au client", hint: "Versement saisi depuis plus de 24 h sans envoi du reçu : ouvrez le dossier, onglet Paiements, « Envoyer le reçu ».", count: unsentReceipts.length, items: unsentReceipts.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: describeEntry(row) })) },
       fromQueue("stalled", "Dossiers sans mouvement", "Plus de 7 jours sans changement d'étape.", "stalled"),
     ],

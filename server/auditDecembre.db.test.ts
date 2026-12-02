@@ -221,3 +221,51 @@ describe.skipIf(!URL)("rapport de transparence (vraie base)", () => {
     expect(JSON.stringify(result)).not.toContain(stamp);
   });
 });
+
+describe.skipIf(!URL)("second protocole d'un dossier d'agence (vraie base)", () => {
+  let db: any, s: any, svc: any, sig: any;
+  const stamp = String(Date.now()).slice(-8);
+  const ids: number[] = [];
+  const dossier = async (name: string, paid: boolean) => {
+    const result: any = await db.insert(s.agencyDossiers).values({ fullName: `Zp ${name} ${stamp}`, email: `zp${stamp}.${name}@mail.test`, phone: "+237655000004", destination: "Canada", visaType: "travail", createdByAdmin: "agent@3m.test", initialPaymentStatus: paid ? "paid" : "pending" } as never);
+    const id = Number(result[0]?.insertId ?? result.insertId);
+    ids.push(id);
+    return id;
+  };
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    svc = await import("./services/agencySecondProtocol");
+    sig = await import("./services/agencyAgreementSignature");
+  });
+  afterAll(async () => {
+    if (!db) return;
+    for (const id of ids) {
+      await db.delete(s.agencySettings).where(inArray(s.agencySettings.settingKey, [`agency_second_protocol:${id}`, `agency_agreement_signed:${id}`]));
+    }
+    if (ids.length) await db.delete(s.agencyDossiers).where(inArray(s.agencyDossiers.id, ids));
+  });
+
+  it("bloqué sans paiement confirmé ni Protocole N°01 signé ; proposé ensuite ; une seule signature ; refus de re-proposer un protocole signé", async () => {
+    const unpaid = await dossier("impaye", false);
+    await expect(svc.activateAgencySecondProtocol(db, { dossierId: unpaid, employer: "Société Exemple", position: "Soudeur", adminEmail: "agent@3m.test" })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    const id = await dossier("ok", true);
+    let state = await svc.readAgencySecondProtocolState(db, id);
+    expect(state).toMatchObject({ paymentConfirmed: true, protocolOneSigned: false, record: null });
+    await expect(svc.activateAgencySecondProtocol(db, { dossierId: id, employer: "Société Exemple", position: "Soudeur", adminEmail: "agent@3m.test" })).rejects.toThrow(/Protocole N°01/);
+    await sig.saveAgencyAgreementSignature(db, { dossierId: id, dossierNumber: svc.agencyDossierNumber(id), signedAt: new Date().toISOString(), signatureName: "Zp Ok", ipAddress: "1.2.3.4", empreinteSha: "abc", pdfUrl: null, candidateEmail: `zp${stamp}.ok@mail.test` });
+    state = await svc.readAgencySecondProtocolState(db, id);
+    expect(state.protocolOneSigned).toBe(true);
+    await expect(svc.activateAgencySecondProtocol(db, { dossierId: id, employer: "S", position: "x", adminEmail: "agent@3m.test" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    const proposed = await svc.activateAgencySecondProtocol(db, { dossierId: id, employer: " Société Exemple ", position: " Soudeur ", adminEmail: "agent@3m.test" });
+    expect(proposed).toMatchObject({ employer: "Société Exemple", position: "Soudeur", signed: null, dossierNumber: svc.agencyDossierNumber(id) });
+    await expect(svc.recordAgencySecondProtocolSignature(db, unpaid, { signedAt: "x", signatureName: "x", ipAddress: "", empreinteSha: "", pdfUrl: null, formulaChosen: null })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" }); // pas de proposition sur ce dossier
+    const signed = await svc.recordAgencySecondProtocolSignature(db, id, { signedAt: new Date().toISOString(), signatureName: "Zp Ok", ipAddress: "1.2.3.4", empreinteSha: "def", pdfUrl: "https://f.test/p2.pdf", formulaChosen: "integral" });
+    expect(signed.signed).toMatchObject({ signatureName: "Zp Ok", formulaChosen: "integral" });
+    await expect(svc.recordAgencySecondProtocolSignature(db, id, { signedAt: "x", signatureName: "x", ipAddress: "", empreinteSha: "", pdfUrl: null, formulaChosen: null })).rejects.toMatchObject({ code: "BAD_REQUEST" }); // déjà signé
+    await expect(svc.activateAgencySecondProtocol(db, { dossierId: id, employer: "Autre société", position: "Autre poste", adminEmail: "agent@3m.test" })).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await svc.loadAgencySecondProtocol(db, id))?.signed?.empreinteSha).toBe("def");
+  });
+});

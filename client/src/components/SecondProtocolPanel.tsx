@@ -44,7 +44,7 @@ export default function SecondProtocolPanel({ sessionToken, candidateId }: { ses
   const canSubmit = state.supported && state.step === "can_activate" && employer.trim().length >= 2 && position.trim().length >= 2 && !activate.isPending;
   const submit = () => {
     if (!window.confirm(`Proposer le second protocole d'accord (N°02) à ce candidat, pour « ${position.trim()} » chez « ${employer.trim()} » ?${notify ? "\n\nUn e-mail l'informe que la sélection est confirmée." : "\n\nAucun e-mail ne sera envoyé."}`)) return;
-    activate.mutate({ sessionToken, candidateId: candidateId as `online_${number}`, employerName: employer.trim(), positionTitle: position.trim(), notifyClient: notify });
+    activate.mutate({ sessionToken, candidateId, employerName: employer.trim(), positionTitle: position.trim(), notifyClient: notify });
   };
 
   return (

@@ -34,13 +34,13 @@ describe("second protocole d'accord (N°02) : état affiché dans « Reçu et pr
     expect(panel).toContain("Aucun e-mail ne sera envoyé.");
     for (const id of ["second-protocol-unsupported", "second-protocol-signed", "second-protocol-waiting", "second-protocol-blocked", "second-protocol-form"]) expect(panel).toContain(id);
   });
-  it("la lecture d'état est réservée à l'administration, en lecture seule ; un dossier d'agence reçoit une explication honnête", () => {
+  it("la lecture d'état est réservée à l'administration et en lecture seule ; les dossiers d'agence sont désormais pris en charge", () => {
     const router = read("server/routers/adminCandidateManagement.ts");
     const start = router.indexOf("  secondProtocolState: publicProcedure");
     expect(start).toBeGreaterThan(0);
     const body = router.slice(start, start + 2200);
     expect(body).toContain("requireAdminTreatmentSession");
     expect(body).not.toMatch(/\.update\(|\.insert\(|sendEmail|sendGenericEmail/);
-    expect(body).toContain("dossier d'agence (AGN)");
+    expect(body).toContain("readAgencySecondProtocolState"); // plus de « indisponible » pour les dossiers AGN
   });
 });

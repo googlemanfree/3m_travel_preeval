@@ -1,3 +1,5 @@
+import { refundCell, type RefundPolicy } from "./paymentLedger";
+
 /**
  * Journal de caisse du jour : tous les reçus de la journée (frais d'ouverture et autres versements), totaux par mode de paiement,
  * par agent et par devise, et contrôle de la caisse (espèces attendues / comptées). Fonctions pures.
@@ -19,6 +21,8 @@ export type CashLine = {
   amount: number;
   currency: string;
   agent: string;
+  /** Remboursable ou non (versements et frais d'ouverture) ; absent = à préciser. */
+  refundPolicy?: RefundPolicy;
 };
 
 export type CashGroup = { name: string; currency: string; count: number; total: number };
@@ -105,8 +109,8 @@ const csvCell = (value: string | number) => {
 };
 
 export function cashJournalCsv(lines: CashLine[]): string {
-  const header = ["Heure", "N° de reçu", "Client", "Dossier", "Objet", "Mode de paiement", "Montant", "Devise", "Agent"];
-  const rows = lines.map((line) => [new Date(line.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }), line.receiptNumber ?? "", line.fullName, line.dossier, line.label, line.method, line.amount, line.currency, line.agent]);
+  const header = ["Heure", "N° de reçu", "Client", "Dossier", "Objet", "Mode de paiement", "Montant", "Devise", "Remboursable", "Agent"];
+  const rows = lines.map((line) => [new Date(line.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }), line.receiptNumber ?? "", line.fullName, line.dossier, line.label, line.method, line.amount, line.currency, refundCell(line.refundPolicy, line.kind !== "refund"), line.agent]);
   return ["﻿" + header.join(";"), ...rows.map((row) => row.map(csvCell).join(";"))].join("\n");
 }
 
@@ -115,7 +119,7 @@ const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 /** Page imprimable (A4) du journal de caisse. */
 export function cashJournalPrintHtml(date: string, journal: CashJournal): string {
   const day = new Date(`${date}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const rows = journal.lines.map((line) => `<tr><td>${esc(new Date(line.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }))}</td><td>${esc(line.receiptNumber ?? "à numéroter")}</td><td>${esc(line.fullName)}<br><small>${esc(line.dossier)}</small></td><td>${esc(line.label)}</td><td>${esc(line.method)}</td><td class="n">${esc(formatAmount(line.amount, line.currency))}</td><td>${esc(line.agent)}</td></tr>`).join("");
+  const rows = journal.lines.map((line) => `<tr><td>${esc(new Date(line.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" }))}</td><td>${esc(line.receiptNumber ?? "à numéroter")}</td><td>${esc(line.fullName)}<br><small>${esc(line.dossier)}</small></td><td>${esc(line.label)}</td><td>${esc(line.method)}</td><td class="n">${esc(formatAmount(line.amount, line.currency))}</td><td>${esc(refundCell(line.refundPolicy, line.kind !== "refund"))}</td><td>${esc(line.agent)}</td></tr>`).join("");
   const groups = (items: CashGroup[]) => items.map((item) => `<li>${esc(item.name)} : <strong>${esc(formatAmount(item.total, item.currency))}</strong> (${item.count})</li>`).join("");
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Journal de caisse ${esc(date)}</title><style>body{font:12px/1.4 Arial,sans-serif;margin:16mm;color:#111}h1{font-size:18px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee}td.n{text-align:right;white-space:nowrap}ul{margin:4px 0 10px;padding-left:18px}.sign{display:flex;gap:40px;margin-top:28px}.sign div{flex:1;border-top:1px solid #333;padding-top:4px}</style></head><body><h1>Journal de caisse — 3M TRAVEL AGENCY</h1><p>${esc(day)}</p><table><thead><tr><th>Heure</th><th>N° de reçu</th><th>Client</th><th>Objet</th><th>Mode</th><th>Montant</th><th>Agent</th></tr></thead><tbody>${rows || `<tr><td colspan="7">Aucun reçu ce jour.</td></tr>`}</tbody></table><h3>Totaux</h3><ul>${journal.totals.map((total) => `<li>${esc(total.currency)} : <strong>${esc(formatAmount(total.total, total.currency))}</strong> en ${total.count} reçu(s)${total.refunded ? `, après remboursements de ${esc(formatAmount(total.refunded, total.currency))}` : ""}, dont espèces ${esc(formatAmount(total.cash, total.currency))}</li>`).join("") || "<li>—</li>"}</ul><h3>Par mode de paiement</h3><ul>${groups(journal.byMethod)}</ul><h3>Par agent</h3><ul>${groups(journal.byAgent)}</ul>${journal.check ? `<h3>Contrôle de la caisse</h3><p>${esc(describeCheck(journal.check))}</p>` : ""}<div class="sign"><div>Caissier(ère)</div><div>Responsable</div></div></body></html>`;
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Journal de caisse ${esc(date)}</title><style>body{font:12px/1.4 Arial,sans-serif;margin:16mm;color:#111}h1{font-size:18px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee}td.n{text-align:right;white-space:nowrap}ul{margin:4px 0 10px;padding-left:18px}.sign{display:flex;gap:40px;margin-top:28px}.sign div{flex:1;border-top:1px solid #333;padding-top:4px}</style></head><body><h1>Journal de caisse — 3M TRAVEL AGENCY</h1><p>${esc(day)}</p><table><thead><tr><th>Heure</th><th>N° de reçu</th><th>Client</th><th>Objet</th><th>Mode</th><th>Montant</th><th>Remboursable</th><th>Agent</th></tr></thead><tbody>${rows || `<tr><td colspan="7">Aucun reçu ce jour.</td></tr>`}</tbody></table><h3>Totaux</h3><ul>${journal.totals.map((total) => `<li>${esc(total.currency)} : <strong>${esc(formatAmount(total.total, total.currency))}</strong> en ${total.count} reçu(s)${total.refunded ? `, après remboursements de ${esc(formatAmount(total.refunded, total.currency))}` : ""}, dont espèces ${esc(formatAmount(total.cash, total.currency))}</li>`).join("") || "<li>—</li>"}</ul><h3>Par mode de paiement</h3><ul>${groups(journal.byMethod)}</ul><h3>Par agent</h3><ul>${groups(journal.byAgent)}</ul>${journal.check ? `<h3>Contrôle de la caisse</h3><p>${esc(describeCheck(journal.check))}</p>` : ""}<div class="sign"><div>Caissier(ère)</div><div>Responsable</div></div></body></html>`;
 }

@@ -11,6 +11,13 @@ export const REFUND_POLICY_LABEL: Record<RefundPolicy, string> = { refundable: "
 export const refundPolicyOf = (entry: { refundPolicy?: RefundPolicy | null }): RefundPolicy => (entry.refundPolicy && (REFUND_POLICIES as readonly string[]).includes(entry.refundPolicy) ? entry.refundPolicy : "to_confirm");
 export const REFUND_NOTE_MAX = 200;
 
+/** Cellule de l'export interne (journal de caisse) : « Oui », « Non » ou « À préciser » ; vide pour une ligne qui n'est pas un versement. */
+export function refundCell(policy: RefundPolicy | null | undefined, isPayment = true): string {
+  if (!isPayment) return "";
+  const value = refundPolicyOf({ refundPolicy: policy });
+  return value === "refundable" ? "Oui" : value === "non_refundable" ? "Non" : "À préciser";
+}
+
 /**
  * Mention portée sur le reçu (PDF, A5) et dans « Mes reçus ». Rien n'est imprimé tant que la remboursabilité n'est pas précisée :
  * le reçu ne dit jamais « remboursable » ou « non remboursable » sans qu'un agent l'ait choisi.

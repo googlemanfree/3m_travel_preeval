@@ -1527,9 +1527,9 @@ export default function EvaluationSpace() {
                     <Button
                       type="button"
                       className="w-full bg-emerald-800 text-white hover:bg-emerald-900"
-                      disabled={!protocolTwoAccepted || !protocolTwoSignatureName.trim() || !protocolTwoSignatureDataUrl || !activeDossier?.dossierNumber || signSecondAgreementMutation.isPending}
-                      onClick={() => activeDossier?.dossierNumber && protocolTwoSignatureDataUrl && signSecondAgreementMutation.mutate({
-                        dossierNumber: activeDossier.dossierNumber,
+                      disabled={!protocolTwoAccepted || !protocolTwoSignatureName.trim() || !protocolTwoSignatureDataUrl || !(activeDossier?.dossierNumber || activeAgencyDossier?.dossierNumber) || signSecondAgreementMutation.isPending}
+                      onClick={() => (activeDossier?.dossierNumber || activeAgencyDossier?.dossierNumber) && protocolTwoSignatureDataUrl && signSecondAgreementMutation.mutate({
+                        dossierNumber: String(activeDossier?.dossierNumber || activeAgencyDossier?.dossierNumber),
                         signatureName: protocolTwoSignatureName.trim(),
                         signatureDataUrl: protocolTwoSignatureDataUrl,
                         formulaChosen: protocolTwoFormula || undefined,

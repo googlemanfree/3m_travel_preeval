@@ -3536,8 +3536,22 @@ export const adminCandidateManagementRouter = router({
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
       const reference = parseAdminCandidateReference(input.candidateId);
       if (!reference) throw new TRPCError({ code: "BAD_REQUEST", message: "Référence dossier invalide." });
-      if (reference.source !== "online") {
-        return { supported: false as const, reason: "Le Protocole N°02 se propose aujourd'hui sur les dossiers en ligne. Pour un dossier d'agence (AGN), il n'est pas encore disponible : la signature du second protocole dans l'espace client n'existe que pour les dossiers en ligne." };
+      if (reference.source === "agency") {
+        const { readAgencySecondProtocolState } = await import("../services/agencySecondProtocol");
+        const { describeSecondProtocolReadiness } = await import("../../shared/secondProtocolReadiness");
+        const agencyState = await readAgencySecondProtocolState(db, reference.id);
+        return {
+          supported: true as const,
+          ...describeSecondProtocolReadiness({
+            paymentConfirmed: agencyState.paymentConfirmed,
+            protocolOneSigned: agencyState.protocolOneSigned,
+            readyAt: agencyState.record?.readyAt ?? null,
+            employer: agencyState.record?.employer ?? null,
+            position: agencyState.record?.position ?? null,
+            signed: Boolean(agencyState.record?.signed),
+            signedAt: agencyState.record?.signed?.signedAt ?? null,
+          }),
+        };
       }
       const [application] = await db.select().from(applications).where(eq(applications.id, reference.id)).limit(1);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier introuvable." });
@@ -3559,7 +3573,7 @@ export const adminCandidateManagementRouter = router({
   activateSecondAgreementProtocol: publicProcedure
     .input(z.object({
       sessionToken: z.string().min(1),
-      candidateId: z.string().regex(/^online_\d+$/),
+      candidateId: z.string().regex(/^(online|agency)_\d+$/),
       employerName: z.string().trim().min(2).max(255),
       positionTitle: z.string().trim().min(2).max(255),
       notifyClient: z.boolean().default(true),
@@ -3569,7 +3583,32 @@ export const adminCandidateManagementRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
       const reference = parseAdminCandidateReference(input.candidateId);
-      if (!reference || reference.source !== "online") throw new TRPCError({ code: "BAD_REQUEST", message: "Dossier en ligne requis." });
+      if (!reference) throw new TRPCError({ code: "BAD_REQUEST", message: "Référence dossier invalide." });
+      if (reference.source === "agency") {
+        const { activateAgencySecondProtocol } = await import("../services/agencySecondProtocol");
+        const { buildSecondProtocolNoticeHtml } = await import("../services/secondProtocolNotice");
+        const { buildProtocolTwoRichText: buildAgencyProtocolTwo } = await import("../../shared/agreementProtocolCountryTemplates");
+        const record = await activateAgencySecondProtocol(db, { dossierId: reference.id, employer: input.employerName, position: input.positionTitle, adminEmail: admin.email || "administrateur" });
+        if (input.notifyClient && record.email) {
+          try {
+            await sendGenericEmail({ to: record.email, subject: `Sélection confirmée — Protocole N°02 · ${record.dossierNumber}`, html: buildSecondProtocolNoticeHtml({ fullName: record.fullName, dossierNumber: record.dossierNumber, employer: record.employer, position: record.position, siteUrl: process.env.SITE_URL || "https://www.3mtravelagency.com" }) });
+          } catch (error) {
+            console.error("[Protocol02 agence] Email delivery failed", error);
+            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Sélection enregistrée, mais l’e-mail n’a pas pu être envoyé. Relancez la notification." });
+          }
+        }
+        await db.insert(paymentAuditLogs).values({
+          adminName: admin.email || "Administrateur", adminEmail: admin.email || "", action: "second_agreement_activated", paymentId: reference.id, candidateEmail: record.email, amount: "",
+          details: `Protocole N°02 activé pour ${record.dossierNumber} (dossier d'agence) · ${record.employer} / ${record.position}.`,
+        });
+        const [agencyDossier] = await db.select({ destination: agencyDossiers.destination }).from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1);
+        return {
+          success: true, dossierNumber: record.dossierNumber, employerName: record.employer, positionTitle: record.position,
+          protocolPreview: buildAgencyProtocolTwo({ clientNomComplet: record.fullName, clientEmail: record.email, dossierRef: record.dossierNumber, employeurNom: record.employer, posteRetenu: record.position, systemTimestamp: record.readyAt, clientIpAddress: "Signature à venir dans l’espace client", dateDuJour: new Date(record.readyAt).toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }) }, agencyDossier?.destination ?? null),
+          dualOpportunityHandoff: null as string | null,
+          version: SECOND_AGREEMENT_PROTOCOL_VERSION,
+        };
+      }
       const [application] = await db.select().from(applications).where(eq(applications.id, reference.id)).limit(1);
       if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier introuvable." });
       if (application.paymentStatus !== "SUCCESS") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Paiement confirmé requis avant le Protocole N°02." });

@@ -19,10 +19,10 @@ export async function loadPaymentStatement(db: Db, reference: PaymentReference):
   const numbers = await findReceiptNumbers(db, [openingReceiptKey(reference), ...entries.filter((entry) => !entry.receiptNumber).map((entry) => entryReceiptKey(reference, entry.id))]);
   const lines: StatementLine[] = [];
   if (dossier.paymentConfirmed) {
-    lines.push({ at: dossier.paymentDate.toISOString(), receiptNumber: numbers.get(openingReceiptKey(reference)) ?? null, label: "Frais d'ouverture de dossier", method: dossier.paymentMethod, amount: dossier.amount, currency: dossier.currency, reference: dossier.paymentReference });
+    lines.push({ at: dossier.paymentDate.toISOString(), receiptNumber: numbers.get(openingReceiptKey(reference)) ?? null, label: "Frais d'ouverture de dossier", method: dossier.paymentMethod, amount: dossier.amount, currency: dossier.currency, reference: dossier.paymentReference, refundPolicy: dossier.refundPolicy ?? null });
   }
   for (const entry of entries) {
-    lines.push({ at: new Date(entry.paymentDate).toISOString(), receiptNumber: entry.receiptNumber ?? numbers.get(entryReceiptKey(reference, entry.id)) ?? null, label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", method: entry.method, amount: entry.amount, currency: entry.currency, reference: entry.reference });
+    lines.push({ at: new Date(entry.paymentDate).toISOString(), receiptNumber: entry.receiptNumber ?? numbers.get(entryReceiptKey(reference, entry.id)) ?? null, label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", method: entry.method, amount: entry.amount, currency: entry.currency, reference: entry.reference, refundPolicy: entry.refundPolicy ?? null });
   }
   // Reçus annulés avec remboursement : le reçu reste (annulé) et le remboursement est une ligne négative. Sans remboursement : jamais encaissé, absent.
   for (const item of await readCancellations(db, reference)) {

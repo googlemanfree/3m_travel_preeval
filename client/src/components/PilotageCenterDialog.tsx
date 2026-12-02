@@ -28,7 +28,22 @@ function messageFor(sectionKey: string, item: { fullName: string; detail: string
   return null;
 }
 
+function RefundChoice({ candidateId, entryId, onDone }: { candidateId: string; entryId: string; onDone: () => void }) {
+  const mutation = trpc.adminPaymentLedger.setRefundPolicy.useMutation({
+    onSuccess: () => { toast.success("Remboursabilité enregistrée"); onDone(); },
+    onError: (error) => toast.error("Remboursabilité non enregistrée", { description: error.message }),
+  });
+  const choose = (refundPolicy: "refundable" | "non_refundable") => mutation.mutate({ sessionToken: getAdminSessionToken() ?? "", candidateId, entryId, refundPolicy });
+  return (
+    <span className="flex gap-1" data-testid="pilotage-refund-choice">
+      <Button type="button" size="sm" variant="outline" className="h-9 border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-50" disabled={mutation.isPending} data-testid="pilotage-refund-yes" onClick={() => choose("refundable")}>Remboursable</Button>
+      <Button type="button" size="sm" variant="outline" className="h-9 border-rose-300 bg-white text-rose-900 hover:bg-rose-50" disabled={mutation.isPending} data-testid="pilotage-refund-no" onClick={() => choose("non_refundable")}>Non remboursable</Button>
+    </span>
+  );
+}
+
 function TodayTab() {
+  const utils = trpc.useUtils();
   const query = trpc.adminCandidateManagement.todayCenter.useQuery(undefined, { staleTime: 60_000, retry: false });
   if (query.isLoading) return <p role="status" className="text-sm text-slate-700">Chargement…</p>;
   if (query.error) return <p role="alert" className="text-sm text-red-800">Impossible de charger : {query.error.message}</p>;
@@ -48,6 +63,7 @@ function TodayTab() {
               return (
                 <li key={`${section.key}-${item.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2 text-sm">
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.fullName}</span><span className="block truncate text-xs text-slate-600">{item.detail}</span></span>
+                  {item.refund && <RefundChoice candidateId={item.refund.candidateId} entryId={item.refund.entryId} onDone={() => void utils.adminCandidateManagement.todayCenter.invalidate()} />}
                   {wa && <Button asChild size="sm" className="bg-green-600 text-white hover:bg-green-700"><a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-1 h-4 w-4" aria-hidden="true" />Relancer</a></Button>}
                   {href && <Button asChild size="sm" variant="outline" className="bg-white"><a href={href}>Ouvrir</a></Button>}
                 </li>
