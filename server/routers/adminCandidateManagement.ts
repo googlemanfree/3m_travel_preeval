@@ -3127,6 +3127,9 @@ export const adminCandidateManagementRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Validez d’abord le paiement avant d’imprimer le reçu A5." });
       }
 
+      // Remboursable ou non : seulement si l'équipe l'a précisé sur le reçu (sinon le reçu ne dit rien).
+      const { openingRefundMentionFor } = await import("../services/documentDrafts");
+      const openingRefund = await openingRefundMentionFor(db, reference);
       const a5Verification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber, holderName: fullName, amount: Number(String(amount).replace(/[^0-9]/g, "")) || undefined, currency: "XAF", fingerprint: `${String(amount).replace(/[^0-9]/g, "")}|XAF` });
       const html = generateReceiptA5HTML({
         verification: a5Verification,
@@ -3140,7 +3143,7 @@ export const adminCandidateManagementRouter = router({
         paymentReference,
         agentName: admin.fullName || admin.email || "Conseiller 3M",
         agencyLocation: "Yaoundé — Biyem-Assi",
-        description: `Frais de dossier ${dossierNumber}`,
+        description: `Frais de dossier ${dossierNumber}${openingRefund ? ` — ${openingRefund}` : ""}`,
       });
 
       return { success: true, dossierNumber, html, amount, paymentReference };
@@ -3358,7 +3361,8 @@ export const adminCandidateManagementRouter = router({
       const receiptInput = { dossierNumber, fullName, email, amount, currency, paymentDate, paymentMethod, paymentReference, validatedBy: admin.email || "Administrateur", destination, visaType, receiptApprovedAt: approval.approvedAt, receiptSignatureLabel: approval.signatureLabel, receiptSignatureHash: approval.signatureHash };
       try {
         const receiptVerification = await tryIssueVerificationCode(db, { kind: "receipt", dossierNumber, holderName: fullName, amount: Number(receiptInput.amount), currency: String(receiptInput.currency), fingerprint: `${receiptInput.amount}|${receiptInput.currency}` });
-        const receiptWithQr = { ...receiptInput, verification: receiptVerification, receiptNumber: await assignReceiptNumber(db, openingReceiptKey(reference)) };
+        const { openingRefundMentionFor: refundFor } = await import("../services/documentDrafts");
+        const receiptWithQr = { ...receiptInput, refundMention: await refundFor(db, reference), verification: receiptVerification, receiptNumber: await assignReceiptNumber(db, openingReceiptKey(reference)) };
         const receiptPdf = await buildPaymentReceiptPdf(receiptWithQr);
         await sendGenericEmail({
           to: email,
@@ -3523,6 +3527,35 @@ export const adminCandidateManagementRouter = router({
    * Valide la sélection candidat et débloque le Protocole N°02 dans l’espace client.
    * Employeur + poste obligatoires ; notification e-mail avec lien mon-espace.
    */
+  /** État du second protocole d'accord (N°02) d'un dossier : prérequis, proposition faite, signature. Lecture seule. */
+  secondProtocolState: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1), candidateId: z.string().regex(/^(online|agency)_\d+$/) }))
+    .query(async ({ input, ctx }) => {
+      await requireAdminTreatmentSession(ctx.req.headers.cookie, input.sessionToken);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const reference = parseAdminCandidateReference(input.candidateId);
+      if (!reference) throw new TRPCError({ code: "BAD_REQUEST", message: "Référence dossier invalide." });
+      if (reference.source !== "online") {
+        return { supported: false as const, reason: "Le Protocole N°02 se propose aujourd'hui sur les dossiers en ligne. Pour un dossier d'agence (AGN), il n'est pas encore disponible : la signature du second protocole dans l'espace client n'existe que pour les dossiers en ligne." };
+      }
+      const [application] = await db.select().from(applications).where(eq(applications.id, reference.id)).limit(1);
+      if (!application) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier introuvable." });
+      const { describeSecondProtocolReadiness } = await import("../../shared/secondProtocolReadiness");
+      return {
+        supported: true as const,
+        ...describeSecondProtocolReadiness({
+          paymentConfirmed: application.paymentStatus === "SUCCESS",
+          protocolOneSigned: Boolean(application.agreementSigned),
+          readyAt: application.secondAgreementReadyAt ? application.secondAgreementReadyAt.toISOString() : null,
+          employer: application.secondAgreementEmployer ?? null,
+          position: application.secondAgreementPosition ?? null,
+          signed: Boolean(application.secondAgreementSigned),
+          signedAt: application.secondAgreementSignedAt ? new Date(Number(application.secondAgreementSignedAt) * 1000).toISOString() : null,
+        }),
+      };
+    }),
+
   activateSecondAgreementProtocol: publicProcedure
     .input(z.object({
       sessionToken: z.string().min(1),

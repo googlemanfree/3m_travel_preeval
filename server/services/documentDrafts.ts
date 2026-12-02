@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { agencySettings } from "../../drizzle/schema";
 import type { getDb } from "../db";
 import { isPaymentNature, paymentNatureError, type PaymentNature } from "../../shared/paymentNature";
+import { REFUND_NOTE_MAX, REFUND_POLICIES, refundMention, type RefundPolicy } from "../../shared/paymentLedger";
 import type { Loaded, PaymentReference } from "./paymentPackage";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -27,6 +28,9 @@ export type ReceiptDraft = {
   paymentNature?: PaymentNature | null;
   /** Solde restant dû, pour une avance (optionnel). */
   balanceDue?: number | null;
+  /** Remboursable ou non : choisi par l'équipe ; absent = à préciser (le reçu ne dit rien). */
+  refundPolicy?: RefundPolicy | null;
+  refundPolicyNote?: string | null;
   updatedAt: string;
   updatedBy: string;
 };
@@ -62,7 +66,8 @@ export async function readProtocolHistory(db: Db, reference: PaymentReference): 
 /** Deux versions du reçu sont-elles identiques sur ce que lit le candidat ? (les champs de traçabilité ne comptent pas) */
 export function sameReceipt(a: ReceiptDraft, b: ReceiptDraft): boolean {
   return a.amount === b.amount && a.currency === b.currency && a.paymentDate === b.paymentDate && a.paymentMethod === b.paymentMethod
-    && (a.paymentReference ?? null) === (b.paymentReference ?? null) && (a.paymentNature ?? null) === (b.paymentNature ?? null) && (a.balanceDue ?? null) === (b.balanceDue ?? null);
+    && (a.paymentReference ?? null) === (b.paymentReference ?? null) && (a.paymentNature ?? null) === (b.paymentNature ?? null) && (a.balanceDue ?? null) === (b.balanceDue ?? null)
+    && (a.refundPolicy ?? null) === (b.refundPolicy ?? null) && (a.refundPolicyNote ?? null) === (b.refundPolicyNote ?? null);
 }
 
 export const MAX_RECEIPT_AMOUNT = 1_000_000_000;
@@ -105,7 +110,9 @@ export async function readProtocolDraft(db: Db, reference: PaymentReference): Pr
   return draft && typeof draft.content === "string" && draft.content.trim().length >= PROTOCOL_MIN_LENGTH ? draft : null;
 }
 
-export type ReceiptDraftInput = Omit<ReceiptDraft, "updatedAt" | "updatedBy" | "amountReason" | "paymentNature" | "balanceDue"> & {
+export type ReceiptDraftInput = Omit<ReceiptDraft, "updatedAt" | "updatedBy" | "amountReason" | "paymentNature" | "balanceDue" | "refundPolicy" | "refundPolicyNote"> & {
+  refundPolicy?: RefundPolicy | null;
+  refundPolicyNote?: string | null;
   amountReason?: string | null;
   paymentNature?: PaymentNature | null;
   balanceDue?: number | null;
@@ -120,6 +127,7 @@ export function validateReceiptDraft(input: ReceiptDraftInput): string | null {
   if (!Number.isFinite(time)) return "La date du paiement est invalide.";
   if (time > Date.now() + 24 * 60 * 60 * 1000) return "La date du paiement ne peut pas être dans le futur.";
   if (!input.paymentMethod.trim()) return "Indiquez le mode de paiement.";
+  if (input.refundPolicy != null && !(REFUND_POLICIES as readonly string[]).includes(input.refundPolicy)) return "Choix de remboursabilité inconnu.";
   if (input.paymentNature != null && !isPaymentNature(input.paymentNature)) return "La nature du paiement doit être « total » ou « avance ».";
   if (input.paymentNature) return paymentNatureError(input.paymentNature, input.balanceDue);
   return null;
@@ -144,6 +152,8 @@ export async function saveReceiptDraft(db: Db, reference: PaymentReference, inpu
     amountReason: input.amountReason?.trim() ? input.amountReason.trim().slice(0, 300) : null,
     paymentNature: input.paymentNature ?? null,
     balanceDue: input.paymentNature === "avance" && input.balanceDue ? Math.round(input.balanceDue) : null,
+    refundPolicy: input.refundPolicy && input.refundPolicy !== "to_confirm" ? input.refundPolicy : null,
+    refundPolicyNote: input.refundPolicy && input.refundPolicy !== "to_confirm" && input.refundPolicyNote?.trim() ? input.refundPolicyNote.trim().slice(0, REFUND_NOTE_MAX) : null,
     updatedAt: new Date().toISOString(),
     updatedBy: actor,
   };
@@ -177,6 +187,14 @@ export function applyReceiptDraft(dossier: Loaded, draft: ReceiptDraft | null): 
   dossier.paymentReference = draft.paymentReference;
   dossier.paymentNature = draft.paymentNature ?? null;
   dossier.balanceDue = draft.balanceDue ?? null;
+  dossier.refundPolicy = draft.refundPolicy ?? null;
+  dossier.refundPolicyNote = draft.refundPolicyNote ?? null;
+}
+
+/** Mention « Remboursable : OUI/NON » du reçu d'ouverture d'un dossier, ou null tant que l'équipe ne l'a pas précisée. */
+export async function openingRefundMentionFor(db: Db, reference: PaymentReference): Promise<string | null> {
+  const draft = await readReceiptDraft(db, reference).catch(() => null);
+  return refundMention({ refundPolicy: draft?.refundPolicy, refundPolicyNote: draft?.refundPolicyNote });
 }
 
 export const AMOUNT_REASON_MIN_LENGTH = 5;

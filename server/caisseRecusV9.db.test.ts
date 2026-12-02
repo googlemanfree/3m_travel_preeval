@@ -124,6 +124,30 @@ describe.skipIf(!URL)("caisse et reçus (vraie base)", () => {
     await expect(ledger.setRefundPolicy(db, ref, unset.entry.id, "peut-etre" as never, null, "x")).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
+  it("« À faire aujourd'hui » : remboursabilité à préciser et reçus non envoyés, uniquement pour les versements actifs", async () => {
+    const id = await agencyDossier("suivi", `zc${stamp}.suivi@mail.test`, false);
+    const ref = { source: "agency" as const, id };
+    const base = { amount: 10000, currency: "XAF", paymentDate: now.toISOString(), method: "Espèces", sendReceipt: false };
+    const open = await ledger.addPayment(db, ref, { ...base, purpose: "Photos d'identité" }, "caissier@3m.test");
+    const chosen = await ledger.addPayment(db, ref, { ...base, purpose: "Timbres fiscaux", refundPolicy: "non_refundable" }, "caissier@3m.test");
+    const voided = await ledger.addPayment(db, ref, { ...base, purpose: "Saisie erronée" }, "caissier@3m.test");
+    await ledger.voidPayment(db, ref, voided.entry.id, "erreur de saisie", "caissier@3m.test");
+    const { loadTodayCenter } = await import("./services/pilotageCenter");
+    const later = new Date(now.getTime() + 48 * 3_600_000); // deux jours plus tard : les reçus non envoyés dépassent 24 h
+    const { sections } = await loadTodayCenter(db, later);
+    const mine = (key: string) => sections.find((section: any) => section.key === key).items.filter((item: any) => item.id === `agency_${id}`).map((item: any) => item.detail);
+    expect(mine("refund_unspecified")).toHaveLength(1);
+    expect(mine("refund_unspecified")[0]).toContain("Photos d'identité");
+    expect(mine("receipts_unsent")).toHaveLength(2); // « choisi » est bien non envoyé aussi ; « annulé » n'apparaît nulle part
+    expect(mine("receipts_unsent").join(" ")).not.toContain("Saisie erronée");
+    const sooner = await loadTodayCenter(db, now);
+    expect(sooner.sections.find((section: any) => section.key === "receipts_unsent").items.filter((item: any) => item.id === `agency_${id}`)).toHaveLength(0); // moins de 24 h : rien
+    await ledger.setRefundPolicy(db, ref, open.entry.id, "refundable", null, "responsable@3m.test");
+    const after = await loadTodayCenter(db, later);
+    expect(after.sections.find((section: any) => section.key === "refund_unspecified").items.filter((item: any) => item.id === `agency_${id}`)).toHaveLength(0);
+    expect(chosen.entry.refundPolicy).toBe("non_refundable");
+  });
+
   it("mes reçus : le client voit ses versements, télécharge son PDF, et jamais ceux d'un autre", async () => {
     const mineEmail = `zc${stamp}.client@mail.test`, otherEmail = `zc${stamp}.autre@mail.test`;
     const mineId = await agencyDossier("client", mineEmail, false); // frais d'ouverture non confirmés : seul un autre objet est possible
@@ -233,5 +257,38 @@ describe.skipIf(!URL)("annulation avec remboursement (vraie base)", () => {
     expect(first.html).toContain("Montant remboursé");
     // Nettoyage ciblé : seul le numéro revendiqué par ce test (valeur = clé du reçu de remboursement) est retiré.
     await db.delete(s.agencySettings).where(like(s.agencySettings.settingValue, "refund:agency:987654:%"));
+  });
+});
+
+describe.skipIf(!URL)("reçu d'ouverture : remboursabilité (vraie base)", () => {
+  let db: any, s: any, drafts: any;
+  const ids: number[] = [];
+  const stamp = String(Date.now()).slice(-8);
+  beforeAll(async () => {
+    process.env.DATABASE_URL = URL;
+    ({ getDb: db } = await import("./db"));
+    db = (await db())!;
+    s = await import("../drizzle/schema");
+    drafts = await import("./services/documentDrafts");
+  });
+  afterAll(async () => {
+    if (!db) return;
+    for (const id of ids) await db.delete(s.agencySettings).where(like(s.agencySettings.settingKey, `%agency:${id}%`));
+  });
+
+  it("rien tant que non précisé ; la mention apparaît une fois enregistrée ; « à préciser » l'efface", async () => {
+    const ref = { source: "agency" as const, id: 950000 + Number(stamp.slice(-4)) };
+    ids.push(ref.id);
+    const base = { amount: 565000, currency: "XAF", paymentDate: new Date(Date.now() - 3_600_000).toISOString(), paymentMethod: "Espèces", paymentReference: null };
+    expect(await drafts.openingRefundMentionFor(db, ref)).toBeNull();
+    await drafts.saveReceiptDraft(db, ref, { ...base, refundPolicy: "to_confirm" }, "agent@3m.test");
+    expect(await drafts.openingRefundMentionFor(db, ref)).toBeNull();
+    await drafts.saveReceiptDraft(db, ref, { ...base, refundPolicy: "non_refundable", refundPolicyNote: "frais engagés auprès de tiers" }, "agent@3m.test");
+    expect(await drafts.openingRefundMentionFor(db, ref)).toBe("Remboursable : NON (frais engagés auprès de tiers).");
+    await drafts.saveReceiptDraft(db, ref, { ...base, refundPolicy: "refundable" }, "agent@3m.test");
+    expect(await drafts.openingRefundMentionFor(db, ref)).toBe("Remboursable : OUI.");
+    await drafts.saveReceiptDraft(db, ref, { ...base, refundPolicy: "to_confirm", refundPolicyNote: "ignorée" }, "agent@3m.test");
+    expect(await drafts.openingRefundMentionFor(db, ref)).toBeNull();
+    await expect(drafts.saveReceiptDraft(db, ref, { ...base, refundPolicy: "n-importe-quoi" as never }, "agent@3m.test")).rejects.toThrow(/remboursabilité/i);
   });
 });

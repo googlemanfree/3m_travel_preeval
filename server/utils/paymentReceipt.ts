@@ -32,6 +32,8 @@ export interface PaymentReceiptInput {
   /** Frais déposés : somme totale ou avance (mention sur le reçu). */
   paymentNature?: PaymentNature | null;
   balanceDue?: number | null;
+  /** « Remboursable : OUI/NON (précision). » : imprimé seulement si l'équipe l'a précisé, sinon null. */
+  refundMention?: string | null;
   /** Reçu complémentaire : versement n°N après le premier reçu, avec la situation du règlement (total versé, reste à payer). */
   complement?: { number: number; situation: string; /** Autre objet que les frais d'ouverture : le reçu porte cet objet, pas le texte des frais d'ouverture. */ purpose?: string | null };
   /** Code et QR code de vérification d'authenticité (page publique « Vérifier un document »). */
@@ -150,6 +152,10 @@ function drawReceipt(input: PaymentReceiptInput, letterhead: LetterheadOptions, 
     heading(`Nature du paiement : ${PAYMENT_NATURE_LABELS[input.paymentNature]}`, y);
     y = paragraph(natureText, y + 5 * k, 8.5, 4) + 2.5;
   }
+  if (!input.complement && input.refundMention) {
+    heading("Remboursement", y);
+    y = paragraph(input.refundMention, y + 5 * k, 9, 4.3) + 2.5;
+  }
 
   heading(purpose ? "Objet du paiement" : "Objet des frais", y);
   y = paragraph(copy.objectText, y + 5 * k, 9, 4.3) + 2.5;
@@ -202,6 +208,9 @@ export function buildPaymentReceiptEmailHtml(input: PaymentReceiptInput) {
   const natureHtml = !input.complement && input.paymentNature && natureText
     ? `<p style="padding:12px;background:#eff6ff;border-left:4px solid #2563eb;font-size:13px"><strong>${escapeHtml(PAYMENT_NATURE_LABELS[input.paymentNature])}.</strong> ${escapeHtml(natureText)}</p>`
     : "";
+  const refundHtml = !input.complement && input.refundMention
+    ? `<p style="padding:12px;background:#f8fafc;border-left:4px solid #475569;font-size:13px"><strong>${escapeHtml(input.refundMention)}</strong></p>`
+    : "";
   const rectificationHtml = input.rectification
     ? `<p style="padding:12px;background:#fff7ed;border-left:4px solid #c2410c;font-size:13px"><strong>Reçu rectificatif n°${input.rectification.number}.</strong> Il annule et remplace le reçu envoyé le ${escapeHtml(input.rectification.replacesSentAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }))}. Seul le présent reçu fait foi.</p>`
     : "";
@@ -217,7 +226,7 @@ export function buildPaymentReceiptEmailHtml(input: PaymentReceiptInput) {
   const approvalHtml = input.receiptApprovedAt && input.receiptSignatureLabel && input.receiptSignatureHash
     ? `<div style="margin:18px 0;padding:14px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;color:#1e3a8a"><strong>Reçu validé électroniquement par l’agence</strong><br/><span style="font-size:12px">${escapeHtml(input.receiptSignatureLabel)} · ${escapeHtml(input.receiptApprovedAt.toLocaleString("fr-FR"))}</span><br/><span style="font-size:11px">Empreinte : ${escapeHtml(input.receiptSignatureHash.slice(0, 24))}…</span></div>`
     : "";
-  const body = `<p>Bonjour ${escapeHtml(input.fullName)},</p><p>Nous vous confirmons l’enregistrement de votre paiement de <strong>${formattedAmount}</strong> pour le dossier <strong>${escapeHtml(input.dossierNumber)}</strong>.</p><div style="margin:20px 0;padding:16px;border:1px solid #bbf7d0;border-radius:10px;background:#ecfdf5;color:#065f46"><strong>Frais concernés :</strong><br/>${escapeHtml(copy.emailFeesLine)}<br/><span style="font-size:13px">Paiement confirmé le ${paymentDate} · ${escapeHtml(input.paymentMethod)}</span></div>${rectificationHtml}${complementHtml}${natureHtml}${stepsHtml}${verificationHtml}${purpose ? "" : "<p>Les diligences peuvent aboutir ou ne pas aboutir. Des démarches complémentaires ou une réorientation peuvent être envisagées avec vous jusqu’à l’aboutissement ou la clôture convenue du mandat, selon votre éligibilité et les conditions applicables.</p>"}<p style="padding:14px;background:#fff7ed;border-left:4px solid #d97706;font-size:13px"><strong>Information importante :</strong> ${escapeHtml(copy.emailImportant)}</p>${purpose ? "" : "<p>Les frais d’ouverture et de traitement sont non remboursables après le début des diligences administratives et de préparation, sauf disposition impérative contraire applicable au dossier. Un protocole d’accord distinct pourra être signé pour lancer la procédure complète selon votre type de visa.</p>"}${approvalHtml}<p>Votre dossier reste suivi par un conseiller 3M TRAVEL AGENCY. Consultez votre espace candidat pour les prochaines étapes et les documents disponibles.</p>`;
+  const body = `<p>Bonjour ${escapeHtml(input.fullName)},</p><p>Nous vous confirmons l’enregistrement de votre paiement de <strong>${formattedAmount}</strong> pour le dossier <strong>${escapeHtml(input.dossierNumber)}</strong>.</p><div style="margin:20px 0;padding:16px;border:1px solid #bbf7d0;border-radius:10px;background:#ecfdf5;color:#065f46"><strong>Frais concernés :</strong><br/>${escapeHtml(copy.emailFeesLine)}<br/><span style="font-size:13px">Paiement confirmé le ${paymentDate} · ${escapeHtml(input.paymentMethod)}</span></div>${rectificationHtml}${complementHtml}${natureHtml}${refundHtml}${stepsHtml}${verificationHtml}${purpose ? "" : "<p>Les diligences peuvent aboutir ou ne pas aboutir. Des démarches complémentaires ou une réorientation peuvent être envisagées avec vous jusqu’à l’aboutissement ou la clôture convenue du mandat, selon votre éligibilité et les conditions applicables.</p>"}<p style="padding:14px;background:#fff7ed;border-left:4px solid #d97706;font-size:13px"><strong>Information importante :</strong> ${escapeHtml(copy.emailImportant)}</p>${purpose ? "" : "<p>Les frais d’ouverture et de traitement sont non remboursables après le début des diligences administratives et de préparation, sauf disposition impérative contraire applicable au dossier. Un protocole d’accord distinct pourra être signé pour lancer la procédure complète selon votre type de visa.</p>"}${approvalHtml}<p>Votre dossier reste suivi par un conseiller 3M TRAVEL AGENCY. Consultez votre espace candidat pour les prochaines étapes et les documents disponibles.</p>`;
   return renderBrandedEmailHtml({
     title: input.complement ? (input.complement.purpose ? `Reçu de paiement n°${input.complement.number}` : `Reçu complémentaire n°${input.complement.number}`) : input.rectification ? `Reçu rectificatif n°${input.rectification.number}` : "Reçu de confirmation de paiement",
     preheader: `Paiement de ${formattedAmount} confirmé pour le dossier ${input.dossierNumber}`,

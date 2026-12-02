@@ -1,3 +1,4 @@
+import { refundMention } from "../../shared/paymentLedger";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, like } from "drizzle-orm";
 import { z } from "zod";
@@ -41,6 +42,9 @@ const receiptInput = z.object({
   /** Frais déposés : somme totale ou avance (mention sur le reçu et dans le protocole). */
   paymentNature: z.enum(["total", "avance"]).nullable().optional(),
   balanceDue: z.number().positive().max(1_000_000_000).nullable().optional(),
+  /** Remboursable, non remboursable, ou à préciser (rien n'est imprimé). */
+  refundPolicy: z.enum(["refundable", "non_refundable", "to_confirm"]).nullable().optional(),
+  refundPolicyNote: z.string().trim().max(200).nullable().optional(),
 });
 
 async function context(input: z.infer<typeof base>, cookie: string | undefined) {
@@ -61,6 +65,8 @@ const toReceiptInput = (value: z.infer<typeof receiptInput>): ReceiptDraftInput 
   amountReason: value.amountReason ?? null,
   paymentNature: value.paymentNature ?? null,
   balanceDue: value.balanceDue ?? null,
+  refundPolicy: value.refundPolicy ?? null,
+  refundPolicyNote: value.refundPolicyNote ?? null,
 });
 
 function asBase64(bytes: Uint8Array | Buffer) {
@@ -76,6 +82,8 @@ export const adminDocumentDraftsRouter = router({
     const defaults = {
       paymentNature: null as "total" | "avance" | null,
       balanceDue: null as number | null,
+      refundPolicy: null as "refundable" | "non_refundable" | "to_confirm" | null,
+      refundPolicyNote: null as string | null,
       amount: dossier.amount,
       currency: dossier.currency,
       paymentDate: dossier.paymentDate.toISOString(),
@@ -202,6 +210,8 @@ export const adminDocumentDraftsRouter = router({
       dossier.paymentReference = values.paymentReference?.trim() || null;
       dossier.paymentNature = values.paymentNature ?? null;
       dossier.balanceDue = values.paymentNature === "avance" ? values.balanceDue ?? null : null;
+      dossier.refundPolicy = values.refundPolicy && values.refundPolicy !== "to_confirm" ? values.refundPolicy : null;
+      dossier.refundPolicyNote = dossier.refundPolicy ? values.refundPolicyNote?.trim() || null : null;
     } else {
       applyReceiptDraft(dossier, await readReceiptDraft(db, reference));
     }
@@ -219,6 +229,7 @@ export const adminDocumentDraftsRouter = router({
       visaType: dossier.visaType,
       paymentNature: dossier.paymentNature,
       balanceDue: dossier.balanceDue,
+      refundMention: refundMention({ refundPolicy: dossier.refundPolicy, refundPolicyNote: dossier.refundPolicyNote }),
       verification: PREVIEW_VERIFICATION,
     });
     return { fileName: `Apercu-recu-${dossier.dossierNumber}.pdf`, pdfBase64: asBase64(pdf) };

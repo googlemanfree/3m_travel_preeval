@@ -1,5 +1,7 @@
+import SecondProtocolPanel from "@/components/SecondProtocolPanel";
+import { REFUND_NOTE_MAX, REFUND_POLICIES, REFUND_POLICY_LABEL, type RefundPolicy } from "@shared/paymentLedger";
 import React from "react";
-import { FileText, Loader2, RotateCcw, Save, Send } from "lucide-react";
+import { FileText, Loader2, Plus, RotateCcw, Save, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,11 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
   const [amountReason, setAmountReason] = React.useState("");
   const [paymentNature, setPaymentNature] = React.useState<"" | "total" | "avance">("");
   const [balanceDue, setBalanceDue] = React.useState("");
+  // Onglet affiché : le bouton « Ajouter un autre reçu » ouvre directement l'onglet Versements sur « autre objet de paiement ».
+  const [tab, setTab] = React.useState("receipt");
+  const [ledgerRun, setLedgerRun] = React.useState(0);
+  const [refundPolicy, setRefundPolicy] = React.useState<RefundPolicy>("to_confirm");
+  const [refundNote, setRefundNote] = React.useState("");
   const [protocol, setProtocol] = React.useState("");
   const [loadedFor, setLoadedFor] = React.useState<string | null>(null);
 
@@ -74,6 +81,8 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
     setAmountReason(data.receipt.amountReason ?? "");
     setPaymentNature(effective.paymentNature ?? "");
     setBalanceDue(effective.balanceDue ? String(Math.round(effective.balanceDue)) : "");
+    setRefundPolicy((effective.refundPolicy as RefundPolicy | null | undefined) ?? "to_confirm");
+    setRefundNote(effective.refundPolicyNote ?? "");
     setProtocol(data.protocol.content);
     setLoadedFor(candidateId);
   }, [data, candidateId, loadedFor]);
@@ -90,6 +99,8 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
     amountReason: amountReason.trim() ? amountReason.trim() : null,
     paymentNature: paymentNature || null,
     balanceDue: paymentNature === "avance" && Number(balanceDue.replace(/\s/g, "")) > 0 ? Number(balanceDue.replace(/\s/g, "")) : null,
+    refundPolicy,
+    refundPolicyNote: refundPolicy !== "to_confirm" && refundNote.trim() ? refundNote.trim() : null,
   });
 
   const refresh = () => {
@@ -162,7 +173,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
               {sent && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-900">Déjà envoyé le {new Date(data.packageSentAt as string).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>}
             </div>
 
-            <Tabs defaultValue="receipt" className="flex min-h-0 flex-1 flex-col">
+            <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="receipt" data-testid="editor-tab-receipt">Reçu</TabsTrigger>
                 <TabsTrigger value="protocol" data-testid="editor-tab-protocol">Protocole d'accord</TabsTrigger>
@@ -171,6 +182,11 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
               </TabsList>
 
               <TabsContent value="receipt" className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3" data-testid="receipt-quick-actions">
+                  <Button type="button" className="h-11 gap-2" data-testid="receipt-add-other" onClick={() => { setLedgerRun((value) => value + 1); setTab("ledger"); }}><Plus className="h-4 w-4" aria-hidden="true" />Ajouter un autre reçu</Button>
+                  <Button type="button" variant="outline" className="h-11 gap-2 bg-white" data-testid="receipt-add-second-protocol" onClick={() => setTab("protocol")}><ShieldCheck className="h-4 w-4" aria-hidden="true" />Ajouter un second protocole d'accord</Button>
+                  <p className="basis-full text-xs text-slate-700">Un autre reçu : nouveau versement ou paiement pour un autre objet (traduction, honoraires…), avec son propre numéro de reçu. Un second protocole : proposé après le Protocole N°01 signé.</p>
+                </div>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="sm:col-span-2">
                     <Label htmlFor="receipt-amount">Montant des frais d'ouverture</Label>
@@ -217,6 +233,18 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                     )}
                     <p className="mt-1 text-xs text-blue-900">Cette mention figure sur le reçu (PDF et e-mail) et dans l'article 2 du protocole d'accord.</p>
                   </div>
+                  <fieldset className="sm:col-span-3 rounded-lg border border-slate-300 bg-white p-3" data-testid="receipt-refund-block">
+                    <legend className="px-1 text-sm font-bold text-slate-900">Ces frais sont-ils remboursables ?</legend>
+                    <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Remboursabilité des frais d'ouverture">
+                      {REFUND_POLICIES.map((value) => (
+                        <label key={value} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-semibold ${refundPolicy === value ? "border-blue-600 bg-blue-50 ring-2 ring-blue-300" : "border-slate-300 bg-white"}`}>
+                          <input type="radio" name="receipt-refund" checked={refundPolicy === value} onChange={() => setRefundPolicy(value)} data-testid={`receipt-refund-${value}`} />{REFUND_POLICY_LABEL[value]}
+                        </label>
+                      ))}
+                    </div>
+                    {refundPolicy !== "to_confirm" && <Input className="mt-2 h-11" aria-label="Précision sur la remboursabilité" maxLength={REFUND_NOTE_MAX} value={refundNote} onChange={(event) => setRefundNote(event.target.value)} placeholder="Précision (facultatif), ex. « avant l'envoi du dossier »" />}
+                    <p className="mt-2 text-xs text-slate-600">Le choix s'imprime sur le reçu (PDF et e-mail) et apparaît dans « Mes reçus » du client. « À préciser » : le reçu ne dit rien à ce sujet.</p>
+                  </fieldset>
                   <div className="sm:col-span-3">
                     <Label htmlFor="receipt-reference">Référence de transaction (facultatif)</Label>
                     <Input id="receipt-reference" data-testid="receipt-reference" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} />
@@ -250,10 +278,11 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                     <RotateCcw className="mr-2 h-4 w-4" />Rétablir le texte par défaut
                   </Button>
                 </div>
+                {candidateId && <SecondProtocolPanel sessionToken={sessionToken} candidateId={candidateId} />}
               </TabsContent>
 
               <TabsContent value="ledger" className="min-h-0 flex-1 overflow-y-auto pr-1">
-                {candidateId && <AdminPaymentLedgerPanel sessionToken={sessionToken} candidateId={candidateId} />}
+                {candidateId && <AdminPaymentLedgerPanel key={ledgerRun} sessionToken={sessionToken} candidateId={candidateId} defaultOtherPurpose={ledgerRun > 0} />}
               </TabsContent>
 
               <TabsContent value="timeline" className="min-h-0 flex-1 overflow-y-auto pr-1">
@@ -270,6 +299,8 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
                       setReference(version.paymentReference ?? "");
                       setPaymentNature(version.paymentNature ?? "");
                       setBalanceDue(version.balanceDue ? String(Math.round(version.balanceDue)) : "");
+                      setRefundPolicy((version.refundPolicy as RefundPolicy | null | undefined) ?? "to_confirm");
+                      setRefundNote(version.refundPolicyNote ?? "");
                     }}
                   />
                 )}

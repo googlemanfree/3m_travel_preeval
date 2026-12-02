@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 
-type ReceiptVersion = { amount: number; currency: string; paymentDate: string; paymentMethod: string; paymentReference: string | null; paymentNature?: "total" | "avance" | null; balanceDue?: number | null; replacedAt: string; replacedBy: string };
+type ReceiptVersion = { amount: number; currency: string; paymentDate: string; paymentMethod: string; paymentReference: string | null; paymentNature?: "total" | "avance" | null; balanceDue?: number | null; refundPolicy?: "refundable" | "non_refundable" | "to_confirm" | null; refundPolicyNote?: string | null; replacedAt: string; replacedBy: string };
 type Props = {
   sessionToken: string;
   candidateId: string;
