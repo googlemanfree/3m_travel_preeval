@@ -7,6 +7,7 @@ import { agencyDossiers, applications, candidates, clientDocuments } from "../..
 import { silenceDetail } from "../../shared/documentSilence";
 import { followUpDue } from "../../shared/hiringNeeds";
 import { describeEntry, needsRefundChoice, receiptUnsent } from "../../shared/ledgerFollowUps";
+import { classifyProtocolTwo, daysSince } from "../../shared/protocolTwoFollowUps";
 import { backupStatus, type BackupEntry } from "../../shared/advisorWorkload";
 import { loadBilanNameMismatches } from "./bilanNameAudit";
 import { queryCandidateList, type ListFilter } from "./candidateListQuery";
@@ -20,11 +21,11 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 const BASE_FILTER: ListFilter = { search: "", status: "all", paymentStatus: "all", scoreBand: "all", destination: "all", portraitStatus: "all", cvStatus: "all", evaluationStatus: "all", sortBy: "retard", sortDirection: "desc", page: 1, pageSize: 10 };
 
-export type TodayItem = { id: string; fullName: string; detail: string; phone?: string; /** Choix direct de la remboursabilité d'un versement (dossier + versement). */ refund?: { candidateId: string; entryId: string } };
+export type TodayItem = { id: string; fullName: string; detail: string; phone?: string; /** Choix direct de la remboursabilité d'un versement (dossier + versement). */ refund?: { candidateId: string; entryId: string }; /** Employeur et poste du second protocole proposé (pour le message de rappel). */ protocolTwo?: { employer: string; position: string } };
 export type TodaySection = { key: string; title: string; hint: string; count: number; items: TodayItem[] };
 
 export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ sections: TodaySection[]; generatedAt: string }> {
-  const [queue, unused, toRelaunch, toValidate, passports, silent, hiring, ledgerRows] = await Promise.all([
+  const [queue, unused, toRelaunch, toValidate, passports, silent, hiring, ledgerRows, protocolTwoRows] = await Promise.all([
     loadPilotageQueue(db, now),
     loadUnusedAgencyAccesses(db, now),
     queryCandidateList(db, { ...BASE_FILTER, action: "relaunch_payment" }),
@@ -33,7 +34,9 @@ export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ secti
     import("./documentSilence").then((module) => module.loadSilentDossiers(db, now)).catch(() => []),
     import("./hiringNeeds").then((module) => module.listHiringNeeds(db)).catch(() => []),
     import("./ledgerFollowUps").then((module) => module.loadLedgerEntries(db)).catch(() => []),
+    import("./protocolTwoFollowUps").then((module) => module.loadProtocolTwoRows(db)).catch(() => []),
   ]);
+  const protocolTwo = classifyProtocolTwo(protocolTwoRows, now);
   const toSpecify = ledgerRows.filter((row) => needsRefundChoice(row.entry)).sort((a, b) => String(a.entry.recordedAt).localeCompare(String(b.entry.recordedAt)));
   const unsentReceipts = ledgerRows.filter((row) => receiptUnsent(row.entry, now)).sort((a, b) => String(a.entry.recordedAt).localeCompare(String(b.entry.recordedAt)));
   const unanswered = hiring.filter((need) => need.stage === "need_received" && !need.lastContactAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -61,6 +64,8 @@ export async function loadTodayCenter(db: Db, now = new Date()): Promise<{ secti
       { key: "hiring_followup", title: "Relances employeurs dues", hint: "Date de relance atteinte : voir l'onglet « Besoins employeurs ».", count: dueFollowUps.length, items: dueFollowUps.slice(0, 8).map((need) => ({ id: `hiring_${need.code}`, fullName: need.company, detail: `${need.role} · relance prévue le ${need.nextFollowUpAt} · ${need.contactEmail}` })) },
       { key: "refund_unspecified", title: "Remboursabilité à préciser", hint: "Versement enregistré sans choix « remboursable ou non » : le reçu ne dit rien. Ouvrez le dossier, onglet Paiements.", count: toSpecify.length, items: toSpecify.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: describeEntry(row), refund: { candidateId: row.ref, entryId: row.entry.id } })) },
       { key: "receipts_unsent", title: "Reçus non envoyés au client", hint: "Versement saisi depuis plus de 24 h sans envoi du reçu : ouvrez le dossier, onglet Paiements, « Envoyer le reçu ».", count: unsentReceipts.length, items: unsentReceipts.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: describeEntry(row) })) },
+      { key: "protocol2_signed", title: "Protocole N°02 signé récemment", hint: "Signature reçue dans les 14 derniers jours : le PDF signé est dans les documents du dossier.", count: protocolTwo.recentlySigned.length, items: protocolTwo.recentlySigned.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: `${row.employer} · ${row.position} · signé le ${new Date(row.signedAt as string).toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}` })) },
+      { key: "protocol2_waiting", title: "Protocole N°02 proposé, pas encore signé", hint: "Proposé depuis plus de 7 jours : relancez par WhatsApp (message prérédigé, envoi par vous).", count: protocolTwo.waiting.length, items: protocolTwo.waiting.slice(0, 8).map((row) => ({ id: row.ref, fullName: row.fullName, detail: `${row.employer} · ${row.position} · proposé il y a ${daysSince(row.readyAt, now)} jours`, phone: row.phone ?? undefined, protocolTwo: { employer: row.employer, position: row.position } })) },
       fromQueue("stalled", "Dossiers sans mouvement", "Plus de 7 jours sans changement d'étape.", "stalled"),
     ],
   };
