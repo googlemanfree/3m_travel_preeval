@@ -65,7 +65,7 @@ export async function listClientReceipts(db: Db, client: ClientIdentity): Promis
     const receipts: ClientReceiptItem[] = [];
     // Le reçu d'ouverture n'est visible qu'une fois signé par l'agence : jamais un brouillon.
     if (dossier.paymentConfirmed && (await signedOpening(db, ref, dossier))) {
-      receipts.push({ id: `open:${dossierId(ref)}`, kind: "opening", label: "Frais d'ouverture de dossier", amount: dossier.amount, currency: dossier.currency, at: dossier.paymentDate.toISOString(), receiptNumber: numbers.get(openingReceiptKey(ref)) ?? null, refundMention: null });
+      receipts.push({ id: `open:${dossierId(ref)}`, kind: "opening", label: "Frais d'ouverture de dossier", amount: dossier.amount, currency: dossier.currency, at: dossier.paymentDate.toISOString(), receiptNumber: numbers.get(openingReceiptKey(ref)) ?? null, refundMention: refundMention({ refundPolicy: dossier.refundPolicy, refundPolicyNote: dossier.refundPolicyNote }) });
     }
     for (const entry of entries) {
       receipts.push({ id: `entry:${dossierId(ref)}:${entry.id}`, kind: entry.purpose ? "other" : "opening", label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", amount: entry.amount, currency: entry.currency, at: new Date(entry.paymentDate).toISOString(), receiptNumber: entry.receiptNumber ?? numbers.get(entryReceiptKey(ref, entry.id)) ?? null, refundMention: refundMention(entry) });
@@ -97,7 +97,7 @@ export async function clientReceiptPdf(db: Db, client: ClientIdentity, receiptId
     validatedBy: approval.signatureLabel.split("·").pop()?.trim() || "3M TRAVEL AGENCY",
     destination: dossier.destination, visaType: dossier.visaType,
     receiptApprovedAt: approval.approvedAt, receiptSignatureLabel: approval.signatureLabel, receiptSignatureHash: approval.signatureHash,
-    paymentNature: dossier.paymentNature, balanceDue: dossier.balanceDue, verification,
+    paymentNature: dossier.paymentNature, balanceDue: dossier.balanceDue, refundMention: refundMention({ refundPolicy: dossier.refundPolicy, refundPolicyNote: dossier.refundPolicyNote }), verification,
     receiptNumber: await assignReceiptNumber(db, openingReceiptKey(ref)),
   });
   return { fileName: `Recu-${dossier.dossierNumber}.pdf`, pdf };

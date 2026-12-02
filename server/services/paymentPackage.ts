@@ -16,6 +16,7 @@ import { buildPaymentPackageEmail } from "./paymentPackageEmail";
 import { promoteOnlineApplicationToActiveNumber } from "./promotePaidReference";
 import { tryIssueVerificationCode } from "./documentVerification";
 import type { PaymentNature } from "../../shared/paymentNature";
+import { refundMention, type RefundPolicy } from "../../shared/paymentLedger";
 import { applyReceiptDraft, readProtocolDraft, readReceiptDraft } from "./documentDrafts";
 import { dossierQualificationError } from "../../shared/dossierQualification";
 
@@ -48,6 +49,9 @@ export type Loaded = {
   /** Frais déposés : somme totale ou avance (renseigné par l'administrateur sur le reçu). */
   paymentNature?: PaymentNature | null;
   balanceDue?: number | null;
+  /** Remboursable ou non (choisi par l'équipe sur le reçu) ; absent = rien n'est imprimé. */
+  refundPolicy?: RefundPolicy | null;
+  refundPolicyNote?: string | null;
 };
 
 export async function loadDossier(db: Db, reference: PaymentReference): Promise<Loaded> {
@@ -192,6 +196,7 @@ export async function sendReceiptAndProtocol(db: Db, reference: PaymentReference
     receiptSignatureHash: approval?.signatureHash,
     paymentNature: dossier.paymentNature,
     balanceDue: dossier.balanceDue,
+    refundMention: refundMention({ refundPolicy: dossier.refundPolicy, refundPolicyNote: dossier.refundPolicyNote }),
     verification: receiptVerification,
     receiptNumber: await assignReceiptNumber(db, openingReceiptKey(reference)),
     rectification,
