@@ -150,7 +150,7 @@ export function AdminReceiptProtocolEditor({ sessionToken, candidateId, open, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] w-[calc(100vw-1rem)] max-w-4xl flex-col overflow-hidden sm:w-full" data-testid="receipt-protocol-editor">
+      <DialogContent className="flex max-h-[92vh] w-[calc(100vw-1rem)] max-w-4xl flex-col overflow-hidden sm:w-full sm:max-w-4xl" data-testid="receipt-protocol-editor">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-indigo-700" />Reçu et protocole d'accord{data ? ` — ${data.fullName}` : ""}</DialogTitle>
           <DialogDescription>

@@ -43,6 +43,7 @@ describe("fenêtre « Reçu et protocole » lisible et choix direct depuis le pi
     expect(editor).toContain('data-testid="receipt-fields-grid"');
     expect(editor).not.toContain("sm:col-span-3");
     expect(editor).toContain("w-[calc(100vw-1rem)]");
+    expect(editor).toContain("sm:max-w-4xl"); // le composant de fenêtre impose sm:max-w-lg : sans cette classe la fenêtre restait à 512 px sur ordinateur
     expect(editor).toMatch(/<div className="sm:col-span-2">\s*<Label htmlFor="receipt-method">/);
   });
   it("chaque ligne « Remboursabilité à préciser » porte les identifiants du choix direct, et l'écran propose les deux boutons", () => {
