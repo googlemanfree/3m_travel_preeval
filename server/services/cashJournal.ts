@@ -2,6 +2,7 @@
  * Journal de caisse du jour : lit les paiements d'ouverture confirmés dans la journée et les versements enregistrés au suivi des versements.
  * Lecture seule (aucun numéro de reçu n'est attribué ici : un reçu non encore imprimé ni envoyé apparaît « à numéroter »).
  */
+import { readReceiptDraft } from "./documentDrafts";
 import { and, desc, eq, gte, isNull, like, lt } from "drizzle-orm";
 import { agencyDossiers, agencySettings, applications, paymentAuditLogs } from "../../drizzle/schema";
 import { localDayRange, type CashLine } from "../../shared/cashJournal";
@@ -47,7 +48,8 @@ export async function loadCashJournalLines(db: Db, date: string): Promise<CashJo
         const [audit] = await db.select({ admin: paymentAuditLogs.adminEmail }).from(paymentAuditLogs).where(and(eq(paymentAuditLogs.paymentId, item.ref.id), eq(paymentAuditLogs.candidateEmail, dossier.email))).orderBy(desc(paymentAuditLogs.createdAt)).limit(1);
         if (audit?.admin) agent = audit.admin;
       }
-      pending.push({ receiptKey: openingReceiptKey(item.ref), line: { key: openingReceiptKey(item.ref), at: dossier.paymentDate.toISOString(), fullName: dossier.fullName, dossier: dossier.dossierNumber, kind: "opening", label: "Frais d'ouverture", method: dossier.paymentMethod, amount: dossier.amount, currency: dossier.currency, agent } });
+      const openingDraft = await readReceiptDraft(db, item.ref).catch(() => null);
+      pending.push({ receiptKey: openingReceiptKey(item.ref), line: { key: openingReceiptKey(item.ref), at: dossier.paymentDate.toISOString(), fullName: dossier.fullName, dossier: dossier.dossierNumber, kind: "opening", label: "Frais d'ouverture", method: dossier.paymentMethod, amount: dossier.amount, currency: dossier.currency, refundPolicy: openingDraft?.refundPolicy ?? undefined, agent } });
     } catch (error) {
       console.warn("[journal de caisse] dossier ignoré :", item.ref, error instanceof Error ? error.message : error);
     }
@@ -77,7 +79,7 @@ export async function loadCashJournalLines(db: Db, date: string): Promise<CashJo
         voided.push({ receiptNumber: entry.receiptNumber ?? null, fullName: dossier.fullName, dossier: dossier.dossierNumber, amount: entry.amount, currency: entry.currency, reason: entry.voidReason ?? "" });
         continue;
       }
-      pending.push({ receiptKey: entryReceiptKey(ref, entry.id), stored: entry.receiptNumber, line: { key: entryReceiptKey(ref, entry.id), at: new Date(entry.paymentDate).toISOString(), fullName: dossier.fullName, dossier: dossier.dossierNumber, kind: entry.purpose ? "other" : "opening", label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", method: entry.method, amount: entry.amount, currency: entry.currency, agent: entry.recordedBy || "—" } });
+      pending.push({ receiptKey: entryReceiptKey(ref, entry.id), stored: entry.receiptNumber, line: { key: entryReceiptKey(ref, entry.id), at: new Date(entry.paymentDate).toISOString(), fullName: dossier.fullName, dossier: dossier.dossierNumber, kind: entry.purpose ? "other" : "opening", label: entry.purpose?.trim() || "Versement complémentaire (frais d'ouverture)", method: entry.method, amount: entry.amount, currency: entry.currency, agent: entry.recordedBy || "—", refundPolicy: entry.refundPolicy } });
     }
   }
 

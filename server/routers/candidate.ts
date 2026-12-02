@@ -2288,6 +2288,89 @@ export const candidateRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
+      // Dossier d'agence (3M-AGN-*) : circuit à part, stocké dans agency_settings (voir services/agencySecondProtocol.ts).
+      const agencySecondId = parseAgencyDossierReference(input.dossierNumber);
+      if (agencySecondId) {
+        const [dossier] = await db.select().from(agencyDossiers).where(and(
+          eq(agencyDossiers.id, agencySecondId),
+          sql`LOWER(${agencyDossiers.email}) = LOWER(${ctx.candidate.email})`,
+          isNull(agencyDossiers.deletedAt),
+        )).limit(1);
+        if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier non trouvé" });
+        const dossierNumber = `3M-AGN-${String(dossier.id).padStart(4, "0")}`;
+        if (!(await loadAgencyAgreementSignature(db, dossier.id))) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Signez d’abord le Protocole N°01." });
+        const secondService = await import("../services/agencySecondProtocol");
+        const proposal = await secondService.loadAgencySecondProtocol(db, dossier.id);
+        if (!proposal) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Le Protocole N°02 n’est pas encore proposé par l’agence." });
+        if (proposal.signed) throw new TRPCError({ code: "BAD_REQUEST", message: "Ce Protocole N°02 a déjà été signé." });
+        const { describeSecondProtocolState, SECOND_PROTOCOL_FORMULA_INDEX, SECOND_AGREEMENT_PROTOCOL_VERSION } = await import("../../shared/secondAgreementProtocol");
+        const { buildProtocolTwoRichText } = await import("../../shared/agreementProtocolCountryTemplates");
+        const { createAgreementProtocolOnePdf } = await import("../agreementProtocolPdfService");
+        const { buildSignedAgreementEmail } = await import("../services/signedAgreementEmail");
+        const state = describeSecondProtocolState({
+          destination: dossier.destination, visaType: dossier.visaType, paymentConfirmed: dossier.initialPaymentStatus === "paid", protocolOneSigned: true,
+          secondProtocolReady: true, secondProtocolSigned: false, employerName: proposal.employer, positionTitle: proposal.position, formulaChosen: input.formulaChosen ?? null,
+        });
+        if (state.formulas && input.formulaChosen == null) throw new TRPCError({ code: "BAD_REQUEST", message: "Choisissez une formule tarifaire avant de signer." });
+        const forwardedRequest = (ctx as { req?: { headers?: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string } } })?.req;
+        const forwardedFor = forwardedRequest?.headers?.["x-forwarded-for"];
+        const rawAddress = input.ipAddress || (typeof forwardedFor === "string" ? forwardedFor : Array.isArray(forwardedFor) ? forwardedFor[0] : undefined) || forwardedRequest?.socket?.remoteAddress || "unknown";
+        const signerIp = String(rawAddress).split(",")[0].trim().slice(0, 64);
+        const dataPart = input.signatureDataUrl.includes(",") ? input.signatureDataUrl.split(",")[1] : input.signatureDataUrl;
+        let signatureBytes: Buffer;
+        try {
+          signatureBytes = Buffer.from(dataPart, "base64");
+          if (signatureBytes.length < 40) throw new Error("signature trop courte");
+        } catch {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "La signature manuscrite est invalide." });
+        }
+        const signedAt = new Date();
+        const epoch = Math.floor(signedAt.getTime() / 1000);
+        const formulaIndex = input.formulaChosen ? SECOND_PROTOCOL_FORMULA_INDEX[input.formulaChosen] : undefined;
+        const text = buildProtocolTwoRichText({
+          clientNomComplet: dossier.fullName, clientTelephoneWhatsapp: dossier.phone || undefined, clientEmail: dossier.email, clientEspaceId: String(ctx.candidate.id),
+          dossierRef: dossierNumber, employeurNom: proposal.employer, posteRetenu: proposal.position, formuleChoisie: formulaIndex,
+          systemTimestamp: signedAt.toISOString(), clientIpAddress: signerIp, dateDuJour: signedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }),
+        }, dossier.destination, dossier.visaType);
+        const sha = createHash("sha256").update(`${dossierNumber}|02|${epoch}`).digest("hex").slice(0, 24);
+        const pdf = await createAgreementProtocolOnePdf({
+          dossierNumber, fullName: dossier.fullName, destination: dossier.destination,
+          variables: {
+            clientNomComplet: dossier.fullName, dossierRef: dossierNumber, destinationProjet: dossier.destination || "Non spécifiée", modePaiement: "Paiement en agence",
+            dateHeurePaiement: "Non applicable (Protocole N°02)", conseillerEmail: proposal.readyBy || "conseiller@3mtravelagency.com", empreinteSha: sha,
+            clientIpAddress: signerIp, dateDuJour: signedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }),
+          },
+          content: text, documentTitle: "Protocole d’accord N°02 — exemplaire signé",
+          signature: { name: input.signatureName.trim(), pngBytes: signatureBytes, signedAt, ipAddress: signerIp },
+        });
+        await secondService.recordAgencySecondProtocolSignature(db, dossier.id, {
+          signedAt: signedAt.toISOString(), signatureName: input.signatureName.trim(), ipAddress: signerIp, empreinteSha: sha, pdfUrl: pdf.url, formulaChosen: input.formulaChosen ?? null,
+        });
+        const fileName = `Protocole-accord-02-signe-${dossierNumber}.pdf`;
+        try {
+          await db.insert(agencyDossierDocuments).values({
+            dossierId: dossier.id, documentType: "protocole_accord", documentName: fileName, documentUrl: pdf.url, fileSize: pdf.bytes.length, source: "candidate_upload",
+            uploadedBy: "signature-espace-client", verificationStatus: "verified", verificationComment: `PDF signé du Protocole N°02 (${SECOND_AGREEMENT_PROTOCOL_VERSION}, espace client). Empreinte ${sha}.`,
+          });
+        } catch (err) {
+          console.warn("[Agreement02 agence] Signed PDF archive failed:", err);
+        }
+        const mail = buildSignedAgreementEmail({ fullName: dossier.fullName, dossierNumber, signatureName: input.signatureName.trim(), signedAt, siteUrl: process.env.SITE_URL || "https://www.3mtravelagency.com", protocolFileName: fileName });
+        let sent = false;
+        try {
+          await sendGenericEmail({ to: dossier.email, subject: `Protocole N°02 signé — ${dossierNumber}`, html: mail.html, attachments: [{ filename: fileName, content: pdf.bytes, contentType: "application/pdf" }] });
+          sent = true;
+        } catch (err) {
+          console.warn("[Agreement02 agence] Signed protocol email failed:", err);
+        }
+        return {
+          success: true,
+          emailSent: sent,
+          signedPdfUrl: pdf.url,
+          message: sent ? "Protocole N°02 signé. Un exemplaire PDF vous a été envoyé par e-mail." : "Protocole N°02 signé et archivé. Le PDF reste disponible dans vos documents.",
+        };
+      }
+
       const appRows = await db
         .select()
         .from(applications)
@@ -3368,6 +3451,10 @@ export const candidateRouter = router({
       ? Boolean(activeApp.paymentOpeningRequestedAt || activeApp.activationRequestedAt)
       : Boolean(activeAgencyDossier);
     const agencyAgreementSigned = Boolean(agencyAgreementSignature);
+    // Second protocole (N°02) d'un dossier d'agence : proposé par l'équipe après le N°01 signé, signé ici par le candidat.
+    const agencySecondProtocol = activeAgencyDossier && !activeApp && agencyAgreementSigned
+      ? await (await import("../services/agencySecondProtocol")).loadAgencySecondProtocol(db, activeAgencyDossier.id)
+      : null;
     const candidateHasTrackedDossier = Boolean((candidate as any).dossierNumber)
       || candidate.dossierStatus !== "nouveau"
       || candidate.evaluationDeclarationStatus === "validated";
@@ -3549,16 +3636,17 @@ export const candidateRouter = router({
           (activeApp && activeApp.paymentStatus === "SUCCESS" && !activeApp.agreementSigned)
           || (!activeApp && activeAgencyDossier && activeAgencyDossier.initialPaymentStatus === "paid" && !agencyAgreementSigned)
         ),
-        secondAgreementReady: Boolean(activeApp?.secondAgreementReadyAt),
-        secondAgreementSigned: Boolean(activeApp?.secondAgreementSigned),
-        secondAgreementEmployer: activeApp?.secondAgreementEmployer ?? null,
-        secondAgreementPosition: activeApp?.secondAgreementPosition ?? null,
-        secondAgreementFormula: activeApp?.secondAgreementFormula ?? null,
+        secondAgreementReady: Boolean(activeApp?.secondAgreementReadyAt) || Boolean(agencySecondProtocol),
+        secondAgreementSigned: Boolean(activeApp?.secondAgreementSigned) || Boolean(agencySecondProtocol?.signed),
+        secondAgreementEmployer: activeApp?.secondAgreementEmployer ?? agencySecondProtocol?.employer ?? null,
+        secondAgreementPosition: activeApp?.secondAgreementPosition ?? agencySecondProtocol?.position ?? null,
+        secondAgreementFormula: activeApp?.secondAgreementFormula ?? agencySecondProtocol?.signed?.formulaChosen ?? null,
         showSecondAgreement: Boolean(
-          activeApp
-          && activeApp.agreementSigned
-          && activeApp.secondAgreementReadyAt
-          && !activeApp.secondAgreementSigned
+          (activeApp
+            && activeApp.agreementSigned
+            && activeApp.secondAgreementReadyAt
+            && !activeApp.secondAgreementSigned)
+          || (agencySecondProtocol && !agencySecondProtocol.signed)
         ),
         evaluationRequired: candidate.evaluationDeclarationStatus === "not_declared" || candidate.evaluationDeclarationStatus === "refused",
         requestedService: activeApp

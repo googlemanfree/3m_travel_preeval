@@ -39,12 +39,14 @@ export async function buildPaymentStatementPdf(input: { dossierNumber: string; f
   if (input.statement.lines.length === 0) { pdf.text("Aucun paiement enregistré pour ce dossier.", margin, y); y += 6; }
   for (const line of input.statement.lines) {
     const label = pdf.splitTextToSize(line.label, 47) as string[];
-    const rowHeight = Math.max(label.length, 1) * 4.2 + 1.8;
+    const mention = line.refund ? null : line.refundPolicy === "refundable" ? "Remboursable : oui" : line.refundPolicy === "non_refundable" ? "Remboursable : non" : null;
+    const rowHeight = (Math.max(label.length, 1) + (mention ? 1 : 0)) * 4.2 + 1.8;
     if (y + rowHeight > layout.contentBottom - 28) { pdf.addPage(); y = layout.nextPageTop; header(); pdf.setFont("helvetica", "normal"); pdf.setFontSize(8.5); }
     ink();
     pdf.text(line.receiptNumber ?? "—", cols.number, y);
     pdf.text(new Date(line.at).toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" }), cols.date, y);
     label.forEach((part, index) => pdf.text(part, cols.label, y + index * 4.2));
+    if (mention) { pdf.setFontSize(7.5); pdf.text(mention, cols.label, y + label.length * 4.2); pdf.setFontSize(8.5); }
     pdf.text((pdf.splitTextToSize(line.method, 38) as string[])[0] ?? "", cols.method, y);
     pdf.text(money(line.amount, line.currency), cols.amount, y, { align: "right" });
     y += rowHeight;

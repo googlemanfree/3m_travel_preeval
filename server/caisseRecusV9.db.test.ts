@@ -148,6 +148,22 @@ describe.skipIf(!URL)("caisse et reçus (vraie base)", () => {
     expect(chosen.entry.refundPolicy).toBe("non_refundable");
   });
 
+  it("relevé et journal de caisse portent la remboursabilité choisie", async () => {
+    const id = await agencyDossier("remb2", `zc${stamp}.remb2@mail.test`, false);
+    const ref = { source: "agency" as const, id };
+    const base = { amount: 15000, currency: "XAF", paymentDate: now.toISOString(), method: "Espèces", sendReceipt: false };
+    await ledger.addPayment(db, ref, { ...base, purpose: "Photos", refundPolicy: "non_refundable" }, "caissier@3m.test");
+    await ledger.addPayment(db, ref, { ...base, purpose: "Timbres" }, "caissier@3m.test");
+    const data = await statement.loadPaymentStatement(db, ref);
+    const policyOf = (label: string) => data.statement.lines.find((item: any) => item.label === label)?.refundPolicy;
+    expect(policyOf("Photos")).toBe("non_refundable");
+    expect(policyOf("Timbres") ?? "to_confirm").toBe("to_confirm");
+    const journal = await cash.loadCashJournalLines(db, today);
+    const mine = journal.lines.filter((item: any) => item.dossier && item.fullName.endsWith(stamp) && item.fullName.includes("remb2"));
+    expect(mine.find((item: any) => item.label === "Photos").refundPolicy).toBe("non_refundable");
+    expect(mine.find((item: any) => item.label === "Timbres").refundPolicy ?? "to_confirm").toBe("to_confirm");
+  });
+
   it("mes reçus : le client voit ses versements, télécharge son PDF, et jamais ceux d'un autre", async () => {
     const mineEmail = `zc${stamp}.client@mail.test`, otherEmail = `zc${stamp}.autre@mail.test`;
     const mineId = await agencyDossier("client", mineEmail, false); // frais d'ouverture non confirmés : seul un autre objet est possible
