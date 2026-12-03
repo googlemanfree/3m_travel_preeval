@@ -1160,7 +1160,13 @@ export default function EvaluationSpace() {
                   <div><h3 className="text-lg font-bold text-gray-900">Documents à compléter</h3><p className="text-sm text-gray-600">Les pièces complémentaires dépendent de votre destination et restent à confirmer par l’agence.</p></div>
                   <Button type="button" variant="outline" onClick={() => { setActiveTab("documents"); setLocation("/mon-espace?section=documents"); }}><FileText className="mr-2 h-4 w-4" />Ajouter mes documents</Button>
                 </div>
-                <DossierDocumentChecklist scope={checklistScope} destination={primaryDestination} projectType={latestEvaluation?.projectType} documents={checklistDocuments} customRequirements={customRequirements} clarifications={documentClarifications} onOpenDocuments={() => switchToSection("documents")} onRequestClarification={openDocumentClarification} onUploaded={refreshDocuments} />
+                {/* Accueil : résumé compact. La checklist complète (dépôt pièce par pièce) est dans l'onglet Documents. */}
+                <div className="rounded-xl border border-indigo-100 bg-white p-4 shadow-sm" data-testid="overview-documents-summary">
+                  <p className="text-sm font-semibold text-slate-900"><span className="text-2xl font-black tabular-nums text-indigo-800">{checklistReceived}/{checklistSummary.total}</span> pièces reçues{documentsActionCount > 0 ? ` · ${checklistSummary.missing} à envoyer${checklistSummary.replace > 0 ? `, ${checklistSummary.replace} à corriger` : ""}` : " · toutes les pièces demandées sont reçues"}</p>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-indigo-100" role="progressbar" aria-label="Pièces reçues" aria-valuemin={0} aria-valuemax={checklistSummary.total} aria-valuenow={checklistReceived}><div className="h-full rounded-full bg-indigo-700" style={{ width: `${checklistSummary.total ? Math.round((checklistReceived / checklistSummary.total) * 100) : 0}%` }} /></div>
+                  {checklistSummary.firstMissingLabel ? <p className="mt-2 text-sm text-slate-700">Prochaine pièce : <strong>{checklistSummary.firstMissingLabel}</strong></p> : null}
+                  <Button type="button" className="mt-3 h-11" onClick={() => switchToSection("documents")} data-testid="overview-open-checklist">Ouvrir ma checklist de pièces</Button>
+                </div>
               </section>
 
               <ClientSpaceMore>

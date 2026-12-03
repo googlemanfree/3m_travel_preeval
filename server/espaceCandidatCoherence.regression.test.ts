@@ -83,6 +83,7 @@ describe("espace candidat — messagerie, photo, en-tête, titre, longueur, band
     expect(space.indexOf("<NextStepCard")).toBeLessThan(space.indexOf("<ClientSpaceMore>"));
     expect(space.indexOf("<ClientCaseHero")).toBeLessThan(space.indexOf("<ClientSpaceMore>"));
     expect(space.indexOf("<ClientReceipts")).toBeGreaterThan(space.indexOf("<ClientSpaceMore>"));
+    expect(space).toContain("overview-documents-summary");
     const more = read("client/src/components/ClientSpaceMore.tsx");
     expect(more).toContain("aria-expanded");
     expect(more).toContain("{open && ");
