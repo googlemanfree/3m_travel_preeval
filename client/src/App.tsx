@@ -71,6 +71,9 @@ const VerifiedPartners = lazyWithTimeout(() => import("./pages/VerifiedPartners"
 const PreEvaluation = lazyWithTimeout(() => import("./pages/PreEvaluation"));
 const AlerteArnaque = lazyWithTimeout(() => import("./pages/AlerteArnaque"));
 const EnVerifyAgency = lazyWithTimeout(() => import("./pages/EnVerifyAgency"));
+const EnPricing = lazyWithTimeout(() => import("./pages/EnPricing"));
+const EnContact = lazyWithTimeout(() => import("./pages/EnContact"));
+const EnProcedures = lazyWithTimeout(() => import("./pages/EnProcedures"));
 const GuidePage = lazyWithTimeout(() => import("./pages/GuidePage"));
 import Services from "./pages/Services";
 const Paiement = lazyWithTimeout(() => import("./pages/Paiement"));
@@ -195,6 +198,9 @@ function Router() {
       <Route path={"/en"} component={EnHome} />
       <Route path={"/en/faq"} component={EnFaq} />
       <Route path={"/en/verify-an-agency"} component={EnVerifyAgency} />
+      <Route path={"/en/pricing"} component={EnPricing} />
+      <Route path={"/en/contact"} component={EnContact} />
+      <Route path={"/en/procedures"} component={EnProcedures} />
       <Route path={"/register"} component={Register} />
       <Route path={"/signup"} component={Register} />
       <Route path={"/confirm-email"} component={ConfirmEmail} />

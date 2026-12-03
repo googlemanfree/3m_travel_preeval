@@ -7,6 +7,7 @@ import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { composePublicPrerender } from "../publicPrerender";
 import { canonicalRedirectFromHosts } from "../canonicalDomain";
+import { STATIC_IMAGE_CACHE_CONTROL } from "./staticCache";
 import { renderOgImageSvg } from "../seoAssets";
 import { renderRobotsTxt, renderSitemapXml } from "../seoRoutes";
 import { renderSecurityTxt } from "../securityTxt";
@@ -54,8 +55,6 @@ function applyCanonicalDomainRedirect(app: Express) {
     return res.redirect(301, target);
   });
 }
-
-export const STATIC_IMAGE_CACHE_CONTROL = "public, max-age=604800, stale-while-revalidate=86400";
 
 function registerLegacyPublicRedirects(app: Express) {
   // Ancien point d’entrée présent dans l’index des moteurs : conserver le lien

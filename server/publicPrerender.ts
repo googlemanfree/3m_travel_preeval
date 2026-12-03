@@ -1,3 +1,4 @@
+import { EN_COMMERCIAL_PAGES_VALIDATED } from "@shared/enCommercialPages";
 import { OFFICIAL_SITE_ORIGIN } from "./canonicalDomain";
 import { PUBLIC_FAQ_ITEMS } from "@shared/publicFaq";
 import { getProcedureDisplayTitle, getProcedureFaqItems, getProcedureSeoDescription } from "@shared/procedureSeo";
@@ -236,6 +237,16 @@ const HREFLANG_PAIRS: Record<string, string> = {
   "/recruter-des-talents-africains": "/en/hire-african-talent",
   "/en/hire-african-talent": "/recruter-des-talents-africains",
 };
+if (EN_COMMERCIAL_PAGES_VALIDATED) {
+  Object.assign(HREFLANG_PAIRS, {
+    "/tarifs": "/en/pricing",
+    "/en/pricing": "/tarifs",
+    "/contact": "/en/contact",
+    "/en/contact": "/contact",
+    "/procedures": "/en/procedures",
+    "/en/procedures": "/procedures",
+  });
+}
 for (const detail of PUBLIC_DESTINATION_DETAILS) {
   const englishContent = getEnglishContentByFrId(detail.procedure.id);
   if (!englishContent) continue;
@@ -258,6 +269,9 @@ const privateShell = (heading: string, description: string, lead = "Cette page e
 const GUIDE_PAGES: Record<string, PublicMeta> = {
   "/guides": { title: `Guides pratiques mobilité | ${SITE}`, description: "Documents, calendrier, financement, budget, premières démarches et vocabulaire : les guides pratiques pour préparer un projet de mobilité.", heading: "Guides pratiques", lead: "Des repères simples pour les points qui bloquent le plus souvent un dossier, sans promesse de résultat." },
   "/en/faq": { title: `Frequently asked questions | ${SITE}`, description: "Free assessment, fees, documents, timelines, security, visas and e-Visa: answers to the questions most often asked before starting a mobility project.", heading: "Frequently asked questions", lead: "Clear answers before you start your international mobility project, with no promise of results: decisions belong to authorities, schools and employers." },
+  "/en/pricing": { title: `Fees and pricing | ${SITE}`, description: "Indicative agency fees by type of service, written quote before any commitment, third-party costs not included.", heading: "Understand our fees before you commit", lead: "Indicative agency fees to help you place your project before contacting us. A written quote confirms the scope; third-party costs are always shown separately.", noindex: !EN_COMMERCIAL_PAGES_VALIDATED },
+  "/en/contact": { title: `Contact us | ${SITE}`, description: "Offices in Yaoundé and Ottawa, WhatsApp, email and opening hours. An adviser replies within 24 working hours.", heading: "Talk to an adviser", lead: "Write to us on WhatsApp or by email. An adviser replies within 24 working hours.", noindex: !EN_COMMERCIAL_PAGES_VALIDATED },
+  "/en/procedures": { title: `Procedures by destination | ${SITE}`, description: "Steps, documents and key points by destination for visas, study abroad and work. Free assessment before any commitment.", heading: "Procedures by destination", lead: "Each procedure is adapted to the destination: main steps, documents to prepare and points to check with the official authority.", noindex: !EN_COMMERCIAL_PAGES_VALIDATED },
   "/en/verify-an-agency": { title: `Check an agency before paying | ${SITE}`, description: "Signs of a fraudulent offer, checks to make before paying a visa, study or job agency, and what 3M TRAVEL AGENCY commits to doing and never doing.", heading: "Check an agency before paying", lead: "An “assured” visa, job or admission is the most common sign of a scam: here is how to check before you pay." },
   ...Object.fromEntries(GUIDES.map((guide): [string, PublicMeta] => [`/guides/${guide.slug}`, { title: `${guide.seoTitle} | ${SITE}`, description: guide.description, heading: guide.title, lead: guide.lead }])),
 };

@@ -11,6 +11,8 @@ type PageSeoInput = {
   /** Chemin absolu site (`/photos-pays/...`) ou URL absolue. */
   image?: string | null;
   imageAlt?: string;
+  /** Page en relecture : non indexable. Sans cette option, la balise robots posée par une page précédente est retirée. */
+  noindex?: boolean;
 };
 
 function absoluteUrl(pathOrUrl: string): string {
@@ -37,6 +39,11 @@ export function setPageSeo(input: PageSeoInput) {
   const description = clampSeoDescription(input.description);
   const { image, imageAlt } = input;
   document.title = title;
+  if (input.noindex) {
+    upsertMeta("name", "robots", "noindex, nofollow");
+  } else {
+    document.head.querySelector('meta[name="robots"][content="noindex, nofollow"]')?.remove();
+  }
   upsertMeta("name", "description", description);
   upsertMeta("property", "og:title", title);
   upsertMeta("property", "og:description", description);
