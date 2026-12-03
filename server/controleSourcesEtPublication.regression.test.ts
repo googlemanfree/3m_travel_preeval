@@ -49,6 +49,9 @@ describe("contrôle après publication étendu (scripts/post-publish-check.mjs)"
   it("vérifie plan du site, photos réduites, zones tactiles, en-têtes de sécurité et JSON-LD", () => {
     for (const label of ["Plan du site", "Photos réduites (480 px)", "Zones tactiles de 24 px", "En-têtes de sécurité", "aucune donnée structurée (JSON-LD)"]) expect(src).toContain(label);
   });
+  it("n'exige nosniff que sur le site publié (Cloudflare l'ajoute ; l'instance de test n'en a pas)", () => {
+    expect(src).toContain("isPublishedSite &&");
+  });
   it("reste en lecture seule (GET/HEAD uniquement)", () => {
     expect(src).not.toMatch(/method:\s*"(POST|PUT|PATCH|DELETE)"/);
   });
