@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AlertCircle, ArrowRight, BookOpen, CheckCircle2, Copy, Download, ExternalLink, GitCompareArrows, Info, MessageCircle, Printer, RotateCcw, Sparkles } from "lucide-react";
 import { CRS_ABILITIES, CRS_TEST_BANDS, CRS_TEST_LABELS, type CrsAbility, type CrsLanguageTest } from "@shared/crsLanguageTests";
 import { EMPTY_CRS_ANSWERS, MARITAL_OPTIONS, buildCrsProfileFromOfficialAnswers, countsAsWithSpouse, type CrsOfficialAnswers } from "@shared/crsOfficialAnswers";
-import { CRS_SOURCE, CRS_TOTAL_MAX, computeCrsScore } from "@shared/crsScore";
+import { CRS_GRID_VERSION, CRS_SOURCE, CRS_TOTAL_MAX, computeCrsScore } from "@shared/crsScore";
+import CrsRecentRounds, { lowestRecentThreshold } from "@/components/CrsRecentRounds";
+import CrsLowScoreRoutes from "@/components/CrsLowScoreRoutes";
 import { improvementLevers, resultSections } from "@/lib/crsResultModel";
 import { AGE_CHOICES, CANADIAN_CREDENTIAL_LEVELS, CrsQuestions, EDUCATION_CHOICES, FOREIGN_YEARS_CHOICES, JOB_OFFER_LEVELS, YEARS_CHOICES, YES_NO } from "@/components/CrsQuestions";
 import { CRS_TIPS, tipSummary } from "@/lib/crsTips";
@@ -104,7 +106,7 @@ export default function CrsOfficialCalculator() {
   const scenarioChanged = useMemo(() => (scenario ? changedAnswerFields(answers, scenario) : []), [answers, scenario]);
 
   const summaryText = breakdown
-    ? `Mon score CRS estimé (grille IRCC du 3 novembre 2026) : ${breakdown.total} / ${CRS_TOTAL_MAX}. Facteurs de base ${breakdown.coreHumanCapital}, conjoint ${breakdown.spouseFactors}, transfert des compétences ${breakdown.skillTransferability}, points supplémentaires ${breakdown.additionalPoints}.`
+    ? `Mon score CRS estimé (${CRS_GRID_VERSION.statement}) : ${breakdown.total} / ${CRS_TOTAL_MAX}. Facteurs de base ${breakdown.coreHumanCapital}, conjoint ${breakdown.spouseFactors}, transfert des compétences ${breakdown.skillTransferability}, points supplémentaires ${breakdown.additionalPoints}. ${CRS_GRID_VERSION.indicativeNotice}`
     : "";
   const copyResult = async () => {
     try { await navigator.clipboard.writeText(summaryText); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
@@ -223,7 +225,10 @@ export default function CrsOfficialCalculator() {
             </div>
           )}
 
-          <p className="text-[11px] leading-5 text-slate-500">Grille IRCC en vigueur depuis le 3 novembre 2026, relue le {new Date(CRS_SOURCE.verifiedAt).toLocaleDateString("fr-FR")}. {CRS_SOURCE.note} Les niveaux de langue sont convertis avec les tranches de notes officielles. Résultat indicatif : en cas de divergence, le système Entrée express prévaut. <a className="underline" href={CRS_SOURCE.url} target="_blank" rel="noreferrer noopener">Voir les critères du SCG sur Canada.ca</a></p>
+          <CrsRecentRounds score={breakdown.total} />
+          {breakdown.total < lowestRecentThreshold() && <CrsLowScoreRoutes />}
+
+          <p className="text-[11px] leading-5 text-slate-500" data-testid="crs-grid-version">{CRS_GRID_VERSION.statement}. {CRS_GRID_VERSION.indicativeNotice} {CRS_SOURCE.note} Les niveaux de langue sont convertis avec les tranches de notes officielles. Résultat indicatif : en cas de divergence, le système Entrée express prévaut. <a className="underline" href={CRS_SOURCE.url} target="_blank" rel="noreferrer noopener">Voir les critères du SCG sur Canada.ca</a></p>
 
           {pdfState === "error" && <p role="alert" className="crs-no-print rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950" data-testid="crs-pdf-error">Le PDF n’a pas pu être généré sur cet appareil. Utilisez « Imprimer » puis « Enregistrer au format PDF », ou copiez le résultat.</p>}
           <div className="crs-no-print flex flex-wrap gap-3">
