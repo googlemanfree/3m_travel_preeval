@@ -384,6 +384,19 @@ function Router() {
       <Route path={"/evaluation-rapide-enhanced"}>{() => <Redirect to="/#evaluation-multi" />}</Route>
       <Route path={"/simple-signup"}>{() => <Redirect to="/register" />}</Route>
       <Route path={"/schedule-agency"}>{() => <Redirect to="/contact" />}</Route>
+      <Route path={"/evaluation-gratuite"}>{() => <Redirect to="/#evaluation-multi" />}</Route>
+      <Route path={"/candidature"}>{() => <Redirect to="/#evaluation-multi" />}</Route>
+      <Route path={"/tarif"}>{() => <Redirect to="/tarifs" />}</Route>
+      <Route path={"/prix"}>{() => <Redirect to="/tarifs" />}</Route>
+      <Route path={"/a-propos"}>{() => <Redirect to="/about" />}</Route>
+      <Route path={"/apropos"}>{() => <Redirect to="/about" />}</Route>
+      <Route path={"/qui-sommes-nous"}>{() => <Redirect to="/about" />}</Route>
+      <Route path={"/nous-contacter"}>{() => <Redirect to="/contact" />}</Route>
+      <Route path={"/contact-us"}>{() => <Redirect to="/contact" />}</Route>
+      <Route path={"/rendez-vous"}>{() => <Redirect to="/consultation" />}</Route>
+      <Route path={"/prendre-rendez-vous"}>{() => <Redirect to="/consultation" />}</Route>
+      <Route path={"/inscription"}>{() => <Redirect to="/register" />}</Route>
+      <Route path={"/connexion"}>{() => <Redirect to="/login" />}</Route>
       <Route path={"/visa-types"}>{() => <Redirect to="/procedures" />}</Route>
       {/* Prototypes historiques : redirigés vers l’espace client synchronisé. */}
       <Route path={"/mon-espace-enhanced"}>{() => <Redirect to="/mon-espace" />}</Route>

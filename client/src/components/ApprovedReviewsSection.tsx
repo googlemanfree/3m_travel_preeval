@@ -7,6 +7,9 @@ import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const REVIEWS_PAGE_SIZE = 6;
+/** Sur téléphone, 3 avis d’abord (la grille de 6 faisait plus de 2 000 px) ; « Voir plus » en ajoute. */
+const initialVisibleReviews = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches ? 3 : REVIEWS_PAGE_SIZE;
 
 interface Review {
   id?: number;
@@ -130,7 +133,7 @@ export default function ApprovedReviewsSection() {
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [translationPending, setTranslationPending] = useState<Record<string, boolean>>({});
   const [showOriginal, setShowOriginal] = useState<Record<number, boolean>>({});
-  const [visibleCount, setVisibleCount] = useState(REVIEWS_PAGE_SIZE);
+  const [visibleCount, setVisibleCount] = useState(initialVisibleReviews);
   const [sortBy, setSortBy] = useState<SortOption>("rating-desc");
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [loadTimedOut, setLoadTimedOut] = useState(false);
@@ -151,7 +154,7 @@ export default function ApprovedReviewsSection() {
 
   useEffect(() => {
     // Revenir à la première page de résultats lorsque le filtre, la recherche ou le tri change.
-    setVisibleCount(REVIEWS_PAGE_SIZE);
+    setVisibleCount(initialVisibleReviews());
   }, [destinationFilter, searchQuery, sortBy]);
 
   const filteredReviews = useMemo(() => {

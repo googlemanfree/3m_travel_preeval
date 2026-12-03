@@ -55,6 +55,8 @@ function applyCanonicalDomainRedirect(app: Express) {
   });
 }
 
+export const STATIC_IMAGE_CACHE_CONTROL = "public, max-age=604800, stale-while-revalidate=86400";
+
 function registerLegacyPublicRedirects(app: Express) {
   // Ancien point d’entrée présent dans l’index des moteurs : conserver le lien
   // mais consolider définitivement son autorité sur l’évaluation publique.
@@ -224,6 +226,12 @@ export function serveStatic(app: Express) {
       // longtemps par le navigateur et le CDN sans risque de version périmée.
       if (filePath.includes(`${path.sep}assets${path.sep}`)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return;
+      }
+      // Photos, logos et polices sans empreinte dans le nom : conservés 7 jours, puis renouvelés discrètement en
+      // arrière-plan. Avant, « max-age=0 » forçait une revalidation de chaque image à chaque page vue.
+      if (/\.(jpe?g|png|webp|avif|gif|svg|ico|woff2?)$/i.test(filePath)) {
+        res.setHeader("Cache-Control", STATIC_IMAGE_CACHE_CONTROL);
       }
     },
   }));
