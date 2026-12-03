@@ -1585,6 +1585,15 @@ html.motion-disabled .page-transition-shell h1 {
   }
 }
 
+/* Téléphone : un lien ou bouton autonome ne descend jamais sous 24 px de haut (minimum WCAG 2.2, critère 2.5.8).
+   Les liens à l'intérieur d'une phrase (display: inline) ne sont pas concernés. Seuls les éléments plus petits sont agrandis :
+   ceux qui ont déjà une hauteur minimale (min-h-*, touch-target) ne changent pas. */
+@media (max-width: 767px) {
+  .app-content :is(a, button, summary):not([class*="min-h-"]):not(.touch-target):not([class*="absolute"]):not([class*="sr-only"]) {
+    min-height: 1.5rem;
+  }
+}
+
 /* Cartes cliquables : relief au survol (pointeur fin uniquement, pages publiques uniquement). */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .secondary-page-surface a[href][class*="rounded-2xl"][class*="border"],

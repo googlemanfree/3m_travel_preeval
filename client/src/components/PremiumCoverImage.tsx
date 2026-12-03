@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { VisualSources } from "@/data/premiumVisuals";
+import { DEFAULT_PHOTO_SIZES, photoSrcSet } from "@/lib/responsivePhoto";
 
 type PremiumCoverImageProps = {
   visual: VisualSources;
@@ -7,6 +8,8 @@ type PremiumCoverImageProps = {
   imgClassName?: string;
   /** Priorité de chargement pour les héros au-dessus de la ligne de flottaison. */
   priority?: boolean;
+  /** Largeur d'affichage réelle de la photo, pour que le navigateur choisisse la bonne version (défaut : pleine largeur). */
+  sizes?: string;
 };
 
 const FAILED_GRADIENT =
@@ -25,6 +28,7 @@ export function PremiumCoverImage({
   className = "",
   imgClassName = "h-full w-full object-cover",
   priority = false,
+  sizes = DEFAULT_PHOTO_SIZES,
 }: PremiumCoverImageProps) {
   const reliable = visual.localFallback || visual.desktop;
   const preferred = visual.desktop;
@@ -78,6 +82,8 @@ export function PremiumCoverImage({
         {showMobileSource ? <source media="(max-width: 767px)" srcSet={visual.mobile} /> : null}
         <img
           src={src}
+          srcSet={photoSrcSet(src)}
+          sizes={photoSrcSet(src) ? sizes : undefined}
           alt={visual.alt}
           loading={priority ? "eager" : "lazy"}
           decoding="async"

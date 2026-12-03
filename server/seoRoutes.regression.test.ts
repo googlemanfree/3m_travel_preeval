@@ -99,3 +99,20 @@ describe("SEO dynamique", () => {
     expect(sitemap).toContain("Accéder rapidement aux services 3M TRAVEL AGENCY");
   });
 });
+
+describe("sitemap : dates de modification réelles seulement", () => {
+  it("ajoute lastmod aux pages dont la date est connue, et à aucune autre", () => {
+    const sitemap = renderSitemapXml();
+    const entries = Array.from(sitemap.matchAll(/<url><loc>([^<]+)<\/loc>(<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>)?<\/url>/g));
+    expect(entries.length).toBe(getIndexablePublicPaths().length);
+    const dated = entries.filter((entry) => entry[3]).map((entry) => entry[1].replace("https://www.3mtravelagency.com", ""));
+    expect(dated).toEqual(expect.arrayContaining(["/quoi-de-neuf", "/canada/crs", "/afrique-centrale"]));
+    expect(dated.length).toBeLessThan(10);
+  });
+
+  it("« Quoi de neuf » porte la date de la mise à jour la plus récente", async () => {
+    const { SITE_UPDATES } = await import("../client/src/data/siteUpdates");
+    const newest = SITE_UPDATES.map((update) => update.publishedAt.slice(0, 10)).sort().at(-1)!;
+    expect(renderSitemapXml()).toContain(`/quoi-de-neuf</loc><lastmod>${newest}</lastmod>`);
+  });
+});
