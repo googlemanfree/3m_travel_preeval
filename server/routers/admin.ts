@@ -3,6 +3,7 @@
  * Permet de gérer les 3 types d'admins : Évaluation, Accompagnement, Procédures
  */
 
+import { isJunkMessage, JUNK_MESSAGE_ERROR } from "../../shared/messageQuality";
 import { resolveProcedureKind } from "../../shared/procedureKind";
 import { isActivatedStatus } from "../../shared/candidateStatus";
 import { publicProcedure, router } from "../_core/trpc";
@@ -6578,6 +6579,7 @@ export const adminRouter = router({
       const messageHtml = sanitizeRichTextHtml(input.content.trim());
       const messageBody = richTextToPlainText(messageHtml);
       if (messageBody.length < 3) throw new TRPCError({ code: "BAD_REQUEST", message: "Le message doit contenir au moins trois caractères lisibles." });
+      if (isJunkMessage(messageBody)) throw new TRPCError({ code: "BAD_REQUEST", message: JUNK_MESSAGE_ERROR });
       const evisaSnapshotJson = input.evisaSnapshots?.length
         ? createEvisaCommunicationSnapshot(input.evisaSnapshots, messageBody, admin.id)
         : null;

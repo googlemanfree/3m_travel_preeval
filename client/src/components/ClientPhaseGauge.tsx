@@ -1,5 +1,5 @@
 import { describeClientDossierPhase } from "@shared/clientDossierPhases";
-import { describeDossierProgress } from "@shared/dossierProgress";
+import { describeDossierProgress, type DossierProgress } from "@shared/dossierProgress";
 import { Progress } from "@/components/ui/progress";
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   domainId?: string | null;
   evaluationStatus?: string | null;
   paymentConfirmed?: boolean;
+  /** Calcul d'avancement déjà fait par la page : un seul pourcentage pour tout l'espace client. */
+  progressOverride?: DossierProgress;
   className?: string;
 };
 
@@ -28,10 +30,11 @@ export default function ClientPhaseGauge({
   domainId,
   evaluationStatus,
   paymentConfirmed,
+  progressOverride,
   className,
 }: Props) {
   const phase = describeClientDossierPhase(dossierStatus);
-  const progress = describeDossierProgress({
+  const progress = progressOverride ?? describeDossierProgress({
     programId,
     domainId,
     destination,

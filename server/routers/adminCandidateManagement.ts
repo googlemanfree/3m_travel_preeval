@@ -1,4 +1,5 @@
-﻿import { publicProcedure, router } from "../_core/trpc";
+﻿import { isJunkMessage, JUNK_MESSAGE_ERROR } from "../../shared/messageQuality";
+import { publicProcedure, router } from "../_core/trpc";
 import { DEFAULT_OPENING_FEE_XAF, proposedOpeningFee } from "../../shared/openingFee";
 import { PRE_DOSSIER_STATUSES, isActivatedStatus } from "../../shared/candidateStatus";
 import { queryCandidateList } from "../services/candidateListQuery";
@@ -1191,6 +1192,7 @@ export const adminCandidateManagementRouter = router({
       if (!candidate) throw new TRPCError({ code: "NOT_FOUND", message: "Compte candidat introuvable." });
 
       const body = input.message.trim();
+      if (isJunkMessage(body)) throw new TRPCError({ code: "BAD_REQUEST", message: JUNK_MESSAGE_ERROR });
       const notificationResult = await db.insert(clientNotifications).values({
         candidateId: candidate.id,
         type: "admin_remark",

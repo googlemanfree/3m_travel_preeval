@@ -41,9 +41,24 @@ function readCandidate(): CandidateInfo | null {
   } catch { return null; }
 }
 
+/**
+ * Chaque composant qui appelle useCandidateAuth() a son propre état : sans signal commun, l'en-tête (monté avant la connexion)
+ * gardait « Se connecter / Inscription » alors que le candidat venait de se connecter sur la page de login.
+ */
+const authListeners = new Set<() => void>();
+const notifyAuthChange = () => authListeners.forEach((listener) => listener());
+
 export function useCandidateAuth() {
   const [token, setToken] = useState<string | null>(readToken);
   const [candidate, setCandidate] = useState<CandidateInfo | null>(readCandidate);
+
+  useEffect(() => {
+    const sync = () => { setToken(readToken()); setCandidate(readCandidate()); };
+    authListeners.add(sync);
+    window.addEventListener("storage", sync); // autre onglet : connexion ou déconnexion
+    sync(); // la session a pu changer entre le premier rendu et le montage
+    return () => { authListeners.delete(sync); window.removeEventListener("storage", sync); };
+  }, []);
 
   /**
    * Appelé par Login.tsx qui gère lui-même l'écriture dans localStorage/sessionStorage
@@ -52,8 +67,17 @@ export function useCandidateAuth() {
   const login = useCallback((newToken: string, info: CandidateInfo) => {
     // Un autre compte peut avoir été utilisé dans ce navigateur : on efface tout ce qui restait en mémoire.
     clearAllClientCaches();
+    // Certains parcours (vérification du code) n'écrivent pas la session eux-mêmes : on la pose ici pour que tous les composants la lisent.
+    try {
+      if (readToken() !== newToken) {
+        localStorage.setItem(STORAGE_KEY, newToken);
+        localStorage.setItem(EXPIRY_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
+        localStorage.setItem(CANDIDATE_KEY, JSON.stringify(info));
+      }
+    } catch { /* stockage indisponible : l'état local reste utilisable */ }
     setToken(newToken);
     setCandidate(info);
+    notifyAuthChange();
   }, []);
 
   const logout = useCallback(() => {
@@ -66,6 +90,7 @@ export function useCandidateAuth() {
     clearAllClientCaches();
     setToken(null);
     setCandidate(null);
+    notifyAuthChange();
   }, []);
 
   const isAuthenticated = !!token;

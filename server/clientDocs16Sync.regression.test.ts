@@ -71,6 +71,6 @@ describe("client documents — capacité 16 et synchro bidirectionnelle", () => 
     expect(read("client/src/components/SecureDocumentUpload.tsx")).toContain("const MAX_FILES = 16");
     expect(read("client/src/pages/EvaluationSpace.tsx")).toContain("allCaseDocuments");
     expect(read("client/src/pages/EvaluationSpace.tsx")).toContain("client-document-center");
-    expect(read("client/src/pages/EvaluationSpace.tsx")).toContain("/16");
+    expect(read("client/src/pages/EvaluationSpace.tsx")).toContain("Jusqu’à 16 documents par dossier");
   });
 });

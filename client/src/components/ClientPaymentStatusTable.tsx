@@ -18,6 +18,8 @@ type Props = {
   selectedDossierNumber?: string | null;
   onSelect: (dossierNumber: string) => void;
   dossierLabel: (dossier: ClientPaymentDossier) => string;
+  /** Même pourcentage que le reste de l'espace client (calcul unique fourni par la page). */
+  progressFor?: (dossier: ClientPaymentDossier) => number;
 };
 
 function paymentState(dossier: ClientPaymentDossier) {
@@ -35,7 +37,7 @@ function progressForDossier(dossier: ClientPaymentDossier) {
   return clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned).progress;
 }
 
-export default function ClientPaymentStatusTable({ dossiers, selectedDossierNumber, onSelect, dossierLabel }: Props) {
+export default function ClientPaymentStatusTable({ dossiers, selectedDossierNumber, onSelect, dossierLabel, progressFor }: Props) {
   if (!dossiers.length) return null;
   return (
     <Card className="border-slate-200 bg-white p-4 shadow-sm sm:p-5" data-testid="client-payment-status-table" aria-labelledby="client-payment-status-title">
@@ -56,7 +58,7 @@ export default function ClientPaymentStatusTable({ dossiers, selectedDossierNumb
           <tbody className="divide-y divide-slate-100 bg-white">
             {dossiers.map((dossier) => {
               const reference = String(dossier.dossierNumber ?? "").trim();
-              const progress = progressForDossier(dossier);
+              const progress = (progressFor ?? progressForDossier)(dossier);
               const payment = paymentState(dossier);
               const Icon = payment.icon;
               const selected = reference === selectedDossierNumber;
