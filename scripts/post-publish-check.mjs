@@ -17,6 +17,7 @@ const LEGACY = ["RC/YAO/" + "2019/A/2567", "M1124172" + "03369H", "3M Travel Age
 const PAGES = ["/", "/tarifs", "/contact", "/procedures", "/etudes", "/evisas", "/travail", "/about", "/partenariat", "/afrique-centrale", "/quoi-de-neuf", "/faq", "/verifier-une-agence", "/mentions-legales"];
 const ALIASES = { "/evaluation-gratuite": "/#evaluation-multi", "/tarif": "/tarifs", "/a-propos": "/about", "/nous-contacter": "/contact", "/connexion": "/login" };
 const CACHED_IMAGE = "/photos-pays/pays-qatar-1.jpg";
+const REDUCED_PHOTO = "/photos-pays/etudes-irlande-1-480.webp";
 
 let failures = 0;
 const line = (ok, label, detail = "") => { if (!ok) failures += 1; console.log(`${ok ? "✔" : "✘"} ${label}${detail ? ` — ${detail}` : ""}`); };
@@ -26,7 +27,8 @@ const meta = (html, re) => { const m = html.match(re); return m ? m[1].replace(/
 console.log(`Contrôle après publication : ${base}\n`);
 
 try {
-  const build = await (await get("/build-commit.json")).json();
+  // Paramètre aléatoire : le CDN peut garder en cache l'ancienne version de ce fichier juste après une publication.
+  const build = await (await get(`/build-commit.json?v=${Date.now()}`)).json();
   console.log(`Version en ligne : commit ${build.commit}, empreinte ${build.sourceHash}, construite le ${build.generatedAt}\n`);
   if (expectedHash) line(build.sourceHash === expectedHash, "Empreinte de code attendue", `${build.sourceHash} (attendue ${expectedHash})`);
 } catch (error) { line(false, "build-commit.json lisible", String(error)); }
@@ -46,6 +48,11 @@ for (const path of PAGES) {
     if (!canonical) problems.push("pas d'adresse canonique");
     if (!/3M TRAVEL AGENCY/.test(title)) problems.push("marque absente du titre");
     if (legacy.length) problems.push(`ancienne mention : ${legacy.join(", ")}`);
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    let invalidJson = 0;
+    for (const block of blocks) { try { JSON.parse(block); } catch { invalidJson += 1; } }
+    if (blocks.length === 0) problems.push("aucune donnée structurée (JSON-LD)");
+    if (invalidJson) problems.push(`${invalidJson} bloc(s) JSON-LD invalide(s)`);
     line(problems.length === 0, `Page ${path}`, problems.join(" ; ") || `${title.length}/${description.length} car.`);
   } catch (error) { line(false, `Page ${path}`, String(error)); }
 }
@@ -64,6 +71,49 @@ try {
   const maxAge = Number((cache.match(/max-age=(\d+)/) || [])[1] || 0);
   line(response.status === 200 && maxAge >= 86400, "Photos conservées par le navigateur", cache || "aucun en-tête");
 } catch (error) { line(false, "Cache des photos", String(error)); }
+
+// --- Plan du site : bien formé, complet, avec des dates de modification réelles (jamais la date du jour par défaut).
+try {
+  const xml = await (await get("/sitemap.xml")).text();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const lastmods = [...xml.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1]);
+  const problems = [];
+  if (!xml.includes("<urlset") || !xml.includes("</urlset>")) problems.push("XML incomplet");
+  if (locs.length < 230) problems.push(`${locs.length} adresses (au moins 230 attendues)`);
+  if (new Set(locs).size !== locs.length) problems.push("adresses en double");
+  if (lastmods.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d))) problems.push("date lastmod mal formée");
+  if (lastmods.length > 12) problems.push(`${lastmods.length} dates : les dates ne doivent exister que pour les pages datées`);
+  if (locs.some((u) => /\/en\/(pricing|contact|procedures)$/.test(u))) problems.push("page anglaise en relecture présente dans le plan");
+  line(problems.length === 0, "Plan du site", problems.join(" ; ") || `${locs.length} adresses, ${lastmods.length} date(s) de modification`);
+} catch (error) { line(false, "Plan du site", String(error)); }
+
+// --- Photos réduites : la version 480 px existe, est du WebP et reste légère.
+try {
+  const response = await get(REDUCED_PHOTO);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const type = response.headers.get("content-type") || "";
+  line(response.status === 200 && type.includes("image/webp") && buffer.length < 60 * 1024, "Photos réduites (480 px)", `${response.status} ${type} ${Math.round(buffer.length / 1024)} Ko`);
+} catch (error) { line(false, "Photos réduites", String(error)); }
+
+// --- Zones tactiles : la règle de 24 px minimum sur téléphone est bien dans la feuille de style publiée.
+try {
+  const home = await (await get("/")).text();
+  const cssPath = (home.match(/href="(\/assets\/index-[^"]+\.css)"/) || [])[1];
+  const css = cssPath ? await (await get(cssPath)).text() : "";
+  line(/min-height:\s*1\.5rem/.test(css), "Zones tactiles de 24 px (téléphone)", cssPath || "feuille de style introuvable");
+} catch (error) { line(false, "Zones tactiles", String(error)); }
+
+// --- En-têtes de sécurité : partout Referrer-Policy / nosniff / Permissions-Policy ; anti-cadre sur les pages privées seulement.
+try {
+  const publicHeaders = (await get("/", { method: "HEAD" })).headers;
+  const privateHeaders = (await get("/login", { method: "HEAD" })).headers;
+  const problems = [];
+  if (!publicHeaders.get("referrer-policy")) problems.push("Referrer-Policy absent");
+  if (!publicHeaders.get("permissions-policy")) problems.push("Permissions-Policy absent");
+  if ((publicHeaders.get("x-content-type-options") || "").toLowerCase() !== "nosniff") problems.push("nosniff absent");
+  if (!/sameorigin|deny/i.test(privateHeaders.get("x-frame-options") || "")) problems.push("/login sans protection anti-cadre");
+  line(problems.length === 0, "En-têtes de sécurité", problems.join(" ; ") || "présents (anti-cadre sur les pages privées)");
+} catch (error) { line(false, "En-têtes de sécurité", String(error)); }
 
 try {
   const response = await get("/page-inexistante-controle");

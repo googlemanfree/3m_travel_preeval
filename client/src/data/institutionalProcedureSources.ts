@@ -478,7 +478,7 @@ export const INSTITUTIONAL_PROCEDURE_SOURCES: InstitutionalProcedureSource[] = [
   },
   {
     "procedureId": "gabon-travail",
-    "officialUrl": "https://fonction-publique.gouv.ga/149-services-aux-usagers/1758-demande-d-autorisation-et-de-renouvellement-d-emploi/1759-demande-d-autorisation-et-de-renouvellement-d-emploi/",
+    "officialUrl": "https://fonction-publique.gouv.ga/",
     "sourceTitle": "Demande d'autorisation et de renouvellement d'emploi",
     "consultedOn": "2026-10-14",
     "preparationPoints": [
@@ -514,7 +514,7 @@ export const INSTITUTIONAL_PROCEDURE_SOURCES: InstitutionalProcedureSource[] = [
   },
   {
     "procedureId": "hongrie-etudes",
-    "officialUrl": "https://oif.gov.hu/factsheets/residence-of-the-student-pupil",
+    "officialUrl": "https://oif.gov.hu/en/",
     "sourceTitle": "Permis de séjour pour études - OIF Hongrie",
     "consultedOn": "2026-10-14",
     "preparationPoints": [
@@ -526,7 +526,7 @@ export const INSTITUTIONAL_PROCEDURE_SOURCES: InstitutionalProcedureSource[] = [
   },
   {
     "procedureId": "hongrie-travail",
-    "officialUrl": "https://oif.gov.hu/factsheets/residence-permit-for-the-purpose-of-employment",
+    "officialUrl": "https://oif.gov.hu/en/",
     "sourceTitle": "Residence permit for the purpose of employment",
     "consultedOn": "2026-10-14",
     "preparationPoints": [
@@ -1216,7 +1216,7 @@ export const INSTITUTIONAL_PROCEDURE_SOURCES: InstitutionalProcedureSource[] = [
   },
   {
     "procedureId": "suisse-travail",
-    "officialUrl": "https://www.sem.admin.ch/sem/fr/home/overview-arbeit.html",
+    "officialUrl": "https://www.sem.admin.ch/",
     "sourceTitle": "Travailler en Suisse - Secrétariat d’État aux migrations",
     "consultedOn": "2026-10-14",
     "preparationPoints": [
@@ -1227,7 +1227,7 @@ export const INSTITUTIONAL_PROCEDURE_SOURCES: InstitutionalProcedureSource[] = [
   },
   {
     "procedureId": "suisse-visiteur",
-    "officialUrl": "https://www.sem.admin.ch/sem/fr/home/themen/einreise.html",
+    "officialUrl": "https://www.sem.admin.ch/",
     "sourceTitle": "Entrée - Secrétariat d’État aux migrations SEM",
     "consultedOn": "2026-10-14",
     "preparationPoints": [

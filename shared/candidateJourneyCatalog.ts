@@ -610,14 +610,14 @@ const VERIFIED_EUROPEAN_JOURNEYS: CandidateJourney[] = [
     step("residence", "Formalités après arrivée", "Pour un visa de résidence, vérifier la demande de permis auprès d’AIMA et ne pas présenter l’emploi comme acquis avant les autorisations.", ["Entrée", "Adresse", "Permis de séjour"], "https://vistos.mne.gov.pt/en/national-visas/general-information/type-of-visa"),
   ]),
   regional("Italie", "Visiteur", "https://consnewyork.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/visas-to-enter-italy/", [
-    step("visa_check", "Vérifier le besoin de visa", "Utiliser Visa for Italy selon la nationalité, la durée et le motif du séjour.", ["Nationalité", "Dates", "Motif"], "http://vistoperitalia.esteri.it/home/en"),
+    step("visa_check", "Vérifier le besoin de visa", "Utiliser Visa for Italy selon la nationalité, la durée et le motif du séjour.", ["Nationalité", "Dates", "Motif"], "https://vistoperitalia.esteri.it/"),
     step("documents", "Préparer les pièces", "Réunir les documents indiqués pour tourisme, visite ou autre motif auprès du poste compétent.", ["Passeport", "Réservation", "Hébergement ou invitation si requis"], "https://consnewyork.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/visas-to-enter-italy/"),
     step("appointment", "Rendez-vous et dépôt", "Réserver auprès du canal officiel du poste compétent et déposer le dossier complet.", ["Rendez-vous", "Formulaire", "Pièces"], "https://conssanfrancisco.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/instructions-for-visas/"),
     step("decision", "Suivi et retour", "Conserver la preuve de dépôt et suivre la demande selon les instructions officielles.", ["Référence", "Notifications"], "https://conssanfrancisco.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/instructions-for-visas/"),
   ]),
   regional("Italie", "Études", "https://consnewyork.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/visas-to-enter-italy/", [
     step("admission", "Admission ou inscription", "Obtenir la lettre d’inscription et vérifier la durée du programme avant de choisir le type de visa.", ["Inscription", "Établissement", "Durée"], "https://consnewyork.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/visas-to-enter-italy/"),
-    step("visa_check", "Vérifier le type de visa", "Utiliser Visa for Italy et les instructions du poste pour distinguer études jusqu’à 90 jours et séjour plus long.", ["Nationalité", "Programme", "Durée"], "http://vistoperitalia.esteri.it/home/en"),
+    step("visa_check", "Vérifier le type de visa", "Utiliser Visa for Italy et les instructions du poste pour distinguer études jusqu’à 90 jours et séjour plus long.", ["Nationalité", "Programme", "Durée"], "https://vistoperitalia.esteri.it/"),
     step("appointment", "Dépôt de la demande", "Prendre le rendez-vous officiel et présenter toutes les pièces exigées par le consulat.", ["Formulaire", "Passeport", "Admission", "Rendez-vous"], "https://conssanfrancisco.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/instructions-for-visas/"),
     step("residence", "Formalités après arrivée", "Pour un séjour de plus de 90 jours, vérifier la demande de permis de séjour auprès de l’autorité compétente après l’arrivée.", ["Preuve d’entrée", "Adresse", "Permis de séjour"], "https://conssanfrancisco.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/instructions-for-visas/"),
   ]),
@@ -706,14 +706,14 @@ const VERIFIED_EUROPEAN_JOURNEYS: CandidateJourney[] = [
   ]),
   regional("Suisse", "Études", "https://www.schweiz-vereinigteskoenigreich.eda.admin.ch/en/visa-entry-to-and-residence-in-switzerland", [
     step("national_visa", "Visa national si séjour supérieur à 90 jours", "Vérifier l’autorisation de l’autorité cantonale pour le lieu de résidence prévu.", ["Admission", "Durée", "Autorité cantonale"], "https://www.schweiz-vereinigteskoenigreich.eda.admin.ch/en/visa-entry-to-and-residence-in-switzerland"),
-    step("application", "Demande et documents", "Préparer la demande avec l’établissement et la représentation compétente.", ["Admission", "Passeport", "Ressources", "Logement"], "https://www.sem.admin.ch/sem/en/home/overview-arbeit.html"),
+    step("application", "Demande et documents", "Préparer la demande avec l’établissement et la représentation compétente.", ["Admission", "Passeport", "Ressources", "Logement"], "https://www.sem.admin.ch/"),
     step("arrival", "Enregistrement local", "Suivre les formalités cantonales après l’entrée selon le titre délivré.", ["Adresse", "Titre", "Enregistrement"], "https://www.schweiz-vereinigteskoenigreich.eda.admin.ch/en/visa-entry-to-and-residence-in-switzerland"),
   ]),
-  regional("Suisse", "Travail", "https://www.sem.admin.ch/sem/en/home/overview-arbeit.html", [
-    step("employer", "Employeur et contrat", "L’employeur et l’autorité compétente doivent confirmer l’autorisation avant le départ.", ["Contrat", "Qualification", "Employeur"], "https://www.sem.admin.ch/sem/en/home/overview-arbeit.html"),
-    step("cantonal_authorization", "Autorisation cantonale", "Pour un ressortissant de pays tiers, l’autorisation relève de l’autorité cantonale et les permis sont limités.", ["Demande employeur", "Qualification", "Autorisation"], "https://www.sem.admin.ch/sem/en/home/overview-arbeit.html"),
+  regional("Suisse", "Travail", "https://www.sem.admin.ch/", [
+    step("employer", "Employeur et contrat", "L’employeur et l’autorité compétente doivent confirmer l’autorisation avant le départ.", ["Contrat", "Qualification", "Employeur"], "https://www.sem.admin.ch/"),
+    step("cantonal_authorization", "Autorisation cantonale", "Pour un ressortissant de pays tiers, l’autorisation relève de l’autorité cantonale et les permis sont limités.", ["Demande employeur", "Qualification", "Autorisation"], "https://www.sem.admin.ch/"),
     step("visa", "Visa si requis", "Déposer le visa après délivrance des autorisations nécessaires, lorsque la nationalité l’exige.", ["Autorisation", "Passeport", "Formulaire"], "https://www.schweiz-vereinigteskoenigreich.eda.admin.ch/en/visa-entry-to-and-residence-in-switzerland"),
-    step("registration", "Enregistrement avant emploi", "S’enregistrer auprès de la commune dans le délai applicable avant de commencer l’activité.", ["Adresse", "Permis", "Déclaration employeur"], "https://www.sem.admin.ch/sem/en/home/overview-arbeit.html"),
+    step("registration", "Enregistrement avant emploi", "S’enregistrer auprès de la commune dans le délai applicable avant de commencer l’activité.", ["Adresse", "Permis", "Déclaration employeur"], "https://www.sem.admin.ch/"),
   ]),
   regional("Pays-Bas", "Visiteur", "https://www.netherlandsworldwide.nl/visa-the-netherlands", [
     step("visa_check", "Vérifier le besoin de visa", "Utiliser le portail officiel pour déterminer le type de visa et le lieu de demande.", ["Nationalité", "Motif", "Dates"], "https://www.netherlandsworldwide.nl/visa-the-netherlands"),

@@ -5,9 +5,9 @@ const pageSource = readFileSync(new URL("../client/src/pages/Canada.tsx", import
 
 describe("Canada procedure page enrichment", () => {
   it("keeps the premium destination visuals accessible and locally hosted", () => {
-    expect(pageSource).toContain("/manus-storage/canada-hero-original_5fe49ae0.jpg");
-    expect(pageSource).toContain("/manus-storage/canada-study-original_87390e3b.jpg");
-    expect(pageSource).toContain("/manus-storage/canada-nature-original_f93309aa.jpg");
+    expect(pageSource).toContain("/photos-canada/canada-toronto-skyline.jpg");
+    expect(pageSource).toContain("/photos-canada/canada-etudiants-campus.jpg");
+    expect(pageSource).toContain("/photos-canada/canada-montagnes-rocheuses.jpg");
     expect(pageSource).toContain('alt="Skyline de Toronto au bord de l’eau"');
     expect(pageSource).toContain('alt="Étudiants internationaux sur un campus canadien"');
   });

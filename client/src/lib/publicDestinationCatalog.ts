@@ -14,7 +14,19 @@ export type PublicDestinationDetail = {
   >;
 };
 
+// Les mêmes chaînes (noms de pays, identifiants) sont normalisées des milliers de fois au chargement : on garde le résultat.
+const NORMALIZED_CACHE = new Map<string, string>();
+const NORMALIZED_CACHE_LIMIT = 4000;
+
 const normalizeDestination = (value: string) => {
+  const cached = NORMALIZED_CACHE.get(value);
+  if (cached !== undefined) return cached;
+  const result = computeNormalizedDestination(value);
+  if (NORMALIZED_CACHE.size < NORMALIZED_CACHE_LIMIT) NORMALIZED_CACHE.set(value, result);
+  return result;
+};
+
+const computeNormalizedDestination = (value: string) => {
   let decoded = value;
   try {
     decoded = decodeURIComponent(value);
@@ -67,11 +79,38 @@ const categoryToVisaType = {
   visiteur: "visiteur",
 } as const;
 
+// Index construits une seule fois, avec la même règle qu'une recherche « premier élément qui correspond » :
+// pour une clé donnée, l'entrée retenue est la première de la liste dont le nom OU le code normalisé est égal à la clé.
+let consularIndex: Map<string, AdminConsularCatalogEntry> | null = null;
 const consularForCountry = (countryName: string) => {
-  const key = normalizeDestination(countryName);
-  return ADMIN_CONSULAR_CATALOG.find(
-    (entry) => normalizeDestination(entry.countryName) === key || normalizeDestination(entry.countryCode) === key,
-  );
+  if (!consularIndex) {
+    consularIndex = new Map();
+    for (const entry of ADMIN_CONSULAR_CATALOG) {
+      for (const raw of [entry.countryName, entry.countryCode]) {
+        const k = normalizeDestination(raw);
+        if (!consularIndex.has(k)) consularIndex.set(k, entry);
+      }
+    }
+  }
+  return consularIndex.get(normalizeDestination(countryName));
+};
+
+type EvisaEntry = (typeof evisasDatabaseComplete)[number];
+let evisaIndex: { byId: Map<string, number>; byCountry: Map<string, number> } | null = null;
+const evisaForProcedure = (procedure: Pick<CountryProcedureComplete, "id" | "name">): EvisaEntry | undefined => {
+  if (!evisaIndex) {
+    evisaIndex = { byId: new Map(), byCountry: new Map() };
+    evisasDatabaseComplete.forEach((destination, index) => {
+      const idKey = `${destination.id}-evisa`;
+      if (!evisaIndex!.byId.has(idKey)) evisaIndex!.byId.set(idKey, index);
+      const countryKey = normalizeDestination(destination.country);
+      if (!evisaIndex!.byCountry.has(countryKey)) evisaIndex!.byCountry.set(countryKey, index);
+    });
+  }
+  const byId = evisaIndex.byId.get(procedure.id);
+  const byCountry = evisaIndex.byCountry.get(normalizeDestination(procedure.name));
+  const index = byId === undefined ? byCountry : byCountry === undefined ? byId : Math.min(byId, byCountry);
+  return index === undefined ? undefined : evisasDatabaseComplete[index];
 };
 
 const guideMatchesProcedure = (
@@ -92,10 +131,7 @@ const guideMatchesProcedure = (
 
 const detailFromProcedure = (procedure: CountryProcedureComplete): PublicDestinationDetail => {
   const consular = consularForCountry(procedure.name);
-  const evisaMatch = evisasDatabaseComplete.find(
-    (destination) =>
-      procedure.id === `${destination.id}-evisa` || normalizeDestination(destination.country) === normalizeDestination(procedure.name),
-  );
+  const evisaMatch = evisaForProcedure(procedure);
   const verifiedAt = consular?.officialVerifiedAt ?? evisaMatch?.officialVerifiedAt ?? "14 octobre 2026";
   const sources = (consular?.resources ?? []).filter((resource) => guideMatchesProcedure(procedure, resource));
   return {

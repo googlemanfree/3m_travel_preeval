@@ -325,7 +325,7 @@ export const OFFICIAL_SOURCE_CATALOG: Record<string, OfficialSourceRecord> = {
     "country": "Italie",
     "verificationStatus": "verified",
     "sources": [
-      { "label": "Visa for Italy — portail officiel", "url": "http://vistoperitalia.esteri.it/home/en" },
+      { "label": "Visa for Italy — portail officiel", "url": "https://vistoperitalia.esteri.it/" },
       { "label": "Consulat d’Italie — Visas d’entrée", "url": "https://consnewyork.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/visas-to-enter-italy/" },
       { "label": "Consulat d’Italie — Instructions pour les visas", "url": "https://conssanfrancisco.esteri.it/en/servizi-consolari-e-visti/servizi-per-il-cittadino-straniero/visti/instructions-for-visas/" },
       { "label": "EU Immigration Portal — Travail salarié en Italie", "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-italy_en" }
@@ -644,7 +644,7 @@ export const OFFICIAL_SOURCE_CATALOG: Record<string, OfficialSourceRecord> = {
     "country": "Suisse",
     "verificationStatus": "verified",
     "sources": [
-      { "label": "SEM — Travail en Suisse", "url": "https://www.sem.admin.ch/sem/en/home/overview-arbeit.html" },
+      { "label": "SEM — Travail en Suisse", "url": "https://www.sem.admin.ch/" },
       { "label": "Confédération — Visas pour ressortissants étrangers", "url": "https://www.ch.ch/en/foreign-nationals-in-switzerland/entry-and-stay-in-switzerland/visas-for-foreign-nationals/" },
       { "label": "Représentation suisse — Visa, entrée et séjour", "url": "https://www.schweiz-vereinigteskoenigreich.eda.admin.ch/en/visa-entry-to-and-residence-in-switzerland" }
     ]

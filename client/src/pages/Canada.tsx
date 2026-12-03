@@ -1,4 +1,5 @@
 import { scrollBehavior } from "@/lib/motion";
+import { photoSrcSet } from "@/lib/responsivePhoto";
 import React, { Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
@@ -120,7 +121,7 @@ export default function Canada() {
       <section className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 text-white shadow-xl">
         <div className="grid items-stretch lg:grid-cols-[1.05fr_.95fr]">
           <div className="relative min-h-[330px] overflow-hidden">
-            <img src="/manus-storage/canada-hero-original_5fe49ae0.jpg" alt="Skyline de Toronto au bord de l’eau" width={1600} height={900} loading="eager" fetchPriority="high" decoding="async" className="h-full min-h-[330px] w-full object-cover" />
+            <img src="/photos-canada/canada-toronto-skyline.jpg" srcSet={photoSrcSet("/photos-canada/canada-toronto-skyline.jpg")} sizes="(max-width: 1024px) 100vw, 50vw" alt="Skyline de Toronto au bord de l’eau" width={1200} height={675} loading="eager" fetchPriority="high" decoding="async" className="h-full min-h-[330px] w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/45 to-transparent" aria-hidden="true" />
             <div className="absolute left-6 top-6 rounded-full border border-amber-300/60 bg-slate-950/60 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-amber-200">Cap sur le Canada</div>
             <div className="absolute bottom-7 left-6 max-w-md pr-6 sm:left-8">
@@ -141,7 +142,7 @@ export default function Canada() {
       </section>
 
       <section className="relative isolate overflow-hidden rounded-[2rem] border border-blue-900/20 bg-slate-950 shadow-xl">
-        <img src="/manus-storage/canada-study-original_87390e3b.jpg" alt="Étudiants internationaux dans un environnement canadien" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <img src="/photos-canada/canada-etudiants-campus.jpg" srcSet={photoSrcSet("/photos-canada/canada-etudiants-campus.jpg")} sizes="100vw" alt="Étudiants internationaux dans un environnement canadien" width={1200} height={675} loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071c36]/95 via-[#0b3158]/80 to-[#0b3158]/35" aria-hidden="true" />
         <div className="grid gap-8 p-7 text-white sm:p-10 lg:grid-cols-[1.1fr_.9fr] lg:items-end lg:p-12">
           <div className="max-w-2xl">
@@ -157,11 +158,11 @@ export default function Canada() {
 
       <section className="grid gap-5 md:grid-cols-2">
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <img src="/manus-storage/canada-study-original_87390e3b.jpg" alt="Étudiants internationaux sur un campus canadien" className="h-52 w-full object-cover" />
+          <img src="/photos-canada/canada-etudiants-campus.jpg" srcSet={photoSrcSet("/photos-canada/canada-etudiants-campus.jpg")} sizes="(max-width: 768px) 100vw, 50vw" alt="Étudiants internationaux sur un campus canadien" width={1200} height={675} loading="lazy" decoding="async" className="h-52 w-full object-cover" />
           <div className="p-6"><p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Études et avenir professionnel</p><h3 className="mt-2 text-xl font-black text-slate-950">Préparer un projet cohérent</h3><p className="mt-2 text-sm leading-6 text-slate-600">Établissement, niveau d’études, ressources, projet et conditions du permis doivent être examinés ensemble.</p></div>
         </div>
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <img src="/manus-storage/canada-nature-original_f93309aa.jpg" alt="Paysage des montagnes Rocheuses au Canada" className="h-52 w-full object-cover" />
+          <img src="/photos-canada/canada-montagnes-rocheuses.jpg" srcSet={photoSrcSet("/photos-canada/canada-montagnes-rocheuses.jpg")} sizes="(max-width: 768px) 100vw, 50vw" alt="Paysage des montagnes Rocheuses au Canada" width={1200} height={675} loading="lazy" decoding="async" className="h-52 w-full object-cover" />
           <div className="p-6"><p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Installation et mobilité</p><h3 className="mt-2 text-xl font-black text-slate-950">Choisir selon sa réalité</h3><p className="mt-2 text-sm leading-6 text-slate-600">Province, langue, métier, famille et capacité financière influencent l’orientation, sans remplacer les critères officiels.</p></div>
         </div>
       </section>
@@ -179,6 +180,8 @@ export default function Canada() {
               <li key={item.region} className="group relative overflow-hidden rounded-2xl border border-blue-100 bg-slate-900 shadow-sm">
                 <img
                   src={item.src}
+                  srcSet={photoSrcSet(item.src)}
+                  sizes="(max-width: 1024px) 50vw, 25vw"
                   alt={item.alt}
                   width={1280}
                   height={860}
@@ -387,7 +390,7 @@ export default function Canada() {
         introduction="Les règles, frais, délais et documents sont susceptibles d’évoluer. Consultez toujours IRCC et les autorités compétentes avant toute décision."
       >
         <div className="relative mb-5 overflow-hidden rounded-2xl border border-blue-100 bg-slate-900 shadow-sm">
-          <img src="/photos-canada/canada-ottawa-parlement.jpg" alt="" aria-hidden="true" width={1280} height={962} loading="lazy" decoding="async" className="h-60 w-full object-cover object-[50%_35%] sm:h-56" />
+          <img src="/photos-canada/canada-ottawa-parlement.jpg" srcSet={photoSrcSet("/photos-canada/canada-ottawa-parlement.jpg")} sizes="100vw" alt="" aria-hidden="true" width={1280} height={962} loading="lazy" decoding="async" className="h-60 w-full object-cover object-[50%_35%] sm:h-56" />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-slate-950/10" aria-hidden="true" />
           <div className="absolute inset-0 flex flex-col justify-center p-5 sm:p-8">
             <p className="text-[11px] font-black uppercase tracking-[0.16em] text-amber-300">Source de référence</p>
