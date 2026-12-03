@@ -157,7 +157,8 @@ describe("checklist documentaire : chaque pièce à fournir s'envoie directement
 
   it("l'espace client active l'envoi direct et rafraîchit la liste après un dépôt", () => {
     const space = read("client/src/pages/EvaluationSpace.tsx");
-    expect(space.match(/onUploaded=\{refreshDocuments\}/g)!.length).toBe(2);
+    // L'accueil n'affiche plus qu'un résumé compact des pièces : la checklist complète (avec dépôt) est dans l'onglet Documents.
+    expect(space.match(/onUploaded=\{refreshDocuments\}/g)!.length).toBe(1);
     expect(space).toContain("const refreshDocuments = () =>");
   });
 });
