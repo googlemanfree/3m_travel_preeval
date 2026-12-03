@@ -110,7 +110,9 @@ try {
   const problems = [];
   if (!publicHeaders.get("referrer-policy")) problems.push("Referrer-Policy absent");
   if (!publicHeaders.get("permissions-policy")) problems.push("Permissions-Policy absent");
-  if ((publicHeaders.get("x-content-type-options") || "").toLowerCase() !== "nosniff") problems.push("nosniff absent");
+  // nosniff est ajouté par Cloudflare (site publié) ; l'instance de test Railway n'a pas Cloudflare : on ne l'exige que sur le site publié.
+  const isPublishedSite = new URL(base).hostname.endsWith("3mtravelagency.com");
+  if (isPublishedSite && (publicHeaders.get("x-content-type-options") || "").toLowerCase() !== "nosniff") problems.push("nosniff absent");
   if (!/sameorigin|deny/i.test(privateHeaders.get("x-frame-options") || "")) problems.push("/login sans protection anti-cadre");
   line(problems.length === 0, "En-têtes de sécurité", problems.join(" ; ") || "présents (anti-cadre sur les pages privées)");
 } catch (error) { line(false, "En-têtes de sécurité", String(error)); }
