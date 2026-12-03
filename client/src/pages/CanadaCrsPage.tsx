@@ -43,7 +43,7 @@ export default function CanadaCrsPage() {
       notice="Résultat indicatif uniquement : le système Entrée express et les instructions officielles d’IRCC ont toujours préséance. Barème IRCC en vigueur depuis le 3 novembre 2026 : note sur 1 270 et facteur d’intégration sur le marché du travail."
     >
       <section className="relative isolate overflow-hidden bg-[#071d39] px-4 py-14 text-white sm:px-6 lg:px-8">
-        <img src="/manus-storage/canada-hero-original_5fe49ae0.jpg" alt="Ville canadienne au bord de l’eau" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" />
+        <img src="/photos-services/canada-hero-original-1280.webp" srcSet="/photos-services/canada-hero-original-800.webp 800w, /photos-services/canada-hero-original-1280.webp 1280w" sizes="100vw" alt="Ville canadienne au bord de l’eau" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#061a36] via-[#0a3264]/90 to-[#0a3264]/55" aria-hidden="true" />
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
           <div>

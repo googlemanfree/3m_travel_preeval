@@ -1061,6 +1061,9 @@ export function composePublicPrerender(template: string, url: string) {
     .replace(/<link\s+rel="canonical"[^>]*>\s*/i, "")
     .replace(/<meta\s+property="og:[^"]+"[^>]*>\s*/gi, "")
     .replace(/<meta\s+name="twitter:[^"]+"[^>]*>\s*/gi, "");
+  // Les images du héros ne servent qu'à l'accueil : ailleurs, les précharger gaspille 30 à 83 Ko en priorité haute
+  // et concurrence l'image réellement affichée par la page.
+  if (path !== "/") html = html.replace(/<link\s+rel="preload"\s+as="image"\s+href="\/photos-accueil\/[^"]*"[^>]*>\s*/gi, "");
   html = html.replace("</head>", () => `${head}\n</head>`);
   html = html.replace("<!--prerender-app-->", () => body);
   // Les pages anglaises déclarent leur langue dès le HTML serveur (lecteurs d'écran, moteurs de recherche sans JavaScript).

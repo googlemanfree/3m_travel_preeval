@@ -9,11 +9,13 @@ import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { trpc } from "@/lib/trpc";
 import { JinkoHotelSearchPanel, type JinkoHotelSelection } from "@/components/JinkoHotelSearchPanel";
 
+// Vignettes d'environ 100 à 240 px : versions WebP réduites hébergées par le site (voir scripts/make-photo-variants.py,
+// dossier photos-services). Les originaux de 3 000 px (2,3 Mo au total) ne sont plus téléchargés.
 const HOTEL_VISUALS = [
-  "/manus-storage/hotel-pool_36688643.jpg",
-  "/manus-storage/hotel-suite_a2e58160.jpg",
-  "/manus-storage/hotel-breakfast_0629f603.jpg",
-];
+  { base: "/photos-services/hotel-pool", alt: "Piscine d’hôtel" },
+  { base: "/photos-services/hotel-suite", alt: "Suite d’hôtel" },
+  { base: "/photos-services/hotel-breakfast", alt: "Petit-déjeuner d’hôtel" },
+] as const;
 
 const amenityOptions = [
   { key: "pool", label: "Piscine", Icon: Waves },
@@ -162,7 +164,7 @@ export function ThreeMBookingExperience() {
               <p className="mt-4 max-w-2xl text-sm leading-6 text-blue-100 md:text-base">Recherchez des hébergements, comparez des options et transmettez votre projet à 3M. Un conseiller confirme toujours disponibilité, conditions et tarif final avant toute réservation.</p>
             </div>
             <div className="grid grid-cols-3 gap-2 self-end">
-              {HOTEL_VISUALS.map((visual, index) => <img key={visual} src={visual} alt={["Piscine d’hôtel", "Suite d’hôtel", "Petit-déjeuner d’hôtel"][index]} className="h-28 w-full rounded-2xl object-cover md:h-36" />)}
+              {HOTEL_VISUALS.map((visual) => <img key={visual.base} src={`${visual.base}-800.webp`} srcSet={`${visual.base}-480.webp 480w, ${visual.base}-800.webp 800w`} sizes="(max-width: 768px) 33vw, 240px" alt={visual.alt} loading="lazy" decoding="async" className="h-28 w-full rounded-2xl object-cover md:h-36" />)}
             </div>
           </div>
 
@@ -182,7 +184,7 @@ export function ThreeMBookingExperience() {
             <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/20 p-3"><p className="text-[11px] font-black uppercase tracking-[0.14em] text-blue-100">Affiner par équipements</p><div className="mt-3 flex flex-wrap gap-2">{amenityOptions.map(({ key, label, Icon }) => { const active = amenities.includes(key); return <button key={key} type="button" aria-pressed={active} onClick={() => setAmenities((current) => active ? current.filter((amenity) => amenity !== key) : [...current, key])} className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-black transition ${active ? "border-amber-300 bg-amber-300 text-slate-950" : "border-white/20 bg-white/5 text-white hover:bg-white/10"}`}><Icon className="h-4 w-4" />{label}</button>; })}</div><p className="mt-3 text-[11px] leading-5 text-blue-100">Les filtres orientent le catalogue. La présence des équipements est confirmée par l’agence avant réservation.</p></div>
             {!discoverMutation.data ? <p className="mt-3 text-sm leading-6 text-blue-100">Lancez le catalogue pour consulter les fiches locales vérifiées et leurs informations de provenance.</p> : <>
               <p className="mt-3 text-sm leading-6 text-blue-100">{discoverMutation.data.briefing}</p>
-              <div className="mt-4 grid gap-3 md:grid-cols-3">{discoverMutation.data.catalogPlaces.length ? discoverMutation.data.catalogPlaces.slice(0, 3).map((hotel, index) => <button key={hotel.id} type="button" onClick={() => setSelectedPlace({ name: hotel.name, address: hotel.address, catalogId: hotel.id, city: hotel.city, country: hotel.country, stars: hotel.stars, amenities: hotel.amenities, officialWebsiteUrl: hotel.officialWebsiteUrl, officialBookingUrl: hotel.officialBookingUrl, sourceUrl: hotel.sourceUrl, sourceAttribution: hotel.sourceAttribution })} className={`overflow-hidden rounded-2xl border text-left transition ${selectedPlace?.catalogId === hotel.id ? "border-amber-300 bg-white/15 ring-2 ring-amber-200/30" : "border-white/10 bg-white/5 hover:bg-white/10"}`}><img src={HOTEL_VISUALS[index % HOTEL_VISUALS.length]} alt="Ambiance d’hôtel" className="h-28 w-full object-cover" /><div className="p-3"><p className="truncate text-sm font-black text-white">{hotel.name}</p><p className="mt-1 line-clamp-2 text-xs text-blue-100">{hotel.address || `${hotel.city}, ${hotel.country}`}</p><p className="mt-3 text-[10px] font-semibold text-blue-200">Catalogue sourcé · devis final à confirmer</p></div></button>) : <p className="md:col-span-3 rounded-2xl border border-dashed border-white/20 p-4 text-sm text-blue-100">Aucun établissement vérifié n’est disponible pour le moment. Vous pouvez utiliser la recherche en temps réel ou transmettre votre demande à un conseiller.</p>}</div>
+              <div className="mt-4 grid gap-3 md:grid-cols-3">{discoverMutation.data.catalogPlaces.length ? discoverMutation.data.catalogPlaces.slice(0, 3).map((hotel, index) => <button key={hotel.id} type="button" onClick={() => setSelectedPlace({ name: hotel.name, address: hotel.address, catalogId: hotel.id, city: hotel.city, country: hotel.country, stars: hotel.stars, amenities: hotel.amenities, officialWebsiteUrl: hotel.officialWebsiteUrl, officialBookingUrl: hotel.officialBookingUrl, sourceUrl: hotel.sourceUrl, sourceAttribution: hotel.sourceAttribution })} className={`overflow-hidden rounded-2xl border text-left transition ${selectedPlace?.catalogId === hotel.id ? "border-amber-300 bg-white/15 ring-2 ring-amber-200/30" : "border-white/10 bg-white/5 hover:bg-white/10"}`}><img src={`${HOTEL_VISUALS[index % HOTEL_VISUALS.length].base}-800.webp`} srcSet={`${HOTEL_VISUALS[index % HOTEL_VISUALS.length].base}-480.webp 480w, ${HOTEL_VISUALS[index % HOTEL_VISUALS.length].base}-800.webp 800w`} sizes="(max-width: 768px) 100vw, 380px" alt="Ambiance d’hôtel" loading="lazy" decoding="async" className="h-28 w-full object-cover" /><div className="p-3"><p className="truncate text-sm font-black text-white">{hotel.name}</p><p className="mt-1 line-clamp-2 text-xs text-blue-100">{hotel.address || `${hotel.city}, ${hotel.country}`}</p><p className="mt-3 text-[10px] font-semibold text-blue-200">Catalogue sourcé · devis final à confirmer</p></div></button>) : <p className="md:col-span-3 rounded-2xl border border-dashed border-white/20 p-4 text-sm text-blue-100">Aucun établissement vérifié n’est disponible pour le moment. Vous pouvez utiliser la recherche en temps réel ou transmettre votre demande à un conseiller.</p>}</div>
               {discoverMutation.data.catalogPlaces.length > 0 && <p className="mt-3 text-[10px] text-blue-100">Données de catalogue : {discoverMutation.data.catalogPlaces[0].sourceAttribution}</p>}
             </>}
           </div>
