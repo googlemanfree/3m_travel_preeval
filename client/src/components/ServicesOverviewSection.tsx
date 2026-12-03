@@ -1,3 +1,4 @@
+import MobileFold from "@/components/MobileFold";
 import { motion } from "framer-motion";
 import { Briefcase, Car, GraduationCap, Hotel, IdCard, Plane, ShieldCheck, Sparkles, Stamp, Users2, Globe2 } from "lucide-react";
 import { PUBLIC_CATALOGUE_STATS } from "@/lib/publicDestinationCatalog";
@@ -129,9 +130,10 @@ export default function ServicesOverviewSection() {
               variants={fadeUp}
               className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
+              {/* Photo masquée sur téléphone (≈190 px par carte) ; chargement différé, donc rien n'est téléchargé. */}
               <PremiumCoverImage
                 visual={getServiceVisual(category.visualId)}
-                className="aspect-[16/10]"
+                className="hidden aspect-[16/10] sm:block"
                 imgClassName="h-full w-full object-cover"
               />
               <div className="flex flex-1 flex-col p-6">
@@ -170,6 +172,7 @@ export default function ServicesOverviewSection() {
           ))}
         </div>
 
+        <MobileFold anchorId="services-overview-detail" label="Nos services en détail" testId="services-detail-fold">
         {/* Paragraphe descriptif : chaque service cité renvoie vers sa page. */}
         <div className="mt-12 max-w-4xl mx-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
           <h3 className="text-xl font-black text-slate-950">Nos services</h3>
@@ -177,6 +180,7 @@ export default function ServicesOverviewSection() {
             3M TRAVEL AGENCY est une <strong>agence de voyage et un centre de préparation et de suivi de dossiers</strong> : <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">études</a>, <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">travail</a>, <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">immigration</a>, <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">regroupement familial</a> et <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">visas</a> — avec un catalogue de <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">{CATALOGUE_LABEL}</a> ({CATALOGUE_COMPOSITION}). Une fiche = une procédure (travail, études, visiteur ou e-Visa) ; plusieurs fiches peuvent couvrir le même pays. Le recrutement passe par des <a href="/partenaires" className="font-semibold text-blue-700 underline-offset-2 hover:underline">canaux autorisés</a> (agences et employeurs vérifiés). Les services de voyage (<a href="/flights" className="font-semibold text-blue-700 underline-offset-2 hover:underline">vols</a>, <a href="/tourisme?service=hotel" className="font-semibold text-blue-700 underline-offset-2 hover:underline">hôtels</a>, <a href="/tourisme?service=vehicle" className="font-semibold text-blue-700 underline-offset-2 hover:underline">véhicules</a>, <a href="/assurance" className="font-semibold text-blue-700 underline-offset-2 hover:underline">assurance</a>), le <a href="/cni-passeport" className="font-semibold text-blue-700 underline-offset-2 hover:underline">pré-enrôlement CNI/passeport</a>, l’<a href="/evisas" className="font-semibold text-blue-700 underline-offset-2 hover:underline">e-Visa</a> et <a href="/3m-solutions" className="font-semibold text-blue-700 underline-offset-2 hover:underline">3M Solutions</a> complètent le parcours sans remplacer la traçabilité du dossier.
           </p>
         </div>
+        </MobileFold>
 
         <p className="mt-8 text-center text-base font-bold italic text-slate-800">
           Notre ambition : figurer parmi les 5 agences les plus recommandées à Yaoundé, grâce à un accompagnement clair, préparé, traçable et crédible.

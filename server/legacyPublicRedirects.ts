@@ -39,6 +39,20 @@ export const LEGACY_PUBLIC_REDIRECTS = {
   "/mon-espace-enhanced": "/mon-espace",
   "/mon-espace-v2": "/mon-espace",
   "/suivi-client": "/mon-espace?section=dossier",
+  // Adresses que les visiteurs tapent à la main ou devinent (constatées en 404 sur le site publié).
+  "/evaluation-gratuite": "/#evaluation-multi",
+  "/candidature": "/#evaluation-multi",
+  "/tarif": "/tarifs",
+  "/prix": "/tarifs",
+  "/a-propos": "/about",
+  "/apropos": "/about",
+  "/qui-sommes-nous": "/about",
+  "/nous-contacter": "/contact",
+  "/contact-us": "/contact",
+  "/rendez-vous": "/consultation",
+  "/prendre-rendez-vous": "/consultation",
+  "/inscription": "/register",
+  "/connexion": "/login",
 } as const satisfies Record<string, string>;
 
 // Conserve la requête reçue (fbclid, utm_*, ref de parrainage…) en la fusionnant

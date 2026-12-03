@@ -7,6 +7,7 @@ import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { composePublicPrerender } from "../publicPrerender";
 import { canonicalRedirectFromHosts } from "../canonicalDomain";
+import { STATIC_IMAGE_CACHE_CONTROL } from "./staticCache";
 import { renderOgImageSvg } from "../seoAssets";
 import { renderRobotsTxt, renderSitemapXml } from "../seoRoutes";
 import { renderSecurityTxt } from "../securityTxt";
@@ -224,6 +225,12 @@ export function serveStatic(app: Express) {
       // longtemps par le navigateur et le CDN sans risque de version périmée.
       if (filePath.includes(`${path.sep}assets${path.sep}`)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return;
+      }
+      // Photos, logos et polices sans empreinte dans le nom : conservés 7 jours, puis renouvelés discrètement en
+      // arrière-plan. Avant, « max-age=0 » forçait une revalidation de chaque image à chaque page vue.
+      if (/\.(jpe?g|png|webp|avif|gif|svg|ico|woff2?)$/i.test(filePath)) {
+        res.setHeader("Cache-Control", STATIC_IMAGE_CACHE_CONTROL);
       }
     },
   }));
