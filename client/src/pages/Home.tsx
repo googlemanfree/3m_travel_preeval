@@ -9,6 +9,7 @@ import {
   Clock, Shield, ChevronUp, Info, MapPin, FileCheck, BookOpen, LayoutDashboard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import MobileFold from "@/components/MobileFold";
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 
@@ -240,99 +241,101 @@ export default function Home() {
         </div>
       </section>
 
-      {/* B2B détaillé — après réassurance, sans saturer le premier écran. */}
-      <section
-        id="home-employer-b2b"
-        className="section-pad-tight border-y border-amber-100 bg-gradient-to-b from-slate-50 to-white"
-        data-testid="home-employer-b2b"
-        aria-labelledby="home-employer-deliverables-title"
-      >
-        <div className="mx-auto max-w-6xl px-4">
-          <div
-            className="min-w-0 rounded-2xl border border-amber-200/70 bg-white p-4 shadow-sm sm:p-6 md:p-8"
-            data-testid="home-employer-deliverables"
-          >
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-700">{t("Pour les employeurs", "For employers")}</p>
-            <h2 id="home-employer-deliverables-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
-              {t("Ce que vous recevez pour chaque profil", "What you receive for each profile")}
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              {t(
-                "Avant toute présentation, un administrateur 3M examine le dossier. Vous ne recevez que des profils préparés, consentants et alignés sur vos critères.",
-                "Before any presentation, a 3M administrator reviews the file. You only receive prepared, consenting profiles aligned with your criteria.",
-              )}
-            </p>
-            <ul className="mt-4 grid min-w-0 gap-2.5 sm:mt-5 sm:grid-cols-2">
-              {EMPLOYER_PROFILE_DELIVERABLES.map((item) => (
-                <li key={item.fr} className="flex items-start gap-2.5 text-sm font-medium leading-6 text-slate-800">
-                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                  <span>{item[lang]}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 max-w-3xl text-sm leading-6 text-slate-700">
-              {t(
-                "Transmettez-nous vos critères : notre équipe examine les profils correspondants avant toute présentation.",
-                "Send us your criteria: our team reviews matching profiles before any presentation.",
-              )}
-            </p>
-            <div className="mt-5 flex min-w-0 flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center">
-              <a
-                href={CORRIDOR_ROUTES.employersRegister}
-                data-testid="home-employer-need-cta"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-black text-[#071b3d] transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
-              >
-                {t("Transmettre un besoin de recrutement", "Submit a recruitment need")}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href={CORRIDOR_ROUTES.employersLogin}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-indigo-300 hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
-              >
-                {t("Déjà vérifié ? Accéder au portail", "Already verified? Open the portal")}
-              </a>
+      <MobileFold anchorId="home-employer-b2b" label="Employeur : ce que vous recevez pour chaque profil" testId="home-employer-fold">
+        {/* B2B détaillé — après réassurance, sans saturer le premier écran. */}
+        <section
+          id="home-employer-b2b"
+          className="section-pad-tight border-y border-amber-100 bg-gradient-to-b from-slate-50 to-white"
+          data-testid="home-employer-b2b"
+          aria-labelledby="home-employer-deliverables-title"
+        >
+          <div className="mx-auto max-w-6xl px-4">
+            <div
+              className="min-w-0 rounded-2xl border border-amber-200/70 bg-white p-4 shadow-sm sm:p-6 md:p-8"
+              data-testid="home-employer-deliverables"
+            >
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-700">{t("Pour les employeurs", "For employers")}</p>
+              <h2 id="home-employer-deliverables-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
+                {t("Ce que vous recevez pour chaque profil", "What you receive for each profile")}
+              </h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+                {t(
+                  "Avant toute présentation, un administrateur 3M examine le dossier. Vous ne recevez que des profils préparés, consentants et alignés sur vos critères.",
+                  "Before any presentation, a 3M administrator reviews the file. You only receive prepared, consenting profiles aligned with your criteria.",
+                )}
+              </p>
+              <ul className="mt-4 grid min-w-0 gap-2.5 sm:mt-5 sm:grid-cols-2">
+                {EMPLOYER_PROFILE_DELIVERABLES.map((item) => (
+                  <li key={item.fr} className="flex items-start gap-2.5 text-sm font-medium leading-6 text-slate-800">
+                    <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                    <span>{item[lang]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 max-w-3xl text-sm leading-6 text-slate-700">
+                {t(
+                  "Transmettez-nous vos critères : notre équipe examine les profils correspondants avant toute présentation.",
+                  "Send us your criteria: our team reviews matching profiles before any presentation.",
+                )}
+              </p>
+              <div className="mt-5 flex min-w-0 flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center">
+                <a
+                  href={CORRIDOR_ROUTES.employersRegister}
+                  data-testid="home-employer-need-cta"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-black text-[#071b3d] transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
+                >
+                  {t("Transmettre un besoin de recrutement", "Submit a recruitment need")}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href={CORRIDOR_ROUTES.employersLogin}
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-indigo-300 hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
+                >
+                  {t("Déjà vérifié ? Accéder au portail", "Already verified? Open the portal")}
+                </a>
+              </div>
+            </div>
+
+            <div
+              className="mt-6 min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 sm:mt-8 sm:p-6 md:p-8"
+              data-testid="home-presentation-journey"
+              aria-labelledby="home-presentation-journey-title"
+            >
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-700">{PRESENTATION_JOURNEY_INTRO.badge[lang]}</p>
+              <h3 id="home-presentation-journey-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
+                {PRESENTATION_JOURNEY_INTRO.title[lang]}
+              </h3>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{PRESENTATION_JOURNEY_INTRO.lead[lang]}</p>
+              <ol className="journey-connectors mt-5 grid gap-3 sm:mt-6 sm:grid-cols-2 lg:grid-cols-5">
+                {PRESENTATION_JOURNEY_STEPS.map((step) => (
+                  <li key={step.id} className="min-w-0 rounded-xl border border-white bg-white p-3.5 shadow-sm sm:p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-700 text-xs font-black text-white">{step.n}</span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            className="relative z-[2] inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white text-indigo-700 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                            aria-label={lang === "fr" ? `Explication : ${step.short.fr}` : `Explanation: ${step.short.en}`}
+                          >
+                            <Info className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" sideOffset={8} className="max-w-[min(18rem,calc(100vw-2rem))]">
+                          <span className="font-bold">{step.short[lang]}</span>
+                          <span className="mt-1 block">{step.body[lang]}</span>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <p className="mt-3 text-sm font-black text-slate-950">{step.title[lang]}</p>
+                    <p className="mt-1.5 text-xs leading-5 text-slate-600">{step.body[lang]}</p>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
-
-          <div
-            className="mt-6 min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 sm:mt-8 sm:p-6 md:p-8"
-            data-testid="home-presentation-journey"
-            aria-labelledby="home-presentation-journey-title"
-          >
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-700">{PRESENTATION_JOURNEY_INTRO.badge[lang]}</p>
-            <h3 id="home-presentation-journey-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
-              {PRESENTATION_JOURNEY_INTRO.title[lang]}
-            </h3>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{PRESENTATION_JOURNEY_INTRO.lead[lang]}</p>
-            <ol className="journey-connectors mt-5 grid gap-3 sm:mt-6 sm:grid-cols-2 lg:grid-cols-5">
-              {PRESENTATION_JOURNEY_STEPS.map((step) => (
-                <li key={step.id} className="min-w-0 rounded-xl border border-white bg-white p-3.5 shadow-sm sm:p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-700 text-xs font-black text-white">{step.n}</span>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className="relative z-[2] inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white text-indigo-700 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
-                          aria-label={lang === "fr" ? `Explication : ${step.short.fr}` : `Explanation: ${step.short.en}`}
-                        >
-                          <Info className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={8} className="max-w-[min(18rem,calc(100vw-2rem))]">
-                        <span className="font-bold">{step.short[lang]}</span>
-                        <span className="mt-1 block">{step.body[lang]}</span>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                  <p className="mt-3 text-sm font-black text-slate-950">{step.title[lang]}</p>
-                  <p className="mt-1.5 text-xs leading-5 text-slate-600">{step.body[lang]}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
+        </section>
+      </MobileFold>
 
       <ProfileVerificationModule />
 
