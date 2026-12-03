@@ -11,6 +11,7 @@ import { AnimationPreferencesProvider } from "./contexts/AnimationPreferencesCon
 import { FontSizePreferencesProvider } from "./contexts/FontSizePreferencesContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import CookieConsent from "./components/CookieConsent";
+import SkipToContent, { MAIN_CONTENT_ID } from "./components/SkipToContent";
 import AuthGuard from "./components/AuthGuard";
 import SessionLoader from "./components/SessionLoader";
 import Home from "./pages/Home";
@@ -734,6 +735,7 @@ function AppShell() {
               <TooltipProvider>
                 <OfficeContactProvider>
                   <MultiServiceCartProvider>
+                  <SkipToContent />
                   <SessionLoader isLoading={!sessionRestored} />
                   <Toaster />
                   <ApiConnectionFallback />
@@ -750,7 +752,7 @@ function AppShell() {
                       <PremiumPointerEffects />
                       <Navbar />
                       {/* Contenu des pages avec transition douce entre les routes */}
-                      <div className={`app-content flex min-w-0 flex-1 flex-col ${!location.startsWith("/admin") ? "secondary-page-surface" : ""}`}>
+                      <div id={MAIN_CONTENT_ID} tabIndex={-1} className={`app-content outline-none flex min-w-0 flex-1 flex-col ${!location.startsWith("/admin") ? "secondary-page-surface" : ""}`}>
                         <PageTransition>
                           <React.Suspense fallback={<PageLoadingFallback />}>
                             <Router />

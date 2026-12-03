@@ -103,11 +103,10 @@ describe("mobile : zoom, polices et icônes", () => {
     expect(rule).toContain("font-size: 16px;");
   });
 
-  it("charge la police sans bloquer l'affichage", () => {
-    const withoutNoscript = indexHtml.replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
-    expect(withoutNoscript).not.toMatch(/<link[^>]+fonts\.googleapis\.com[^>]+rel="stylesheet"/);
-    expect(indexHtml).toContain('rel="preload" as="style"');
-    expect(indexHtml).toContain("display=swap");
+  it("charge la police sans bloquer l'affichage (hébergée par le site, font-display: swap)", () => {
+    expect(indexHtml).not.toMatch(/fonts\.googleapis\.com/);
+    expect(indexHtml).toContain('rel="preload" as="font"');
+    expect(read("client/src/index.css")).toContain("font-display: swap");
   });
 
   it("déclare des icônes complètes qui existent réellement", () => {

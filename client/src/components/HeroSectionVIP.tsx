@@ -108,11 +108,11 @@ export default function HeroSectionVIP({
         <picture className="absolute inset-0 block">
           <source
             media={dataSaver ? "all" : "(max-width: 767px)"}
-            srcSet="/manus-storage/3m-hero-real-woman-man-mobile_335e606e.webp"
+            srcSet="/photos-accueil/3m-hero-real-woman-man-mobile_335e606e.webp"
             type="image/webp"
           />
           <source
-            srcSet="/manus-storage/3m-hero-real-woman-man_f9790b0e.webp"
+            srcSet="/photos-accueil/3m-hero-real-woman-man_f9790b0e.webp"
             type="image/webp"
           />
           <img

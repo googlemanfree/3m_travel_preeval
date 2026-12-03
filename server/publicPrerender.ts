@@ -138,7 +138,10 @@ const ORGANIZATION_ALTERNATE_NAMES = [
   COMPANY_PROFILE.legalName,
   BRAND_PUBLIC_NAME,
 ] as const;
-const socialImageFor = (title: string | undefined, path: string) => `${ORIGIN}/api/og?title=${encodeURIComponent(title?.trim() || SITE)}&path=${encodeURIComponent(path)}`;
+// WhatsApp, Facebook et LinkedIn n'affichent pas les images SVG : l'image de partage
+// par défaut est un vrai JPEG 1200x630 (généré par scripts/make-og-image.mjs).
+// La route dynamique /api/og (SVG) est conservée pour les anciens liens déjà partagés.
+const DEFAULT_SOCIAL_IMAGE = `${ORIGIN}/partage/3m-partage-1200x630.jpg`;
 
 type PublicMeta = {
   title: string;
@@ -824,15 +827,16 @@ export function composePublicPrerender(template: string, url: string) {
 
   const socialImage = isAboutPage
     ? FOUNDER.imageHd
-    : procedureImage ?? serviceImage ?? socialImageFor(current.title, path);
+    : procedureImage ?? serviceImage ?? DEFAULT_SOCIAL_IMAGE;
   const socialImageAlt = isAboutPage
     ? FOUNDER.imageAlt
     : procedureImage
       ? procedureImageAlt
       : serviceVisual?.alt ?? SOCIAL_IMAGE_ALT;
-  const socialImageType = isAboutPage || procedureImage || serviceImage ? "image/jpeg" : "image/png";
-  const socialImageWidth = isAboutPage ? "1152" : "1200";
-  const socialImageHeight = isAboutPage ? "864" : "630";
+  const socialImageType = "image/jpeg";
+  // Dimensions déclarées seulement quand on les connaît exactement (image par défaut
+  // et photo du fondateur) ; pour les photos de pays, on laisse les réseaux les lire.
+  const socialImageSize = socialImage === DEFAULT_SOCIAL_IMAGE ? { w: "1200", h: "630" } : isAboutPage ? { w: "1152", h: "864" } : null;
   const robot = current.noindex ? `<meta name="robots" content="noindex,follow" />` : `<meta name="robots" content="index,follow" />`;
   const breadcrumb = path !== "/" && !current.noindex ? {
     "@type": "BreadcrumbList",
@@ -995,8 +999,10 @@ export function composePublicPrerender(template: string, url: string) {
     `<meta property="og:image" content="${socialImage}" />`,
     `<meta property="og:image:alt" content="${esc(socialImageAlt)}" />`,
     `<meta property="og:image:type" content="${socialImageType}" />`,
-    `<meta property="og:image:width" content="${socialImageWidth}" />`,
-    `<meta property="og:image:height" content="${socialImageHeight}" />`,
+    ...(socialImageSize ? [
+      `<meta property="og:image:width" content="${socialImageSize.w}" />`,
+      `<meta property="og:image:height" content="${socialImageSize.h}" />`,
+    ] : []),
     ...(isAboutPage ? [
       `<meta property="profile:first_name" content="Aureol" />`,
       `<meta property="profile:last_name" content="DONFACK" />`,
