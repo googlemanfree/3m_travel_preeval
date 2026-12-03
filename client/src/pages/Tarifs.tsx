@@ -84,7 +84,7 @@ export default function Tarifs() {
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-blue-50">
             Honoraires d’agence indicatifs : <strong className="font-black text-white">65 000 – 150 000 FCFA</strong> (e-Visa / court séjour),{" "}
             <strong className="font-black text-white">200 000 – 450 000 FCFA</strong> (Schengen / études Europe),{" "}
-            <strong className="font-black text-white">350 000 – 800 000 FCFA</strong> (Canada). Frais consulaires exclus — devis écrit avant règlement.
+            <strong className="font-black text-white">350 000 – 800 000 FCFA</strong> (Canada études ou Canada travail, selon profil et programme). Honoraires indicatifs selon le profil, devis écrit avant engagement. Frais consulaires exclus.
           </p>
         </div>
       </section>
@@ -96,12 +96,13 @@ export default function Tarifs() {
           <p className="premium-copy mt-3 max-w-3xl text-base">
             Montants d’honoraires d’agence pour vous situer avant le contact. Le devis écrit confirme le périmètre ; les frais consulaires, biométrie, traductions et scolarité restent exclus.
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {TARIFS_FEE_EXAMPLES.map((example) => (
               <article key={example.label} className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/80 to-white p-5 sm:p-6">
                 <h3 className="text-sm font-black uppercase tracking-wide text-blue-900">{example.label}</h3>
                 <p className="mt-3 text-xl font-black tabular-nums leading-tight text-slate-950 sm:text-2xl" data-testid="tarifs-fee-range">{example.range}</p>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{example.detail}</p>
+                {example.note && <p className="mt-2 text-xs font-semibold leading-5 text-blue-900" data-testid="tarifs-fee-note">{example.note}</p>}
               </article>
             ))}
           </div>

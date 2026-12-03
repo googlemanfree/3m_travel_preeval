@@ -1,3 +1,4 @@
+import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import { Button } from "@/components/ui/button";
 import { OFFICIAL_CONSULAR_PORTALS } from "@/data/officialConsularPortals";
 import { Card } from "@/components/ui/card";
@@ -396,7 +397,7 @@ function AuthenticatedSimpleMultiProjectForm() {
             role="status"
           >
             <strong>Délai indicatif :</strong> un conseiller répond sous environ <strong>24 heures ouvrées</strong> après soumission
-            (jours ouvrés Yaoundé, lun–ven hors jours fériés). Il s’agit d’un <strong>accusé ou d’une première réponse humaine</strong> — pas d’une décision de visa.
+            (jours ouvrés Yaoundé, {COMPANY_PROFILE.responseSla.workingDaysLabel} hors jours fériés). Il s’agit d’un <strong>accusé ou d’une première réponse humaine</strong> — pas d’une décision de visa.
             Canal principal : e-mail ; WhatsApp Yaoundé si besoin.
           </p>
           {!isAuthenticated && (
