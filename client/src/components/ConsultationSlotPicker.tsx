@@ -15,7 +15,7 @@ export default function ConsultationSlotPicker({ value, onChange }: { value: str
   return (
     <fieldset className="space-y-3 rounded-xl border border-blue-100 bg-white p-4" data-testid="consultation-slot-picker">
       <legend className="flex items-center gap-2 px-1 text-sm font-bold text-slate-950"><CalendarClock className="h-4 w-4 text-blue-700" aria-hidden="true" />Choisir un créneau de rendez-vous (facultatif)</legend>
-      <p className="text-xs text-slate-600">Heure du Cameroun. Sans créneau, un conseiller vous recontacte sous 24-48 h ouvrées. Vous recevrez une confirmation avec un fichier pour votre agenda, puis un rappel la veille.</p>
+      <p className="text-xs text-slate-600">Heure du Cameroun. Sans créneau, un conseiller vous recontacte dès que possible (objectif : 24 à 48 h ouvrées, sans engagement ferme). Vous recevrez une confirmation avec un fichier pour votre agenda, puis un rappel la veille.</p>
       <div className="space-y-2">
         {days.map((date) => (
           <div key={date}>

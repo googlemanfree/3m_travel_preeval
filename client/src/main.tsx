@@ -130,6 +130,9 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
   const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
 
   if (!isUnauthorized) return;
+  // Administration : la session perdue est gérée par handleAdminSessionLost (message en français, retour à la page en cours).
+  // Ne jamais envoyer un administrateur vers la page de connexion Manus en anglais.
+  if (window.location.pathname.startsWith("/admin")) return;
 
   startLogin();
 };

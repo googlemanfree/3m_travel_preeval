@@ -34,7 +34,8 @@ export function clearAdminSession(): void {
 }
 
 /** Messages du serveur qui signifient « ce jeton n'ouvre plus de session » (et non « droit insuffisant »). */
-const SESSION_LOST_MESSAGES = /^(session invalide|session expir[ée]e|session administrateur requise|session admin(istrateur)? (invalide|expir[ée]e))\.?$/i;
+// « Please login (10001) » : réponse d'une procédure protégée par la connexion OAuth quand aucune session n'existe ; dans l'administration, c'est aussi une session perdue.
+const SESSION_LOST_MESSAGES = /^(session invalide|session expir[ée]e|session administrateur requise|session admin(istrateur)? (invalide|expir[ée]e)|please login \(10001\))\.?$/i;
 
 export function isAdminSessionError(error: unknown): boolean {
   const candidate = error as { message?: unknown } | null | undefined;

@@ -234,6 +234,13 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
     { candidateId: candidateReference },
     { enabled: isOpen && Boolean(candidate), retry: false },
   );
+  const hideMessageMutation = trpc.adminCandidateManagement.setMessageHidden.useMutation({
+    onSuccess: async (result) => {
+      await utils.adminCandidateManagement.getMessages.invalidate({ candidateId: candidateReference });
+      toast.success(result.hidden ? "Message masqué côté candidat (rien n’est supprimé)." : "Message de nouveau visible par le candidat.");
+    },
+    onError: (error) => toast.error(error.message || "Action impossible."),
+  });
   const replyMutation = trpc.adminCandidateManagement.replyToCandidate.useMutation({
     onSuccess: async () => {
       setMessageText("");
@@ -446,6 +453,20 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                   <div key={message.id} className={`rounded-xl p-3 text-sm ${message.senderRole === "advisor" ? "ml-8 bg-blue-50 text-blue-950" : "mr-8 bg-gray-50 text-gray-800"}`}>
                     <div className="mb-1 flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-wide text-gray-500"><span>{message.senderRole === "advisor" ? "Équipe 3M TRAVEL AGENCY" : "Candidat"}</span><span>{new Date(message.createdAt).toLocaleString("fr-FR")}</span></div>
                     <p className="whitespace-pre-wrap">{message.content}</p>
+                    {message.hiddenFromCandidate && <p className="mt-2 text-[11px] font-bold text-amber-800" data-testid="message-hidden-badge">Masqué côté candidat</p>}
+                    {message.senderRole === "advisor" && (
+                      <button
+                        type="button"
+                        className="mt-2 text-[11px] font-semibold text-slate-600 underline hover:text-slate-900"
+                        data-testid="message-hide-toggle"
+                        disabled={hideMessageMutation.isPending}
+                        onClick={() => {
+                          const hide = !message.hiddenFromCandidate;
+                          const reason = window.prompt(hide ? "Masquer ce message côté candidat (il reste visible pour l’équipe, rien n’est supprimé). Motif :" : "Réafficher ce message côté candidat. Motif :", hide ? "Message envoyé par erreur" : "Réaffichage");
+                          if (reason && reason.trim().length >= 3) hideMessageMutation.mutate({ candidateId: candidateReference, messageId: message.id, hidden: hide, reason: reason.trim() });
+                        }}
+                      >{message.hiddenFromCandidate ? "Réafficher côté candidat" : "Masquer côté candidat"}</button>
+                    )}
                   </div>
                 )) : <p className="text-sm text-gray-500">Aucun message pour ce dossier.</p>}
               </div>

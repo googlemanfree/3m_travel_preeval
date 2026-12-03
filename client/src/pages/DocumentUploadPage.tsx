@@ -197,7 +197,7 @@ export default function DocumentUploadPage() {
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center px-4">
           <CheckCircle2 className="w-20 h-20 text-green-600 mx-auto mb-6" />
           <h2 className="text-3xl font-bold text-gray-900 mb-2">Documents envoyés avec succès !</h2>
-          <p className="text-gray-600 mb-6">Vos documents sont bien enregistrés dans votre dossier. Nos experts les examineront sous 24h.</p>
+          <p className="text-gray-600 mb-6">Vos documents sont bien enregistrés dans votre dossier. Un conseiller les examine dès que possible ; vous êtes averti dans votre espace dès qu’une pièce est validée ou à corriger.</p>
           <p className="text-sm text-gray-500">Redirection vers votre espace en cours...</p>
         </motion.div>
       </div>

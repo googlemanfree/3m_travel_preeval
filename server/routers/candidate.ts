@@ -2,6 +2,7 @@
  * Routeur tRPC — Espace Candidat
  * Gère l'inscription, la connexion, le profil, le dossier, les documents et la messagerie.
  */
+import { loadHiddenMessageIds } from "../services/hiddenMessages";
 import { isJunkMessage } from "../../shared/messageQuality";
 import { deliverCountryFormsForCandidateSafely } from "../services/candidateCountryForms";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
@@ -1580,7 +1581,8 @@ export const candidateRouter = router({
       );
 
     // Messages vides ou de test de l'équipe : masqués côté candidat (jamais supprimés, l'équipe les voit toujours).
-    const readableMsgs = msgs.filter((message) => Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content));
+    const hiddenMessageIds = await loadHiddenMessageIds(db, ctx.candidate.id);
+    const readableMsgs = msgs.filter((message) => !hiddenMessageIds.has(message.id) && (Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content)));
     const messagesWithSignedAttachments = await Promise.all(readableMsgs.map(async (message) => {
       if (!message.attachmentUrl) return message;
       const key = message.attachmentUrl.replace(/^\/manus-storage\//, "");
@@ -3575,7 +3577,8 @@ export const candidateRouter = router({
       }
     }
 
-    const visibleMessageRows = (messageRows as Array<{ content?: string | null; attachmentUrl?: string | null; senderRole?: string | null }>).filter((message) => Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content)) as typeof messageRows;
+    const dashboardHiddenIds = await loadHiddenMessageIds(db, candidate.id);
+    const visibleMessageRows = (messageRows as Array<{ id: number; content?: string | null; attachmentUrl?: string | null; senderRole?: string | null }>).filter((message) => !dashboardHiddenIds.has(message.id) && (Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content))) as typeof messageRows;
     return {
       profileCompletion,
       passportPhotoRequired,

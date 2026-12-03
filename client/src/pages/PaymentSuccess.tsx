@@ -90,7 +90,7 @@ export default function PaymentSuccess() {
             <div className="bg-white/5 border border-white/10 rounded-2xl p-6 text-left space-y-4">
               <h3 className="font-bold text-lg">Prochaines étapes</h3>
               {[
-                { num: "1", text: "Vous recevrez un email de confirmation sous 24h" },
+                { num: "1", text: "Vous recevrez un e-mail de confirmation dès que l’agence aura vérifié le paiement" },
                 { num: "2", text: "Un conseiller vous contactera sur WhatsApp pour la liste des documents" },
                 { num: "3", text: "Préparez vos documents (passeport, CV, diplômes)" },
                 { num: "4", text: "Suivez l'avancement de votre dossier dans votre espace candidat" },
