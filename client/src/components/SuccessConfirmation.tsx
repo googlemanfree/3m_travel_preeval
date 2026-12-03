@@ -77,19 +77,19 @@ Merci d'avoir choisi nos services !
       step: 1,
       title: 'Vérification des documents',
       description: 'Nos experts vérifieront votre demande et vos documents',
-      duration: '24-48 heures',
+      duration: 'Objectif : 24-48 h ouvrées',
     },
     {
       step: 2,
       title: 'Traitement de la demande',
       description: 'Votre demande sera traitée par les autorités compétentes',
-      duration: '3-7 jours',
+      duration: 'Délai fixé par l’autorité',
     },
     {
       step: 3,
       title: 'Délivrance du visa',
       description: 'Vous recevrez votre e-visa par email',
-      duration: '1-2 jours',
+      duration: 'Selon l’autorité',
     },
   ];
 

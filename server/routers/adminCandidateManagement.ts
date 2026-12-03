@@ -2947,7 +2947,40 @@ export const adminCandidateManagementRouter = router({
       if (!candidateId) return [];
       const messages = await db.select().from(candidateMessages).where(eq(candidateMessages.candidateId, candidateId)).orderBy(candidateMessages.createdAt).limit(500);
       await db.update(candidateMessages).set({ isRead: true }).where(eq(candidateMessages.candidateId, candidateId));
-      return messages;
+      const { loadHiddenMessageIds } = await import("../services/hiddenMessages");
+      const hiddenIds = await loadHiddenMessageIds(db, candidateId);
+      return messages.map((message) => ({ ...message, hiddenFromCandidate: hiddenIds.has(message.id) }));
+    }),
+
+  /** Masque (ou réaffiche) un message côté candidat : message envoyé par erreur ou de test. Rien n'est supprimé, l'action est journalisée. */
+  setMessageHidden: publicProcedure
+    .input(z.object({
+      candidateId: z.string().regex(/^(online|agency)_\d+$/),
+      messageId: z.number().int().positive(),
+      hidden: z.boolean(),
+      reason: z.string().trim().min(3).max(200),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+      const candidateId = await resolveCandidateIdForAdmin(input.candidateId);
+      if (!candidateId) throw new TRPCError({ code: "NOT_FOUND", message: "Ce dossier n’est pas encore relié à un compte candidat." });
+      const [message] = await db.select({ id: candidateMessages.id }).from(candidateMessages).where(and(eq(candidateMessages.id, input.messageId), eq(candidateMessages.candidateId, candidateId))).limit(1);
+      if (!message) throw new TRPCError({ code: "NOT_FOUND", message: "Message introuvable pour ce candidat." });
+      const { setMessageHidden } = await import("../services/hiddenMessages");
+      await setMessageHidden(db, { candidateId, messageId: input.messageId, hidden: input.hidden, adminEmail: admin.email, reason: input.reason });
+      const { recordAdminAuditFromContext } = await import("../services/adminAudit");
+      await recordAdminAuditFromContext(ctx as any, {
+        adminAccountId: admin.id ?? null,
+        adminEmail: admin.email,
+        action: input.hidden ? "candidate_message_hidden" : "candidate_message_unhidden",
+        category: "mutation",
+        resourceType: "candidate_message",
+        resourceId: String(input.messageId),
+        details: { candidateId, reason: input.reason },
+      });
+      return { ok: true as const, hidden: input.hidden };
     }),
 
   replyToCandidate: publicProcedure

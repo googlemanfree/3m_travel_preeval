@@ -88,7 +88,7 @@ export default function ConsultationBooking() {
             <CheckCircle2 className="h-10 w-10 text-emerald-600" />
           </div>
           <h1 className="text-3xl font-black text-slate-950">Demande envoyée !</h1>
-          <p className="mt-4 text-slate-600">{slot ? "Votre rendez-vous est réservé. Une confirmation avec un fichier pour votre agenda vient de vous être envoyée à " : "Votre demande de consultation a été reçue. Un conseiller 3M TRAVEL AGENCY vous contactera à "}<strong>{form.email}</strong>{slot ? "." : " dans les 24-48 heures ouvrées."}</p>
+          <p className="mt-4 text-slate-600">{slot ? "Votre rendez-vous est réservé. Une confirmation avec un fichier pour votre agenda vient de vous être envoyée à " : "Votre demande de consultation a été reçue. Un conseiller 3M TRAVEL AGENCY vous contactera à "}<strong>{form.email}</strong>{slot ? "." : " dès que possible (objectif : 24 à 48 h ouvrées, sans engagement ferme)."}</p>
           <a href="/" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800">
             Retour à l'accueil
           </a>
@@ -225,7 +225,7 @@ export default function ConsultationBooking() {
         </Card>
 
         <p className="mt-6 text-center text-xs text-slate-500">
-          Service gratuit · Aucun engagement · Réponse sous 24-48 h ouvrées
+          Service gratuit · Aucun engagement · Réponse dès que possible (objectif : 24 à 48 h ouvrées)
         </p>
       </div>
       <StepsSection title="Comment se déroule la consultation" steps={CONSULTATION_STEPS} tone="slate" testId="consultation-steps" />
