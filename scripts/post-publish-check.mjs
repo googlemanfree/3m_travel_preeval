@@ -10,7 +10,7 @@
 const args = process.argv.slice(2);
 const hashIndex = args.indexOf("--expect-hash");
 const expectedHash = hashIndex >= 0 ? args[hashIndex + 1] : "";
-const base = (args.find((a, i) => a.startsWith("http") && i !== hashIndex + 1) || "https://www.3mtravelagency.com").replace(/\/$/, "");
+const base = (args.find((a, i) => a.startsWith("http") && (hashIndex < 0 || i !== hashIndex + 1)) || "https://www.3mtravelagency.com").replace(/\/$/, "");
 
 // Anciennes mentions, écrites en deux morceaux pour que le test « aucune ancienne mention dans le dépôt » reste vrai.
 const LEGACY = ["RC/YAO/" + "2019/A/2567", "M1124172" + "03369H", "3M Travel Agency" + " SARL", "3M Travel & " + "Services", "3M Travel &amp; " + "Services"];
