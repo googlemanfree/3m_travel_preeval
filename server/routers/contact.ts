@@ -1,4 +1,5 @@
-﻿import { z } from "zod";
+﻿import { COMPANY_PROFILE } from "../../client/src/lib/companyContacts";
+import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
@@ -164,7 +165,7 @@ export const contactRouter = router({
         await sendEmail({
           to: input.email,
           subject: "Confirmation de votre demande - 3M TRAVEL AGENCY",
-          html: `<h2>Merci pour votre demande</h2><p>Bonjour ${esc(input.name)},</p><p>Nous avons bien recu votre demande. Notre equipe vous repondra dans les 24 heures ouvrables.</p><p>Cordialement,<br />L'equipe 3M TRAVEL AGENCY</p>`,
+          html: `<h2>Merci pour votre demande</h2><p>Bonjour ${esc(input.name)},</p><p>Nous avons bien recu votre demande. Notre equipe vous repondra sous 24 heures ouvrees (jours ouvres a Yaounde : ${esc(COMPANY_PROFILE.responseSla.workingDaysLabel)}, hors jours feries).</p><p>Cordialement,<br />L'equipe 3M TRAVEL AGENCY</p>`,
         });
 
         return { success: true, message: CONTACT_SUCCESS_MESSAGE };

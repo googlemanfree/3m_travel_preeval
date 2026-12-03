@@ -322,7 +322,7 @@ export default function PremiumEvaluationForm() {
         </div>
         <h2 className="text-3xl font-bold text-gray-900 mb-3">Formulaire soumis !</h2>
         <p className="text-gray-600 max-w-md mx-auto mb-8">
-          Votre évaluation de profil a été reçue. Notre équipe analysera votre dossier et vous contactera sous 24 heures.
+          Votre évaluation de profil a été reçue. Notre équipe analysera votre dossier et vous contactera sous 24 heures ouvrées.
         </p>
         <Button
           onClick={() => {

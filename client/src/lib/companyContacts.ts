@@ -91,6 +91,8 @@ export const COMPANY_PROFILE = {
   /** Engagement de délai annoncé côté public — à mesurer en opération. */
   responseSla: {
     label: "sous 24 heures ouvrées",
+    /** Jours ouvrés = jours d'ouverture du bureau de Yaoundé (voir offices.cameroon.openingHours : lundi au samedi, dimanche fermé). */
+    workingDaysLabel: "lun–sam",
     definition:
       "Jours ouvrés Yaoundé (lun–sam, hors jours fériés camerounais). Compteur à partir de la réception de l’évaluation ou du message e-mail/WhatsApp complet. Objectif d’accusé ou de première réponse humaine — pas une décision de visa.",
   },

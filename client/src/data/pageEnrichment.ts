@@ -255,6 +255,8 @@ export type TarifsFeeExample = {
   label: string;
   range: string;
   detail: string;
+  /** Mention courte affichée sous le montant (jamais de montant ici : les fourchettes restent dans `range`). */
+  note?: string;
 };
 
 export const TARIFS_FEE_EXAMPLES: TarifsFeeExample[] = [
@@ -262,16 +264,25 @@ export const TARIFS_FEE_EXAMPLES: TarifsFeeExample[] = [
     label: "e-Visa / court séjour simple",
     range: "65 000 – 150 000 FCFA",
     detail: "Ouverture + préparation et dépôt guidé. Exemple typique pour une démarche e-Visa ou un visa court séjour à faible complexité.",
+    note: "Honoraires indicatifs selon le profil, devis écrit avant engagement.",
   },
   {
     label: "Visa Schengen / études Europe",
     range: "200 000 – 450 000 FCFA",
     detail: "Honoraires d’accompagnement (checklist, relecture, protocole, suivi). Hors frais consulaires, biométrie et traductions.",
+    note: "Honoraires indicatifs selon le profil, devis écrit avant engagement.",
   },
   {
-    label: "Canada études ou travail",
+    label: "Canada études",
     range: "350 000 – 800 000 FCFA",
     detail: "Dossier plus dense (pièces, chronologie, suivi prolongé). Le devis précise le périmètre et la formule (intégral, échelonné ou différé).",
+    note: "Selon profil et programme.",
+  },
+  {
+    label: "Canada travail",
+    range: "350 000 – 800 000 FCFA",
+    detail: "Dossier plus dense (pièces, chronologie, suivi prolongé). Le devis précise le périmètre et la formule (intégral, échelonné ou différé).",
+    note: "Selon profil et programme.",
   },
 ];
 

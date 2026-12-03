@@ -1,3 +1,4 @@
+import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -387,7 +388,7 @@ export default function EvaluationResult() {
                     <li>✓ Conseil personnalisé</li>
                     <li>✓ Vérification immédiate</li>
                     <li>✓ Support direct</li>
-                    <li>✓ Agences à Douala & Yaoundé</li>
+                    <li>✓ Bureaux à Yaoundé et Ottawa (Ottawa sur rendez-vous)</li>
                   </ul>
                   <Button
                     onClick={handleScheduleAgency}
@@ -410,24 +411,13 @@ export default function EvaluationResult() {
             </CardTitle>
           </CardHeader>
           <CardContent className="grid md:grid-cols-2 gap-4">
-            <div className="p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-lg mb-2">Douala</h3>
-              <p className="text-sm text-gray-700 mb-2">
-                Adresse: [À confirmer]
-              </p>
-              <p className="text-sm text-gray-700">
-                Horaires: Lun-Ven 09:00-17:00
-              </p>
-            </div>
-            <div className="p-4 bg-purple-50 rounded-lg">
-              <h3 className="font-semibold text-lg mb-2">Yaoundé</h3>
-              <p className="text-sm text-gray-700 mb-2">
-                Adresse: [À confirmer]
-              </p>
-              <p className="text-sm text-gray-700">
-                Horaires: Lun-Ven 09:00-17:00
-              </p>
-            </div>
+            {([COMPANY_PROFILE.offices.cameroon, COMPANY_PROFILE.offices.ottawa] as const).map((office, index) => (
+              <div key={office.label} className={`p-4 rounded-lg ${index === 0 ? "bg-blue-50" : "bg-purple-50"}`} data-testid="evaluation-result-office">
+                <h3 className="font-semibold text-lg mb-2">{office.label}</h3>
+                <p className="text-sm text-gray-700 mb-2">Adresse : {office.addressLines.join(", ")}</p>
+                <p className="text-sm text-gray-700">Horaires : {office.openingHours.join(" · ")}</p>
+              </div>
+            ))}
           </CardContent>
         </Card>
 
