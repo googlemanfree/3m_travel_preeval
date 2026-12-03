@@ -390,7 +390,7 @@ export default function ApprovedReviewsSection() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-8 mb-8">
               <div className="text-center">
                 <p className="text-3xl font-bold text-orange-500">{stats.averageRating}</p>
-                <div className="flex justify-center gap-1 mt-2" aria-label={`${stats.averageRating} / 5`}>
+                <div className="flex justify-center gap-1 mt-2" role="img" aria-label={`${stats.averageRating} / 5`}>
                   {Array.from({ length: 5 }).map((_, index) => (
                     <Star
                       key={index}
@@ -492,7 +492,7 @@ export default function ApprovedReviewsSection() {
             {(() => {
               const review = approvedReviews[carouselIndex % approvedReviews.length];
               return <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                <div className="max-w-3xl"><Quote className="h-9 w-9 text-amber-300" aria-hidden="true" /><p className="mt-4 text-lg font-semibold leading-8 md:text-2xl">“{review.reviewText}”</p><div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-blue-100"><span className="font-black text-white">{review.displayName}</span>{review.destinationCountry && <span>· {review.destinationCountry}</span>}<span className="flex gap-0.5" aria-label={`${review.rating ?? 0} / 5`}>{Array.from({ length: 5 }).map((_, index) => <Star key={index} className={`h-4 w-4 ${index < (review.rating ?? 0) ? "fill-amber-300 text-amber-300" : "text-white/30"}`} aria-hidden="true" />)}</span></div></div>
+                <div className="max-w-3xl"><Quote className="h-9 w-9 text-amber-300" aria-hidden="true" /><p className="mt-4 text-lg font-semibold leading-8 md:text-2xl">“{review.reviewText}”</p><div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-blue-100"><span className="font-black text-white">{review.displayName}</span>{review.destinationCountry && <span>· {review.destinationCountry}</span>}<span className="flex gap-0.5" role="img" aria-label={`${review.rating ?? 0} / 5`}>{Array.from({ length: 5 }).map((_, index) => <Star key={index} className={`h-4 w-4 ${index < (review.rating ?? 0) ? "fill-amber-300 text-amber-300" : "text-white/30"}`} aria-hidden="true" />)}</span></div></div>
                 <div className="flex shrink-0 items-center gap-2"><button type="button" onClick={() => setCarouselIndex((current) => (current - 1 + approvedReviews.length) % approvedReviews.length)} aria-label="Témoignage précédent" className="rounded-full border border-white/30 p-3 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowLeft className="h-5 w-5" /></button><span className="min-w-12 text-center text-sm font-bold" aria-live="polite">{carouselIndex + 1}/{approvedReviews.length}</span><button type="button" onClick={() => setCarouselIndex((current) => (current + 1) % approvedReviews.length)} aria-label="Témoignage suivant" className="rounded-full border border-white/30 p-3 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowRight className="h-5 w-5" /></button></div>
               </div>;
             })()}
@@ -513,7 +513,7 @@ export default function ApprovedReviewsSection() {
                 className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
               >
                 <Quote className="w-8 h-8 text-orange-500 mb-4 opacity-50" aria-hidden="true" />
-                <div className="flex gap-1 mb-3" aria-label={`${review.rating ?? 0} / 5`}>
+                <div className="flex gap-1 mb-3" role="img" aria-label={`${review.rating ?? 0} / 5`}>
                   {Array.from({ length: 5 }).map((_, starIndex) => (
                     <Star
                       key={starIndex}

@@ -489,7 +489,7 @@ export default function Register() {
 
             {/* Nationalité — optionnel */}
             <div>
-              <Label htmlFor="nationality" className="text-sm font-semibold text-gray-700">Nationalité <span className="text-gray-400 font-normal">(optionnel)</span></Label>
+              <Label htmlFor="nationality" className="text-sm font-semibold text-gray-700">Nationalité <span className="text-gray-600 font-normal">(optionnel)</span></Label>
               <div className="relative mt-1">
                 <Globe2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
@@ -508,7 +508,7 @@ export default function Register() {
 
             {/* Mot de passe */}
             <div>
-              <Label htmlFor="password" className="text-sm font-semibold text-gray-700">Mot de passe * <span className="text-gray-400 font-normal">(8 car. min.)</span></Label>
+              <Label htmlFor="password" className="text-sm font-semibold text-gray-700">Mot de passe * <span className="text-gray-600 font-normal">(8 car. min.)</span></Label>
               <div className="relative mt-1">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
@@ -552,7 +552,7 @@ export default function Register() {
                     <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
                       {strength.rules.map(rule => (
                         <span key={rule.text} className={`text-xs flex items-center gap-1 ${
-                          rule.ok ? "text-green-600" : "text-gray-400"
+                          rule.ok ? "text-green-700" : "text-gray-600"
                         }`}>
                           <CheckCircle className={`w-3 h-3 ${rule.ok ? "text-green-500" : "text-gray-300"}`} />
                           {rule.text}
@@ -824,7 +824,7 @@ export default function Register() {
             {/* Séparateur */}
             <div className="flex items-center gap-3 my-4">
               <div className="flex-1 h-px bg-gray-200" />
-              <span className="text-xs text-gray-400 font-medium">OU</span>
+              <span className="text-xs text-gray-600 font-medium">OU</span>
               <div className="flex-1 h-px bg-gray-200" />
             </div>
 
@@ -892,7 +892,7 @@ export default function Register() {
                 Se connecter
               </Link>
             </p>
-            <p className="text-xs text-gray-400 mt-3">
+            <p className="text-xs text-gray-600 mt-3">
               <Link href="/" className="hover:underline">← Retour à l'accueil</Link>
             </p>
           </div>

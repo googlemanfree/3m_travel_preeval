@@ -44,3 +44,25 @@ describe("photos adaptées à l'écran (srcset)", () => {
     }
   });
 });
+
+describe("page Canada : photos hébergées par le site (plus de dépendance au serveur Manus)", () => {
+  const page = src("client/src/pages/Canada.tsx");
+
+  it("n'utilise plus aucune image /manus-storage et déclare srcSet + dimensions", () => {
+    expect(page).not.toContain("/manus-storage/");
+    for (const name of ["canada-toronto-skyline", "canada-etudiants-campus", "canada-montagnes-rocheuses"]) {
+      expect(page, name).toContain(`/photos-canada/${name}.jpg`);
+      expect(page, name).toContain(`photoSrcSet("/photos-canada/${name}.jpg")`);
+    }
+    expect(page).toContain("srcSet={photoSrcSet(item.src)}");
+  });
+
+  it("les trois photos ont été rapatriées en 1280 px, légères, avec leurs versions 480 et 800 px", () => {
+    for (const name of ["canada-toronto-skyline", "canada-etudiants-campus", "canada-montagnes-rocheuses"]) {
+      const jpg = statSync(join(PUBLIC, "photos-canada", `${name}.jpg`)).size;
+      expect(jpg, name).toBeLessThan(200 * 1024);
+      expect(statSync(join(PUBLIC, "photos-canada", `${name}-480.webp`)).size).toBeLessThan(30 * 1024);
+      expect(statSync(join(PUBLIC, "photos-canada", `${name}-800.webp`)).size).toBeLessThan(70 * 1024);
+    }
+  });
+});

@@ -506,6 +506,7 @@ export default function Contact() {
                     <Input
                       type="text"
                       name="name"
+                      autoComplete="name"
                       aria-label="Nom complet"
                       aria-invalid={Boolean(hasAttemptedSubmit && fieldErrors.name)}
                       aria-describedby="contact-name-help"
@@ -528,6 +529,8 @@ export default function Contact() {
                     <Input
                       type="email"
                       name="email"
+                      autoComplete="email"
+                      inputMode="email"
                       aria-label="E-mail"
                       aria-invalid={Boolean(hasAttemptedSubmit && fieldErrors.email)}
                       aria-describedby="contact-email-help"
@@ -553,6 +556,8 @@ export default function Contact() {
                     <Input
                       type="tel"
                       name="phone"
+                      autoComplete="tel"
+                      inputMode="tel"
                       aria-label="Téléphone"
                       value={formData.phone}
                       onChange={handleInputChange}

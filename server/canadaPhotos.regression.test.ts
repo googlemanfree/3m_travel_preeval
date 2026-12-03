@@ -43,7 +43,7 @@ describe("page Canada : photos et crédits", () => {
   });
 
   it("conserve les visuels existants et les textes protégés par les tests précédents", () => {
-    expect(page).toContain("/manus-storage/canada-hero-original_5fe49ae0.jpg");
+    expect(page).toContain("/photos-canada/canada-toronto-skyline.jpg");
     expect(page).toContain('id="simulateur-crs-canada"');
     expect(page).toContain("jamais de garantir une décision d’IRCC");
   });
