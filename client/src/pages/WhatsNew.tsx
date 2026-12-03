@@ -8,7 +8,7 @@ import { SITE_UPDATES } from "@/data/siteUpdates";
 /** « Quoi de neuf » : changements de règles et de contenu, datés, rédigés et publiés par l'équipe. */
 export default function WhatsNew() {
   useEffect(() => {
-    setPageSeo({ title: "Quoi de neuf : changements de règles et de contenu | 3M TRAVEL AGENCY", description: "Les derniers changements de règles, de procédures et de contenu relevés par 3M TRAVEL AGENCY, avec leur date et la page concernée." });
+    setPageSeo({ title: "Quoi de neuf : changements de règles | 3M TRAVEL AGENCY", description: "Les derniers changements de règles, de procédures et de contenu relevés par 3M TRAVEL AGENCY, avec leur date et la page concernée." });
   }, []);
   const updates = trpc.adminContent.publicUpdates.useQuery(undefined, { retry: false });
   // mises à jour de l'équipe (administration) + mises à jour éditoriales vérifiées du dépôt, de la plus récente à la plus ancienne

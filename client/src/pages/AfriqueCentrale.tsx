@@ -13,8 +13,8 @@ const WHATSAPP = "https://wa.me/237698104832?text=" + encodeURIComponent("Bonjou
 export default function AfriqueCentrale() {
   useEffect(() => {
     setPageSeo({
-      title: "Mobilité internationale depuis l’Afrique centrale | 3M TRAVEL AGENCY",
-      description: "Études, travail, voyage et visas depuis le Cameroun, le Gabon, le Congo, la RDC, le Tchad : évaluation gratuite, dossier préparé pièce par pièce, suivi à distance et honoraires clairs en FCFA.",
+      title: "Mobilité depuis l’Afrique centrale | 3M TRAVEL AGENCY",
+      description: "Études, travail, voyage et visas depuis le Cameroun, le Gabon, le Congo, la RDC, le Tchad : évaluation gratuite, dossier suivi à distance, honoraires en FCFA.",
     });
   }, []);
   return (
