@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { setPageSeo } from '@/lib/pageSeo';
 import { ChecklistSection, FaqSection, StepsSection } from '@/components/PageEnrichment';
 import { buildEvisaCountryFaq, EVISA_COUNTRY_CHECKS, EVISA_COUNTRY_ERRORS, EVISA_COUNTRY_REFUSAL_STEPS } from '@/data/contentCampaignEvisa';
+import { photoSrcSet } from "@/lib/responsivePhoto";
 
 export default function EvisaDetailPage() {
   const [, params] = useRoute<{ evisaId: string }>('/evisa/:evisaId');
@@ -107,6 +108,8 @@ export default function EvisaDetailPage() {
           <div className="absolute inset-0 z-0">
             {heroImage ? <img
               src={heroImage}
+              srcSet={photoSrcSet(heroImage)}
+              sizes="(max-width: 1024px) 100vw, 1024px"
               alt={cityPhoto?.alt ?? destination.country}
               loading="eager"
               decoding="async"

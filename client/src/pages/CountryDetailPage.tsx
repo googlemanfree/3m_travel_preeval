@@ -33,6 +33,7 @@ import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePageReviewed } from "@/hooks/usePageReview";
+import { photoSrcSet } from "@/lib/responsivePhoto";
 
 export default function CountryDetailPage() {
   // Une date de vérification n'est affichée que si la page est marquée relue dans le registre de relecture (admin).
@@ -248,10 +249,17 @@ export default function CountryDetailPage() {
         >
           <picture className="absolute inset-0 block">
             {procedureMobileImage && (
-              <source media="(max-width: 767px)" srcSet={procedureMobileImage} type="image/webp" />
+              <source
+                media="(max-width: 767px)"
+                srcSet={photoSrcSet(procedureMobileImage) ?? procedureMobileImage}
+                sizes={photoSrcSet(procedureMobileImage) ? "100vw" : undefined}
+                type={photoSrcSet(procedureMobileImage) ? undefined : "image/webp"}
+              />
             )}
             <img
               src={procedureImage}
+              srcSet={photoSrcSet(procedureImage)}
+              sizes="(max-width: 1024px) 100vw, 1024px"
               alt={`Illustration mobilité internationale pour ${country.name}`}
               loading="eager"
               decoding="async"

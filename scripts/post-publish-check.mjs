@@ -155,5 +155,38 @@ try {
   line(bad.length === 0, "Image de partage en JPEG/PNG (pas de SVG)", bad.join(" ; ") || "6 pages vérifiées");
 } catch (error) { line(false, "Image de partage", String(error)); }
 
+// --- Budget d'images (navigateur, format téléphone) : aucune image de plus de 150 Ko, pas de requête Facebook avant clic.
+// Étape ignorée (sans échec) si Playwright n'est pas installé : le reste du contrôle ne dépend que de requêtes GET.
+try {
+  let chromium = null;
+  try { chromium = (await import("node:module")).createRequire(`${process.cwd()}/package.json`)("playwright").chromium; } catch { /* Playwright absent */ }
+  if (!chromium) {
+    console.log("• Budget d'images ignoré : Playwright n'est pas installé ici");
+  } else {
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    const MAX_IMAGE_KB = 150;
+    const problems = [];
+    for (const path of ["/", "/vols", "/procedures/france-etudes", "/evisa/madagascar", "/canada", "/canada/crs"]) {
+      const page = await context.newPage();
+      const heavy = [];
+      let facebook = 0;
+      page.on("response", (response) => {
+        const kb = Math.round(Number(response.headers()["content-length"] || 0) / 1024);
+        if (/image\//.test(response.headers()["content-type"] || "") && kb > MAX_IMAGE_KB) heavy.push(`${kb} Ko ${response.url().split("?")[0].split("/").pop()}`);
+        if (/facebook\.com/.test(response.url())) facebook += 1;
+      });
+      await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+      await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 100)); } });
+      await page.waitForTimeout(600);
+      if (heavy.length) problems.push(`${path} : ${heavy.join(", ")}`);
+      if (facebook) problems.push(`${path} : ${facebook} requête(s) Facebook sans clic`);
+      await page.close();
+    }
+    await browser.close();
+    line(problems.length === 0, `Budget d'images (≤ ${MAX_IMAGE_KB} Ko, sans Facebook avant clic)`, problems.join(" ; ") || "6 pages vérifiées au format téléphone");
+  }
+} catch (error) { line(false, "Budget d'images", String(error)); }
+
 console.log(failures === 0 ? "\nOK : tout est conforme." : `\n${failures} point(s) à corriger.`);
 process.exit(failures === 0 ? 0 : 1);
