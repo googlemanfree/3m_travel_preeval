@@ -10,8 +10,13 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 
+const PASSPORT_PHOTO_MESSAGE = /photo de profil type passeport/i;
+
 export default function ClientMessagesPanel() {
   const { candidate, isAuthenticated } = useCandidateAuth();
+  const profileQuery = trpc.candidate.getProfile.useQuery(undefined, { enabled: isAuthenticated && Boolean(candidate), staleTime: 60_000, retry: false, refetchOnWindowFocus: false });
+  // Photo type passeport : « traitée » dès que l'obligation est levée (dépôt accepté) ; sinon on explique que la photo de profil ne la remplace pas.
+  const passportPhotoDone = Boolean(profileQuery.data) && !(profileQuery.data as { passportPhotoRequired?: boolean } | undefined)?.passportPhotoRequired;
   const [content, setContent] = useState("");
   const [search, setSearch] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -113,6 +118,11 @@ export default function ClientMessagesPanel() {
                 )}
                 <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm ${isCandidate ? "rounded-br-md bg-blue-800 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                  {!isCandidate && PASSPORT_PHOTO_MESSAGE.test(message.content) && (
+                    passportPhotoDone
+                      ? <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900" data-testid="passport-photo-message-done">✔ Traité : votre photo type passeport a bien été reçue. Rien à faire.</p>
+                      : <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-950" data-testid="passport-photo-message-todo">Votre photo de profil actuelle est conservée, mais elle ne remplace pas la photo type passeport demandée (fond uni clair, visage de face, expression neutre). <a className="font-bold underline" href="/mon-espace?section=profile">Déposer ma photo type passeport</a></p>
+                  )}
                   <p className={`mt-2 flex items-center gap-1 text-[11px] ${isCandidate ? "text-blue-100" : "text-slate-600"}`}>
                     {isCandidate ? <UserRound className="h-3 w-3" aria-hidden="true" /> : <Headphones className="h-3 w-3" aria-hidden="true" />}
                     {isCandidate ? "Vous" : "Équipe 3M TRAVEL AGENCY"} · {new Date(message.createdAt).toLocaleString("fr-FR")}

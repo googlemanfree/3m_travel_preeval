@@ -7,7 +7,7 @@ const source = readFileSync(resolve(process.cwd(), "client/src/components/Candid
 describe("checklist client : progression et export PDF", () => {
   it("affiche une jauge globale accessible avec le nombre d’étapes", () => {
     expect(source).toContain("Avancement global");
-    expect(source).toContain("completedStepCount}/{journey.steps.length} étapes");
+    expect(source).toContain("{shownStepCount}/{shownStepTotal} étapes terminées");
     expect(source).toContain('role="progressbar"');
     expect(source).toContain("aria-valuenow={progress}");
   });

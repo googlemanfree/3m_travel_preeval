@@ -1,3 +1,6 @@
+import ClientSpaceMore from "@/components/ClientSpaceMore";
+import { setPageSeo } from "@/lib/pageSeo";
+import ProcedureToConfirmNotice from "@/components/ProcedureToConfirmNotice";
 import { isWorkProcedure } from "@shared/procedureVocabulary";
 import ClientAgencyEvaluationsCard from "@/components/ClientAgencyEvaluationsCard";
 import ClientProcedureCircuitCard from "@/components/ClientProcedureCircuitCard";
@@ -98,6 +101,10 @@ export { clientDossierStatusSummary, type ClientDossierStatusSummary };
 
 export default function EvaluationSpace() {
   const [location, setLocation] = useLocation();
+  // Titre de l'onglet : sans cela, « Connexion | … » (page précédente) restait affiché dans Mon espace.
+  useEffect(() => {
+    setPageSeo({ title: "Mon espace | 3M TRAVEL AGENCY", description: "Espace privé de suivi de votre dossier, de vos pièces, de vos rendez-vous et de vos messages avec 3M TRAVEL AGENCY." });
+  }, []);
   const searchParams = new URLSearchParams(location.split("?")[1] || "");
   const section = searchParams.get("section") || "overview";
   const validSections = ["overview", "dossier", "signatures", "documents", "notifications", "profile", "messages"] as const;
@@ -712,6 +719,16 @@ export default function EvaluationSpace() {
       paymentConfirmed: procedurePaymentConfirmed,
     },
   });
+  // Pourcentage d'avancement : UN seul calcul (journeyProgress) pour le dossier affiché ; les autres dossiers utilisent le même moteur.
+  const summaryFor = (dossier: (typeof onlineDossiers)[number]) => {
+    const base = clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned);
+    if (dossier.dossierNumber && dossier.dossierNumber === cProfile.dossierNumber) return { ...base, progress: journeyProgress.percent };
+    const own = describeDossierProgress({
+      destination: (dossier as any).destination, visaType: (dossier as any).visaType, procedureLabel: (dossier as any).visaType,
+      dossierStatus: dossier.dossierStatus, milestones: { paymentConfirmed: String(dossier.paymentStatus).toUpperCase() === "SUCCESS" },
+    });
+    return { ...base, progress: own.refused ? base.progress : own.percent };
+  };
   const clarificationReadyToUpload = documentClarifications.find(
     (item) => item.canUpload && typeof item.id === "number" && item.documentLabel?.trim(),
   );
@@ -849,7 +866,7 @@ export default function EvaluationSpace() {
             <span className="mr-1 text-xs font-semibold text-slate-600">Mes dossiers ({onlineDossiers.length}/5) :</span>
             {onlineDossiers.map((dossier) => {
               const isSelected = dossier.dossierNumber === (selectedDossierNumber ?? activeTreatmentDossierNumber ?? activeDossier?.dossierNumber ?? activeAgencyDossier?.dossierNumber);
-              const status = clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned);
+              const status = summaryFor(dossier);
               return (
                 <button
                   key={dossier.dossierNumber ?? dossierSwitcherLabel(dossier)}
@@ -907,7 +924,7 @@ export default function EvaluationSpace() {
               <h2 id="global-dossiers-summary-title" className="premium-section-title mt-1 text-lg sm:text-xl">Résumé de vos dossiers ouverts</h2>
               <p className="premium-copy mt-1 text-sm">{onlineDossiers.length} dossier{onlineDossiers.length > 1 ? "s" : ""} suivi{onlineDossiers.length > 1 ? "s" : ""} par 3M TRAVEL AGENCY{onlineDossiers.length > 1 ? " — un dossier = un paiement distinct" : " — votre dossier actif n’est pas modifié par cet écran"}. Prochaine action affichée pour chaque dossier.</p>
             </div>
-            <span className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-blue-800 shadow-sm">{Math.round(onlineDossiers.reduce((total, dossier) => total + clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned).progress, 0) / onlineDossiers.length)} % moyen</span>
+            <span className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-blue-800 shadow-sm">{Math.round(onlineDossiers.reduce((total, dossier) => total + summaryFor(dossier).progress, 0) / onlineDossiers.length)} % moyen</span>
           </div>
           {hasSiblingUnpaidProcedure && (
             <p className="mt-3 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-950" data-testid="per-dossier-payment-reminder" role="status">
@@ -920,7 +937,7 @@ export default function EvaluationSpace() {
           <div className="mt-4"><ClientAgencyEvaluationsCard /></div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {onlineDossiers.map((dossier) => {
-              const status = clientDossierStatusSummary(dossier.dossierStatus, dossier.paymentStatus, dossier.agreementSigned);
+              const status = summaryFor(dossier);
               return <button key={`summary-${dossier.dossierNumber ?? dossierSwitcherLabel(dossier)}`} type="button" onClick={() => activateDossier(dossier.dossierNumber)} className="rounded-2xl border border-white bg-white/90 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
                 <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-black text-slate-900">{dossierSwitcherLabel(dossier)}</p><p className="mt-1 font-mono text-[11px] text-slate-500">{dossier.dossierNumber}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-black ${status.tone}`}>{status.label}</span></div>
                 <div className="mt-3 flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all duration-300" style={{ width: `${status.progress}%` }} /></div><span className="text-xs font-black text-blue-800">{status.progress}%</span></div>
@@ -932,6 +949,7 @@ export default function EvaluationSpace() {
             <ClientPaymentStatusTable
               dossiers={onlineDossiers}
               selectedDossierNumber={selectedDossierNumber ?? activeDossier?.dossierNumber ?? activeAgencyDossier?.dossierNumber ?? null}
+              progressFor={(dossier) => summaryFor(dossier as (typeof onlineDossiers)[number]).progress}
               onSelect={(dossierNumber) => activateDossier(dossierNumber)}
               dossierLabel={dossierSwitcherLabel}
             />
@@ -997,6 +1015,155 @@ export default function EvaluationSpace() {
           {activeTab === "overview" && (
             <div className="space-y-6">
               <NextStepCard step={nextStep} onAct={actOnNextStep} />
+              <ClientCaseHero enabled={isAuthenticated} />
+              <ProcedureToConfirmNotice destination={primaryDestination} procedure={journeyVisaType || journeyProcedureLabel} whatsappHref={advisorWhatsAppUrl} onEvaluation={() => setLocation("/evaluation?source=client-space")} />
+              {evaluationRequired && (
+                <Card className="border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-white to-amber-50 p-6 shadow-md" role="region" aria-labelledby="quick-evaluation-title">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-4">
+                      <span className="rounded-2xl bg-violet-600 p-3 text-white shadow-sm"><Sparkles className="h-6 w-6" aria-hidden="true" /></span>
+                      <div>
+                        <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Étape obligatoire</p>
+                        <h2 id="quick-evaluation-title" className="mt-1 text-xl font-black text-slate-950">Évaluation rapide à compléter</h2>
+                        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">Votre dossier ne peut pas avancer avant la soumission et la validation humaine de votre évaluation. Commencez maintenant depuis votre espace.</p>
+                      </div>
+                    </div>
+                    <Button type="button" onClick={openEvaluation} className="h-12 shrink-0 bg-violet-700 px-5 text-white hover:bg-violet-800"><Sparkles className="mr-2 h-4 w-4" />Faire mon évaluation</Button>
+                  </div>
+                </Card>
+              )}
+              {agreementAfterPaymentRequired && (
+                <Card className="border border-amber-300 bg-gradient-to-r from-amber-50 via-white to-blue-50 p-4 shadow-sm sm:p-5" role="region" aria-labelledby="agreement-after-payment-title">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-4"><span className="rounded-2xl bg-amber-700 p-3 text-white"><ShieldCheck className="h-6 w-6" aria-hidden="true" /></span><div><p className="text-xs font-black uppercase tracking-[0.16em] text-amber-800">Paiement confirmé · action requise</p><h2 id="agreement-after-payment-title" className="mt-1 text-lg font-black text-slate-950">Signez votre protocole d’accord</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-700">Votre paiement est enregistré. Une signature d’environ une minute, puis le traitement de votre dossier peut commencer.</p></div></div>
+                    <Button type="button" onClick={openProtocol} className="h-11 w-full shrink-0 bg-amber-700 px-5 text-white hover:bg-amber-800 sm:w-auto"><ShieldCheck className="mr-2 h-4 w-4" />Ouvrir le protocole</Button>
+                  </div>
+                </Card>
+              )}
+              {procedurePaymentConfirmed && !(workflow as any)?.paymentReceiptApproved ? (
+                <Card className="border-amber-200 bg-amber-50/70 p-4 shadow-sm" data-testid="client-payment-receipt-note" role="status">
+                  <p className="text-sm font-semibold text-amber-950">Reçu en cours de validation agence</p>
+                  <p className="mt-1 text-xs text-amber-900">Dès signature, le reçu apparaît ici et dans vos notifications. Votre dossier actif n’est pas modifié depuis cet écran.</p>
+                </Card>
+              ) : null}
+              <DossierPaymentCard
+                dossierNumber={paymentDossierNumber}
+                amount={(activeDossier as any)?.paymentAmount}
+                currency={(activeDossier as any)?.paymentCurrency}
+                confirmed={procedurePaymentConfirmed}
+                requested={Boolean(workflow?.paymentOpeningRequested || workflow?.activationRequested)}
+                receiptApproved={Boolean((workflow as any)?.paymentReceiptApproved)}
+                receiptApprovedAt={(workflow as any)?.paymentReceiptApprovedAt ?? null}
+                receiptAmountLabel={(workflow as any)?.paymentReceiptAmount ?? null}
+              />
+              {passportPhotoRequired ? (
+                <Card className="border-amber-300 bg-amber-50 p-5" data-testid="passport-photo-required-overview" role="region" aria-labelledby="passport-photo-required-title">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p id="passport-photo-required-title" className="font-bold text-amber-950">Photo type passeport obligatoire</p>
+                      <p className="mt-1 text-sm text-amber-900">
+                        Dossier visa travail actif : déposez une photo type passeport. Elle remplace automatiquement votre photo de profil pour les employeurs et agences de placement.
+                      </p>
+                    </div>
+                    <Button
+                      onClick={() => { setActiveTab("profile"); setLocation("/mon-espace?section=profile"); }}
+                      className="bg-amber-700 text-white hover:bg-amber-800"
+                      data-testid="passport-photo-go-profile"
+                    >
+                      Déposer ma photo
+                    </Button>
+                  </div>
+                </Card>
+              ) : portraitIsMissing ? (
+                <Card className="border-amber-200 bg-amber-50 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-amber-950">Complétez votre profil</p>
+                      <p className="text-sm text-amber-800">Ajoutez votre portrait pour faciliter l’identification de votre dossier par l’agence.</p>
+                    </div>
+                    <Button onClick={() => { setActiveTab("profile"); setLocation("/mon-espace?section=profile"); }} className="bg-amber-700 text-white hover:bg-amber-800">Compléter</Button>
+                  </div>
+                </Card>
+              ) : null}
+              <ClientAdvisorWhatsApp dossierNumber={paymentDossierNumber || displayReference} fullName={cProfile.fullName} />
+              <section className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]" aria-label="Résumé du dossier et documents synchronisés">
+                <Card className="border-blue-200 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 p-6 text-white shadow-lg">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-200">Statut actuel du dossier</p>
+                      <h2 className="mt-2 text-2xl font-black">{currentDossierStatusLabel}</h2>
+                      {journeyProgress.stepNumber !== null && (
+                        <div className="mt-3" data-testid="journey-progress">
+                          <p className="text-sm font-bold text-white">Étape {journeyProgress.stepNumber} sur {journeyProgress.stepCount} : {journeyProgress.stepLabel}</p>
+                          <div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Avancement de la procédure" aria-valuemin={0} aria-valuemax={100} aria-valuenow={journeyProgress.percent}><div className="h-full rounded-full bg-amber-300" style={{ width: `${journeyProgress.percent}%` }} /></div>
+                          {journeyProgress.nextStepLabel && <p className="mt-1.5 text-xs text-blue-200">Étape suivante : {journeyProgress.nextStepLabel}</p>}
+                        </div>
+                      )}
+                      <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Votre dossier est suivi par l’agence. Les étapes sont mises à jour après validation humaine de chaque élément.</p>
+                    </div>
+                    <span className="rounded-2xl bg-white/15 p-3" aria-hidden="true"><TrendingUp className="h-7 w-7 text-amber-300" /></span>
+                  </div>
+                  <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-sm text-blue-100">
+                    <span><strong className="text-white">{formerAccountReference ? "Numéro de dossier :" : "Référence de compte :"}</strong> {displayReference || "En attribution"}{formerAccountReference ? <span className="ml-2 text-xs opacity-70">(ancienne référence de compte : {formerAccountReference})</span> : null}</span>
+                    <span><strong className="text-white">Destination{preferredDestinationsList.length > 1 ? "s" : ""} :</strong> {preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).length > 0 ? preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).join(", ") : (isUnspecifiedDestination(cProfile.destination) ? "À préciser" : cProfile.destination)}</span>
+                  </div>
+                  <Button type="button" onClick={() => switchToSection("dossier")} className="mt-5 bg-white text-blue-950 hover:bg-blue-50"><FolderOpen className="mr-2 h-4 w-4" />Voir les étapes</Button>
+                  <div className="mt-5 border-t border-white/15 pt-4" aria-label="Historique simplifié des étapes validées"><p className="text-xs font-black uppercase tracking-[0.14em] text-blue-200">Étapes validées récemment</p>{validatedSteps.length === 0 ? <p className="mt-2 text-xs text-blue-100">Aucune étape validée n’est encore enregistrée.</p> : <ol className="mt-3 space-y-2">{validatedSteps.map((entry: any) => <li key={entry.id} className="flex items-start gap-2 text-xs text-blue-50"><span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-black text-blue-950">✓</span><span><strong className="text-white">{String(entry.newStatus).replaceAll("_", " ")}</strong><span className="ml-2 text-blue-200">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</span></span></li>)}</ol>}</div>
+                </Card>
+                <Card className="border-emerald-200 bg-emerald-50/70 p-6 shadow-sm" role="region" aria-labelledby="agency-sync-title">
+                  <div className="flex items-start justify-between gap-3">
+                    <div><p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-800">Coffre-fort documentaire</p><h2 id="agency-sync-title" className="mt-2 text-xl font-black text-slate-950">Pièces synchronisées et manquantes</h2></div>
+                    <span className="rounded-2xl bg-emerald-700 p-3 text-white" aria-hidden="true"><FileText className="h-6 w-6" /></span>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-slate-700">Les pièces publiées depuis l’agence vers votre coffre apparaissent avec leur statut. {documentsActionCount > 0 ? `${documentsActionCount} pièce(s) à compléter ou corriger.` : "Checklist à jour ou en attente d’orientation."} Accès sécurisé · notifications · conservation selon la politique de confidentialité.</p>
+                  <div className="mt-4 grid grid-cols-3 gap-3"><div className="rounded-xl bg-white p-3"><p className="text-xs font-semibold text-slate-500">Par l’agence</p><p className="mt-1 text-2xl font-black text-emerald-800">{agencyDocumentCount}</p></div><div className="rounded-xl bg-white p-3"><p className="text-xs font-semibold text-slate-500">Depuis votre espace</p><p className="mt-1 text-2xl font-black text-slate-900">{candidateDocumentCount}</p></div><div className="rounded-xl bg-white p-3"><p className="text-xs font-semibold text-slate-500">À compléter</p><p className="mt-1 text-2xl font-black text-amber-800">{documentsActionCount}</p></div></div>
+                  <Button type="button" variant="outline" onClick={() => switchToSection("documents")} className="mt-4 border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100"><FileText className="mr-2 h-4 w-4" />Ouvrir le coffre documentaire</Button>
+                </Card>
+              </section>
+              <section aria-labelledby="client-priority-title">
+                <Card className={`border p-5 shadow-sm ${priorityTone}`} data-testid="client-priority-mirror">
+                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+                    <div className="flex min-w-0 gap-3">
+                      <span className="shrink-0 rounded-xl bg-white/80 p-3 shadow-sm"><PriorityIcon className="h-5 w-5" aria-hidden="true" /></span>
+                      <div>
+                        <p className="text-xs font-black uppercase tracking-[0.16em] opacity-75">{nextStep.eyebrow}</p>
+                        <h3 id="client-priority-title" className="mt-1 text-lg font-black">{nextStep.title}</h3>
+                        <p className="mt-2 max-w-2xl text-sm leading-6 opacity-90">{nextStep.description}</p>
+                        <p className="mt-2 text-xs leading-5 opacity-80">Lecture seule des dossiers actifs : les statuts restent ceux validés par l’agence. Aucune réécriture automatique ici.</p>
+                      </div>
+                    </div>
+                    {nextStep.actionLabel ? (
+                      <Button type="button" onClick={() => actOnNextStep(nextStep)} className="h-11 shrink-0 bg-slate-950 text-white hover:bg-slate-800">
+                        {nextStep.actionLabel}<ChevronRight className="ml-2 h-4 w-4" />
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className="mt-5 grid gap-2 border-t border-current/15 pt-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <button type="button" onClick={() => switchToSection("dossier")} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                      <span className="block text-xs font-semibold opacity-70">{formerAccountReference ? "Référence de dossier" : "Référence de compte"}</span><span className="mt-1 block font-mono">{displayReference || "En cours d’attribution"}</span>{!formerAccountReference && <span className="mt-1 block text-[11px] opacity-70">Votre numéro de dossier « 3M-… » vous sera attribué à l’activation de votre dossier.</span>}
+                    </button>
+                    <button type="button" onClick={() => switchToSection("documents")} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                      <span className="block text-xs font-semibold opacity-70">Pièces de la checklist reçues</span><span className="mt-1 block" data-testid="overview-checklist-received">{checklistReceived}/{checklistSummary.total}</span><span className="mt-0.5 block text-[11px] font-medium opacity-70">{stats.totalDocuments} fichier{stats.totalDocuments > 1 ? "s" : ""} dans votre espace (reçus et bilans compris)</span>
+                    </button>
+                    <button type="button" onClick={() => switchToSection("messages")} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                      <span className="block text-xs font-semibold opacity-70">Messagerie</span><span className="mt-1 block">{stats.unreadMessages ? `${stats.unreadMessages} non lu${stats.unreadMessages > 1 ? "s" : ""}` : "À jour"}</span>
+                    </button>
+                    <button type="button" onClick={handleManualRefresh} disabled={isRefreshing} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                      <span className="block text-xs font-semibold opacity-70">Synchronisation</span><span className="mt-1 flex items-center gap-1.5">{isRefreshing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}{lastSyncedAt ? `Mise à jour à ${new Date(lastSyncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "Actualiser"}</span>
+                    </button>
+                  </div>
+                </Card>
+              </section>
+
+              <section aria-label="Documents recommandés à compléter">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="text-lg font-bold text-gray-900">Documents à compléter</h3><p className="text-sm text-gray-600">Les pièces complémentaires dépendent de votre destination et restent à confirmer par l’agence.</p></div>
+                  <Button type="button" variant="outline" onClick={() => { setActiveTab("documents"); setLocation("/mon-espace?section=documents"); }}><FileText className="mr-2 h-4 w-4" />Ajouter mes documents</Button>
+                </div>
+                <DossierDocumentChecklist scope={checklistScope} destination={primaryDestination} projectType={latestEvaluation?.projectType} documents={checklistDocuments} customRequirements={customRequirements} clarifications={documentClarifications} onOpenDocuments={() => switchToSection("documents")} onRequestClarification={openDocumentClarification} onUploaded={refreshDocuments} />
+              </section>
+
+              <ClientSpaceMore>
               {agencyProofDocuments.length > 0 ? (
                 <Card className="border-emerald-200 bg-emerald-50/60 p-5 shadow-sm" data-testid="client-agency-proofs" role="region" aria-labelledby="client-agency-proofs-title">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1017,24 +1184,7 @@ export default function EvaluationSpace() {
                   </div>
                 </Card>
               ) : null}
-              {procedurePaymentConfirmed && !(workflow as any)?.paymentReceiptApproved ? (
-                <Card className="border-amber-200 bg-amber-50/70 p-4 shadow-sm" data-testid="client-payment-receipt-note" role="status">
-                  <p className="text-sm font-semibold text-amber-950">Reçu en cours de validation agence</p>
-                  <p className="mt-1 text-xs text-amber-900">Dès signature, le reçu apparaît ici et dans vos notifications. Votre dossier actif n’est pas modifié depuis cet écran.</p>
-                </Card>
-              ) : null}
-              <ClientAdvisorWhatsApp dossierNumber={paymentDossierNumber || displayReference} fullName={cProfile.fullName} />
               <WelcomeJourneyCard evaluationRequired={evaluationRequired} checklistMissing={checklistSummary.missing + checklistSummary.replace} checklistTotal={checklistSummary.total} paymentConfirmed={procedurePaymentConfirmed} agreementSigned={Boolean(workflow?.agreementSigned)} accountAgeDays={cProfile.createdAt ? Math.floor((Date.now() - new Date(cProfile.createdAt as any).getTime()) / 86_400_000) : 0}  procedureKind={resolveProcedureKind(journeyVisaType || journeyProcedureLabel)} onGo={(step) => { if (step === "evaluation") setLocation("/evaluation?source=client-space"); else if (step === "documents") setLocation("/mon-espace?section=documents"); else if (step === "signature") setLocation("/mon-espace?section=signatures"); else setLocation("/mon-espace?section=overview"); }} />
-              <DossierPaymentCard
-                dossierNumber={paymentDossierNumber}
-                amount={(activeDossier as any)?.paymentAmount}
-                currency={(activeDossier as any)?.paymentCurrency}
-                confirmed={procedurePaymentConfirmed}
-                requested={Boolean(workflow?.paymentOpeningRequested || workflow?.activationRequested)}
-                receiptApproved={Boolean((workflow as any)?.paymentReceiptApproved)}
-                receiptApprovedAt={(workflow as any)?.paymentReceiptApprovedAt ?? null}
-                receiptAmountLabel={(workflow as any)?.paymentReceiptAmount ?? null}
-              />
               <ReviewInviteCard approved={["approuve", "visa_approuve"].includes(String(cProfile.dossierStatus))} destination={primaryDestination} visaType={(cProfile as any).visaType} />
               <FlightAfterVisaCard approved={["approuve", "visa_approuve"].includes(String(cProfile.dossierStatus)) || ["approuve", "visa_approuve"].includes(String((activeDossier as any)?.status ?? (activeDossier as any)?.dossierStatus))} destination={primaryDestination} />
               <MyFlightRequestsCard />
@@ -1124,59 +1274,14 @@ export default function EvaluationSpace() {
                   <CandidateOpportunitiesCard />
                 </>
               )}
-              {passportPhotoRequired ? (
-                <Card className="border-amber-300 bg-amber-50 p-5" data-testid="passport-photo-required-overview" role="region" aria-labelledby="passport-photo-required-title">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p id="passport-photo-required-title" className="font-bold text-amber-950">Photo type passeport obligatoire</p>
-                      <p className="mt-1 text-sm text-amber-900">
-                        Dossier visa travail actif : déposez une photo type passeport. Elle remplace automatiquement votre photo de profil pour les employeurs et agences de placement.
-                      </p>
-                    </div>
-                    <Button
-                      onClick={() => { setActiveTab("profile"); setLocation("/mon-espace?section=profile"); }}
-                      className="bg-amber-700 text-white hover:bg-amber-800"
-                      data-testid="passport-photo-go-profile"
-                    >
-                      Déposer ma photo
-                    </Button>
-                  </div>
-                </Card>
-              ) : portraitIsMissing ? (
-                <Card className="border-amber-200 bg-amber-50 p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-amber-950">Complétez votre profil</p>
-                      <p className="text-sm text-amber-800">Ajoutez votre portrait pour faciliter l’identification de votre dossier par l’agence.</p>
-                    </div>
-                    <Button onClick={() => { setActiveTab("profile"); setLocation("/mon-espace?section=profile"); }} className="bg-amber-700 text-white hover:bg-amber-800">Compléter</Button>
-                  </div>
-                </Card>
-              ) : null}
               <ProfileCompletionBar completion={dashboardData.profileCompletion} onEditClick={() => switchToSection("profile")} />
               <PrivacyDataCard />
               {/* Widgets statistiques et progression */}
-              {evaluationRequired && (
-                <Card className="border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-white to-amber-50 p-6 shadow-md" role="region" aria-labelledby="quick-evaluation-title">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-4">
-                      <span className="rounded-2xl bg-violet-600 p-3 text-white shadow-sm"><Sparkles className="h-6 w-6" aria-hidden="true" /></span>
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Étape obligatoire</p>
-                        <h2 id="quick-evaluation-title" className="mt-1 text-xl font-black text-slate-950">Évaluation rapide à compléter</h2>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">Votre dossier ne peut pas avancer avant la soumission et la validation humaine de votre évaluation. Commencez maintenant depuis votre espace.</p>
-                      </div>
-                    </div>
-                    <Button type="button" onClick={openEvaluation} className="h-12 shrink-0 bg-violet-700 px-5 text-white hover:bg-violet-800"><Sparkles className="mr-2 h-4 w-4" />Faire mon évaluation</Button>
-                  </div>
-                </Card>
-              )}
               {structuredEvaluation?.available && structuredEvaluation.evaluationId !== null && structuredEvaluation.view.stage !== "not_started" && (
                 <div id={EVALUATION_ANCHOR_ID} className="scroll-mt-24">
                   <CandidateEvaluationStatus evaluationId={structuredEvaluation.evaluationId} view={structuredEvaluation.view} onChanged={() => { void structuredEvaluationQuery.refetch(); }} />
                 </div>
               )}
-              <ClientCaseHero enabled={isAuthenticated} />
               <ClientRemoteSupport enabled={isAuthenticated} />
               <ClientAgenda enabled={isAuthenticated} />
               <ClientReceipts enabled={isAuthenticated} />
@@ -1184,48 +1289,6 @@ export default function EvaluationSpace() {
               <ClientAccount enabled={isAuthenticated} />
               <SentBilanViewer enabled={isAuthenticated} />
               <ClientOpportunities destination={primaryDestination} projectType={latestEvaluation?.projectType} visaType={latestEvaluation?.visaType ?? activeDossier?.visaType ?? activeAgencyDossier?.visaType} />
-              {agreementAfterPaymentRequired && (
-                <Card className="border border-amber-300 bg-gradient-to-r from-amber-50 via-white to-blue-50 p-4 shadow-sm sm:p-5" role="region" aria-labelledby="agreement-after-payment-title">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-4"><span className="rounded-2xl bg-amber-700 p-3 text-white"><ShieldCheck className="h-6 w-6" aria-hidden="true" /></span><div><p className="text-xs font-black uppercase tracking-[0.16em] text-amber-800">Paiement confirmé · action requise</p><h2 id="agreement-after-payment-title" className="mt-1 text-lg font-black text-slate-950">Signez votre protocole d’accord</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-700">Votre paiement est enregistré. Une signature d’environ une minute, puis le traitement de votre dossier peut commencer.</p></div></div>
-                    <Button type="button" onClick={openProtocol} className="h-11 w-full shrink-0 bg-amber-700 px-5 text-white hover:bg-amber-800 sm:w-auto"><ShieldCheck className="mr-2 h-4 w-4" />Ouvrir le protocole</Button>
-                  </div>
-                </Card>
-              )}
-              <section className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]" aria-label="Résumé du dossier et documents synchronisés">
-                <Card className="border-blue-200 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 p-6 text-white shadow-lg">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-200">Statut actuel du dossier</p>
-                      <h2 className="mt-2 text-2xl font-black">{currentDossierStatusLabel}</h2>
-                      {journeyProgress.stepNumber !== null && (
-                        <div className="mt-3" data-testid="journey-progress">
-                          <p className="text-sm font-bold text-white">Étape {journeyProgress.stepNumber} sur {journeyProgress.stepCount} : {journeyProgress.stepLabel}</p>
-                          <div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Avancement de la procédure" aria-valuemin={0} aria-valuemax={100} aria-valuenow={journeyProgress.percent}><div className="h-full rounded-full bg-amber-300" style={{ width: `${journeyProgress.percent}%` }} /></div>
-                          {journeyProgress.nextStepLabel && <p className="mt-1.5 text-xs text-blue-200">Étape suivante : {journeyProgress.nextStepLabel}</p>}
-                        </div>
-                      )}
-                      <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Votre dossier est suivi par l’agence. Les étapes sont mises à jour après validation humaine de chaque élément.</p>
-                    </div>
-                    <span className="rounded-2xl bg-white/15 p-3" aria-hidden="true"><TrendingUp className="h-7 w-7 text-amber-300" /></span>
-                  </div>
-                  <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-sm text-blue-100">
-                    <span><strong className="text-white">{formerAccountReference ? "Numéro de dossier :" : "Référence de compte :"}</strong> {displayReference || "En attribution"}{formerAccountReference ? <span className="ml-2 text-xs opacity-70">(ancienne référence de compte : {formerAccountReference})</span> : null}</span>
-                    <span><strong className="text-white">Destination{preferredDestinationsList.length > 1 ? "s" : ""} :</strong> {preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).length > 0 ? preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).join(", ") : (isUnspecifiedDestination(cProfile.destination) ? "À préciser" : cProfile.destination)}</span>
-                  </div>
-                  <Button type="button" onClick={() => switchToSection("dossier")} className="mt-5 bg-white text-blue-950 hover:bg-blue-50"><FolderOpen className="mr-2 h-4 w-4" />Voir les étapes</Button>
-                  <div className="mt-5 border-t border-white/15 pt-4" aria-label="Historique simplifié des étapes validées"><p className="text-xs font-black uppercase tracking-[0.14em] text-blue-200">Étapes validées récemment</p>{validatedSteps.length === 0 ? <p className="mt-2 text-xs text-blue-100">Aucune étape validée n’est encore enregistrée.</p> : <ol className="mt-3 space-y-2">{validatedSteps.map((entry: any) => <li key={entry.id} className="flex items-start gap-2 text-xs text-blue-50"><span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-black text-blue-950">✓</span><span><strong className="text-white">{String(entry.newStatus).replaceAll("_", " ")}</strong><span className="ml-2 text-blue-200">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</span></span></li>)}</ol>}</div>
-                </Card>
-                <Card className="border-emerald-200 bg-emerald-50/70 p-6 shadow-sm" role="region" aria-labelledby="agency-sync-title">
-                  <div className="flex items-start justify-between gap-3">
-                    <div><p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-800">Coffre-fort documentaire</p><h2 id="agency-sync-title" className="mt-2 text-xl font-black text-slate-950">Pièces synchronisées et manquantes</h2></div>
-                    <span className="rounded-2xl bg-emerald-700 p-3 text-white" aria-hidden="true"><FileText className="h-6 w-6" /></span>
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-slate-700">Les pièces publiées depuis l’agence vers votre coffre apparaissent avec leur statut. {documentsActionCount > 0 ? `${documentsActionCount} pièce(s) à compléter ou corriger.` : "Checklist à jour ou en attente d’orientation."} Accès sécurisé · notifications · conservation selon la politique de confidentialité.</p>
-                  <div className="mt-4 grid grid-cols-3 gap-3"><div className="rounded-xl bg-white p-3"><p className="text-xs font-semibold text-slate-500">Par l’agence</p><p className="mt-1 text-2xl font-black text-emerald-800">{agencyDocumentCount}</p></div><div className="rounded-xl bg-white p-3"><p className="text-xs font-semibold text-slate-500">Depuis votre espace</p><p className="mt-1 text-2xl font-black text-slate-900">{candidateDocumentCount}</p></div><div className="rounded-xl bg-white p-3"><p className="text-xs font-semibold text-slate-500">À compléter</p><p className="mt-1 text-2xl font-black text-amber-800">{documentsActionCount}</p></div></div>
-                  <Button type="button" variant="outline" onClick={() => switchToSection("documents")} className="mt-4 border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100"><FileText className="mr-2 h-4 w-4" />Ouvrir le coffre documentaire</Button>
-                </Card>
-              </section>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="p-5 border-violet-100 bg-white shadow-sm" data-testid="client-evaluation-status-card">
                   <div className="flex items-center justify-between gap-3">
@@ -1309,6 +1372,7 @@ export default function EvaluationSpace() {
                   procedureLabel={journeyProcedureLabel}
                   evaluationStatus={cProfile.evaluationDeclarationStatus}
                   paymentConfirmed={procedurePaymentConfirmed}
+                  progressOverride={journeyProgress}
                 />
                 <Button type="button" variant="outline" className="mt-4" onClick={() => switchToSection("dossier")}>
                   Voir le parcours détaillé<ChevronRight className="ml-2 h-4 w-4" />
@@ -1317,54 +1381,11 @@ export default function EvaluationSpace() {
 
               <ClientProgramPlan projectType={latestEvaluation?.projectType} country={latestEvaluation?.destinationCountry ?? primaryDestination} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} uploadedDocuments={checklistDocuments} documentLines={planDocumentLines} onOpenDocuments={() => switchToSection("documents")} onEditEvaluation={openEvaluation} />
 
-              <section aria-labelledby="client-priority-title">
-                <Card className={`border p-5 shadow-sm ${priorityTone}`} data-testid="client-priority-mirror">
-                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                    <div className="flex min-w-0 gap-3">
-                      <span className="shrink-0 rounded-xl bg-white/80 p-3 shadow-sm"><PriorityIcon className="h-5 w-5" aria-hidden="true" /></span>
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] opacity-75">{nextStep.eyebrow}</p>
-                        <h3 id="client-priority-title" className="mt-1 text-lg font-black">{nextStep.title}</h3>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 opacity-90">{nextStep.description}</p>
-                        <p className="mt-2 text-xs leading-5 opacity-80">Lecture seule des dossiers actifs : les statuts restent ceux validés par l’agence. Aucune réécriture automatique ici.</p>
-                      </div>
-                    </div>
-                    {nextStep.actionLabel ? (
-                      <Button type="button" onClick={() => actOnNextStep(nextStep)} className="h-11 shrink-0 bg-slate-950 text-white hover:bg-slate-800">
-                        {nextStep.actionLabel}<ChevronRight className="ml-2 h-4 w-4" />
-                      </Button>
-                    ) : null}
-                  </div>
-                  <div className="mt-5 grid gap-2 border-t border-current/15 pt-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <button type="button" onClick={() => switchToSection("dossier")} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-                      <span className="block text-xs font-semibold opacity-70">{formerAccountReference ? "Référence de dossier" : "Référence de compte"}</span><span className="mt-1 block font-mono">{displayReference || "En cours d’attribution"}</span>{!formerAccountReference && <span className="mt-1 block text-[11px] opacity-70">Votre numéro de dossier « 3M-… » vous sera attribué à l’activation de votre dossier.</span>}
-                    </button>
-                    <button type="button" onClick={() => switchToSection("documents")} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-                      <span className="block text-xs font-semibold opacity-70">Documents synchronisés</span><span className="mt-1 block">{stats.totalDocuments} élément{stats.totalDocuments > 1 ? "s" : ""}</span>
-                    </button>
-                    <button type="button" onClick={() => switchToSection("messages")} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-                      <span className="block text-xs font-semibold opacity-70">Messagerie</span><span className="mt-1 block">{stats.unreadMessages ? `${stats.unreadMessages} non lu${stats.unreadMessages > 1 ? "s" : ""}` : "À jour"}</span>
-                    </button>
-                    <button type="button" onClick={handleManualRefresh} disabled={isRefreshing} className="rounded-xl bg-white/70 p-3 text-left text-sm font-bold hover:bg-white disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-                      <span className="block text-xs font-semibold opacity-70">Synchronisation</span><span className="mt-1 flex items-center gap-1.5">{isRefreshing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}{lastSyncedAt ? `Mise à jour à ${new Date(lastSyncedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "Actualiser"}</span>
-                    </button>
-                  </div>
-                </Card>
-              </section>
-
               <ClientAppointmentRequest
                 dossierNumber={cProfile.dossierNumber === "N/A" ? null : cProfile.dossierNumber}
                 messages={messages}
                 onRequested={handleManualRefresh}
               />
-
-              <section aria-label="Documents recommandés à compléter">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <div><h3 className="text-lg font-bold text-gray-900">Documents à compléter</h3><p className="text-sm text-gray-600">Les pièces complémentaires dépendent de votre destination et restent à confirmer par l’agence.</p></div>
-                  <Button type="button" variant="outline" onClick={() => { setActiveTab("documents"); setLocation("/mon-espace?section=documents"); }}><FileText className="mr-2 h-4 w-4" />Ajouter mes documents</Button>
-                </div>
-                <DossierDocumentChecklist scope={checklistScope} destination={primaryDestination} projectType={latestEvaluation?.projectType} documents={checklistDocuments} customRequirements={customRequirements} clarifications={documentClarifications} onOpenDocuments={() => switchToSection("documents")} onRequestClarification={openDocumentClarification} onUploaded={refreshDocuments} />
-              </section>
 
               {/* Résumé des dernières activités */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1416,6 +1437,7 @@ export default function EvaluationSpace() {
                   )}
                 </Card>
               </div>
+              </ClientSpaceMore>
             </div>
           )}
 
@@ -1428,6 +1450,7 @@ export default function EvaluationSpace() {
               </Card>
               <ClientProgramPlan projectType={latestEvaluation?.projectType} country={latestEvaluation?.destinationCountry ?? primaryDestination} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} uploadedDocuments={checklistDocuments} documentLines={planDocumentLines} onOpenDocuments={() => switchToSection("documents")} onEditEvaluation={openEvaluation} />
               <CandidateCountryJourney
+                officialProgress={journeyProgress}
                 programId={journeyProgramId}
                 domainId={journeyDomainId}
                 destination={primaryDestination}
@@ -1743,7 +1766,7 @@ export default function EvaluationSpace() {
                 <h2 id="document-center-title" className="mt-2 text-2xl font-black">Votre coffre : dépôt, manquants et suivi</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Jusqu’à 16 documents par dossier. Accès sécurisé (votre compte + équipe 3M). Pièces manquantes visibles ci-dessous ; notifications dans Mon espace quand une pièce est reçue ou à corriger. Lecture seule des dossiers actifs.</p>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-xl bg-white/10 p-3"><p className="text-[11px] font-semibold text-blue-200">Checklist</p><p className="mt-1 text-xl font-black tabular-nums">{checklistSummary.total}<span className="text-sm font-semibold text-blue-200">/16</span></p></div>
+                  <div className="rounded-xl bg-white/10 p-3"><p className="text-[11px] font-semibold text-blue-200">Pièces reçues</p><p className="mt-1 text-xl font-black tabular-nums">{checklistReceived}<span className="text-sm font-semibold text-blue-200">/{checklistSummary.total}</span></p></div>
                   <div className="rounded-xl bg-white/10 p-3"><p className="text-[11px] font-semibold text-blue-200">À compléter</p><p className="mt-1 text-xl font-black tabular-nums">{documentsActionCount}</p></div>
                   <div className="rounded-xl bg-white/10 p-3"><p className="text-[11px] font-semibold text-blue-200">Depuis votre espace</p><p className="mt-1 text-xl font-black tabular-nums">{candidateDocumentCount}</p></div>
                   <div className="rounded-xl bg-white/10 p-3"><p className="text-[11px] font-semibold text-blue-200">Par l’agence</p><p className="mt-1 text-xl font-black tabular-nums">{agencyDocumentCount}</p></div>

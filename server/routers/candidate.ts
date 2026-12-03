@@ -2,6 +2,7 @@
  * Routeur tRPC — Espace Candidat
  * Gère l'inscription, la connexion, le profil, le dossier, les documents et la messagerie.
  */
+import { isJunkMessage } from "../../shared/messageQuality";
 import { deliverCountryFormsForCandidateSafely } from "../services/candidateCountryForms";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { isActivatedStatus } from "../../shared/candidateStatus";
@@ -1578,7 +1579,9 @@ export const candidateRouter = router({
         )
       );
 
-    const messagesWithSignedAttachments = await Promise.all(msgs.map(async (message) => {
+    // Messages vides ou de test de l'équipe : masqués côté candidat (jamais supprimés, l'équipe les voit toujours).
+    const readableMsgs = msgs.filter((message) => Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content));
+    const messagesWithSignedAttachments = await Promise.all(readableMsgs.map(async (message) => {
       if (!message.attachmentUrl) return message;
       const key = message.attachmentUrl.replace(/^\/manus-storage\//, "");
       try {
@@ -3572,6 +3575,7 @@ export const candidateRouter = router({
       }
     }
 
+    const visibleMessageRows = (messageRows as Array<{ content?: string | null; attachmentUrl?: string | null; senderRole?: string | null }>).filter((message) => Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content)) as typeof messageRows;
     return {
       profileCompletion,
       passportPhotoRequired,
@@ -3667,14 +3671,15 @@ export const candidateRouter = router({
       onlineDossiers,
       favoriteFlights: favFlights,
       evaluations: clientEvaluations,
-      messages: messageRows,
+      // Messages vides ou de test : masqués côté candidat (jamais supprimés, l'équipe les voit toujours).
+      messages: visibleMessageRows,
       candidateFiles: fileRows,
       agencyDocuments: synchronizedAgencyDocuments,
       stats: {
         totalEvaluations: clientEvaluations.length,
         totalFavoriteFlights: favFlights.length,
         totalDocuments: fileRows.length + agencyDocRows.length,
-        unreadMessages: messageRows.filter((m: any) => m.senderRole === "advisor" && !m.isRead).length,
+        unreadMessages: visibleMessageRows.filter((m: any) => m.senderRole === "advisor" && !m.isRead).length,
         profileCompletionPercent: profileCompletion.percent,
       },
     };

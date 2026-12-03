@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { CloudOff, Download, RefreshCw, Wifi, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { activatePwaUpdate, isPwaPreviewHost } from "@/lib/pwaClient";
+import { getCandidateToken } from "@/hooks/useCandidateAuth";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -9,6 +11,15 @@ type InstallPromptEvent = Event & {
 };
 
 const INSTALL_PROMPT_PREFERENCE = "3m-pwa-install-preference";
+/** « Plus tard » est retenu 14 jours (et non jusqu'à la fin de l'onglet) : la proposition ne revient plus à chaque page. */
+const INSTALL_LATER_UNTIL = "3m-pwa-install-later-until";
+const INSTALL_LATER_MS = 14 * 24 * 60 * 60 * 1000;
+/** Espaces connectés : jamais de bandeau d'installation. */
+const PRIVATE_PATHS = /^\/(mon-espace|mon-dossier|admin|login|paiement|document-upload|changer-mot-de-passe|complete-profile)(\/|$|\?)/;
+
+function installLaterActive(): boolean {
+  try { return Number(window.localStorage.getItem(INSTALL_LATER_UNTIL) ?? "0") > Date.now(); } catch { return false; }
+}
 
 export default function PwaStatusNotice() {
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
@@ -19,8 +30,11 @@ export default function PwaStatusNotice() {
   const [installPromptDismissed, setInstallPromptDismissed] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem(INSTALL_PROMPT_PREFERENCE) === "permanent"
-      || window.sessionStorage.getItem(INSTALL_PROMPT_PREFERENCE) === "temporary";
+      || window.sessionStorage.getItem(INSTALL_PROMPT_PREFERENCE) === "temporary"
+      || installLaterActive();
   });
+  const [location] = useLocation();
+  const hideInstallPrompt = PRIVATE_PATHS.test(location) || Boolean(getCandidateToken());
 
   useEffect(() => {
     const goOnline = () => setOnline(true);
@@ -28,7 +42,7 @@ export default function PwaStatusNotice() {
     const captureInstallPrompt = (event: Event) => {
       event.preventDefault();
       const permanentlyDismissed = window.localStorage.getItem(INSTALL_PROMPT_PREFERENCE) === "permanent";
-      const temporarilyDismissed = window.sessionStorage.getItem(INSTALL_PROMPT_PREFERENCE) === "temporary";
+      const temporarilyDismissed = window.sessionStorage.getItem(INSTALL_PROMPT_PREFERENCE) === "temporary" || installLaterActive();
       if (permanentlyDismissed || temporarilyDismissed) return;
       setInstallPrompt(event as InstallPromptEvent);
     };
@@ -91,6 +105,7 @@ export default function PwaStatusNotice() {
   const dismissInstallPrompt = (preference: "temporary" | "permanent") => {
     const storage = preference === "permanent" ? window.localStorage : window.sessionStorage;
     storage.setItem(INSTALL_PROMPT_PREFERENCE, preference);
+    if (preference === "temporary") { try { window.localStorage.setItem(INSTALL_LATER_UNTIL, String(Date.now() + INSTALL_LATER_MS)); } catch { /* stockage indisponible */ } }
     setInstallPromptDismissed(true);
     setInstallPrompt(null);
   };
@@ -118,7 +133,7 @@ export default function PwaStatusNotice() {
           </button>
         </div>
       )}
-      {installPrompt && !installed && !installPromptDismissed && (
+      {installPrompt && !installed && !installPromptDismissed && !hideInstallPrompt && (
         <div className="fixed bottom-24 left-4 z-[90] flex w-[min(22rem,calc(100%-2rem))] items-center gap-3 rounded-xl border border-amber-200/90 bg-white/95 px-3 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur sm:bottom-4" role="status" aria-live="polite">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><Download className="h-4 w-4" aria-hidden="true" /></span>
           <div className="min-w-0 flex-1">

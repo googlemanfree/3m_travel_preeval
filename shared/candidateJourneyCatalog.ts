@@ -1,3 +1,4 @@
+import { describeProcedureClarity } from "./procedureClarity";
 import { PUBLIC_DESTINATION_DETAILS } from "../client/src/lib/publicDestinationCatalog";
 import { OFFICIAL_SOURCE_CATALOG } from "./officialSourceCatalog";
 import { resolveProcedureKind } from "./procedureKind";
@@ -1284,8 +1285,9 @@ export function getCandidateJourney(destination?: string | null, visaType?: stri
     if (verifiedJourney) return verifiedJourney;
   }
   const source = is(country, "france") ? FRANCE : is(country, "belgique", "belgium") ? BELGIUM : is(country, "allemagne", "germany") ? GERMANY : is(country, "royaume", "uk", "angleterre") ? UK : is(country, "etats-unis", "usa", "united states") ? USA : null;
-  const displayCountry = destination?.trim() || "Destination à confirmer";
-  const displayVisa = visaType?.trim() || procedureLabel?.trim() || "Procédure à qualifier";
+  const clarity = describeProcedureClarity(destination, visaType?.trim() || procedureLabel?.trim() || "");
+  const displayCountry = clarity.destinationLabel;
+  const displayVisa = clarity.procedureLabel;
   const officialSource = source || "";
   if (procedureKind === "residence" || procedureKind === "famille" || procedureKind === "evisa") {
     return { ...common(displayCountry, displayVisa, officialSource, genericProcedureSteps(procedureKind, officialSource)), officialSources: officialSource ? [officialSource] : [] };

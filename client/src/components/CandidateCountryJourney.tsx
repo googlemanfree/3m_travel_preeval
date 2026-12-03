@@ -1,3 +1,4 @@
+import type { DossierProgress } from "@shared/dossierProgress";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Circle, Download, ExternalLink, Eye, FileCheck2, FileDown, MapPinned, ListChecks, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,8 @@ type Props = {
   programId?: string | null;
   domainId?: string | null;
   evaluationClientConfirmed?: boolean;
+  /** Avancement officiel déjà calculé par la page (même chiffre partout dans l'espace client). */
+  officialProgress?: DossierProgress;
   /** Bilan PDF disponible (envoyé par l’agence) — active le bouton de confirmation. */
   bilanAvailable?: boolean;
   evaluationReportPdfUrl?: string | null;
@@ -30,7 +33,7 @@ type Props = {
   documents?: Array<{ documentName?: string | null; documentType?: string | null; documentUrl?: string | null; verificationStatus?: string | null }>;
 };
 
-export function CandidateCountryJourney({ destination, visaType, procedureLabel, programId, domainId, dossierStatus, evaluationStatus, evaluationClientConfirmed, bilanAvailable = false, evaluationReportPdfUrl = null, activationRequested, paymentConfirmed, documents = [] }: Props) {
+export function CandidateCountryJourney({ officialProgress, destination, visaType, procedureLabel, programId, domainId, dossierStatus, evaluationStatus, evaluationClientConfirmed, bilanAvailable = false, evaluationReportPdfUrl = null, activationRequested, paymentConfirmed, documents = [] }: Props) {
   const [previewDocument, setPreviewDocument] = useState<{ title: string; url: string; fileType: string } | null>(null);
   const [isPdfExporting, setIsPdfExporting] = useState(false);
   const { toast } = useToast();
@@ -77,7 +80,10 @@ export function CandidateCountryJourney({ destination, visaType, procedureLabel,
   const checklistCompletedCount = Array.from(persistedStepIds).filter((stepId) => /^checklist-\d+$/.test(stepId)).length;
   const officialCompletedCount = Math.max(0, currentIndex);
   const completedStepCount = Math.min(journey.steps.length, Math.max(officialCompletedCount, checklistCompletedCount));
-  const progress = journey.steps.length ? Math.round((completedStepCount / journey.steps.length) * 100) : 0;
+  // Un seul pourcentage pour tout l'espace client : l'avancement officiel (étapes validées par l'agence). Les cases cochées de la checklist personnelle ne le modifient pas.
+  const progress = officialProgress && !officialProgress.refused ? officialProgress.percent : journey.steps.length ? Math.round((completedStepCount / journey.steps.length) * 100) : 0;
+  const shownStepCount = officialProgress && !officialProgress.refused && officialProgress.stepNumber !== null ? Math.max(0, officialProgress.stepNumber - 1) : completedStepCount;
+  const shownStepTotal = officialProgress && !officialProgress.refused ? officialProgress.stepCount : journey.steps.length;
   const phase = buildDossierPhaseTransparency({ journey, completedStepCount });
 
   const downloadChecklistPdf = async () => {
@@ -124,7 +130,7 @@ export function CandidateCountryJourney({ destination, visaType, procedureLabel,
       cursorY += 15;
       pdf.setFontSize(11);
       pdf.setTextColor(9, 42, 83);
-      pdf.text(`Avancement global : ${progress}% (${completedStepCount}/${journey.steps.length} étapes)`, margin, cursorY);
+      pdf.text(`Avancement global : ${progress}% (${shownStepCount}/${shownStepTotal} étapes terminées)`, margin, cursorY);
       cursorY += 10;
 
       journey.steps.forEach((item, index) => {
@@ -193,7 +199,7 @@ export function CandidateCountryJourney({ destination, visaType, procedureLabel,
               ) : null}
             </div>
           </div>
-          <Badge className="bg-white/15 text-white hover:bg-white/15">{progress}% préparé</Badge>
+          <Badge className="bg-white/15 text-white hover:bg-white/15">{progress}% d’avancement</Badge>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Avancement du parcours" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-amber-300" style={{ width: `${progress}%` }} /></div>
         {(journey.publishedGuide?.summaryOverview || journey.publishedGuide?.pdfUrl || resourceLibraryPathForCountry(destination || phase.country)) ? (
@@ -265,7 +271,7 @@ export function CandidateCountryJourney({ destination, visaType, procedureLabel,
         ) : null}
         <section className="rounded-xl border border-blue-100 bg-blue-50/60 p-4" aria-labelledby="procedure-checklist-title">
           <div className="mb-4 rounded-lg border border-blue-200 bg-white/80 p-3" aria-labelledby="checklist-progress-title" data-testid="client-phase-meters">
-            <div className="flex flex-wrap items-center justify-between gap-2"><p id="checklist-progress-title" className="text-xs font-black uppercase tracking-[0.12em] text-blue-950">Progression du parcours</p><p className="text-sm font-black text-blue-900">{progress}% <span className="font-medium text-slate-600">({completedStepCount}/{journey.steps.length} étapes)</span></p></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p id="checklist-progress-title" className="text-xs font-black uppercase tracking-[0.12em] text-blue-950">Progression du parcours</p><p className="text-sm font-black text-blue-900">{progress}% <span className="font-medium text-slate-600">({shownStepCount}/{shownStepTotal} étapes terminées)</span></p></div>
             <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-blue-100" role="progressbar" aria-label={`Pourcentage d’accomplissement du parcours : ${progress}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-blue-700 transition-[width] duration-300" style={{ width: `${progress}%` }} /></div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">Phase agence 3M : {phase.agencyDone}/{phase.agencyTotal}</p>
