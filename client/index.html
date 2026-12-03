@@ -22,8 +22,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="preload" as="image" href="/manus-storage/3m-hero-real-woman-man-mobile_335e606e.webp" media="(max-width: 767px)" type="image/webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/manus-storage/3m-hero-real-woman-man_f9790b0e.webp" media="(min-width: 768px)" type="image/webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/photos-accueil/3m-hero-real-woman-man-mobile_335e606e.webp" media="(max-width: 767px)" type="image/webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/photos-accueil/3m-hero-real-woman-man_f9790b0e.webp" media="(min-width: 768px)" type="image/webp" fetchpriority="high" />
     <script>
       // js-enabled = le navigateur exécute JS. Ne sert PAS à masquer le pré-rendu :
       // le masquer trop tôt laisse une page blanche si le bundle principal est lent
@@ -104,11 +104,10 @@
         html.js-enabled:not(.app-ready):not(.app-boot-slow) #root::before { animation: none; border-top-color: #1e3a8a; }
       }
     </style>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Polices premium lisibles (Manrope corps + Sora titres), chargées sans bloquer le premier rendu. -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" /></noscript>
+    <!-- Polices Manrope (corps) et Sora (titres) hébergées par le site : aucune requête vers Google avant consentement.
+         Déclarées dans index.css (@font-face, font-display: swap) ; seules les variantes « latin » sont préchargées. -->
+    <link rel="preload" as="font" type="font/woff2" href="/polices/manrope-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/polices/sora-latin.woff2" crossorigin />
     <!-- Mesure d'audience : chargée UNIQUEMENT après consentement du visiteur (bandeau cookies, clé 3m-analytics-consent), jamais avant. -->
     <script>
       window.addEventListener('load', function () {

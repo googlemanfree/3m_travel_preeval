@@ -9,9 +9,12 @@ describe("lisibilité premium site-wide", () => {
   it("charge Manrope + Sora (pas Inter) et renforce le corps de texte", () => {
     const html = read("client/index.html");
     const css = read("client/src/index.css");
-    expect(html).toContain("family=Manrope");
-    expect(html).toContain("family=Sora");
+    // Polices hébergées par le site (plus de Google Fonts) : préchargement + @font-face.
+    expect(html).toContain("/polices/manrope-latin.woff2");
+    expect(html).toContain("/polices/sora-latin.woff2");
     expect(html).not.toContain("family=Inter");
+    expect(css).toContain("/polices/manrope-latin.woff2");
+    expect(css).toContain("/polices/sora-latin.woff2");
     expect(css).toContain('font-family: "Manrope"');
     expect(css).toContain('font-family: "Sora"');
     expect(css).toContain(".premium-copy");

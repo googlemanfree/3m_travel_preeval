@@ -122,5 +122,38 @@ try {
   line(response.status === 404, "Page inexistante : vrai 404", String(response.status));
 } catch (error) { line(false, "Page 404", String(error)); }
 
+// --- Vie privée : aucun service tiers (mesure d'audience, polices) chargé par le HTML avant le consentement.
+try {
+  const html = await (await get(`/?v=${Date.now()}`)).text();
+  const THIRD_PARTY = /(manus-analytics\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|googletagmanager\.com|google-analytics\.com|umami\.is|connect\.facebook\.net)/i;
+  const external = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="(https?:\/\/[^"]+)"/gi)].map((m) => m[1]).filter((url) => THIRD_PARTY.test(url));
+  // Le script de l'hébergeur Manus est injecté par sa plateforme (absent de notre code) : signalé, sans faire échouer le contrôle.
+  const injected = external.filter((u) => /manus-analytics/i.test(u));
+  const ours = external.filter((u) => !/manus-analytics/i.test(u));
+  const hosts = (list) => [...new Set(list.map((u) => new URL(u).hostname))].join(", ");
+  line(ours.length === 0, "Aucun service tiers du site avant consentement", ours.length ? `chargés avant consentement : ${hosts(ours)}` : "aucun script ni police tiers dans le HTML d'accueil");
+  if (injected.length) console.log(`⚠ Mesure d'audience injectée par l'hébergeur Manus avant consentement (${hosts(injected)}) — à lui demander de la désactiver ; non bloquant`);
+} catch (error) { line(false, "Services tiers avant consentement", String(error)); }
+
+// --- Ressources critiques servies directement (sans redirection ni « no-store »).
+for (const path of ["/photos-accueil/3m-hero-real-woman-man_f9790b0e.webp", "/photos-accueil/3m-hero-real-woman-man-mobile_335e606e.webp", "/polices/manrope-latin.woff2", "/polices/sora-latin.woff2", "/partage/3m-partage-1200x630.jpg"]) {
+  try {
+    const response = await get(path);
+    const cache = response.headers.get("cache-control") || "";
+    line(response.status === 200 && !/no-store/i.test(cache), `Ressource servie directement ${path}`, `${response.status}${cache ? ` · ${cache}` : ""}`);
+  } catch (error) { line(false, `Ressource ${path}`, String(error)); }
+}
+
+// --- Aperçus de partage : WhatsApp/Facebook/LinkedIn n'affichent pas le SVG.
+try {
+  let bad = [];
+  for (const path of ["/", "/contact", "/blog", "/tarifs", "/procedures", "/about"]) {
+    const html = await (await get(path)).text();
+    const image = meta(html, /<meta property="og:image" content="([^"]*)"/i);
+    if (!/\.(jpe?g|png)(\?|$)/i.test(image)) bad.push(`${path} → ${image || "absente"}`);
+  }
+  line(bad.length === 0, "Image de partage en JPEG/PNG (pas de SVG)", bad.join(" ; ") || "6 pages vérifiées");
+} catch (error) { line(false, "Image de partage", String(error)); }
+
 console.log(failures === 0 ? "\nOK : tout est conforme." : `\n${failures} point(s) à corriger.`);
 process.exit(failures === 0 ? 0 : 1);
