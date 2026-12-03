@@ -133,6 +133,7 @@ export default function ServicesOverviewSection() {
               {/* Photo masquée sur téléphone (≈190 px par carte) ; chargement différé, donc rien n'est téléchargé. */}
               <PremiumCoverImage
                 visual={getServiceVisual(category.visualId)}
+                sizes="(max-width: 1024px) 50vw, 25vw"
                 className="hidden aspect-[16/10] sm:block"
                 imgClassName="h-full w-full object-cover"
               />

@@ -68,6 +68,7 @@ export function IllustrativeDestinationStrip({
                 >
                   <PremiumCoverImage
                     visual={{ ...visual, alt: `3M TRAVEL AGENCY — ${item.label}` }}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 384px"
                     className="absolute inset-0"
                     imgClassName="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
