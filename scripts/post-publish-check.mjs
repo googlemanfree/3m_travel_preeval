@@ -208,8 +208,22 @@ try {
       for (const violation of result.violations.filter((v) => ["serious", "critical"].includes(v.impact))) found.push(`${path} : ${violation.id} ×${violation.nodes.length}`);
       await page.close();
     }
-    await browser.close();
     line(found.length === 0, "Accessibilité (axe : aucune violation sérieuse ou critique)", found.join(" ; ") || "12 pages vérifiées au format téléphone");
+
+    // Même contrôle (contrastes) avec le thème « Sombre » activé par le visiteur.
+    const darkContext = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark", serviceWorkers: "block" });
+    await darkContext.addInitScript(() => { try { window.localStorage.setItem("theme", "dark"); } catch { /* stockage indisponible */ } });
+    const darkFound = [];
+    for (const path of ["/", "/tarifs", "/contact", "/procedures", "/procedures/france-etudes", "/evisa/madagascar", "/canada", "/canada/crs", "/vols", "/blog", "/register", "/etudes"]) {
+      const page = await darkContext.newPage();
+      await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+      await page.waitForTimeout(900);
+      const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const violation of result.violations.filter((v) => ["serious", "critical"].includes(v.impact))) darkFound.push(`${path} : ${violation.id} ×${violation.nodes.length}`);
+      await page.close();
+    }
+    await browser.close();
+    line(darkFound.length === 0, "Accessibilité thème sombre (axe : contrastes)", darkFound.join(" ; ") || "12 pages vérifiées en thème sombre");
   }
 } catch (error) { line(false, "Accessibilité (axe)", String(error)); }
 
