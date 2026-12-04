@@ -35,6 +35,9 @@ import { toast } from 'sonner';
 import { usePageReviewed } from "@/hooks/usePageReview";
 import { photoSrcSet } from "@/lib/responsivePhoto";
 
+/** Avis clients déposés en français affichés sur une page anglaise : on marque leur langue pour les lecteurs d'écran (WCAG 3.1.2). */
+const looksFrench = (text?: string | null) => /[àâçéèêëîïôûùüÿœ]|\b(je|j'|le|la|les|des|pour|avec|mon|ma|nous|vous|est|une)\b/i.test(text ?? "");
+
 export default function CountryDetailPage() {
   // Une date de vérification n'est affichée que si la page est marquée relue dans le registre de relecture (admin).
   const pageReviewed = usePageReviewed();
@@ -634,12 +637,12 @@ export default function CountryDetailPage() {
                   {matchingReviews.map((review, idx) => (
                     <div key={review.id ?? idx} className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
                       <Quote className="w-6 h-6 text-amber-500 opacity-60 mb-2" />
-                      <div className="flex gap-0.5 mb-2" aria-label={`${review.rating ?? 0} / 5`}>
+                      <div className="flex gap-0.5 mb-2" role="img" aria-label={`${review.rating ?? 0} / 5`}>
                         {Array.from({ length: 5 }).map((_, starIdx) => (
                           <Star key={starIdx} className={`w-3.5 h-3.5 ${starIdx < (review.rating ?? 0) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
                         ))}
                       </div>
-                      <p className="text-sm text-slate-700 leading-relaxed line-clamp-4">"{review.reviewText}"</p>
+                      <p lang={locale === 'en' && looksFrench(review.reviewText) ? 'fr' : undefined} className="text-sm text-slate-700 leading-relaxed line-clamp-4">"{review.reviewText}"</p>
                       <p className="mt-3 text-xs font-semibold text-slate-500">{review.displayName}</p>
                     </div>
                   ))}

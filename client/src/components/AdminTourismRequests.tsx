@@ -364,7 +364,7 @@ export function AdminTourismRequests() {
                         {req.quotedPriceXaf ? (
                           <p className="text-xs font-bold text-emerald-600 mt-1">Devis : {req.quotedPriceXaf.toLocaleString()} XAF</p>
                         ) : (
-                          <p className="text-xs text-amber-600 mt-1">Aucun devis fixé</p>
+                          <p className="text-xs text-amber-700 mt-1">Aucun devis fixé</p>
                         )}
                       </td>
                       <td className="p-4">

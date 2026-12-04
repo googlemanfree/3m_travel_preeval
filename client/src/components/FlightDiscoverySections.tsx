@@ -82,7 +82,7 @@ export function FlightBestOffers({ offers, retrievedAt, onPick, onAdvisor }: { o
   return (
     <section aria-labelledby="flight-offers-title" className="mx-auto max-w-6xl px-4 pt-10" data-testid="flight-best-offers">
       <div className="mx-auto mb-8 max-w-2xl text-center">
-        <p className="text-xs font-black uppercase tracking-widest text-amber-600">Meilleures offres</p>
+        <p className="text-xs font-black uppercase tracking-widest text-amber-700">Meilleures offres</p>
         <h2 id="flight-offers-title" className="mt-2 text-2xl font-black text-slate-900 md:text-3xl">Les tarifs les plus bas relevés pour vous</h2>
         <p className="premium-copy mt-2 text-sm">Comparez les meilleurs tarifs sur les parcours les plus demandés, puis lancez la recherche en un clic.</p>
       </div>
@@ -154,7 +154,7 @@ export function FlightClientReviews({ reviews }: { reviews: ClientReview[] }) {
   return (
     <section aria-labelledby="flight-reviews-title" className="mx-auto max-w-6xl px-4 py-10" data-testid="flight-client-reviews">
       <div className="mx-auto mb-8 max-w-2xl text-center">
-        <p className="text-xs font-black uppercase tracking-widest text-amber-600">Avis de nos clients</p>
+        <p className="text-xs font-black uppercase tracking-widest text-amber-700">Avis de nos clients</p>
         <h2 id="flight-reviews-title" className="mt-2 text-2xl font-black text-slate-900 md:text-3xl">Ils ont voyagé avec 3M</h2>
         <p className="premium-copy mt-2 text-sm">Avis déposés par des clients, publiés avec leur accord après vérification par notre équipe.</p>
       </div>

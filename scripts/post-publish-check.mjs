@@ -188,5 +188,30 @@ try {
   }
 } catch (error) { line(false, "Budget d'images", String(error)); }
 
+// --- Accessibilité (axe, format téléphone) : aucune violation « sérieuse » ou « critique » sur 12 pages clés.
+// Étape ignorée (sans échec) si Playwright ou @axe-core/playwright ne sont pas installés.
+try {
+  const requireHere = (await import("node:module")).createRequire(`${process.cwd()}/package.json`);
+  let chromium = null, AxeBuilder = null;
+  try { chromium = requireHere("playwright").chromium; AxeBuilder = requireHere("@axe-core/playwright").default; } catch { /* outils absents */ }
+  if (!chromium || !AxeBuilder) {
+    console.log("• Contrôle d'accessibilité ignoré : Playwright ou @axe-core/playwright n'est pas installé ici");
+  } else {
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    const found = [];
+    for (const path of ["/", "/tarifs", "/contact", "/procedures", "/procedures/france-etudes", "/evisa/madagascar", "/canada", "/canada/crs", "/vols", "/blog", "/register", "/en"]) {
+      const page = await context.newPage();
+      await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+      await page.waitForTimeout(900);
+      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      for (const violation of result.violations.filter((v) => ["serious", "critical"].includes(v.impact))) found.push(`${path} : ${violation.id} ×${violation.nodes.length}`);
+      await page.close();
+    }
+    await browser.close();
+    line(found.length === 0, "Accessibilité (axe : aucune violation sérieuse ou critique)", found.join(" ; ") || "12 pages vérifiées au format téléphone");
+  }
+} catch (error) { line(false, "Accessibilité (axe)", String(error)); }
+
 console.log(failures === 0 ? "\nOK : tout est conforme." : `\n${failures} point(s) à corriger.`);
 process.exit(failures === 0 ? 0 : 1);

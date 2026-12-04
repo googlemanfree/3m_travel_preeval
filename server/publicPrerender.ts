@@ -23,6 +23,7 @@ import * as campaignDocs from "../client/src/data/contentCampaignDocs";
 import * as campaignTranslation from "../client/src/data/contentCampaignTranslation";
 import * as campaignPages from "../client/src/data/contentCampaignPages";
 import { getEnglishContentByEnSlug, getEnglishContentByFrId, type ProcedureEnglishContent } from "../client/src/data/procedures107English";
+import { PRERENDER_SNAPSHOTS } from "./prerenderSnapshots.generated";
 import { getCataloguedDestinationImage } from "../client/src/data/premiumVisuals";
 import { getServiceVisual } from "../client/src/data/premiumVisuals";
 import {
@@ -1049,10 +1050,13 @@ export function composePublicPrerender(template: string, url: string) {
   })() : "";
   const procedureFaqFallback = path === "/procedures" ? `<section aria-labelledby="seo-procedures-faq"><h2 id="seo-procedures-faq">Questions fréquentes</h2><dl>${PUBLIC_FAQ_ITEMS.map((item) => `<div><dt>${esc(item.question)}</dt><dd>${esc(item.answer)}</dd></div>`).join("")}</dl></section><p>Identification légale : ${LEGAL}</p>` : "";
   const routeContent = routeSpecificPrerender(path);
+  // Texte visible de la page, capturé à la compilation (scripts/make-prerender-snapshots.mjs) pour les robots sans JavaScript.
+  const snapshotHtml = PRERENDER_SNAPSHOTS[path];
+  const snapshotSection = snapshotHtml ? `<section aria-label="Contenu de la page" data-prerender-snapshot="true">${snapshotHtml}</section>` : "";
   const transparencySection = isEnPath
     ? `<section aria-label="Transparency notes"><h2>Verifiable information before any step</h2><ul><li>Required documents and information are confirmed based on destination and procedure.</li><li>Decisions by employers, partner agencies and competent authorities are not guaranteed by 3M TRAVEL AGENCY.</li><li>Sensitive actions are controlled by an authorized person.</li></ul></section>`
     : `<section aria-label="Repères de transparence"><h2>Informations vérifiables avant toute démarche</h2><ul><li>Les documents et informations à fournir sont confirmés selon la destination et la procédure.</li><li>Les décisions d’employeurs, d’agences partenaires et d’autorités compétentes ne sont pas garanties par 3M TRAVEL AGENCY.</li><li>Les actions sensibles sont contrôlées par une personne habilitée.</li></ul></section>`;
-  const body = `<main class="seo-prerender" data-prerendered="true"><h1>${esc(current.heading)}</h1><p>${esc(current.lead)}</p>${routeContent}${canadaFallback}${procedureFallback}${procedureFaqFallback}${transparencySection}</main>`;
+  const body = `<main class="seo-prerender" data-prerendered="true"><h1>${esc(current.heading)}</h1><p>${esc(current.lead)}</p>${routeContent}${canadaFallback}${procedureFallback}${procedureFaqFallback}${snapshotSection}${transparencySection}</main>`;
   let html = template
     .replace(/<title>[\s\S]*?<\/title>\s*/i, "")
     .replace(/<meta\s+name="description"[^>]*>\s*/i, "")

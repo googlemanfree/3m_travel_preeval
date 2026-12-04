@@ -28,7 +28,7 @@ export default function DocumentCompliancePage() {
               <h1 className="text-3xl font-black tracking-tight text-slate-950 md:text-4xl">Exigences documentaires par destination</h1>
               <p className="mt-3 text-slate-600">Sélectionnez un pays pour vérifier les pièces attendues avant le dépôt. Cette liste prépare votre dossier ; les autorités compétentes et l’équipe 3M conservent la décision finale.</p>
             </div>
-            <Link href="/document-upload"><Button className="bg-blue-700 hover:bg-blue-800"><Upload className="mr-2 h-4 w-4" />Téléverser mes documents</Button></Link>
+            <Link href="/submit-documents"><Button className="bg-blue-700 hover:bg-blue-800"><Upload className="mr-2 h-4 w-4" />Téléverser mes documents</Button></Link>
           </div>
         </header>
 
