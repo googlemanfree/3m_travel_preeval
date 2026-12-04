@@ -130,6 +130,16 @@ export const SmartFlightAssistant = () => {
     }
   }, [currentLang]);
 
+  // Échap referme l'assistant (accessibilité clavier).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
   const handleSend = (textToSend?: string) => {
     const text = textToSend || input;
     if (!text.trim()) return;
@@ -169,7 +179,7 @@ export const SmartFlightAssistant = () => {
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
             onClick={() => setIsOpen(true)}
-            className="relative bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white p-3 md:p-4 rounded-full shadow-2xl flex items-center justify-center border-2 border-white/25 cursor-pointer group"
+            className="touch-target relative bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white p-3 md:p-4 rounded-full shadow-2xl flex items-center justify-center border-2 border-white/25 cursor-pointer group"
             aria-label="Assistant virtuel de vol"
           >
             <Plane className="w-5 h-5 md:w-6 md:h-6 animate-pulse" />

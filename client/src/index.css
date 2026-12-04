@@ -515,6 +515,164 @@
   color: #9fb3cc !important;
 }
 
+/* Thème sombre : fonds pastel et textes colorés (contraste mesuré avec axe, séries 7).
+   Chaque texte coloré remappé ici est posé sur un fond lui aussi remappé : on ne remappe jamais l'un sans l'autre. */
+.dark .bg-slate-100,
+.dark .bg-gray-200,
+.dark .bg-slate-200 {
+  background-color: rgba(30, 58, 95, 0.72) !important;
+}
+.dark :is(.bg-blue-50, .bg-sky-50, .bg-indigo-50, .bg-violet-50, .bg-purple-50, .bg-cyan-50, .bg-blue-100, .bg-sky-100, .bg-indigo-100) {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+}
+.dark :is(.bg-emerald-50, .bg-green-50, .bg-teal-50, .bg-emerald-100, .bg-green-100) {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+.dark :is(.bg-amber-50, .bg-yellow-50, .bg-orange-50, .bg-amber-100, .bg-yellow-100, .bg-orange-100) {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+.dark :is(.bg-red-50, .bg-rose-50, .bg-pink-50, .bg-red-100, .bg-rose-100) {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+.dark :is(.text-blue-700, .text-blue-800, .text-blue-900, .text-sky-700, .text-sky-800, .text-sky-900, .text-indigo-700, .text-indigo-800, .text-indigo-900, .text-violet-700, .text-violet-800, .text-purple-700, .text-purple-800, .text-cyan-700, .text-cyan-800) {
+  color: #bfdbfe !important;
+}
+.dark :is(.text-emerald-700, .text-emerald-800, .text-emerald-900, .text-green-700, .text-green-800, .text-green-900, .text-teal-700, .text-teal-800) {
+  color: #a7f3d0 !important;
+}
+.dark :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-700, .text-yellow-800, .text-orange-700, .text-orange-800, .text-orange-900) {
+  color: #fde68a !important;
+}
+.dark :is(.text-red-700, .text-red-800, .text-red-900, .text-rose-700, .text-rose-800) {
+  color: #fecaca !important;
+}
+
+/* Titres foncés (slate/gray 900-950) posés sur des fonds blancs/pastel remappés : ils passent en clair.
+   Les fonds dorés/ambre restent clairs en thème sombre : leur texte reste foncé (élément lui-même ou descendants). */
+.dark :is(.text-slate-900, .text-slate-950, .text-gray-900, .text-gray-950) {
+  color: #f1f5f9 !important;
+}
+.dark :is(.bg-amber-200, .bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-yellow-300, .bg-yellow-400, [class*="bg-[#D8A928]"], [class*="bg-[#c6971f]"]):is(.text-slate-900, .text-slate-950, .text-gray-900),
+.dark :is(.bg-amber-200, .bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-yellow-300, .bg-yellow-400, [class*="bg-[#D8A928]"], [class*="bg-[#c6971f]"]) :is(.text-slate-900, .text-slate-950, .text-gray-900) {
+  color: #0f172a !important;
+}
+
+/* Variantes translucides des fonds clairs et bleus marine « en dur » posés sur ces fonds. */
+.dark :is(.bg-white\/70, [class*="bg-slate-50/"], [class*="bg-gray-50/"], [class*="bg-slate-100/"]) {
+  background-color: rgba(24, 48, 79, 0.72) !important;
+}
+.dark :is([class*="bg-blue-50/"], [class*="bg-sky-50/"], [class*="bg-indigo-50/"]) {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+}
+.dark :is([class*="bg-emerald-50/"], [class*="bg-green-50/"]) {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+.dark :is([class*="bg-amber-50/"], [class*="bg-orange-50/"], [class*="bg-yellow-50/"]) {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+.dark :is(.text-blue-950, .text-indigo-950, [class*="text-[#1E3A8A]" i], [class*="text-[#071b3d]" i], [class*="text-[#0b2f6f]" i], [class*="text-[#0B2A52]" i], [class*="text-[#0f2460]" i]) {
+  color: #bfdbfe !important;
+}
+.dark :is(.bg-amber-200, .bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-yellow-300, .bg-yellow-400, [class*="bg-[#D8A928]" i], [class*="bg-[#c6971f]" i], [class*="bg-[#f4b942]" i]):is(.text-blue-950, [class*="text-[#1E3A8A]" i], [class*="text-[#071b3d]" i], [class*="text-[#0b2f6f]" i], [class*="text-[#0B2A52]" i]),
+.dark :is(.bg-amber-200, .bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-yellow-300, .bg-yellow-400, [class*="bg-[#D8A928]" i], [class*="bg-[#c6971f]" i], [class*="bg-[#f4b942]" i]) :is(.text-blue-950, [class*="text-[#1E3A8A]" i], [class*="text-[#071b3d]" i], [class*="text-[#0b2f6f]" i], [class*="text-[#0B2A52]" i]) {
+  color: #071b3d !important;
+}
+
+/* Dégradés de fond clairs (from/via/to) : sans cela une section « from-white to-slate-50 » reste claire en thème sombre alors que ses textes passent en clair. */
+.dark .from-white,
+.dark .from-slate-50,
+.dark .from-gray-50 {
+  --tw-gradient-from: #0d1b2e !important;
+}
+.dark .from-slate-100,
+.dark .from-gray-100 {
+  --tw-gradient-from: #10223a !important;
+}
+.dark .from-blue-50,
+.dark .from-sky-50,
+.dark .from-indigo-50,
+.dark .from-blue-100,
+.dark .from-violet-50,
+.dark .from-cyan-50 {
+  --tw-gradient-from: #10284f !important;
+}
+.dark .from-emerald-50,
+.dark .from-green-50,
+.dark .from-teal-50 {
+  --tw-gradient-from: #0c2d2a !important;
+}
+.dark .from-amber-50,
+.dark .from-yellow-50,
+.dark .from-orange-50 {
+  --tw-gradient-from: #2b2410 !important;
+}
+.dark .via-white,
+.dark .via-slate-50,
+.dark .via-gray-50 {
+  --tw-gradient-via: #0d1b2e !important;
+}
+.dark .via-slate-100,
+.dark .via-gray-100 {
+  --tw-gradient-via: #10223a !important;
+}
+.dark .via-blue-50,
+.dark .via-sky-50,
+.dark .via-indigo-50,
+.dark .via-blue-100,
+.dark .via-violet-50,
+.dark .via-cyan-50 {
+  --tw-gradient-via: #10284f !important;
+}
+.dark .via-emerald-50,
+.dark .via-green-50,
+.dark .via-teal-50 {
+  --tw-gradient-via: #0c2d2a !important;
+}
+.dark .via-amber-50,
+.dark .via-yellow-50,
+.dark .via-orange-50 {
+  --tw-gradient-via: #2b2410 !important;
+}
+.dark .to-white,
+.dark .to-slate-50,
+.dark .to-gray-50 {
+  --tw-gradient-to: #0d1b2e !important;
+}
+.dark .to-slate-100,
+.dark .to-gray-100 {
+  --tw-gradient-to: #10223a !important;
+}
+.dark .to-blue-50,
+.dark .to-sky-50,
+.dark .to-indigo-50,
+.dark .to-blue-100,
+.dark .to-violet-50,
+.dark .to-cyan-50 {
+  --tw-gradient-to: #10284f !important;
+}
+.dark .to-emerald-50,
+.dark .to-green-50,
+.dark .to-teal-50 {
+  --tw-gradient-to: #0c2d2a !important;
+}
+.dark .to-amber-50,
+.dark .to-yellow-50,
+.dark .to-orange-50 {
+  --tw-gradient-to: #2b2410 !important;
+}
+
+/* Champs de formulaire des pages secondaires : fond blanc fixe en clair, mais texte clair en sombre (illisible sinon). */
+.dark .secondary-page-surface :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background-color: rgba(13, 27, 46, 0.9);
+  border-color: rgba(148, 163, 184, 0.32);
+  color: #e5eefc;
+}
+
+/* Boutons à fond foncé : en thème sombre, --primary-foreground est foncé ; sans texte blanc explicite le libellé devenait illisible. */
+.dark [data-slot="button"]:is(.bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-indigo-700, .bg-indigo-800, .bg-emerald-700, .bg-emerald-800, .bg-green-700, .bg-amber-700, .bg-amber-800, .bg-violet-700, .bg-violet-800, .bg-rose-700, .bg-rose-800, .bg-sky-800, .bg-slate-800, .bg-slate-900) {
+  color: #fff;
+}
+
 .dark .border-gray-100,
 .dark .border-gray-200,
 .dark .border-slate-200 {

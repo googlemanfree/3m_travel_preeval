@@ -201,6 +201,16 @@ export default function AiCopilotWidgetEnhanced() {
     }
   };
 
+  // Échap referme la fenêtre de discussion (accessibilité clavier).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   const openAssistant = () => {
     if (isOpening) return;
     setIsOpening(true);
@@ -224,7 +234,7 @@ export default function AiCopilotWidgetEnhanced() {
               disabled={isOpening}
               aria-label="Ouvrir l’Assistant virtuel 3M (assistant automatique)"
               aria-busy={isOpening}
-              className="w-11 h-11 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
+              className="touch-target w-11 h-11 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
             >
               {isOpening ? <Loader className="w-5 h-5 animate-spin md:w-6 md:h-6" aria-hidden="true" /> : <MessageSquare className="w-5 h-5 md:w-6 md:h-6" aria-hidden="true" />}
             </motion.button>
