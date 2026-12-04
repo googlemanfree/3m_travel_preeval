@@ -92,7 +92,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
             >
               <p className="text-xs text-orange-700 uppercase font-bold tracking-wider mb-2">⚡ Délai de Traitement</p>
               <p className="text-2xl font-bold text-orange-900">{summary.processingTime}</p>
-              <p className="text-xs text-orange-600 mt-2">Temps moyen de réponse</p>
+              <p className="text-xs text-orange-700 mt-2">Temps moyen de réponse</p>
             </motion.div>
 
             <motion.div

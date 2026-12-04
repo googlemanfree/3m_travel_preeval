@@ -1354,7 +1354,7 @@ export default function EvaluationSpace() {
                       <MessageSquare className="w-6 h-6" />
                     </div>
                   </div>
-                  <p className="text-xs text-amber-600 mt-4 font-medium">Réponses de l'administrateur</p>
+                  <p className="text-xs text-amber-700 mt-4 font-medium">Réponses de l'administrateur</p>
                 </Card>
               </div>
 

@@ -410,7 +410,7 @@ export function SmartDocumentUpload({
                             )}
                             {doc.classification.warnings &&
                               doc.classification.warnings.length > 0 && (
-                                <p className="text-xs text-orange-600">
+                                <p className="text-xs text-orange-700">
                                   ⚠ {doc.classification.warnings[0]}
                                 </p>
                               )}

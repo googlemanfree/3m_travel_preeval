@@ -172,7 +172,7 @@ export default function Evisa() {
   function ctaFor(d: Destination) {
     if (d.status === 'evisa') {
       return (
-        <Link href="/evisa-demande">
+        <Link href="/evisas/request">
           <button className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold transition-colors text-sm">
             Demander mon eVisa
           </button>
@@ -457,7 +457,7 @@ export default function Evisa() {
             Trouvez votre destination ci-dessus, ou contactez-nous directement pour toute autre demande.
           </p>
           <div className="flex flex-col justify-center gap-4 sm:flex-row">
-            <Link href="/evisa-demande">
+            <Link href="/evisas/request">
               <motion.button
                 whileHover={reduceMotion ? undefined : { scale: 1.02 }}
                 whileTap={reduceMotion ? undefined : { scale: 0.98 }}

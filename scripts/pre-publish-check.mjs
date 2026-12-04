@@ -38,6 +38,13 @@ if (!skipBuild) {
   check("Build : compilation du site", build.status === 0, build.status === 0 ? `${Math.round((Date.now() - started) / 1000)} s` : (build.stderr || build.stdout).split("\n").filter(Boolean).slice(-4).join(" | "));
 }
 check("Build : dist/public présent", existsSync(path.join(dist, "index.html")));
+
+// 2 bis. Instantanés de texte du HTML initial (robots sans JavaScript) : doivent refléter les pages actuelles.
+{
+  const snap = spawnSync("node", ["scripts/make-prerender-snapshots.mjs", "--check"], { cwd: root, encoding: "utf8", timeout: 400000 });
+  const lastLine = (snap.stdout || snap.stderr || "").trim().split("\n").filter((line) => /^[✔✘]/.test(line)).pop() || (snap.stderr || snap.stdout || "").trim().split("\n").pop() || "";
+  check("HTML initial : instantanés de texte à jour", snap.status === 0, lastLine);
+}
 if (!existsSync(path.join(dist, "index.html"))) process.exit(1);
 
 // 3 et 4. Serveur statique (repli sur index.html, API simulée en erreur) + navigateur
