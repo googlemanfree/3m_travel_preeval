@@ -12,6 +12,7 @@ import PassportScanUploader from "@/components/PassportScanUploader";
 import { trpc } from "@/lib/trpc";
 import { saveLastFlightBooking } from "@/data/flightDiscovery";
 import { flightStatusLabel } from "@shared/flightRequestStatus";
+import { cabinLabelFr, describeFlightLeg } from "@shared/flightLegDisplay";
 
 function formatXaf(amount: number) {
   return `${new Intl.NumberFormat("fr-FR").format(amount)} FCFA`;
@@ -56,6 +57,28 @@ type CheckoutSelection = {
   searchParams: { adults: number; children: number; infants: number };
   selectedAt: number;
 };
+
+function passengerSummary(params: { adults: number; children: number; infants: number }): string {
+  const adults = Math.max(1, params.adults || 1);
+  const parts = [`${adults} adulte${adults > 1 ? "s" : ""}`];
+  if (params.children > 0) parts.push(`${params.children} enfant${params.children > 1 ? "s" : ""}`);
+  if (params.infants > 0) parts.push(`${params.infants} bébé${params.infants > 1 ? "s" : ""}`);
+  return parts.join(", ");
+}
+
+/** Un vol du récapitulatif : trajet, jour et heures, compagnie et numéro, escales et durée (aller et retour avec le même niveau de détail). */
+function RecapLeg({ title, leg, testId }: { title: string; leg: CheckoutFlight; testId: string }) {
+  const text = describeFlightLeg(leg);
+  return (
+    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3" data-testid={testId}>
+      <p className="text-[11px] font-black uppercase tracking-wide text-blue-700">{title}</p>
+      <p className="mt-0.5 font-semibold text-slate-900">{text.route}</p>
+      <p className="text-slate-800">{text.when}</p>
+      <p className="text-xs text-slate-600">{text.carrier}</p>
+      <p className="text-xs text-slate-500">{text.details}</p>
+    </div>
+  );
+}
 
 export default function FlightBookingCheckout() {
   const [, params] = useRoute<{ flightId: string }>("/flight-booking/:flightId");
@@ -252,13 +275,6 @@ export default function FlightBookingCheckout() {
     toast({ title: "Calendrier téléchargé", description: "Le fichier .ics a été enregistré pour votre application de calendrier." });
   };
 
-  const [showWalletModal, setShowWalletModal] = useState(false);
-  const [walletType, setWalletType] = useState<"apple" | "google">("apple");
-
-  const handleWalletAction = (type: "apple" | "google") => {
-    setWalletType(type);
-    setShowWalletModal(true);
-  };
 
   const handleDownloadTicketPdf = async () => {
     if (!selectedFlight || isTicketExporting) return;
@@ -287,7 +303,7 @@ export default function FlightBookingCheckout() {
         ...(returnFlight ? [`Vol retour : ${returnFlight.airline.name} ${returnFlight.flightNumber} — ${returnFlight.departureDate} à ${returnFlight.departureTime} (${returnFlight.origin} → ${returnFlight.destination})`] : []),
         `Arrivée : ${selectedFlight.arrivalTime} · Durée : ${selectedFlight.duration}`,
         `Escales : ${selectedFlight.stops === 0 ? "Vol direct" : `${selectedFlight.stops} escale(s)`}`,
-        `Classe : ${selectedFlight.cabinClass}`,
+        `Classe : ${cabinLabelFr(selectedFlight.cabinClass)}`,
         "Bagages, conditions et taxes : confirmés par un conseiller avant réservation",
         `Tarif relevé${returnFlight ? " aller-retour" : ""} (à confirmer) : ${formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice)}`,
         "",
@@ -459,10 +475,16 @@ export default function FlightBookingCheckout() {
               <div className="h-fit space-y-4 rounded-3xl border border-blue-100 bg-white p-6 shadow-lg lg:sticky lg:top-24">
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">Récapitulatif Vol</p>
                 <div className="space-y-3 text-sm text-slate-600">
-                  <div className="flex justify-between gap-3"><span>Vol :</span><span className="font-mono text-right font-bold text-slate-900">{selectedFlight?.flightNumber || "Non sélectionné"}</span></div>
-                  <div className="flex justify-between gap-3"><span>Itinéraire :</span><span className="text-right font-semibold text-slate-900">{selectedFlight ? `${selectedFlight.origin} → ${selectedFlight.destination}` : "À sélectionner"}</span></div>
-                  {returnFlight && <div className="flex justify-between gap-3" data-testid="checkout-return-leg"><span>Retour :</span><span className="text-right font-semibold text-slate-900">{returnFlight.origin} → {returnFlight.destination} · {returnFlight.departureDate} à {returnFlight.departureTime}</span></div>}
-                  <div className="flex justify-between gap-3"><span>Classe :</span><span className="font-semibold text-blue-700">{selectedFlight?.cabinClass || "À confirmer"}</span></div>
+                  {selectedFlight ? (
+                    <>
+                      <RecapLeg title="Vol aller" leg={selectedFlight} testId="checkout-outbound-leg" />
+                      {returnFlight && <RecapLeg title="Vol retour" leg={returnFlight} testId="checkout-return-leg" />}
+                    </>
+                  ) : (
+                    <div className="flex justify-between gap-3"><span>Vol :</span><span className="font-semibold text-slate-900">Non sélectionné</span></div>
+                  )}
+                  <div className="flex justify-between gap-3"><span>Classe :</span><span className="font-semibold text-blue-700">{selectedFlight ? cabinLabelFr(selectedFlight.cabinClass) : "À confirmer"}</span></div>
+                  {selection && <div className="flex justify-between gap-3" data-testid="checkout-passengers"><span>Voyageurs :</span><span className="text-right font-semibold text-slate-900">{passengerSummary(selection.searchParams)}</span></div>}
                   <div className="flex justify-between gap-3"><span>Bagages et conditions :</span><span className="text-right font-semibold text-slate-900">Confirmés par un conseiller</span></div>
                 </div>
                 <div className="my-4 border-t border-slate-100" />
@@ -536,18 +558,8 @@ export default function FlightBookingCheckout() {
               <div className="mt-6 space-y-3">
                 <Button onClick={handleDownloadTicketPdf} disabled={isTicketExporting} className="h-12 w-full rounded-2xl bg-blue-600 font-black text-white hover:bg-blue-700 shadow-md disabled:cursor-not-allowed disabled:opacity-60" aria-busy={isTicketExporting}>
                   {isTicketExporting ? <Loader className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="mr-2 h-4 w-4" aria-hidden="true" />}
-                  {isTicketExporting ? "Génération du PDF…" : "Télécharger mon billet électronique (PDF)"}
+                  {isTicketExporting ? "Génération du PDF…" : "Télécharger mon récapitulatif de demande (PDF)"}
                 </Button>
-
-                {/* Boutons Wallet alignés et optimisés mobile */}
-                <div className="grid grid-cols-2 gap-3">
-                  <Button onClick={() => handleWalletAction("apple")} variant="outline" className="h-11 rounded-xl border-slate-300 font-bold text-slate-800 hover:bg-slate-100 text-xs sm:text-sm">
-                     Apple Wallet
-                  </Button>
-                  <Button onClick={() => handleWalletAction("google")} variant="outline" className="h-11 rounded-xl border-slate-300 font-bold text-slate-800 hover:bg-slate-100 text-xs sm:text-sm">
-                    G Pay Google Wallet
-                  </Button>
-                </div>
 
                 {/* Section Partage social direct */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -626,37 +638,6 @@ export default function FlightBookingCheckout() {
               </div>
             </motion.div>
           )}
-
-          {/* Modale d'information Wallet */}
-          <AnimatePresence>
-            {showWalletModal && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="presentation">
-                <motion.div role="dialog" aria-modal="true" aria-labelledby="wallet-modal-title" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl md:p-8" initial={{ opacity: 0, scale: 0.95, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }}>
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <h3 id="wallet-modal-title" className="text-lg font-black text-slate-900">
-                      {walletType === "apple" ? "Ajouter à Apple Wallet" : "Ajouter à Google Wallet"}
-                    </h3>
-                    <button type="button" aria-label="Fermer" onClick={() => setShowWalletModal(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button>
-                  </div>
-                  <div className="my-5 space-y-3 text-sm text-slate-600">
-                    <p>Le pass pour {walletType === "apple" ? "Apple Wallet" : "Google Wallet"} nécessite l’émission définitive de votre billet par l’agence 3M TRAVEL AGENCY.</p>
-                    <div className="rounded-2xl bg-amber-50 p-4 text-xs font-medium text-amber-900">
-                      <p className="font-bold">Pass provisoire sécurisé :</p>
-                      <p className="mt-1">Votre dossier <strong>{dossierRef}</strong> est enregistré. Téléchargez votre reçu PDF ci-dessous ou contactez notre agence pour recevoir votre pass portefeuille officiel directement par e-mail ou WhatsApp.</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-3">
-                    <Button onClick={() => { setShowWalletModal(false); handleDownloadTicketPdf(); }} className="h-12 flex-1 rounded-xl bg-blue-600 font-black text-white hover:bg-blue-700">
-                      Télécharger le PDF
-                    </Button>
-                    <Button onClick={() => setShowWalletModal(false)} variant="outline" className="h-12 rounded-xl border-slate-300 font-bold">
-                      Fermer
-                    </Button>
-                  </div>
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>
 
           {/* Fenêtre modale de confirmation */}
           <AnimatePresence>

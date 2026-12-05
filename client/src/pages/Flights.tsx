@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { Mail, Check, Heart } from "lucide-react";
+import { formatFlightDateFr } from "@shared/flightLegDisplay";
 import { useToast } from "@/components/ui/use-toast";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { FlightQuoteRequest } from "@/components/FlightQuoteRequest";
@@ -509,7 +510,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
                 <Button type="button" onClick={() => onChooseReturn(flight)} data-testid="choose-return-flight" className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
-                  <Plane className="w-4 h-4 mr-1" /> Choisir le retour
+                  <Plane className="w-4 h-4 mr-1" /> Réserver
                 </Button>
               ) : (
                 <a href={`/flight-booking/${flight.id}`} onClick={handleOpenCheckout} data-testid="flight-reserve-online">
@@ -518,6 +519,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
                   </Button>
                 </a>
               )}
+              {roundTrip && onChooseReturn && <p className="text-xs font-semibold leading-4 text-blue-900 md:text-right" data-testid="flight-reserve-step">Étape 1 sur 2 : vous choisissez ensuite votre vol retour.</p>}
               <p className="text-[10px] leading-4 text-slate-500 md:text-right" data-testid="flight-reserve-microcopy">
                 Tarif relevé → revalidation agence → paiement en attente → billet
               </p>
@@ -1627,21 +1629,28 @@ function ReturnFlightModal({
   onClose: () => void;
   onSelect: (flight: Flight) => void;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Le focus entre dans la fenêtre à l'ouverture et revient au bouton « Réserver » à la fermeture.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panelRef.current?.focus();
+    return () => opener?.focus();
+  }, []);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6" onClick={(event) => event.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="return-flight-title" onClick={onClose}>
+      <div ref={panelRef} tabIndex={-1} className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 outline-none" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between">
-          <h2 className="text-lg font-black text-slate-950">Choisissez votre vol retour</h2>
+          <h2 id="return-flight-title" className="text-lg font-black text-slate-950">Choisissez votre vol retour</h2>
           <button type="button" onClick={onClose} aria-label="Fermer" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
           <p className="font-black">Vol aller sélectionné</p>
-          <p className="mt-0.5">{outboundFlight.originCity} → {outboundFlight.destinationCity} · {outboundFlight.departureDate} à {outboundFlight.departureTime} · {outboundFlight.airline.name}</p>
+          <p className="mt-0.5">{outboundFlight.originCity} → {outboundFlight.destinationCity} · {formatFlightDateFr(outboundFlight.departureDate)} à {outboundFlight.departureTime} · {outboundFlight.airline.name}</p>
         </div>
 
         {isLoading ? (
@@ -1658,7 +1667,7 @@ function ReturnFlightModal({
             {notice && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{notice}</p>}
             <div className="mt-3 grid gap-3">
               {options.map((option) => (
-                <button key={option.id} type="button" onClick={() => onSelect(option)} className="rounded-xl border border-slate-200 p-4 text-left hover:border-blue-400 hover:bg-blue-50/40">
+                <div key={option.id} className="rounded-xl border border-slate-200 p-4 hover:border-blue-400 hover:bg-blue-50/40" data-testid="return-flight-option">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <AirlineLogo airline={option.airline} />
@@ -1669,12 +1678,16 @@ function ReturnFlightModal({
                     </div>
                     <span className="text-xs font-bold text-slate-500">{option.stops === 0 ? "Direct" : `${option.stops} escale${option.stops > 1 ? "s" : ""}`}</span>
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-sm">
+                  <p className="mt-2 text-xs font-semibold text-blue-900">{formatFlightDateFr(option.departureDate)} · {option.origin} → {option.destination}</p>
+                  <div className="mt-1 flex items-center justify-between text-sm">
                     <span className="font-black text-slate-950">{option.departureTime} → {option.arrivalTime}</span>
                     <span className="text-xs text-slate-500">{option.duration}</span>
                   </div>
                   <p className="mt-2 text-sm font-black text-blue-800">Total aller-retour : {formatXAF(option.totalPrice)}</p>
-                </button>
+                  <Button type="button" onClick={() => onSelect(option)} data-testid="reserve-with-return-flight" className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] font-bold text-white">
+                    <Plane className="mr-1 h-4 w-4" /> Réserver avec ce vol retour
+                  </Button>
+                </div>
               ))}
             </div>
             <p className="mt-3 text-xs text-slate-500">Le total indiqué pour chaque option est le tarif relevé de l'aller-retour complet avec ce vol retour ; il est confirmé par un conseiller avant toute réservation.</p>

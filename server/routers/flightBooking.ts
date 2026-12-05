@@ -36,7 +36,7 @@ import { createSubmissionGuard } from "../_core/publicRateLimit";
 import { notifyAdmins } from "./adminNotifications";
 import { buildDeskAlertEmail, resolveDeskRecipients, resolveDeskWhatsApp } from "../services/flightDeskAlert";
 import { extractDeskAlertData } from "../../shared/flightDeskAlert";
-import { buildBookingConfirmationEmail } from "../services/flightBookingConfirmation";
+import { buildBookingConfirmationEmail, renderFlightLegsHtml } from "../services/flightBookingConfirmation";
 import { buildPaymentDeclaredAlert, buildPaymentDecisionEmail, paymentHintHtml, refusePaymentDecision, refuseStatusChange } from "../services/flightWorkflow";
 import { fareRefusal, pnrReferenceRefusal, travelerRefusal } from "../services/flightGuards";
 import { travelSheetAttachment } from "../services/flightTravelSheet";
@@ -406,6 +406,10 @@ export const flightBookingRouter = router({
           returnDeparture: flightSummary.returnDeparture,
           quotedTotalPrice: flightSummary.quotedTotalPrice,
           currency: flightSummary.currency,
+          outbound: input.flightData as Record<string, unknown>,
+          inbound: input.flightData.returnFlight && typeof input.flightData.returnFlight === "object" ? input.flightData.returnFlight as Record<string, unknown> : null,
+          cabin: typeof input.flightData.cabinClass === "string" ? input.flightData.cabinClass : null,
+          travelers: deskAlertData.travelers,
         });
         await sendEmail({ to: requester.email, subject: confirmation.subject, html: confirmation.html });
         confirmationEmailSent = true;
@@ -944,6 +948,15 @@ export const flightBookingRouter = router({
       try {
         const clientEmail = existing.candidateEmail;
         const pdfLink = input.issuedPdfUrl || existing.issuedPdfUrl;
+        const issuedFlight = (existing.flightData && typeof existing.flightData === "object" ? existing.flightData : {}) as Record<string, unknown>;
+        const issuedPassenger = (Array.isArray(existing.passengerData) ? existing.passengerData[0] : null) as Record<string, unknown> | null;
+        const issuedName = typeof issuedPassenger?.fullName === "string" ? issuedPassenger.fullName.replace(/[\r\n\t]+/g, " ").trim().slice(0, 120) : "";
+        const issuedLegs = renderFlightLegsHtml({
+          outbound: issuedFlight,
+          inbound: issuedFlight.returnFlight && typeof issuedFlight.returnFlight === "object" ? issuedFlight.returnFlight as Record<string, unknown> : null,
+          cabin: typeof issuedFlight.cabinClass === "string" ? issuedFlight.cabinClass : null,
+          travelers: typeof issuedPassenger?.travelers === "number" ? issuedPassenger.travelers : null,
+        });
         if (clientEmail) {
           await sendEmail({
             to: clientEmail,
@@ -956,13 +969,14 @@ export const flightBookingRouter = router({
                   <p style="margin: 4px 0 0 0; font-size: 12px; opacity: 0.9;">Confirmation Officielle de Réservation & PNR</p>
                 </div>
                 <div style="padding: 24px 20px;">
-                  <p>Bonjour,</p>
+                  <p>Bonjour${issuedName ? ` ${esc(issuedName)}` : ""},</p>
                   <p>Votre réservation de vol a été validée et émise par notre service de billetterie. Vous trouverez ci-dessous votre référence de réservation officielle :</p>
                   <div style="background: #F8FAFC; border-left: 4px solid #10B981; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
                     <p style="margin: 0; font-size: 14px;"><strong>Référence Dossier :</strong> ${esc(existing.requestRef)}</p>
                     <p style="margin: 6px 0 0 0; font-size: 14px;"><strong>Référence PNR / GDS :</strong> <span style="font-family: monospace; color: #059669; font-weight: bold; font-size: 16px;">${esc(input.pnrReference)}</span></p>
-                    <p style="margin: 6px 0 0 0; font-size: 14px;"><strong>Vol ID :</strong> ${esc(existing.flightId)}</p>
+                    
                   </div>
+                  ${issuedLegs}
                   ${pdfLink ? `<p style="text-align: center; margin: 24px 0;"><a href="${pdfLink}" style="background: #059669; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; display: inline-block;">📥 Télécharger votre Billet / Confirmation PDF</a></p>` : ''}
                   <p>Vous pouvez également retrouver ce document et gérer vos options de voyage à tout moment depuis votre <a href="https://www.3mtravelagency.com/mon-espace" style="color: #2563EB; text-decoration: underline;">Espace Client 3M</a>.</p>
                   <p style="margin-top: 24px; font-size: 13px; color: #64748B;">Cordialement,<br><strong>L'équipe Billetterie & Mobilité - 3M TRAVEL AGENCY</strong><br><a href="mailto:hello@3mtravelagency.com" style="color: #2563EB;">hello@3mtravelagency.com</a></p>
