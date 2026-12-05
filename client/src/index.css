@@ -1758,6 +1758,33 @@ html.motion-disabled .page-transition-shell h1 {
   }
 }
 
+/* Impression des pages publiques : seul le contenu de la page est imprimé. La bannière de cookies, la barre de lecture, l'en-tête collé,
+   les boutons flottants des assistants et le lien d'évitement n'ont aucun sens sur papier (et se répétaient sur chaque page). */
+@media print {
+  [data-testid="cookie-consent"],
+  [data-testid="floating-tools-dock"],
+  [data-testid="floating-whatsapp"],
+  .floating-tools-stack,
+  .safe-bottom-floating,
+  .safe-bottom-floating-panel,
+  .safe-bottom-floating-flight,
+  .safe-bottom-floating-whatsapp,
+  .glass-nav,
+  .premium-header,
+  a[href="#contenu-principal"],
+  div.pointer-events-none.fixed.inset-x-0.top-0 {
+    display: none !important;
+  }
+  /* Les fonds sombres ne s'impriment pas par défaut : un texte clair sur fond sombre devient illisible. */
+  body { background: #fff !important; color: #0f172a !important; }
+  .app-content { padding-top: 0 !important; margin-top: 0 !important; }
+  /* Les fonds ne s'impriment pas : tout texte clair posé sur un fond sombre (titres de bandeau, boutons) deviendrait invisible. */
+  .app-content, .app-content * { color: #0f172a !important; text-shadow: none !important; }
+  .app-content a { color: #1d4ed8 !important; }
+  /* Titres en dégradé (texte transparent sur fond dégradé non imprimé) : couleur pleine. */
+  .app-content * { -webkit-text-fill-color: currentColor !important; background-image: none !important; }
+}
+
 /* Cartes cliquables : relief au survol (pointeur fin uniquement, pages publiques uniquement). */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .secondary-page-surface a[href][class*="rounded-2xl"][class*="border"],
@@ -1925,3 +1952,4 @@ html.motion-disabled .glass-card:active {
 .premium-header[data-admin-area="true"] a[href="/login"] {
   display: none !important;
 }
+

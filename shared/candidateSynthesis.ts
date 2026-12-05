@@ -1,4 +1,4 @@
-import { buildClientPlan, sameExpectedPiece } from "./dynamicForm/clientPlan";
+import { buildClientPlan } from "./dynamicForm/clientPlan";
 import { COLUMN_FIELD_KEYS, type ColumnFieldKey } from "./dynamicForm/types";
 import { ageAt, canonicalCountry, checkRecordCoherence, projectKindOf, type ProjectKind } from "./dataCoherence";
 import { comparePassportWithCandidate, parseIsoDate, passportExpiryStatus, type PassportIdentity } from "./passportIdentity";
@@ -52,7 +52,7 @@ export type CandidateSynthesis = {
   procedureKindLabel: string | null;
   readiness: { level: ReadinessLevel; label: string; detail: string };
   profile: { rows: SynthesisProfileRow[]; answers: Array<{ question: string; answer: string }>; missing: string[]; percent: number };
-  documents: { total: number; verified: number; received: number; missing: number; replace: number; percent: number; pieces: SynthesisPiece[] };
+  documents: { total: number; verified: number; received: number; missing: number; replace: number; percent: number; /** Éléments des étapes ultérieures du parcours, non comptés comme pièces à fournir d'emblée. */ laterSteps: number; pieces: SynthesisPiece[] };
   issues: SynthesisIssue[];
   actions: SynthesisAction[];
   officialSources: OfficialSource[];
@@ -125,27 +125,12 @@ export function buildCandidateSynthesis(input: SynthesisInput): CandidateSynthes
 
   // 2) Pièces attendues pour CE pays et CE type de visa
   const checklist = input.checklist;
-  // Une même pièce demandée sous deux libellés (« CV actualisé » / « CV exploitable », « Diplômes » / « Diplômes et attestations ») compte une fois ;
-  // une pièce reçue sous un autre nom que celui de la liste (« CV du candidat ») est reconnue par son mot-clé (passeport, CV, diplôme…).
-  const rank: Record<SynthesisPieceState, number> = { missing: 0, received: 1, verified: 2, replace: 3 };
-  const pieces: SynthesisPiece[] = [];
-  // Les lignes issues des étapes du parcours (rendez-vous, notification officielle…) sont des étapes ultérieures, pas des pièces à fournir d'emblée.
-  for (const line of (checklist?.lines ?? []).filter((item) => item.source !== "journey")) {
-    let state: SynthesisPieceState = line.state;
-    if (state === "missing") {
-      const matches = input.documents.filter((document) => sameExpectedPiece(line.documentType, `${document.documentType ?? ""} ${document.documentName ?? ""}`));
-      if (matches.length) {
-        const statuses = matches.map((document) => fold(document.reviewStatus));
-        state = statuses.some((status) => /reject|refus/.test(status)) ? "replace" : statuses.some((status) => /verif|approv|valid/.test(status)) ? "verified" : "received";
-      }
-    }
-    const twin = pieces.find((piece) => sameExpectedPiece(piece.label, line.documentType));
-    if (twin) {
-      if (rank[state] > rank[twin.state]) { twin.state = state; twin.stateLabel = PIECE_STATE_LABELS[state]; }
-      continue;
-    }
-    pieces.push({ label: line.documentType, comment: line.comment, state, stateLabel: PIECE_STATE_LABELS[state] });
-  }
+  // Doublons et pièces reçues sous un autre nom : déjà traités par la liste de pièces (même calcul que la fiche, le cockpit et le contrôle avant dépôt).
+  // Les lignes issues des étapes du parcours (rendez-vous, notification officielle…) sont des étapes ultérieures, comptées à part.
+  const pieces: SynthesisPiece[] = (checklist?.lines ?? [])
+    .filter((line) => line.source !== "journey")
+    .map((line) => ({ label: line.documentType, comment: line.comment, state: line.state, stateLabel: PIECE_STATE_LABELS[line.state] }));
+  const laterSteps = (checklist?.lines ?? []).filter((line) => line.source === "journey").length;
   const countOf = (state: SynthesisPieceState) => pieces.filter((piece) => piece.state === state).length;
   const documents = {
     total: pieces.length,
@@ -153,6 +138,7 @@ export function buildCandidateSynthesis(input: SynthesisInput): CandidateSynthes
     received: pieces.filter((piece) => piece.state === "received").length,
     missing: pieces.filter((piece) => piece.state === "missing").length,
     replace: pieces.filter((piece) => piece.state === "replace").length,
+    laterSteps,
     percent: pieces.length ? Math.round(((countOf("verified") + countOf("received")) / pieces.length) * 100) : 0,
     pieces,
   };
@@ -267,6 +253,7 @@ export function synthesisToText(synthesis: CandidateSynthesis): string {
   for (const answer of synthesis.profile.answers) lines.push(`- ${answer.question} : ${answer.answer}`);
   lines.push("", `PIÈCES (${synthesis.documents.verified} vérifiée(s), ${synthesis.documents.received} reçue(s), ${synthesis.documents.missing} à fournir, ${synthesis.documents.replace} à remplacer)`);
   for (const piece of synthesis.documents.pieces) lines.push(`- ${piece.label} : ${piece.stateLabel}`);
+  if (synthesis.documents.laterSteps > 0) lines.push(`+ ${synthesis.documents.laterSteps} élément(s) des étapes ultérieures du parcours (non comptés ci-dessus)`);
   if (synthesis.issues.length) { lines.push("", "POINTS À CLARIFIER"); for (const issue of synthesis.issues) lines.push(`- ${issue.message}`); }
   lines.push("", "ACTIONS");
   for (const action of synthesis.actions) lines.push(`${action.priority}. ${action.label} — ${action.reason}`);

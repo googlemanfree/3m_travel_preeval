@@ -1,5 +1,6 @@
 import { scrollBehavior } from "@/lib/motion";
 import { useState, useRef, useEffect } from "react";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare, X, Send, Loader, Sparkles, ThumbsUp, ThumbsDown, Zap, FileText, Phone, Download, ExternalLink } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -94,6 +95,7 @@ const QUICK_ACTION_BUTTONS = [
 
 export default function AiCopilotWidgetEnhanced() {
   const [isOpen, setIsOpen] = useState(false);
+  const panelRef = useDialogFocus(isOpen, '[data-assistant-opener="copilot"]');
   const [isOpening, setIsOpening] = useState(false);
   const [location, navigate] = useLocation();
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
@@ -234,6 +236,7 @@ export default function AiCopilotWidgetEnhanced() {
               disabled={isOpening}
               aria-label="Ouvrir l’Assistant virtuel 3M (assistant automatique)"
               aria-busy={isOpening}
+              data-assistant-opener="copilot"
               className="touch-target w-11 h-11 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
             >
               {isOpening ? <Loader className="w-5 h-5 animate-spin md:w-6 md:h-6" aria-hidden="true" /> : <MessageSquare className="w-5 h-5 md:w-6 md:h-6" aria-hidden="true" />}
@@ -246,10 +249,14 @@ export default function AiCopilotWidgetEnhanced() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-label="Assistant virtuel 3M"
+            tabIndex={-1}
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="safe-bottom-floating-panel safe-bottom-floating-chat fixed right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[70vh] max-h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 md:bottom-6 md:right-24"
+            className="focus:outline-none safe-bottom-floating-panel safe-bottom-floating-chat fixed right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[70vh] max-h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 md:bottom-6 md:right-24"
           >
             {/* En-tête */}
             <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white px-4 py-3 flex items-center justify-between flex-shrink-0">

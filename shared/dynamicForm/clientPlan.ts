@@ -176,3 +176,14 @@ export function sameExpectedPiece(a: string, b: string): boolean {
   if (groupA < 0 || groupA !== keywordGroupIndex(b)) return false;
   return !KEYWORD_GROUPS[groupA].includes("attestation");
 }
+
+/** Groupes de mots-clés « nets » (passeport, photo, CV, diplôme, relevé de notes, casier) : un même mot-clé désigne bien la même pièce. Les groupes larges
+ *  (admission, état civil/mariage, ressources…) regroupent des pièces différentes (lettre DLI ≠ lettre d'admission, acte de mariage ≠ acte de naissance). */
+const CORE_PIECE_GROUPS = new Set([0, 1, 2, 3, 4, 13]);
+
+/** Deux libellés désignent-ils la même pièce « nette » ? Sert à compter une pièce une seule fois et à reconnaître une pièce déposée sous un autre nom. */
+export function sameCorePiece(a: string, b: string): boolean {
+  if (fold(a) === fold(b)) return true;
+  const group = keywordGroupIndex(a);
+  return CORE_PIECE_GROUPS.has(group) && group === keywordGroupIndex(b);
+}

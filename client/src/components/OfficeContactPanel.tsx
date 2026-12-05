@@ -66,7 +66,7 @@ export default function OfficeContactPanel() {
               </p>
             </div>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2"><Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Votre nom" aria-label="Votre nom" required maxLength={255} /><Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="votre@email.com" aria-label="Votre adresse e-mail" type="email" required maxLength={320} /></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2"><Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Votre nom" aria-label="Votre nom" autoComplete="name" required maxLength={255} /><Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="votre@email.com" aria-label="Votre adresse e-mail" type="email" autoComplete="email" inputMode="email" required maxLength={320} /></div>
           <textarea value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Décrivez brièvement votre demande…" aria-label="Votre message" required rows={4} maxLength={2000} className="mt-3 w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-blue-500" />
           {error && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{error}</p>}
           <Button type="submit" className="mt-4 h-11 w-full rounded-xl bg-[#0f6b46] font-bold text-white hover:bg-[#0b5538] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f6b46]"><Send className="mr-2 h-4 w-4" /> Continuer vers WhatsApp · {office.shortLabel}</Button>
