@@ -212,7 +212,7 @@ export default function Home() {
             )}
           </p>
           <p className="mt-2 text-xs text-sky-200/90">
-            <a href="/verifier-une-agence" className="font-bold underline-offset-2 hover:underline">
+            <a href="/verifier-une-agence" className="standalone-link font-bold underline-offset-2 hover:underline">
               {t("Comment nous vérifions une agence ou un employeur →", "How we verify an agency or employer →")}
             </a>
           </p>
@@ -619,11 +619,11 @@ export default function Home() {
           </div>
           <p className="mx-auto mt-5 max-w-lg text-xs leading-5 text-blue-100/90">{t(INTERNATIONAL_BRAND.disclaimer.fr, INTERNATIONAL_BRAND.disclaimer.en)}</p>
           <p className="mt-4 text-sm text-blue-50">
-            <a href="/sources-officielles" className="font-semibold underline-offset-4 hover:underline">Sources officielles</a>
+            <a href="/sources-officielles" className="standalone-link font-semibold underline-offset-4 hover:underline">Sources officielles</a>
             {" · "}
-            <a href="/contact" className="font-semibold underline-offset-4 hover:underline">Contact agence</a>
+            <a href="/contact" className="standalone-link font-semibold underline-offset-4 hover:underline">Contact agence</a>
             {" · "}
-            <a href="/tarifs" className="font-semibold underline-offset-4 hover:underline">Comprendre les tarifs</a>
+            <a href="/tarifs" className="standalone-link font-semibold underline-offset-4 hover:underline">Comprendre les tarifs</a>
           </p>
         </div>
       </section>

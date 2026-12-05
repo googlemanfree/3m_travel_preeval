@@ -330,11 +330,11 @@ export default function Contact() {
             <p className="mt-2 text-slate-600">{COMPANY_PROFILE.groupRole}</p>
             <LegalSince language="fr" className="mt-2 text-sm text-slate-600" />
             <p className="mt-2">
-              <a href="/mentions-legales" className="font-semibold text-blue-800 underline-offset-2 hover:underline">
+              <a href="/mentions-legales" className="standalone-link font-semibold text-blue-800 underline-offset-2 hover:underline">
                 Mentions légales
               </a>
               {" · "}
-              <a href="/verifier-une-agence" className="font-semibold text-blue-800 underline-offset-2 hover:underline">
+              <a href="/verifier-une-agence" className="standalone-link font-semibold text-blue-800 underline-offset-2 hover:underline">
                 Comment nous vérifions
               </a>
             </p>
@@ -410,14 +410,14 @@ export default function Contact() {
                           {info.link && info.title === 'Téléphone' ? (
                             <a
                               href={`tel:${detail.replace(/\s/g, '')}`}
-                              className="text-gray-600 hover:text-blue-600 transition-colors"
+                              className="standalone-link text-gray-600 hover:text-blue-600 transition-colors"
                             >
                               {detail}
                             </a>
                           ) : info.link && info.title === 'Email' ? (
                             <a
                               href={`mailto:${detail}`}
-                              className="text-gray-600 hover:text-blue-600 transition-colors"
+                              className="standalone-link text-gray-600 hover:text-blue-600 transition-colors"
                             >
                               {detail}
                             </a>

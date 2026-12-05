@@ -1758,6 +1758,15 @@ html.motion-disabled .page-transition-shell h1 {
   }
 }
 
+/* Liens autonomes (hors phrase) : zone tactile de 44 px sur téléphone, sans changer l'apparence du texte. Les liens dans une phrase restent en ligne. */
+@media (max-width: 767px) {
+  .standalone-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
 /* Impression des pages publiques : seul le contenu de la page est imprimé. La bannière de cookies, la barre de lecture, l'en-tête collé,
    les boutons flottants des assistants et le lien d'évitement n'ont aucun sens sur papier (et se répétaient sur chaque page). */
 @media print {

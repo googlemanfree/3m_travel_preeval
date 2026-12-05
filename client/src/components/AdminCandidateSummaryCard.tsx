@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { summaryMissingForRecipient, type SummaryRecipient } from "@shared/placementSummaryRecipients";
 
 type Props = {
   sessionToken: string;
@@ -15,12 +16,21 @@ type Props = {
   destinationHint?: string | null;
   procedureHint?: string | null;
 };
-type Fields = { headline: string; profileSummary: string; highlights: string; destination: string; procedure: string; sector: string; experience: string; languages: string; experiences: string; education: string; skills: string; availability: string };
+type Fields = { recipient: string; objective: string; headline: string; profileSummary: string; highlights: string; destination: string; procedure: string; sector: string; experience: string; languages: string; experiences: string; education: string; skills: string; availability: string };
 
 const labels: Record<string, string> = { draft: "Brouillon", approved: "Validée", rejected: "Refusée", needs_revalidation: "À revalider" };
 const MAX_HIGHLIGHTS = 5;
 
+const RECIPIENT_OPTIONS = [
+  { value: "employeur", label: "Employeur", objective: "Poste visé" },
+  { value: "admission", label: "Admission (établissement)", objective: "Projet d'études : formation ou programme visé(e)" },
+  { value: "placement", label: "Agence de placement", objective: "Objectif de placement" },
+  { value: "autre", label: "Autre destinataire", objective: "Objet de la fiche" },
+] as const;
+
 const fieldsFromDraft = (draft: Partial<Record<keyof Fields | "highlights", unknown>> & { highlights?: string[]; experiences?: string[]; education?: string[]; skills?: string[] }): Fields => ({
+  recipient: String(draft.recipient ?? "autre"),
+  objective: String(draft.objective ?? ""),
   headline: String(draft.headline ?? ""),
   profileSummary: String(draft.profileSummary ?? ""),
   highlights: (draft.highlights ?? []).join("\n"),
@@ -41,6 +51,8 @@ const skillList = (value: string) => value.split(/[,\n]/).map((item) => item.tri
 /** Brouillon envoyé au serveur ; l'identité externe et les pièces sont toujours recalculées côté serveur. */
 const serialize = (fields: Fields) =>
   JSON.stringify({
+    recipient: fields.recipient,
+    ...(fields.objective.trim() ? { objective: fields.objective.trim() } : {}),
     destination: fields.destination.trim(),
     procedure: fields.procedure.trim(),
     sector: fields.sector.trim(),
@@ -108,7 +120,7 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
   if (candidateId <= 0) {
     return (
       <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950" data-testid="admin-candidate-summary-card" role="status">
-        <h4 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" />Fiche synthèse employeur / agence</h4>
+        <h4 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" />Fiche synthèse candidat (employeur, admission, placement, autre)</h4>
         <p className="mt-2">Aucun compte candidat lié à ce dossier : la fiche synthèse sera disponible dès qu’un compte (e-mail) est associé.</p>
       </section>
     );
@@ -117,7 +129,7 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
   if (query.error) {
     return (
       <section className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-sm text-rose-950" data-testid="admin-candidate-summary-card" role="alert">
-        <h4 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" />Fiche synthèse employeur / agence</h4>
+        <h4 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" />Fiche synthèse candidat (employeur, admission, placement, autre)</h4>
         <p className="mt-2">{query.error.message || "Impossible de charger la fiche synthèse."}</p>
         <Button
           type="button"
@@ -150,6 +162,17 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
   const lines = highlightLines(fields.highlights);
   const summaryOk = fields.profileSummary.trim().length >= 10;
   const draftJson = serialize(fields);
+  const missingForRecipient = summaryMissingForRecipient({
+    recipient: fields.recipient as SummaryRecipient,
+    procedure: fields.procedure,
+    objective: fields.objective,
+    headline: fields.headline,
+    experiences: highlightLines(fields.experiences),
+    education: highlightLines(fields.education),
+    skills: skillList(fields.skills),
+    availability: fields.availability,
+    documents: (data.draft as { documents?: Array<{ type: string; status: string }> }).documents ?? [],
+  });
   const busy = review.isPending || previewMutation.isPending || fromCv.isPending;
   const portraitMessage = !data.photoShareConsent
     ? "Portrait : non autorisé par le candidat, la fiche part sans photo."
@@ -162,8 +185,8 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
   return <section className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-sm" data-testid="admin-candidate-summary-card">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h4 className="flex items-center gap-2 font-semibold text-slate-950"><FileText className="h-4 w-4 text-indigo-700" />Fiche synthèse employeur / agence</h4>
-        <p className="mt-1 text-sm text-slate-600">Une page avec le portrait (si autorisé), identité externe « prénom + initiale », résumé tiré du CV et contact via 3M uniquement. Relue et validée ici avant toute diffusion.</p>
+        <h4 className="flex items-center gap-2 font-semibold text-slate-950"><FileText className="h-4 w-4 text-indigo-700" />Fiche synthèse candidat (employeur, admission, placement, autre)</h4>
+        <p className="mt-1 text-sm text-slate-600">Une demi-carte d’identité avec photo d’identité (si autorisée), identité externe « prénom + initiale », les rubriques propres au destinataire choisi et le contact via 3M uniquement. Relue et validée ici avant toute diffusion.</p>
       </div>
       <Badge className={status === "approved" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : status === "needs_revalidation" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-700"}>{labels[status] || status}</Badge>
     </div>
@@ -197,6 +220,22 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     )}
 
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div><Label htmlFor={id("recipient")} className="text-sm font-semibold text-slate-800">Destinataire de la fiche</Label>
+        <select id={id("recipient")} value={fields.recipient} onChange={(event) => setFields({ ...fields, recipient: event.target.value })} className="mt-1 h-10 w-full rounded-md border border-input bg-white px-3 text-sm" data-testid="summary-recipient">
+          {RECIPIENT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </div>
+      <div><Label htmlFor={id("objective")} className="text-sm font-semibold text-slate-800">{RECIPIENT_OPTIONS.find((option) => option.value === fields.recipient)?.objective ?? "Objet de la fiche"}</Label><Input id={id("objective")} value={fields.objective} maxLength={200} onChange={set("objective")} className="mt-1 bg-white" data-testid="summary-objective" /></div>
+      {missingForRecipient.fields.length + missingForRecipient.documents.length > 0 && (
+        <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" data-testid="summary-recipient-missing">
+          <p className="font-bold">Ce que ce destinataire attend et que la fiche ne contient pas encore</p>
+          <ul className="ml-4 list-disc">
+            {missingForRecipient.fields.map((item) => <li key={item}>Rubrique à renseigner : {item}</li>)}
+            {missingForRecipient.documents.map((item) => <li key={item}>Pièce non validée : {item}</li>)}
+          </ul>
+          <p className="mt-1">Vous pouvez valider quand même si l’information n’existe pas dans le dossier : la rubrique est alors simplement absente de la fiche.</p>
+        </div>
+      )}
       <div className="sm:col-span-2"><Label htmlFor={id("headline")} className="text-sm font-semibold text-slate-800">Intitulé du profil</Label><Input id={id("headline")} value={fields.headline} maxLength={160} onChange={set("headline")} className="mt-1 bg-white" placeholder="Ex. Gestionnaire logistique" /></div>
       <div className="sm:col-span-2"><Label htmlFor={id("summary")} className="text-sm font-semibold text-slate-800">Résumé du profil (3 à 4 lignes)</Label><Textarea id={id("summary")} value={fields.profileSummary} maxLength={900} rows={4} onChange={set("profileSummary")} className="mt-1 bg-white" /></div>
       <div className="sm:col-span-2"><Label htmlFor={id("highlights")} className="text-sm font-semibold text-slate-800">Points clés (une ligne chacun, {MAX_HIGHLIGHTS} au plus)</Label><Textarea id={id("highlights")} value={fields.highlights} rows={5} onChange={set("highlights")} className="mt-1 bg-white" />{lines.length > MAX_HIGHLIGHTS && <p className="mt-1 text-xs text-rose-700" role="alert">Seules les {MAX_HIGHLIGHTS} premières lignes seront imprimées.</p>}</div>
