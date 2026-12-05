@@ -39,3 +39,25 @@ export function flightNextStep(input: { status: string; clientValidated: boolean
     default: return `Un conseiller vérifie la disponibilité et le tarif. Vous serez contacté avant tout paiement.${passports}`;
   }
 }
+
+export type FlightTimelineStep = { key: "received" | "quoted" | "payment" | "issued"; label: string; state: "done" | "current" | "todo" };
+
+/**
+ * Les quatre étapes que le client suit : demande reçue → tarif revalidé → paiement → billet émis. Calculées uniquement d'après le statut
+ * enregistré ; aucune date ni aucun délai n'est annoncé. Une réservation annulée n'a pas d'étapes (null).
+ */
+export function flightTimeline(input: { status: string; clientValidated: boolean }): FlightTimelineStep[] | null {
+  if (input.status === "cancelled") return null;
+  const reached = input.status === "issued" ? 4 : input.status === "revalidated" || input.status === "awaiting_payment" ? (input.clientValidated ? 3 : 2) : 1;
+  const labels: Array<[FlightTimelineStep["key"], string]> = [
+    ["received", "Demande reçue"],
+    ["quoted", "Tarif revalidé par un conseiller"],
+    ["payment", input.status !== "issued" && input.clientValidated ? "Paiement déclaré, en cours de vérification" : "Paiement"],
+    ["issued", "Billet émis"],
+  ];
+  return labels.map(([key, label], index) => ({
+    key,
+    label,
+    state: input.status === "issued" || index + 1 < reached ? "done" : index + 1 === reached ? "current" : "todo",
+  }));
+}

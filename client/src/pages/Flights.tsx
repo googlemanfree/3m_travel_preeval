@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { Mail, Check, Heart } from "lucide-react";
-import { formatFlightDateFr } from "@shared/flightLegDisplay";
+import { arrivalDayLabel, formatFlightDateFr } from "@shared/flightLegDisplay";
 import { useToast } from "@/components/ui/use-toast";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { FlightQuoteRequest } from "@/components/FlightQuoteRequest";
@@ -494,7 +494,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
               </span>
             </div>
             <div className="text-center">
-              <div className="text-xl font-black text-[#1E3A8A]">{flight.arrivalTime}</div>
+              <div className="text-xl font-black text-[#1E3A8A]">{flight.arrivalTime}{arrivalDayLabel(flight) && <sup className="ml-0.5 text-[10px] font-bold text-orange-700" data-testid="flight-card-arrival-day">{arrivalDayLabel(flight)}</sup>}</div>
               <div className="text-xs font-bold text-gray-600">{flight.destination}</div>
               <div className="text-xs text-gray-400">{flight.destinationCity}</div>
             </div>
@@ -1680,7 +1680,7 @@ function ReturnFlightModal({
                   </div>
                   <p className="mt-2 text-xs font-semibold text-blue-900">{formatFlightDateFr(option.departureDate)} · {option.origin} → {option.destination}</p>
                   <div className="mt-1 flex items-center justify-between text-sm">
-                    <span className="font-black text-slate-950">{option.departureTime} → {option.arrivalTime}</span>
+                    <span className="font-black text-slate-950">{option.departureTime} → {option.arrivalTime}{arrivalDayLabel(option) && <span className="ml-1 text-xs font-bold text-orange-700">({arrivalDayLabel(option)})</span>}</span>
                     <span className="text-xs text-slate-500">{option.duration}</span>
                   </div>
                   <p className="mt-2 text-sm font-black text-blue-800">Total aller-retour : {formatXAF(option.totalPrice)}</p>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { CreditCard, MessageCircle, Search } from "lucide-react";
+import { Check, CreditCard, MessageCircle, Search } from "lucide-react";
 import { ServicePageShell, ServiceSection } from "@/components/ServicePageShell";
 import FlightTravelersForm from "@/components/FlightTravelersForm";
 import { COMPANY_PROFILE } from "@/lib/companyContacts";
@@ -56,7 +56,33 @@ export default function SuiviVol() {
               <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${flightStatusTone(result.status)}`} data-testid="track-status">{result.statusLabel}</span>
             </div>
             <p className="mt-2 text-lg font-black text-slate-950">{result.route}</p>
-            <p className="text-sm text-slate-600">{result.departureDate ? `Départ le ${result.departureDate}` : "Date à confirmer"}{result.returnDate ? ` · retour le ${result.returnDate}` : ""}</p>
+            {!result.outbound && <p className="text-sm text-slate-600">{result.departureDate ? `Départ le ${result.departureDate}` : "Date à confirmer"}{result.returnDate ? ` · retour le ${result.returnDate}` : ""}</p>}
+            {result.outbound && <div className="mt-2 grid gap-2 text-sm" data-testid="track-legs">
+              {[["Vol aller", result.outbound], ...(result.inbound ? [["Vol retour", result.inbound]] : [])].map(([title, leg]) => {
+                const info = leg as NonNullable<typeof result.outbound>;
+                return (
+                  <div key={String(title)} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <p className="text-[11px] font-black uppercase tracking-wide text-blue-700">{String(title)}</p>
+                    <p className="font-semibold text-slate-900">{info.route}</p>
+                    <p className="text-slate-800">{info.when}</p>
+                    <p className="text-xs text-slate-600">{info.carrier} · {info.details}</p>
+                  </div>
+                );
+              })}
+            </div>}
+            {result.timeline && (
+              <ol className="mt-4 space-y-2" aria-label="Avancement de la réservation" data-testid="track-timeline">
+                {result.timeline.map((step, index) => (
+                  <li key={step.key} className="flex items-center gap-2 text-sm" aria-current={step.state === "current" ? "step" : undefined} data-state={step.state}>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${step.state === "done" ? "bg-emerald-700 text-white" : step.state === "current" ? "bg-blue-700 text-white ring-4 ring-blue-100" : "bg-slate-200 text-slate-700"}`}>{step.state === "done" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}</span>
+                    <span className={step.state === "todo" ? "text-slate-600" : "font-semibold text-slate-900"}>{step.label}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {result.pnrReference && (
+              <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid="track-pnr">Référence de réservation (PNR) : <span className="font-mono text-base font-black">{result.pnrReference}</span></p>
+            )}
             <p className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-950" data-testid="track-next-step">{result.nextStep}</p>
 
             {result.payUrl && (
