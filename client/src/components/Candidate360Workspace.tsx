@@ -18,6 +18,7 @@ import { trpc } from "@/lib/trpc";
 import { isEvalAgencyShell } from "@shared/evalAgencyShell";
 import { Badge } from "@/components/ui/badge";
 import { AdminDeclaredAnswersPanel } from "@/components/AdminDeclaredAnswersPanel";
+import { CandidateSynthesisPanel } from "@/components/CandidateSynthesisPanel";
 import { CountrySelect } from "@/components/CountryPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1516,6 +1517,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               </section>
             );
           })()}
+          {(data as any).synthesis?.advisor && <CandidateSynthesisPanel synthesis={(data as any).synthesis.advisor} candidatePreview={(data as any).synthesis.candidatePreview} />}
           {(data as any).dynamicPilotage && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-5" data-testid="dynamic-pilotage-panel" aria-label="Pilotage dynamique pays et procédure">
               <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start sm:justify-between">

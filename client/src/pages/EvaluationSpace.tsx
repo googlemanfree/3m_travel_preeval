@@ -50,6 +50,7 @@ import AgencyDocumentsPanel, { type AgencyDocumentView } from "@/components/Agen
 import { clientStatusLabel, describeDossierProgress } from "@shared/dossierProgress";
 import ClientPhaseGauge from "@/components/ClientPhaseGauge";
 import { accountReference, isUnspecifiedDestination } from "@shared/caseReference";
+import { CandidateSynthesisCard } from "@/components/CandidateSynthesisCard";
 import DossierDocumentChecklist, { buildRequirementOptions, summarizeChecklist } from "@/components/DossierDocumentChecklist";
 import { DocumentClarificationHistoryPanel } from "@/components/DocumentClarificationHistoryPanel";
 import { DocumentUploader } from "@/components/DocumentUploader";
@@ -1385,6 +1386,7 @@ export default function EvaluationSpace() {
                 </Button>
               </Card>
 
+              <CandidateSynthesisCard destination={latestEvaluation?.destinationCountry ?? primaryDestination} projectType={latestEvaluation?.projectType} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} documents={checklistDocuments} />
               <ClientProgramPlan projectType={latestEvaluation?.projectType} country={latestEvaluation?.destinationCountry ?? primaryDestination} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} uploadedDocuments={checklistDocuments} documentLines={planDocumentLines} onOpenDocuments={() => switchToSection("documents")} onEditEvaluation={openEvaluation} />
 
               <ClientAppointmentRequest
@@ -1454,6 +1456,7 @@ export default function EvaluationSpace() {
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Dossier d'immigration actif ({displayReference})</h3>
                 <DossierProgressTimeline procedure={procedureForUi} dossierStatus={cProfile.dossierStatus} dossierKey={cProfile.dossierNumber} evaluationDeclarationStatus={cProfile.evaluationDeclarationStatus} />
               </Card>
+              <CandidateSynthesisCard destination={latestEvaluation?.destinationCountry ?? primaryDestination} projectType={latestEvaluation?.projectType} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} documents={checklistDocuments} />
               <ClientProgramPlan projectType={latestEvaluation?.projectType} country={latestEvaluation?.destinationCountry ?? primaryDestination} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} uploadedDocuments={checklistDocuments} documentLines={planDocumentLines} onOpenDocuments={() => switchToSection("documents")} onEditEvaluation={openEvaluation} />
               <CandidateCountryJourney
                 officialProgress={journeyProgress}
