@@ -4,6 +4,8 @@
  * un conseiller, aucun paiement à ce stade. Aucune promesse de billet ni de prix.
  */
 
+import { cabinLabelFr, describeFlightLeg, type FlightLegLike } from "../../shared/flightLegDisplay";
+
 const escapeHtml = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export type BookingConfirmationInput = {
@@ -18,9 +20,31 @@ export type BookingConfirmationInput = {
   quotedTotalPrice?: number | null;
   currency?: string;
   whatsappNumber?: string;
+  /** Détail de chaque vol (compagnie, numéro, jour, heures, escales) : remplace la ligne « Départ / Retour » quand il est fourni. */
+  outbound?: FlightLegLike | null;
+  inbound?: FlightLegLike | null;
+  cabin?: string | null;
+  travelers?: number | null;
 };
 
 const oneLine = (value: string, max: number): string => value.replace(/[\r\n\t]+/g, " ").trim().slice(0, max);
+
+const legBlock = (title: string, leg: FlightLegLike) => {
+  const text = describeFlightLeg(leg);
+  return `<div style="margin:0 0 10px;padding:10px 12px;background:#f8fafc;border-left:4px solid #2563eb;border-radius:6px">
+<p style="margin:0 0 2px;font-size:12px;font-weight:bold;color:#2563eb;text-transform:uppercase">${escapeHtml(title)}</p>
+<p style="margin:0 0 2px;font-weight:bold">${escapeHtml(oneLine(text.route, 160))}</p>
+<p style="margin:0 0 2px">${escapeHtml(oneLine(text.when, 80))}</p>
+<p style="margin:0;font-size:13px;color:#475569">${escapeHtml(oneLine(text.carrier, 120))} · ${escapeHtml(oneLine(text.details, 80))}</p>
+</div>`;
+};
+
+/** Vol aller, vol retour éventuel, cabine et nombre de voyageurs : le même bloc dans l'e-mail de réception et dans celui d'émission du billet. */
+export function renderFlightLegsHtml(input: { outbound?: FlightLegLike | null; inbound?: FlightLegLike | null; cabin?: string | null; travelers?: number | null; lastMargin?: number }): string {
+  if (!input.outbound) return "";
+  const travelerCount = typeof input.travelers === "number" && input.travelers > 0 ? Math.trunc(input.travelers) : 0;
+  return `${legBlock("Vol aller", input.outbound)}${input.inbound ? legBlock("Vol retour", input.inbound) : ""}<p style="margin:0 0 ${input.lastMargin ?? 16}px;font-size:13px;color:#475569"><strong>Cabine :</strong> ${escapeHtml(cabinLabelFr(input.cabin))}${travelerCount ? ` · <strong>Voyageurs :</strong> ${travelerCount}` : ""}</p>`;
+}
 
 export function buildBookingConfirmationEmail(input: BookingConfirmationInput): { subject: string; html: string } {
   const requestRef = oneLine(input.requestRef, 40);
@@ -38,16 +62,17 @@ export function buildBookingConfirmationEmail(input: BookingConfirmationInput): 
   const trackHref = `${(process.env.SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "")}/suivi-vol?ref=${encodeURIComponent(requestRef)}`;
   const whatsappHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite suivre ma demande de réservation ${requestRef}.`)}`;
 
+  const legsHtml = renderFlightLegsHtml({ outbound: input.outbound, inbound: input.inbound, cabin: input.cabin, travelers: input.travelers, lastMargin: quotedTotal ? 4 : 16 });
   const subject = `Votre demande de réservation ${requestRef} — 3M TRAVEL AGENCY`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#172554">
 <h2 style="margin:0 0 12px;color:#1d4ed8">Nous avons bien reçu votre demande</h2>
 <p style="margin:0 0 16px">${escapeHtml(greeting)},</p>
 <p style="margin:0 0 16px">Votre demande de réservation de vol a été transmise à 3M TRAVEL AGENCY. Conservez votre référence :</p>
 <p style="margin:0 0 16px;padding:14px;background:#eff6ff;border:2px dashed #2563eb;border-radius:10px;font-size:18px;font-weight:bold;text-align:center;color:#1e3a8a">${escapeHtml(requestRef)}</p>
-<p style="margin:0 0 4px"><strong>Trajet :</strong> ${escapeHtml(route)}</p>
+${legsHtml || `<p style="margin:0 0 4px"><strong>Trajet :</strong> ${escapeHtml(route)}</p>
 <p style="margin:0 0 4px"><strong>Compagnie :</strong> ${escapeHtml(airline)}</p>
 <p style="margin:0 0 ${returnDeparture || quotedTotal ? "4" : "16"}px"><strong>Départ :</strong> ${escapeHtml(departure)}</p>
-${returnDeparture ? `<p style="margin:0 0 ${quotedTotal ? "4" : "16"}px"><strong>Retour :</strong> ${escapeHtml(returnDeparture)}</p>` : ""}${quotedTotal ? `<p style="margin:0 0 16px"><strong>Tarif relevé${returnDeparture ? " aller-retour" : ""} (indicatif) :</strong> ${escapeHtml(quotedTotal)}</p>` : ""}
+${returnDeparture ? `<p style="margin:0 0 ${quotedTotal ? "4" : "16"}px"><strong>Retour :</strong> ${escapeHtml(returnDeparture)}</p>` : ""}`}${quotedTotal ? `<p style="margin:0 0 16px"><strong>Tarif relevé${returnDeparture ? " aller-retour" : ""} (indicatif) :</strong> ${escapeHtml(quotedTotal)}</p>` : ""}
 <p style="margin:0 0 8px"><strong>Et maintenant ?</strong></p>
 <ol style="margin:0 0 16px;padding-left:20px;line-height:1.6">
 <li>Un conseiller vérifie la disponibilité et le tarif auprès de la compagnie.</li>
