@@ -29,6 +29,39 @@ export function stopsLabelFr(stops: number | null | undefined): string {
   return stops === 0 ? "Vol direct" : `${stops} escale${stops > 1 ? "s" : ""}`;
 }
 
+/** « 24h55 » → 1495 ; « 11h » → 660 ; une durée illisible donne null. */
+export function parseDurationMinutes(duration: string | null | undefined): number | null {
+  const match = /^\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*(?:m|min)?)?\s*$/i.exec(duration ?? "");
+  if (!match || (match[1] === undefined && match[2] === undefined)) return null;
+  const hours = Number(match[1] ?? 0);
+  const minutes = Number(match[2] ?? 0);
+  return hours * 60 + minutes;
+}
+
+const clockMinutes = (time: string | null | undefined): number | null => {
+  const match = /^(\d{1,2}):(\d{2})/.exec((time ?? "").trim());
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+};
+
+/**
+ * Nombre de jours entre le départ et l'arrivée, sans connaître les fuseaux : départ + durée − heure d'arrivée affichée vaut le décalage
+ * horaire (moins de 12 h) plus un nombre entier de jours. Renvoie 0 si une donnée manque ou si le résultat est incohérent.
+ */
+export function arrivalDayOffset(departureTime: string | null | undefined, arrivalTime: string | null | undefined, duration: string | null | undefined): number {
+  const departure = clockMinutes(departureTime);
+  const arrival = clockMinutes(arrivalTime);
+  const minutes = parseDurationMinutes(duration);
+  if (departure === null || arrival === null || minutes === null) return 0;
+  const days = Math.round((departure + minutes - arrival) / 1440);
+  return days > 0 && days <= 3 ? days : 0;
+}
+
+/** « +1 jour », « +2 jours », ou une chaîne vide quand l'arrivée a lieu le jour du départ. */
+export function arrivalDayLabel(leg: { departureTime?: string | null; arrivalTime?: string | null; duration?: string | null }): string {
+  const days = arrivalDayOffset(leg.departureTime, leg.arrivalTime, leg.duration);
+  return days > 0 ? `+${days} jour${days > 1 ? "s" : ""}` : "";
+}
+
 export type FlightLegLike = {
   airline?: { name?: string | null } | null;
   flightNumber?: string | null;
@@ -50,7 +83,7 @@ export function describeFlightLeg(leg: FlightLegLike): { route: string; when: st
   const times = [leg.departureTime, leg.arrivalTime].filter((time): time is string => Boolean(time && time.trim()));
   return {
     route: `${place(leg.originCity, leg.origin)} → ${place(leg.destinationCity, leg.destination)}`,
-    when: `${formatFlightDateFr(leg.departureDate)}${times.length === 2 ? ` · ${times[0]} → ${times[1]}` : times.length === 1 ? ` · ${times[0]}` : ""}`,
+    when: `${formatFlightDateFr(leg.departureDate)}${times.length === 2 ? ` · ${times[0]} → ${times[1]}${arrivalDayLabel(leg) ? ` (${arrivalDayLabel(leg)})` : ""}` : times.length === 1 ? ` · ${times[0]}` : ""}`,
     carrier: [leg.airline?.name, leg.flightNumber].filter(Boolean).join(" · ") || "compagnie à confirmer",
     details: [stopsLabelFr(leg.stops), leg.duration ? `durée ${leg.duration}` : ""].filter(Boolean).join(" · "),
   };

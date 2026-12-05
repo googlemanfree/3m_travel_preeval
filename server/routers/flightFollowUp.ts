@@ -4,7 +4,8 @@ import { z } from "zod";
 import { flightBookingRequestHistory, flightBookingRequests, type FlightBookingRequest } from "../../drizzle/schema";
 import { compareFares, describeFareComparison } from "../../shared/flightFareCheck";
 import { CHANGE_KINDS, DESK_THRESHOLDS, HISTORY, STALE_LABELS, collectChangeRequests, computeDeskStats, computeFunnel, currentOptionDeadline, findStaleRequests, type ChangeKind, type DeskRequest, type HistoryRow } from "../../shared/flightFollowUps";
-import { flightNextStep, flightStatusLabel } from "../../shared/flightRequestStatus";
+import { flightNextStep, flightStatusLabel, flightTimeline } from "../../shared/flightRequestStatus";
+import { describeFlightLeg } from "../../shared/flightLegDisplay";
 import { assessTravelers, checkTraveler, expectedTravelerCount, extractTravelers, lastTravelDateOf, normalizePassportNumber } from "../../shared/flightTravelerCheck";
 import { getDb } from "../db";
 import { sendEmail } from "../_core/email";
@@ -161,6 +162,11 @@ export const flightFollowUpRouter = router({
       payUrl: payable ? payLink(siteUrl(), request.requestRef) : null,
       travelers: { expected: readiness.expected, provided: readiness.provided, complete: readiness.complete, editable: request.status !== "issued" && request.status !== "cancelled" },
       ticketSent: request.status === "issued" && Boolean(request.issuedPdfUrl),
+      timeline: flightTimeline({ status: request.status, clientValidated: request.clientValidated }),
+      /** Le PNR n'est donné qu'une fois le billet émis, à la personne qui connaît la référence ET l'adresse e-mail de la réservation. */
+      pnrReference: request.status === "issued" && request.pnrReference ? request.pnrReference.slice(0, 40) : null,
+      outbound: describeFlightLeg(flight),
+      inbound: flight.returnFlight && typeof flight.returnFlight === "object" ? describeFlightLeg(flight.returnFlight) : null,
     };
   }),
 
