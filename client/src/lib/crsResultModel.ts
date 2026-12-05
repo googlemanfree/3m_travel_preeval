@@ -73,6 +73,21 @@ export function improvementLevers(profile: CrsProfile, current: CrsBreakdown): A
   if (profile.canadianExperienceYears < 5) {
     levers.push({ label: "Acquérir une année de plus d’expérience de travail qualifié au Canada", modified: { ...profile, canadianExperienceYears: (profile.canadianExperienceYears + 1) as CrsProfile["canadianExperienceYears"] } });
   }
+  if (profile.canadianEducation === "none") {
+    levers.push({ label: "Obtenir un diplôme canadien d’un ou deux ans (+15 points ; +30 pour trois ans ou plus)", modified: { ...profile, canadianEducation: "one_or_two_years" } });
+  }
+  if (profile.canadianExperienceYears >= 1 && profile.highWageExperience !== "2") {
+    levers.push({ label: "Faire compter au moins 12 mois d’expérience canadienne dans une profession à salaire élevé (au moins 2 fois le salaire médian)", modified: { ...profile, highWageExperience: "2" } });
+  }
+  if (!profile.jobOffer || profile.jobOffer === "none") {
+    levers.push({ label: "Obtenir une offre d’emploi valide dans une profession à salaire élevé (au moins 2 fois le salaire médian) : elle ne compte que si elle vaut plus que votre expérience canadienne", modified: { ...profile, jobOffer: "2" } });
+  }
+  if (profile.spouse) {
+    const spouseAbilities = profile.spouse.firstLanguageAbilities;
+    if ((spouseAbilities && Object.values(spouseAbilities).some((clb) => clb < 9)) || (!spouseAbilities && profile.spouse.firstLanguageClb < 9)) {
+      levers.push({ label: "Votre conjoint atteint le niveau CLB 9 dans les quatre compétences de sa première langue", modified: { ...profile, spouse: { ...profile.spouse, firstLanguageClb: 9, firstLanguageAbilities: { speaking: 9, listening: 9, reading: 9, writing: 9 } } } });
+    }
+  }
   if (!profile.hasProvincialNomination) levers.push({ label: "Obtenir une désignation d’une province ou d’un territoire (+600 points)", modified: { ...profile, hasProvincialNomination: true } });
   return levers
     .map(({ label, modified }) => ({ label, gain: computeCrsScore(modified).total - current.total }))

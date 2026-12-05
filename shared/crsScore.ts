@@ -406,9 +406,26 @@ export const CRS_CORE_MAX_WITHOUT_SPOUSE = 570;
 export const CRS_CORE_MAX_WITH_SPOUSE = 530;
 export const CRS_TOTAL_MAX = 1270;
 
+/**
+ * Version du barème : UNE SEULE constante, lue par la calculatrice, le PDF, le message WhatsApp et les avis affichés.
+ * À modifier ici uniquement, après relecture de la page officielle d'IRCC (jamais une date recopiée à la main ailleurs).
+ */
+export const CRS_GRID_VERSION = {
+  /** Date d'entrée en vigueur de la grille (ISO). */
+  effectiveFrom: "2026-11-03",
+  /** Libellé affichable, en français. */
+  effectiveFromLabel: "3 novembre 2026",
+  /** Date de la dernière relecture sur canada.ca (ISO) : la même que CRS_SOURCE.verifiedAt. */
+  verifiedAt: "2026-12-03",
+  verifiedAtLabel: "3 décembre 2026",
+  /** Phrase unique affichée sous le résultat. */
+  statement: "Barème IRCC en vigueur depuis le 3 novembre 2026, vérifié le 3 décembre 2026",
+  indicativeNotice: "Estimation indicative : seul le système Entrée express d'IRCC fait foi.",
+} as const;
+
 export const CRS_SOURCE = {
   organization: "Immigration, Réfugiés et Citoyenneté Canada (IRCC)",
   url: "https://www.canada.ca/fr/immigration-refugies-citoyennete/services/immigrer-canada/entree-express/verifier-note/criteries-scg.html",
-  verifiedAt: "2026-11-18",
+  verifiedAt: CRS_GRID_VERSION.verifiedAt,
   note: "Grille en vigueur depuis le 3 novembre 2026 : note sur 1 270, facteur d'intégration au marché du travail (expérience canadienne ou offre d'emploi à salaire élevé, jamais les deux), aucune EIMT exigée pour l'offre d'emploi.",
 } as const;
