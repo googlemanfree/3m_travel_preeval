@@ -7,7 +7,7 @@
 import { agencyEvaluationsFor } from "./agencyEvaluations";
 import { gridBaseLines, gridLinesFor } from "./countryDocumentGrids";
 import { getEnrichedCandidateJourney } from "./candidateJourneyCatalog";
-import { keywordGroupIndex, programChecklistLines } from "./dynamicForm/clientPlan";
+import { keywordGroupIndex, programChecklistLines, sameCorePiece } from "./dynamicForm/clientPlan";
 import { MAX_CHECKLIST_DOCUMENTS, capDocumentList } from "./documentLimits";
 
 export type ChecklistDocumentLine = {
@@ -281,6 +281,18 @@ function matchState(line: ChecklistDocumentLine, documents: ChecklistDocumentMat
   return "received";
 }
 
+const STATE_RANK: Record<ChecklistProgressSnapshot["lines"][number]["state"], number> = { missing: 0, received: 1, verified: 2, replace: 3 };
+
+/** Une pièce déposée sous un autre nom que celui de la liste (« CV du candidat » pour « CV actualisé ») est reconnue par son mot-clé précis. */
+function keywordState(line: ChecklistDocumentLine, documents: ChecklistDocumentMatch[]): ChecklistProgressSnapshot["lines"][number]["state"] {
+  const matches = documents.filter((document) => sameCorePiece(line.documentType, `${document.documentType ?? ""} ${document.documentName ?? ""}`));
+  if (!matches.length) return "missing";
+  const statuses = matches.map((document) => fold(String(document.verificationStatus || document.status || "")));
+  if (statuses.some((status) => /reject|refus/.test(status))) return "replace";
+  if (statuses.some((status) => /verif|approv|valide/.test(status))) return "verified";
+  return "received";
+}
+
 export function summarizeCountryProcedureChecklist(input: {
   destination?: string | null;
   procedureType?: string | null;
@@ -290,10 +302,19 @@ export function summarizeCountryProcedureChecklist(input: {
   domainId?: string | null;
 }): ChecklistProgressSnapshot {
   const template = buildCountryProcedureDocumentChecklist(input);
-  const lines = template.documents.map((line) => ({
-    ...line,
-    state: matchState(line, input.documents ?? []),
-  }));
+  // Une même pièce demandée sous deux libellés (« CV actualisé » / « CV exploitable », « Diplômes » / « Diplômes et attestations ») compte une seule fois,
+  // avec le meilleur état : tous les écrans (fiche, cockpit, synthèse, contrôle avant dépôt) comptent donc les mêmes pièces.
+  const lines: ChecklistProgressSnapshot["lines"] = [];
+  for (const line of template.documents) {
+    let state = matchState(line, input.documents ?? []);
+    if (state === "missing") state = keywordState(line, input.documents ?? []);
+    const twin = lines.find((existing) => sameCorePiece(existing.documentType, line.documentType));
+    if (twin) {
+      if (STATE_RANK[state] > STATE_RANK[twin.state]) twin.state = state;
+      continue;
+    }
+    lines.push({ ...line, state });
+  }
   const missing = lines.filter((line) => line.state === "missing").length;
   const replace = lines.filter((line) => line.state === "replace").length;
   const verified = lines.filter((line) => line.state === "verified").length;

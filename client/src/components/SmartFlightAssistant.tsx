@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Bot, User, Phone, Sparkles, Plane, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -109,6 +110,7 @@ export const SmartFlightAssistant = () => {
   const t = translations[currentLang] || translations.fr;
 
   const [isOpen, setIsOpen] = useState(false);
+  const panelRef = useDialogFocus(isOpen, '[data-assistant-opener="flight"]');
   const [messages, setMessages] = useState<Array<{ sender: 'bot' | 'user'; text: string; time: string }>>([
     {
       sender: 'bot',
@@ -181,6 +183,7 @@ export const SmartFlightAssistant = () => {
             onClick={() => setIsOpen(true)}
             className="touch-target relative bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white p-3 md:p-4 rounded-full shadow-2xl flex items-center justify-center border-2 border-white/25 cursor-pointer group"
             aria-label="Assistant virtuel de vol"
+            data-assistant-opener="flight"
           >
             <Plane className="w-5 h-5 md:w-6 md:h-6 animate-pulse" />
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white animate-ping" />
@@ -195,11 +198,15 @@ export const SmartFlightAssistant = () => {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-label={t.title}
+            tabIndex={-1}
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl w-[min(360px,calc(100vw-1.5rem))] max-w-full overflow-hidden flex flex-col h-[min(500px,calc(100dvh-6rem))] min-h-[360px]"
+            className="focus:outline-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl w-[min(360px,calc(100vw-1.5rem))] max-w-full overflow-hidden flex flex-col h-[min(500px,calc(100dvh-6rem))] min-h-[360px]"
           >
             {/* En-tête du chat */}
             <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white p-4 flex items-center justify-between">

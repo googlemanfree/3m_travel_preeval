@@ -572,6 +572,7 @@ export default function PremiumEvaluationForm() {
                   </Label>
                   <Input
                     type="email"
+                    autoComplete="email"
                     placeholder="votre@email.com"
                     value={formData.email}
                     onChange={(e) => handleInputChange("email", e.target.value)}

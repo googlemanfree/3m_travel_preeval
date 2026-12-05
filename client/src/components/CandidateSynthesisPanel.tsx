@@ -92,6 +92,7 @@ export function CandidateSynthesisPanel({ synthesis, candidatePreview }: { synth
               ))}
             </ul>
           )}
+          {documents.laterSteps > 0 && <p className="mt-2 text-xs text-slate-500">+ {documents.laterSteps} élément(s) des étapes ultérieures du parcours (rendez-vous, notification officielle…), non comptés ci-dessus.</p>}
         </div>
       </div>
 
