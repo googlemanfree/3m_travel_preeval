@@ -175,7 +175,7 @@ export function FlightClientReviews({ reviews }: { reviews: ClientReview[] }) {
         ))}
       </div>
       <p className="mt-6 text-center text-sm">
-        <a href="/avis" className="font-bold text-blue-800 underline underline-offset-4 hover:text-blue-950">Voir tous les avis</a>
+        <a href="/avis" className="standalone-link font-bold text-blue-800 underline underline-offset-4 hover:text-blue-950">Voir tous les avis</a>
       </p>
     </section>
   );

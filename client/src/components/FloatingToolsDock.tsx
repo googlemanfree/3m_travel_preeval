@@ -105,7 +105,7 @@ export function FloatingToolsDock() {
               <button
                 type="button"
                 onClick={dismissHint}
-                className="mt-1.5 text-[10px] font-semibold text-blue-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="touch-target mt-1.5 text-xs font-semibold text-blue-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Compris
               </button>

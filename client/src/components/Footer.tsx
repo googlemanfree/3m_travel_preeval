@@ -351,7 +351,7 @@ export default function Footer() {
                     href={SOCIAL_LINKS[0].href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-semibold text-blue-100 underline-offset-2 hover:text-white hover:underline"
+                    className="standalone-link text-sm font-semibold text-blue-100 underline-offset-2 hover:text-white hover:underline"
                   >
                     {SOCIAL_LINKS[0].label[language]}
                   </a>
@@ -397,7 +397,7 @@ export default function Footer() {
             </p>
             {(language === "fr" ? SINCE_SHORT_FR : SINCE_SHORT_EN) && <p className="mt-1 text-xs text-slate-300" data-testid="footer-since">{language === "fr" ? SINCE_SHORT_FR : SINCE_SHORT_EN}</p>}
             <p className="mt-1">
-              <Link href="/about" className="font-semibold text-slate-100 underline-offset-2 hover:underline">
+              <Link href="/about" className="standalone-link font-semibold text-slate-100 underline-offset-2 hover:underline">
                 {copy(footerCopy.aboutPage)}
               </Link>
             </p>

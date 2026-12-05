@@ -227,5 +227,36 @@ try {
   }
 } catch (error) { line(false, "Accessibilité (axe)", String(error)); }
 
+// --- Zones tactiles mesurées dans le navigateur (format téléphone) : aucun lien ou bouton autonome de moins de 24 px de haut (WCAG 2.2, 2.5.8).
+// Les liens placés au milieu d'une phrase sont exemptés. Étape ignorée (sans échec) si Playwright n'est pas installé.
+try {
+  let chromium = null;
+  try { chromium = (await import("node:module")).createRequire(`${process.cwd()}/package.json`)("playwright").chromium; } catch { /* Playwright absent */ }
+  if (!chromium) {
+    console.log("• Mesure des zones tactiles ignorée : Playwright n'est pas installé ici");
+  } else {
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    const tooSmall = [];
+    for (const path of ["/", "/tarifs", "/contact", "/vols", "/faq", "/destinations", "/about", "/procedures"]) {
+      const page = await context.newPage();
+      await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+      await page.waitForTimeout(900);
+      const found = await page.evaluate(() => [...document.querySelectorAll("a, button")].filter((element) => {
+        const box = element.getBoundingClientRect();
+        if (box.width < 2 || box.height === 0 || box.height >= 23) return false;
+        const style = getComputedStyle(element);
+        if (style.visibility === "hidden") return false;
+        const inSentence = style.display === "inline" && [...element.parentElement.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().replace(/[·—|,.]/g, "").trim().length > 8);
+        return !inSentence;
+      }).map((element) => `${(element.innerText || element.getAttribute("aria-label") || element.getAttribute("href") || "").trim().slice(0, 28)} (${Math.round(element.getBoundingClientRect().height)} px)`));
+      for (const item of found) tooSmall.push(`${path} : ${item}`);
+      await page.close();
+    }
+    await browser.close();
+    line(tooSmall.length === 0, "Zones tactiles mesurées (≥ 24 px, hors liens dans une phrase)", tooSmall.join(" ; ") || "8 pages mesurées au format téléphone");
+  }
+} catch (error) { line(false, "Zones tactiles mesurées", String(error)); }
+
 console.log(failures === 0 ? "\nOK : tout est conforme." : `\n${failures} point(s) à corriger.`);
 process.exit(failures === 0 ? 0 : 1);

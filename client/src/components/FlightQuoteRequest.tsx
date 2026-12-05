@@ -111,8 +111,8 @@ export function FlightQuoteRequest({ prefill = null }: { prefill?: QuotePrefill 
               <span>Je souhaite recevoir un e-mail si un tarif plus bas est relevé (3 e-mails au plus, alerte valable 60 jours). Un e-mail de confirmation me sera envoyé pour activer l'alerte ; je peux l'arrêter à tout moment.</span>
             </label>
           )}
-          <QuoteField label="Nom complet" name="quoteName" required maxLength={200} />
-          <QuoteField label="Téléphone WhatsApp" name="quotePhone" type="tel" required maxLength={30} />
+          <QuoteField label="Nom complet" name="quoteName" autoComplete="name" required maxLength={200} />
+          <QuoteField label="Téléphone WhatsApp" name="quotePhone" type="tel" autoComplete="tel" required maxLength={30} />
           <QuoteField label="E-mail" name="quoteEmail" type="email" required />
           <div className="md:col-span-2 flex flex-wrap items-center gap-3 pt-2">
             <Button type="submit" disabled={requestQuote.isPending || sent} className="rounded-xl bg-[#1E3A8A] px-6 font-bold text-white hover:bg-[#2563EB]">
@@ -126,11 +126,11 @@ export function FlightQuoteRequest({ prefill = null }: { prefill?: QuotePrefill 
   );
 }
 
-function QuoteField({ label, name, type = "text", required, min, defaultValue, maxLength }: { label: string; name: string; type?: string; required?: boolean; min?: string; defaultValue?: string; maxLength?: number }) {
+function QuoteField({ label, name, type = "text", required, min, defaultValue, maxLength, autoComplete }: { label: string; name: string; type?: string; required?: boolean; min?: string; defaultValue?: string; maxLength?: number; autoComplete?: string }) {
   return (
     <div>
       <label className="mb-1 block text-sm font-semibold text-gray-700">{label}</label>
-      <input aria-label={label} name={name} type={type} required={required} min={min} defaultValue={defaultValue} maxLength={maxLength} className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500" />
+      <input aria-label={label} name={name} type={type} required={required} min={min} defaultValue={defaultValue} maxLength={maxLength} autoComplete={autoComplete} className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500" />
     </div>
   );
 }
