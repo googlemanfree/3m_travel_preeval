@@ -13,6 +13,9 @@ import { buildEmailDeliveryTrend30Days, emailErrorPatterns, summarizeEmailDelive
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getDb } from "../db";
+import { buildCandidateSynthesis, candidateViewOf } from "../../shared/candidateSynthesis";
+import { COLUMN_FIELD_KEYS } from "../../shared/dynamicForm/types";
+import { parsePassportIdentity } from "../../shared/passportIdentity";
 import { evaluations, users, applications, profileEvaluations, aiReportHistory, clientDocuments, candidateFiles, candidates, agencyDossiers, agencySettings, bilans, adminActivityLogs, emailDeliveryLogs, advisorAlertThresholds, emailDeliveryIncidents, incidentComments, passportVerificationAudits, cases, caseDocuments, documentRequirements, caseTasks, caseAdminNotes, caseActivityLogs, caseStatusHistory, clientNotifications, candidateMessages, adminAccounts, evaluationEmails, unifiedClientRequests, unifiedClientRequestHistory, evaluationBilanVersions, documentClarificationEvents, documentClarificationRequests, agencyDossierDocuments, agencyDossierHistory, paymentAuditLogs, paymentReceiptApprovals, placementCandidateProfiles, placementProfileSubmissions, placementOrganizations, candidatePlacementConsents } from "../../drizzle/schema";
 // (imports précédemment retirés par erreur lors d'un nettoyage — tables réellement utilisées ci-dessous, restaurées)
 import { sendEmail as sendGenericEmail, SendEmailOptions, OFFICIAL_SENDER_ADDRESS } from "../_core/email";
@@ -5023,6 +5026,35 @@ export const adminRouter = router({
           redirectToCanonicalAgencyId = canonicalAgencyCandidateId(linkedAgency.id);
         }
       }
+      // Synthèse du dossier : croise le déclaré, la liste de pièces du pays et de la procédure, et les pièces reçues (règles pures, aucune IA, aucun envoi).
+      const synthesisExtras = candidateRecord
+        ? await safeCollection((async () => {
+          const profileRow = (await db.select({ dateOfBirth: candidates.dateOfBirth }).from(candidates).where(eq(candidates.id, candidateRecord.id)).limit(1))[0];
+          const passportFiles = await db.select({ status: candidateFiles.status, extractedData: candidateFiles.extractedData }).from(candidateFiles)
+            .where(and(eq(candidateFiles.candidateId, candidateRecord.id), eq(candidateFiles.fileType, "passeport"))).orderBy(desc(candidateFiles.uploadedAt)).limit(10);
+          const passportFile = passportFiles.find((item) => item.status !== "rejected");
+          return { dateOfBirth: profileRow?.dateOfBirth ?? null, passportIdentity: passportFile ? parsePassportIdentity(passportFile.extractedData) : null };
+        })(), { dateOfBirth: null as string | null, passportIdentity: null as ReturnType<typeof parsePassportIdentity> }, "synthesisExtras")
+        : { dateOfBirth: null as string | null, passportIdentity: null as ReturnType<typeof parsePassportIdentity> };
+      const synthesisColumns: Record<string, string | null> = {};
+      for (const key of COLUMN_FIELD_KEYS) synthesisColumns[key] = latestEvaluation ? ((latestEvaluation as Record<string, unknown>)[key] as string | null | undefined) ?? null : null;
+      if (!synthesisColumns.educationLevel) synthesisColumns.educationLevel = candidateRecord?.educationLevel ?? null;
+      const candidateSynthesis = buildCandidateSynthesis({
+        now: new Date(),
+        candidate: { fullName: sourceRecord.fullName, dateOfBirth: synthesisExtras.dateOfBirth, email: sourceRecord.email, phone: candidateRecord?.phone ?? null },
+        destination: destination ? String(destination) : null,
+        visaType: visaTypeForJourney ?? null,
+        procedureLabel,
+        procedureKindLabel: dynamicPilotage.procedureKindLabel,
+        projectType: latestEvaluation?.projectType ?? null,
+        details: projectDetails,
+        columns: synthesisColumns,
+        checklist: countryProcedureChecklist,
+        documents: documentMatches.map((match) => ({ documentType: match.documentType, documentName: match.documentName, reviewStatus: match.verificationStatus })),
+        officialSources: dynamicPilotage.officialSources,
+        passportIdentity: synthesisExtras.passportIdentity,
+        pendingClarifications: documentClarifications.filter((item) => item.status === "pending").length,
+      });
       return {
         operationalCase: { ...operationalCase, labels: parseCandidate360Labels(operationalCase.labelsJson) },
         evaluationDeclarationStatus: reference.source === "agency"
@@ -5043,6 +5075,7 @@ export const adminRouter = router({
           : (candidateRecord?.evaluationReviewedBy ?? null),
         nextAction,
         dynamicPilotage,
+        synthesis: { advisor: candidateSynthesis, candidatePreview: candidateViewOf(candidateSynthesis) },
         /** Procédure qui commande tous les écrans de la fiche (employeurs et partenaires : travail seulement). */
         procedureKind: resolvedProcedureKind,
         /** Compte client (table candidates) lié au dossier : sert à réinitialiser son mot de passe. */
