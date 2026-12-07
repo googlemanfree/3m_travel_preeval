@@ -94,12 +94,12 @@ describe("carte de résultat : logo de la compagnie, sans carré vide si l'image
 });
 
 describe("carte de résultat : le tarif ne se cache plus derrière les bandeaux de provenance", () => {
-  it("les bandeaux « en direct » et « résultat en cache » sont dans le fil normal de la carte, pas superposés au tarif", () => {
+  it("le badge « En direct de Google Flights » est masqué ; le bandeau « résultat en cache » reste dans le fil normal de la carte, pas superposé au tarif", () => {
     render(<FlightCard flight={interlineFlight as any} searchParams={searchParams} servedFromCache />);
     const price = screen.getByTestId("flight-card-price");
     expect(price.textContent).toMatch(/565\s?435/);
     // Les bandeaux ne doivent plus être en position absolute par-dessus le contenu.
-    expect(screen.getByText(/En direct de Google Flights/).closest("div")?.className).not.toContain("absolute");
+    expect(screen.queryByText(/En direct de Google Flights/)).toBeNull();
     expect(screen.getByText(/Résultat en cache/).closest("span")?.className).not.toContain("absolute");
   });
 });
