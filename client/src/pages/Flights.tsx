@@ -449,14 +449,10 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
       className="premium-card-enter bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-shadow overflow-hidden relative motion-reduce:animate-none"
     >
       {/* Provenance : dans le fil normal de la carte (jamais en survol du tarif, comme quand elles flottaient par-dessus). */}
-      {(flight.isLiveGoogleFlights || servedFromCache) && (
+      {/* Le badge « En direct de Google Flights » n'est plus affiché sur les cartes (la provenance reste indiquée au-dessus de la liste). */}
+      {servedFromCache && (
         <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-slate-50/70 px-4 py-1.5 md:px-5">
-          {flight.isLiveGoogleFlights && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-blue-700 to-[#0B2A52] px-2.5 py-0.5 text-[10px] font-bold text-white">En direct de Google Flights</span>
-          )}
-          {servedFromCache && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700"><RefreshCw className="w-3 h-3" /> Résultat en cache</span>
-          )}
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700"><RefreshCw className="w-3 h-3" /> Résultat en cache</span>
         </div>
       )}
       <div className="p-4 md:p-5">
