@@ -6,6 +6,8 @@ import AiCopilotWidgetEnhanced from "@/components/AiCopilotWidgetEnhanced";
 import { SmartFlightAssistant } from "@/components/SmartFlightAssistant";
 
 const DOCK_HINT_KEY = "3m-floating-dock-hint-seen-v2";
+const COOKIE_BANNER_CLASS = "cookie-banner-open";
+const COOKIE_BANNER_EVENT = "3m-cookie-banner-change";
 
 function persistHintSeen() {
   try {
@@ -24,6 +26,18 @@ export function FloatingToolsDock() {
   const prefersReducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [cookieBannerOpen, setCookieBannerOpen] = useState(
+    () => typeof document !== "undefined" && document.body.classList.contains(COOKIE_BANNER_CLASS),
+  );
+
+  // Tant que le bandeau de cookies est affiché, la bulle d'aide resterait au-dessus de lui et masquerait les champs de la page.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sync = () => setCookieBannerOpen(document.body.classList.contains(COOKIE_BANNER_CLASS));
+    sync();
+    window.addEventListener(COOKIE_BANNER_EVENT, sync);
+    return () => window.removeEventListener(COOKIE_BANNER_EVENT, sync);
+  }, []);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -53,9 +67,10 @@ export function FloatingToolsDock() {
     } catch {
       /* ignore storage */
     }
+    if (cookieBannerOpen) return;
     const showTimer = window.setTimeout(() => setShowHint(true), 1_200);
     return () => window.clearTimeout(showTimer);
-  }, []);
+  }, [cookieBannerOpen]);
 
   useEffect(() => {
     if (!showHint || typeof window === "undefined") return;
@@ -88,7 +103,7 @@ export function FloatingToolsDock() {
         data-testid="floating-tools-dock"
       >
         <AnimatePresence>
-          {showHint && !expanded && (
+          {showHint && !expanded && !cookieBannerOpen && (
             <motion.div
               role="status"
               initial={prefersReducedMotion ? false : { opacity: 0, y: 6, scale: 0.97 }}

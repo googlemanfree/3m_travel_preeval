@@ -695,6 +695,12 @@
   }
 }
 
+/* Place réservée aux sections chargées à la demande (voir DeferredSection) : valeur téléphone puis écrans larges. */
+.deferred-section-reserve { min-height: var(--deferred-min-mobile, 240px); }
+@media (min-width: 768px) {
+  .deferred-section-reserve { min-height: var(--deferred-min, 240px); }
+}
+
 .page-transition-shell {
   isolation: isolate;
 }

@@ -377,6 +377,8 @@ export function PassengerSelector({
 }
 
 // ─── Flight Card ──────────────────────────────────────────────────────────────
+const FLIGHTS_PAGE_SIZE = 8;
+
 export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = false, onChooseReturn, staggerIndex = 0 }: { flight: Flight; searchParams: any; servedFromCache: boolean; roundTrip?: boolean; onChooseReturn?: (flight: Flight) => void; staggerIndex?: number }) {
   const [expanded, setExpanded] = useState(true);
   const { isAuthenticated } = useCandidateAuth();
@@ -655,6 +657,8 @@ export default function Flights() {
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000000]);
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<"price" | "duration" | "stops">("price");
+  // Huit offres d'abord (la liste complète fait plus de 24 000 px sur téléphone) ; « Voir plus de vols » en ajoute.
+  const [visibleFlights, setVisibleFlights] = useState(FLIGHTS_PAGE_SIZE);
 
   const { data, isFetching, error } = trpc.flights.searchFlights.useQuery(
     {
@@ -935,6 +939,13 @@ export default function Flights() {
       if (sortBy === "duration") return a.durationMinutes - b.durationMinutes;
       return a.stops - b.stops;
     });
+
+  const filterSignature = `${sortBy}|${maxStops}|${selectedAirlines.join(",")}|${priceRange[0]}-${priceRange[1]}|${outbound.length}`;
+  useEffect(() => {
+    setVisibleFlights(FLIGHTS_PAGE_SIZE);
+  }, [filterSignature]);
+  const shownFlights = filtered.slice(0, visibleFlights);
+  const hiddenFlightsCount = Math.max(0, filtered.length - shownFlights.length);
 
   const allAirlines = Array.from(
     new Map(
@@ -1392,9 +1403,21 @@ export default function Flights() {
 
               {/* Flight cards */}
               <div className="space-y-4">
-                {filtered.map((flight, index) => (
+                {shownFlights.map((flight, index) => (
                   <FlightCard key={flight.id} flight={flight} searchParams={passengers} servedFromCache={servedFromCache} roundTrip={tripType === "ROUND_TRIP"} staggerIndex={index} onChooseReturn={(flight) => { trackEvent("booking_request_started", { flightId: flight.id }); setPendingOutbound(flight); }} />
                 ))}
+                {hiddenFlightsCount > 0 && (
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleFlights((current) => current + FLIGHTS_PAGE_SIZE)}
+                      data-testid="flights-show-more"
+                      className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-6 text-sm font-black text-[#1E3A8A] shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                    >
+                      Voir plus de vols ({hiddenFlightsCount} autre{hiddenFlightsCount > 1 ? "s" : ""})
+                    </button>
+                  </div>
+                )}
                 {filtered.length === 0 && (
                   <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 px-4" data-testid="flight-filters-empty">
                     <AlertCircle className="w-10 h-10 text-gray-300 mx-auto mb-3" />
