@@ -113,14 +113,38 @@ export default function Home() {
     if (hash === "#evaluation") {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#evaluation-multi`);
     }
+    // Arrivée par un lien d'ancre : les sections du dessus se chargent après coup et changent la hauteur de la page.
+    // On recale donc la position tant que la page bouge encore (au plus 4 s) et on s'arrête dès que la personne fait défiler elle-même.
     const scrollToEvaluation = () => {
-      document.getElementById("evaluation-multi")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+      const target = document.getElementById("evaluation-multi");
+      if (!target) return;
+      const wanted = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      if (Math.abs(target.getBoundingClientRect().top - wanted) > 2) target.scrollIntoView({ behavior: "auto", block: "start" });
     };
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      observer?.disconnect();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+      window.removeEventListener("pointerdown", stop);
+    };
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (!stopped) scrollToEvaluation(); }) : null;
+    observer?.observe(document.body);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    window.addEventListener("pointerdown", stop);
     const frame = window.requestAnimationFrame(scrollToEvaluation);
     const retry = window.setTimeout(scrollToEvaluation, 420);
+    const end = window.setTimeout(stop, 4000);
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(retry);
+      window.clearTimeout(end);
+      stop();
     };
   }, []);
 
@@ -178,12 +202,12 @@ export default function Home() {
 
       {/* Preuves + avis tôt : confiance avant le détail B2B. */}
       <motion.div {...sectionReveal} className="mobile-section-transition">
-        <DeferredSection minHeight={360}><ProofGallerySection /></DeferredSection>
+        <DeferredSection minHeight={247} minHeightMobile={300}><ProofGallerySection /></DeferredSection>
       </motion.div>
 
       <motion.div {...sectionReveal} className="mobile-section-transition">
         <ReviewsErrorBoundary>
-          <DeferredSection minHeight={320}><ApprovedReviewsSection /></DeferredSection>
+          <DeferredSection minHeight={1850} minHeightMobile={2600}><ApprovedReviewsSection /></DeferredSection>
         </ReviewsErrorBoundary>
       </motion.div>
 
@@ -388,7 +412,7 @@ export default function Home() {
               Délai indicatif de réponse : <strong>sous 24 heures ouvrées</strong> après envoi. Compte ensuite pour le suivi dans Mon espace.
             </p>
           </motion.div>
-          <DeferredSection minHeight={480} label="Chargement du formulaire"><SimpleMultiProjectForm /></DeferredSection>
+          <DeferredSection minHeight={460} minHeightMobile={490} label="Chargement du formulaire"><SimpleMultiProjectForm /></DeferredSection>
         </div>
       </section>
 
@@ -586,7 +610,7 @@ export default function Home() {
 
       <PricingSection />
 
-      <DeferredSection minHeight={200}><FlightBookingFAQ /></DeferredSection>
+      <DeferredSection minHeight={1450} minHeightMobile={1870}><FlightBookingFAQ /></DeferredSection>
 
       <section className="section-pad relative overflow-hidden" style={{ background: "linear-gradient(135deg, #061a36 0%, #0a3264 48%, #165dff 100%)" }} data-testid="home-final-cta" aria-labelledby="home-final-cta-title">
         <div className="fx-aurora" aria-hidden="true" />

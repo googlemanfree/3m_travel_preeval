@@ -14,7 +14,7 @@ describe("vitesse : sections du bas de la page d'accueil chargées après le pre
   });
 
   it("chacune est dans une section protégée qui réserve sa hauteur et ne vide jamais la page", () => {
-    expect(home).toMatch(/<DeferredSection minHeight=\{480\} label="Chargement du formulaire"><SimpleMultiProjectForm \/><\/DeferredSection>/);
+    expect(home).toMatch(/<DeferredSection minHeight=\{460\} minHeightMobile=\{490\} label="Chargement du formulaire"><SimpleMultiProjectForm \/><\/DeferredSection>/);
     const section = read("client/src/components/DeferredSection.tsx");
     expect(section).toMatch(/getDerivedStateFromError/);
     expect(section).toMatch(/this\.state\.failed \? null/);

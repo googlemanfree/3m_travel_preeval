@@ -7,6 +7,9 @@ import { OPEN_COOKIE_SETTINGS_EVENT, readAnalyticsConsent, saveAnalyticsConsent 
  * Bandeau de consentement : la mesure d'audience n'est chargée qu'après « Accepter ».
  * « Refuser » et « Accepter » ont le même poids visuel ; le choix peut être modifié depuis la politique de confidentialité.
  */
+export const COOKIE_BANNER_CLASS = "cookie-banner-open";
+export const COOKIE_BANNER_EVENT = "3m-cookie-banner-change";
+
 export default function CookieConsent() {
   const { t } = useLanguage();
   const [location] = useLocation();
@@ -19,7 +22,18 @@ export default function CookieConsent() {
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
   }, []);
 
-  if (!open || location.startsWith("/admin")) return null;
+  const visible = open && !location.startsWith("/admin");
+  // Les autres éléments flottants (bulle des assistants) s'effacent tant que le bandeau est affiché.
+  useEffect(() => {
+    document.body.classList.toggle(COOKIE_BANNER_CLASS, visible);
+    window.dispatchEvent(new Event(COOKIE_BANNER_EVENT));
+    return () => {
+      document.body.classList.remove(COOKIE_BANNER_CLASS);
+      window.dispatchEvent(new Event(COOKIE_BANNER_EVENT));
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   const choose = (value: "granted" | "denied") => {
     saveAnalyticsConsent(value);
