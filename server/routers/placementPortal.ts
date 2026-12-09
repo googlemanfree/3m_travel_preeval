@@ -41,7 +41,8 @@ import { beginTwoFactorEnrollment, confirmTwoFactorEnrollment, getTwoFactorStatu
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts, scopedLoginIdentifier } from "../loginAttemptsService";
 import { nextPostSelectionStage, type PostSelectionStage } from "../../shared/talentCorridor";
 import { storageGetSignedUrl, storagePut } from "../storage";
-import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSource, detectPortrait, enrichDraftFromEvaluation, fillMissingFromBase, type EvaluationProfileColumns, type PortraitSource, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft } from "../services/placementProfileSummary";
+import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSource, detectPortrait, enrichDraftFromEvaluation, fillMissingFromBase, type EvaluationProfileColumns, type PortraitSource, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft, type PlacementSummaryDraft } from "../services/placementProfileSummary";
+import { SUMMARY_LOCALES, type SummaryLocale } from "../services/placementSummaryLocale";
 import { CV_STYLES, styleForCountry } from "../../shared/cvDraft";
 import { generateCvDraft } from "../services/cvDraftGenerator";
 import { CV_DRAFT_MAX_PER_HOUR, createCvDraftLimiter } from "./cvDraft";
@@ -161,6 +162,28 @@ async function loadSummarySources(db: SummaryDb, candidateId: number) {
   const { portrait, photoId, portraitSource } = await loadSharedPortrait(db, candidate, photoConsent);
   const sourceFingerprint = fingerprintPlacementSources({ draft: base, fullName: candidate.fullName || "", photoConsent, photoId });
   return { profile, candidate, consent, base, photoConsent, portrait, photoId, portraitSource, sourceFingerprint };
+}
+
+const summaryLocaleInput = z.enum(SUMMARY_LOCALES).optional();
+
+/**
+ * PDF d'une fiche VALIDÉE dans la langue demandée. Français : le PDF figé à la validation (inchangé).
+ * Anglais : produit à la demande à partir du brouillon validé tel quel (mêmes rubriques, mêmes pièces, même identité
+ * « prénom + initiale ») ; le portrait n'est repris qu'avec l'accord photo actuel du candidat.
+ */
+async function approvedSummaryFile(db: SummaryDb, profile: typeof placementCandidateProfiles.$inferSelect, locale: SummaryLocale | undefined) {
+  if (!profile.summaryPdfKey) throw new TRPCError({ code: "NOT_FOUND", message: "Aucune fiche validée." });
+  if (locale !== "en") return { url: await storageGetSignedUrl(profile.summaryPdfKey), pdfBase64: null, filename: `fiche-synthese-${profile.profileCode}.pdf` };
+  let approved: PlacementSummaryDraft;
+  try {
+    approved = JSON.parse(profile.summaryDraft || "") as PlacementSummaryDraft;
+    if (!approved?.identity || !Array.isArray(approved.documents) || !approved.profileSummary) throw new Error("incomplete");
+  } catch {
+    throw new TRPCError({ code: "NOT_FOUND", message: "La version anglaise n'est pas disponible : revalidez la fiche." });
+  }
+  const sources = await loadSummarySources(db, profile.candidateId);
+  const pdf = buildPlacementSummaryPdf(approved, { portrait: sources.portrait, reference: profile.profileCode, locale: "en" });
+  return { url: null, pdfBase64: pdf.toString("base64"), filename: `candidate-summary-${profile.profileCode}-en.pdf` };
 }
 
 /** Résout candidates.id → référence fiche 360° (online_* / agency_*). */
@@ -342,13 +365,13 @@ export const placementPortalRouter = router({
     };
   }),
 
-  downloadMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
+  downloadMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20), locale: summaryLocaleInput })).query(async ({ input }) => {
     const candidateId = verifyCandidateToken(input.candidateToken);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
     const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
     if (!profile || profile.summaryStatus !== "approved" || !profile.summaryPdfKey) throw new TRPCError({ code: "NOT_FOUND", message: "Votre fiche synthèse n'est pas encore validée par l'équipe 3M." });
-    return { url: await storageGetSignedUrl(profile.summaryPdfKey), filename: `fiche-synthese-${profile.profileCode}.pdf` };
+    return approvedSummaryFile(db, profile, input.locale);
   }),
 
   getMyConsent: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
@@ -390,6 +413,7 @@ export const placementPortalRouter = router({
     candidateId: z.number().int().positive(),
     destinationHint: z.string().trim().max(120).optional(),
     procedureHint: z.string().trim().max(160).optional(),
+    locale: summaryLocaleInput,
   })).query(async ({ input }) => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
@@ -416,7 +440,7 @@ export const placementPortalRouter = router({
       if (status === "approved") status = "needs_revalidation";
       await db.update(placementCandidateProfiles).set({ summaryDraft: JSON.stringify(draft), summaryFingerprint: sourceFingerprint, summaryStatus: status, summaryUpdatedAt: new Date() }).where(eq(placementCandidateProfiles.id, profile.id));
     }
-    const preview = buildPlacementSummaryPdf(draft, { portrait, reference: profile.profileCode });
+    const preview = buildPlacementSummaryPdf(draft, { portrait, reference: profile.profileCode, locale: input.locale });
     const submissionCount = (await db.select({ id: placementProfileSubmissions.id }).from(placementProfileSubmissions).where(eq(placementProfileSubmissions.profileId, profile.id))).length;
     return {
       profileId: profile.id,
@@ -497,7 +521,7 @@ export const placementPortalRouter = router({
   }),
 
   /** Aperçu du PDF avec les corrections en cours : rien n'est enregistré. */
-  adminPreviewCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), candidateId: z.number().int().positive(), draft: z.string().trim().min(50).max(16000) })).mutation(async ({ input }) => {
+  adminPreviewCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), candidateId: z.number().int().positive(), draft: z.string().trim().min(50).max(16000), locale: summaryLocaleInput })).mutation(async ({ input }) => {
     await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
@@ -508,8 +532,19 @@ export const placementPortalRouter = router({
     } catch {
       throw new TRPCError({ code: "BAD_REQUEST", message: "La fiche est incomplète ou invalide : vérifiez le résumé et les points clés." });
     }
-    const pdf = buildPlacementSummaryPdf(draft, { portrait: sources.portrait, reference: sources.profile.profileCode });
+    const pdf = buildPlacementSummaryPdf(draft, { portrait: sources.portrait, reference: sources.profile.profileCode, locale: input.locale });
     return { previewPdfDataUrl: `data:application/pdf;base64,${pdf.toString("base64")}`, portraitIncluded: sources.portrait !== null };
+  }),
+
+  /** PDF validé, en français (celui diffusé) ou en anglais (même contenu, libellés traduits). */
+  adminDownloadCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), candidateId: z.number().int().positive(), locale: summaryLocaleInput })).query(async ({ input }) => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
+    const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, input.candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
+    if (!profile || profile.summaryStatus !== "approved") throw new TRPCError({ code: "NOT_FOUND", message: "Aucune fiche validée : validez la fiche avant de l'exporter." });
+    logger.info("[placementSummary] export admin", { profileId: profile.id, admin: admin.email, locale: input.locale ?? "fr" });
+    return approvedSummaryFile(db, profile, input.locale);
   }),
 
   /** Statut « profil sélectionnable » pour l’espace client (corridor Afrique → monde). */
@@ -990,12 +1025,12 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
     });
   }),
 
-  employerDownloadProfileSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(32), submissionId: z.number().int().positive() })).query(async ({ input }) => {
+  employerDownloadProfileSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(32), submissionId: z.number().int().positive(), locale: summaryLocaleInput })).query(async ({ input }) => {
     const { db, organization } = await getEmployerSession(input.sessionToken);
     const row = (await db.select({ submission: placementProfileSubmissions, profile: placementCandidateProfiles, consent: candidatePlacementConsents }).from(placementProfileSubmissions).innerJoin(placementCandidateProfiles, eq(placementProfileSubmissions.profileId, placementCandidateProfiles.id)).innerJoin(candidatePlacementConsents, eq(candidatePlacementConsents.candidateId, placementCandidateProfiles.candidateId)).where(and(eq(placementProfileSubmissions.id, input.submissionId), eq(placementProfileSubmissions.organizationId, organization.id), isNull(placementCandidateProfiles.archivedAt))).limit(1))[0];
     if (!row || row.submission.status === "withdrawn" || row.profile.summaryStatus !== "approved" || row.consent.status !== "granted" || !row.consent.pdfShareConsent || !row.profile.summaryPdfKey) throw new TRPCError({ code: "FORBIDDEN", message: "Aucune fiche validée" });
-    logger.info("[placementSummary] fiche téléchargée par un partenaire", { submissionId: input.submissionId, organizationId: organization.id, profileCode: row.profile.profileCode });
-    return { url: await storageGetSignedUrl(row.profile.summaryPdfKey), filename: `fiche-synthese-${row.profile.profileCode}.pdf` };
+    logger.info("[placementSummary] fiche téléchargée par un partenaire", { submissionId: input.submissionId, organizationId: organization.id, profileCode: row.profile.profileCode, locale: input.locale ?? "fr" });
+    return approvedSummaryFile(db, row.profile, input.locale);
   }),
 
   /** Historique traçable : présentation (envoi) + retours de décision pour l’organisation. */

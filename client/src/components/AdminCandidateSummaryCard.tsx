@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, Download, FileText, RefreshCw, Sparkles, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { openSummaryPdfFile } from "@/lib/summaryPdfFile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,10 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
   const [preview, setPreview] = useState<string | null>(null);
   const [cvNotice, setCvNotice] = useState<{ unverified: string[]; missing: string[] } | null>(null);
   const [cvFailure, setCvFailure] = useState<string | null>(null);
+  /** Langue du PDF : français par défaut (fiche diffusée) ; l'anglais reprend le même contenu avec les libellés traduits. */
+  const [pdfLocale, setPdfLocale] = useState<"fr" | "en">("fr");
+  const [exporting, setExporting] = useState(false);
+  const utils = trpc.useUtils();
 
   const ensure = trpc.placementPortal.adminEnsureCandidateSummary.useMutation({
     onSuccess: () => { toast.success("Fiche synthèse préparée."); void query.refetch(); },
@@ -115,7 +120,7 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     onError: (error) => { setCvFailure(error.message); setCvNotice(null); },
   });
 
-  useEffect(() => { if (query.data?.draft) { setFields(fieldsFromDraft(query.data.draft as never)); setPreview(null); } }, [query.data?.draft]);
+  useEffect(() => { if (query.data?.draft) { setFields(fieldsFromDraft(query.data.draft as never)); setPreview(null); setPdfLocale("fr"); } }, [query.data?.draft]);
 
   if (candidateId <= 0) {
     return (
@@ -156,7 +161,6 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
 
   const data = query.data;
   const status = data.status;
-  const pdfUrl = (data as { pdfUrl?: string }).pdfUrl;
   const set = (key: keyof Fields) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setFields({ ...fields, [key]: event.target.value });
   const id = (name: string) => `summary-${candidateId}-${name}`;
   const lines = highlightLines(fields.highlights);
@@ -173,7 +177,21 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     availability: fields.availability,
     documents: (data.draft as { documents?: Array<{ type: string; status: string }> }).documents ?? [],
   });
-  const busy = review.isPending || previewMutation.isPending || fromCv.isPending;
+  const busy = review.isPending || previewMutation.isPending || fromCv.isPending || exporting;
+  const changePdfLocale = (locale: "fr" | "en") => {
+    setPdfLocale(locale);
+    if (summaryOk) previewMutation.mutate({ sessionToken, candidateId, draft: draftJson, locale });
+  };
+  const exportValidated = async () => {
+    setExporting(true);
+    try {
+      openSummaryPdfFile(await utils.placementPortal.adminDownloadCandidateSummary.fetch({ sessionToken, candidateId, locale: pdfLocale }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Export impossible.");
+    } finally {
+      setExporting(false);
+    }
+  };
   const portraitSource = (data as { portraitSource?: "passport_photo" | "dossier_photo" | "profile_photo" | null }).portraitSource ?? null;
   const passportAwaiting = Boolean((data as { passportPhotoAwaiting?: boolean }).passportPhotoAwaiting);
   const PORTRAIT_SOURCE_LABEL = { passport_photo: "photo type passeport déposée par le candidat", dossier_photo: "photo d’identité des pièces du dossier", profile_photo: "photo de profil validée" } as const;
@@ -206,7 +224,16 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     {status === "needs_revalidation" && <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900" role="status">Le dossier ou l’accord photo a changé depuis la dernière validation : la fiche n’est plus diffusée tant qu’elle n’est pas revalidée.</p>}
 
     <div className="mt-4 rounded-lg border border-slate-200 bg-white p-2">
-      <p className="px-2 py-1 text-xs font-bold uppercase tracking-wide text-slate-600">Prévisualisation PDF avant validation</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1">
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Prévisualisation PDF avant validation</p>
+        <label className="flex items-center gap-2 text-xs font-semibold text-slate-700" htmlFor={id("pdf-locale")}>Langue du PDF
+          <select id={id("pdf-locale")} value={pdfLocale} disabled={busy} onChange={(event) => changePdfLocale(event.target.value === "en" ? "en" : "fr")} className="h-8 rounded-md border border-input bg-white px-2 text-xs" data-testid="summary-pdf-locale">
+            <option value="fr">Français (par défaut)</option>
+            <option value="en">Anglais (English)</option>
+          </select>
+        </label>
+      </div>
+      {pdfLocale === "en" && <p className="px-2 text-xs text-slate-600" data-testid="summary-pdf-locale-note">Version anglaise : rubriques, statuts et mentions traduits. Le texte libre (résumé, parcours, compétences…) reste tel que saisi : rédigez-le en anglais si la fiche est destinée à un recruteur anglophone. Mêmes exclusions que la version française.</p>}
       <iframe title="Prévisualisation de la fiche synthèse PDF" src={preview ?? data.previewPdfDataUrl} className="mt-2 h-96 w-full rounded border bg-slate-50" />
     </div>
 
@@ -259,10 +286,10 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     <div className="mt-3"><Label htmlFor={id("note")} className="text-sm font-semibold text-slate-800">Note de revue</Label><Textarea id={id("note")} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1500} rows={2} className="mt-1 bg-white" placeholder="Motif de correction ou décision admin…" /></div>
     <div className="mt-3 flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching || busy}><RefreshCw className="mr-1 h-4 w-4" />Reconstruire les pièces</Button>
-      <Button type="button" variant="outline" disabled={busy || !summaryOk} onClick={() => previewMutation.mutate({ sessionToken, candidateId, draft: draftJson })} data-testid="summary-refresh-preview">Mettre à jour l’aperçu</Button>
+      <Button type="button" variant="outline" disabled={busy || !summaryOk} onClick={() => previewMutation.mutate({ sessionToken, candidateId, draft: draftJson, locale: pdfLocale })} data-testid="summary-refresh-preview">Mettre à jour l’aperçu</Button>
       <Button type="button" className="bg-emerald-700 hover:bg-emerald-800" disabled={busy || !summaryOk || !data.pdfShareConsent} onClick={() => review.mutate({ sessionToken, profileId: data.profileId, action: "approve", draft: draftJson, note: note.trim() || undefined })} data-testid="summary-approve"><CheckCircle2 className="mr-1 h-4 w-4" />Valider et générer le PDF</Button>
       <Button type="button" variant="outline" className="border-rose-300 text-rose-800 hover:bg-rose-50" disabled={busy || !summaryOk} onClick={() => review.mutate({ sessionToken, profileId: data.profileId, action: "reject", draft: draftJson, note: note.trim() || undefined })}><XCircle className="mr-1 h-4 w-4" />Refuser</Button>
-      {pdfUrl && <a href={pdfUrl} download className="inline-flex h-9 items-center rounded-md border border-indigo-200 bg-white px-3 text-sm font-semibold text-indigo-800 hover:bg-indigo-50"><Download className="mr-1 h-4 w-4" />Télécharger le PDF validé</a>}
+      {status === "approved" && <Button type="button" variant="outline" className="border-indigo-200 bg-white text-indigo-800 hover:bg-indigo-50" disabled={busy} onClick={() => void exportValidated()} data-testid="summary-export-validated"><Download className="mr-1 h-4 w-4" />{exporting ? "Préparation…" : pdfLocale === "en" ? "Télécharger le PDF validé (anglais)" : "Télécharger le PDF validé"}</Button>}
     </div>
     {!data.pdfShareConsent && <p className="mt-2 text-xs text-amber-900" role="status">La validation est bloquée : le candidat n’a pas donné son accord au partage de sa fiche PDF.</p>}
     <p className="mt-3 text-xs leading-5 text-slate-600">Le téléchargement partenaire reste bloqué tant que la fiche n’est pas validée, que l’accord de partage n’est pas actif et qu’une soumission contrôlée n’existe pas.</p>

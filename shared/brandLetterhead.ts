@@ -50,8 +50,9 @@ function drawFirstPageHeader(doc: PdfLike, options: LetterheadOptions) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(BRAND_COLORS.muted[0], BRAND_COLORS.muted[1], BRAND_COLORS.muted[2]);
-  if (options.reference) doc.text(`Réf. : ${options.reference}`, MARGIN_RIGHT, 51.5, { align: "right" });
-  doc.text(`Yaoundé, le ${options.dateLabel || frenchDateLabel()}`, MARGIN_RIGHT, 56, { align: "right" });
+  const english = options.locale === "en";
+  if (options.reference) doc.text(`${english ? "Ref.: " : "Réf. : "}${options.reference}`, MARGIN_RIGHT, 51.5, { align: "right" });
+  doc.text(`${english ? "Yaoundé, " : "Yaoundé, le "}${options.dateLabel || frenchDateLabel()}`, MARGIN_RIGHT, 56, { align: "right" });
   doc.setDrawColor(BRAND_COLORS.blue[0], BRAND_COLORS.blue[1], BRAND_COLORS.blue[2]);
   doc.setLineWidth(0.6);
   doc.line(MARGIN_LEFT, 60, MARGIN_LEFT + 28, 60);
@@ -78,7 +79,7 @@ function drawCompactHeader(doc: PdfLike, options: LetterheadOptions) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(BRAND_COLORS.muted[0], BRAND_COLORS.muted[1], BRAND_COLORS.muted[2]);
-  const right = [options.documentKind ? options.documentKind.toUpperCase() : "", options.reference ? `Réf. : ${options.reference}` : ""].filter(Boolean).join("  ·  ");
+  const right = [options.documentKind ? options.documentKind.toUpperCase() : "", options.reference ? `${options.locale === "en" ? "Ref.: " : "Réf. : "}${options.reference}` : ""].filter(Boolean).join("  ·  ");
   if (right) doc.text(right, MARGIN_RIGHT, 23.6, { align: "right" });
 }
 
