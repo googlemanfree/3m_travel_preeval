@@ -101,7 +101,7 @@ describe("UX mobile accueil — navigation, hero et zones tactiles", () => {
 
   it("précharge l’image hero adaptée au viewport", () => {
     expect(indexHtml).toContain('rel="preload" as="image"');
-    expect(indexHtml).toContain("3m-hero-real-woman-man-mobile_335e606e.webp");
+    expect(indexHtml).toContain("3m-hero-duo-portrait-mobile_f0342cfc.webp");
     expect(indexHtml).toContain('media="(max-width: 767px)"');
     expect(indexHtml).toContain('fetchpriority="high"');
   });

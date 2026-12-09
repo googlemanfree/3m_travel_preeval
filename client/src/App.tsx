@@ -13,6 +13,8 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import CookieConsent from "./components/CookieConsent";
 import SkipToContent, { MAIN_CONTENT_ID } from "./components/SkipToContent";
 import AuthGuard from "./components/AuthGuard";
+import { useCandidateAuth } from "./hooks/useCandidateAuth";
+import { installContactTracking } from "./lib/contactTracking";
 import SessionLoader from "./components/SessionLoader";
 import Home from "./pages/Home";
 const EnHome = lazyWithTimeout(() => import("./pages/EnHome"));
@@ -191,6 +193,24 @@ const PrimeJourney = lazyWithTimeout(() => import("./pages/PrimeJourney"));
 const Community = lazyWithTimeout(() => import("./pages/Community"));
 const AdminDigitalServices = lazyWithTimeout(() => import("./pages/AdminDigitalServices"));
 
+/**
+ * /evaluation : évaluation complète pour un candidat connecté ; un visiteur sans
+ * compte est conduit vers l’évaluation gratuite de l’accueil (envoi sans compte),
+ * en conservant projet, destination et paramètres de campagne.
+ */
+function EvaluationEntry() {
+  const { isAuthenticated } = useCandidateAuth();
+  if (isAuthenticated) {
+    return (
+      <AuthGuard message="Vous devez créer un compte pour faire votre évaluation.">
+        <Evaluation />
+      </AuthGuard>
+    );
+  }
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  return <Redirect to={`/${search}#evaluation-multi`} />;
+}
+
 function Router() {
   // Gérer l'inactivité et la déconnexion automatique
   useSessionTimeout();
@@ -213,11 +233,7 @@ function Router() {
       <Route path={"/3m-digital"}>{() => <Redirect to="/3m-solutions" />}</Route>
       <Route path={"/communaute"}>{() => <Redirect to="/3m-solutions" />}</Route>
       <Route path={"/evaluation-canada"}>{() => <Redirect to="/evaluation?source=facebook&campaign=Canada" />}</Route>
-      <Route path={"/evaluation"}>
-        <AuthGuard message="Vous devez créer un compte pour faire votre évaluation.">
-          <Evaluation />
-        </AuthGuard>
-      </Route>
+      <Route path={"/evaluation"} component={EvaluationEntry} />
       <Route path={"/mon-espace"}>
         <AuthGuard message="Veuillez créer un compte ou vous connecter pour accéder à votre espace.">
           <EvaluationSpace />
@@ -663,6 +679,8 @@ function AppShell() {
   const isAdminRoute = pathnameOnly === "/admin" || pathnameOnly.startsWith("/admin/");
   const showFloatingTools = widgetsVisible && !isAdminRoute && location !== "/contact" && !isAccessRoute;
   const showPublicFooter = !isAdminRoute;
+  // Mesure des contacts (WhatsApp, téléphone, e-mail, évaluation, formulaires) : un seul écouteur, après consentement.
+  React.useEffect(() => installContactTracking(), []);
   /** Widgets flottants après le premier paint : ils ne doivent pas concurrencer le hero / le LCP. */
   const [floatingToolsReady, setFloatingToolsReady] = React.useState(false);
   React.useEffect(() => {

@@ -16,6 +16,9 @@ const state = vi.hoisted(() => ({
   add: vi.fn(),
   remove: vi.fn(),
   review: vi.fn(),
+  facets: { data: { sectors: [{ value: "Santé", count: 4 }, { value: "BTP", count: 3 }] } as any },
+  needs: { data: [{ id: 7, title: "Aide-soignant", country: "Luxembourg", status: "verified" }, { id: 8, title: "Ancien besoin", country: "Canada", status: "closed" }] as any[] },
+  lastSearch: undefined as any,
 }));
 
 vi.mock("@/hooks/useCandidateAuth", () => ({ getCandidateToken: () => "t".repeat(30) }));
@@ -27,7 +30,8 @@ vi.mock("@/lib/trpc", () => ({
       saveDeclared: { useMutation: () => ({ mutate: state.save, isPending: false }) },
       requestPublication: { useMutation: () => ({ mutate: state.request, isPending: false }) },
       withdraw: { useMutation: () => ({ mutate: state.withdraw, isPending: false }) },
-      search: { useQuery: () => state.search },
+      search: { useQuery: (input: unknown) => { state.lastSearch = input; return state.search; } },
+      searchFacets: { useQuery: () => state.facets },
       selectionList: { useQuery: () => state.selection },
       getProfile: { useQuery: () => ({ data: undefined, error: null }) },
       selectionAdd: { useMutation: () => ({ mutate: state.add, isPending: false }) },
@@ -35,6 +39,7 @@ vi.mock("@/lib/trpc", () => ({
       adminQueue: { useQuery: () => state.queue },
       adminReview: { useMutation: () => ({ mutate: state.review, isPending: false }) },
     },
+    recruitment: { needList: { useQuery: () => state.needs } },
   },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -134,6 +139,20 @@ describe("CVthèque côté partenaire", () => {
     render(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="search" />);
     fireEvent.submit(screen.getByTestId("cvtheque-q").closest("form") as HTMLFormElement);
     expect(screen.getByRole("status").textContent).toMatch(/permission/);
+  });
+
+  it("filtre par poste et secteur, et prérempli la recherche depuis un besoin ouvert", () => {
+    render(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="search" />);
+    const sector = screen.getByTestId("cvtheque-sector") as HTMLSelectElement;
+    expect(sector.textContent).toContain("Santé (4)");
+    const prefill = screen.getByTestId("cvtheque-need-prefill") as HTMLSelectElement;
+    expect(prefill.textContent).toContain("Aide-soignant · Luxembourg");
+    expect(prefill.textContent).not.toContain("Ancien besoin");
+    fireEvent.change(prefill, { target: { value: "7" } });
+    expect((screen.getByTestId("cvtheque-job-title") as HTMLInputElement).value).toBe("Aide-soignant");
+    fireEvent.change(sector, { target: { value: "Santé" } });
+    fireEvent.submit(screen.getByTestId("cvtheque-q").closest("form") as HTMLFormElement);
+    expect(state.lastSearch).toMatchObject({ jobTitle: "Aide-soignant", sector: "Santé", destination: "Luxembourg" });
   });
 
   it("affiche la sélection personnelle et une sélection vide", () => {

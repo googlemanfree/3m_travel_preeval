@@ -27,6 +27,8 @@ import {
   partnerRegistrationExtras,
 } from "../../drizzle/schema";
 import { ensurePartnerProfileFromRequest } from "../services/partnerProfiles";
+import { relayToAdmin } from "../services/recruitmentRelay";
+import { sendAccessDecisionEmail } from "../services/partnerAccessDecision";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, defaultCategoryForOrganizationType, isIntermediaryCategory, organizationTypeForCategory } from "../../shared/partnerModule";
 import { computeSelectableStage, POST_SELECTION_LABELS, resolvePostSelectionStage } from "../../shared/talentCorridor";
 import { getDb } from "../db";
@@ -41,10 +43,13 @@ import { beginTwoFactorEnrollment, confirmTwoFactorEnrollment, getTwoFactorStatu
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts, scopedLoginIdentifier } from "../loginAttemptsService";
 import { nextPostSelectionStage, type PostSelectionStage } from "../../shared/talentCorridor";
 import { storageGetSignedUrl, storagePut } from "../storage";
-import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSource, detectPortrait, enrichDraftFromEvaluation, fillMissingFromBase, type EvaluationProfileColumns, type PortraitSource, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft } from "../services/placementProfileSummary";
+import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSource, detectPortrait, enrichDraftFromEvaluation, fillMissingFromBase, type EvaluationProfileColumns, type PortraitSource, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft, type PlacementSummaryDraft } from "../services/placementProfileSummary";
+import { SUMMARY_LOCALES, type SummaryLocale } from "../services/placementSummaryLocale";
 import { CV_STYLES, styleForCountry } from "../../shared/cvDraft";
 import { generateCvDraft } from "../services/cvDraftGenerator";
 import { CV_DRAFT_MAX_PER_HOUR, createCvDraftLimiter } from "./cvDraft";
+import { listCandidateTranslationsForSummary } from "../services/documentTranslationStore";
+import { withTranslationMentions } from "../../shared/documentTranslation";
 
 const employerSessionHours = 24;
 export const hashToken = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -156,11 +161,36 @@ async function loadSummarySources(db: SummaryDb, candidateId: number) {
     optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
   ]);
   const rawBase = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs, ...caseDocs] });
-  const base = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
+  const enriched = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
+  // Traductions des pièces (fiche 360) : seule la mention « vérifiée » ou « traduite » entre dans la fiche, jamais le texte ni le fichier.
+  const translations = await optionalRows(listCandidateTranslationsForSummary(db as any, candidateId), [] as Awaited<ReturnType<typeof listCandidateTranslationsForSummary>>);
+  const base = { ...enriched, documents: withTranslationMentions(enriched.documents, translations) };
   const photoConsent = consent?.status === "granted" && Boolean(consent.photoShareConsent);
   const { portrait, photoId, portraitSource } = await loadSharedPortrait(db, candidate, photoConsent);
   const sourceFingerprint = fingerprintPlacementSources({ draft: base, fullName: candidate.fullName || "", photoConsent, photoId });
   return { profile, candidate, consent, base, photoConsent, portrait, photoId, portraitSource, sourceFingerprint };
+}
+
+const summaryLocaleInput = z.enum(SUMMARY_LOCALES).optional();
+
+/**
+ * PDF d'une fiche VALIDÉE dans la langue demandée. Français : le PDF figé à la validation (inchangé).
+ * Anglais : produit à la demande à partir du brouillon validé tel quel (mêmes rubriques, mêmes pièces, même identité
+ * « prénom + initiale ») ; le portrait n'est repris qu'avec l'accord photo actuel du candidat.
+ */
+async function approvedSummaryFile(db: SummaryDb, profile: typeof placementCandidateProfiles.$inferSelect, locale: SummaryLocale | undefined) {
+  if (!profile.summaryPdfKey) throw new TRPCError({ code: "NOT_FOUND", message: "Aucune fiche validée." });
+  if (locale !== "en") return { url: await storageGetSignedUrl(profile.summaryPdfKey), pdfBase64: null, filename: `fiche-synthese-${profile.profileCode}.pdf` };
+  let approved: PlacementSummaryDraft;
+  try {
+    approved = JSON.parse(profile.summaryDraft || "") as PlacementSummaryDraft;
+    if (!approved?.identity || !Array.isArray(approved.documents) || !approved.profileSummary) throw new Error("incomplete");
+  } catch {
+    throw new TRPCError({ code: "NOT_FOUND", message: "La version anglaise n'est pas disponible : revalidez la fiche." });
+  }
+  const sources = await loadSummarySources(db, profile.candidateId);
+  const pdf = buildPlacementSummaryPdf(approved, { portrait: sources.portrait, reference: profile.profileCode, locale: "en" });
+  return { url: null, pdfBase64: pdf.toString("base64"), filename: `candidate-summary-${profile.profileCode}-en.pdf` };
 }
 
 /** Résout candidates.id → référence fiche 360° (online_* / agency_*). */
@@ -342,13 +372,13 @@ export const placementPortalRouter = router({
     };
   }),
 
-  downloadMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
+  downloadMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20), locale: summaryLocaleInput })).query(async ({ input }) => {
     const candidateId = verifyCandidateToken(input.candidateToken);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
     const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
     if (!profile || profile.summaryStatus !== "approved" || !profile.summaryPdfKey) throw new TRPCError({ code: "NOT_FOUND", message: "Votre fiche synthèse n'est pas encore validée par l'équipe 3M." });
-    return { url: await storageGetSignedUrl(profile.summaryPdfKey), filename: `fiche-synthese-${profile.profileCode}.pdf` };
+    return approvedSummaryFile(db, profile, input.locale);
   }),
 
   getMyConsent: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
@@ -390,6 +420,7 @@ export const placementPortalRouter = router({
     candidateId: z.number().int().positive(),
     destinationHint: z.string().trim().max(120).optional(),
     procedureHint: z.string().trim().max(160).optional(),
+    locale: summaryLocaleInput,
   })).query(async ({ input }) => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
@@ -416,7 +447,7 @@ export const placementPortalRouter = router({
       if (status === "approved") status = "needs_revalidation";
       await db.update(placementCandidateProfiles).set({ summaryDraft: JSON.stringify(draft), summaryFingerprint: sourceFingerprint, summaryStatus: status, summaryUpdatedAt: new Date() }).where(eq(placementCandidateProfiles.id, profile.id));
     }
-    const preview = buildPlacementSummaryPdf(draft, { portrait, reference: profile.profileCode });
+    const preview = buildPlacementSummaryPdf(draft, { portrait, reference: profile.profileCode, locale: input.locale });
     const submissionCount = (await db.select({ id: placementProfileSubmissions.id }).from(placementProfileSubmissions).where(eq(placementProfileSubmissions.profileId, profile.id))).length;
     return {
       profileId: profile.id,
@@ -497,7 +528,7 @@ export const placementPortalRouter = router({
   }),
 
   /** Aperçu du PDF avec les corrections en cours : rien n'est enregistré. */
-  adminPreviewCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), candidateId: z.number().int().positive(), draft: z.string().trim().min(50).max(16000) })).mutation(async ({ input }) => {
+  adminPreviewCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), candidateId: z.number().int().positive(), draft: z.string().trim().min(50).max(16000), locale: summaryLocaleInput })).mutation(async ({ input }) => {
     await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
@@ -508,8 +539,19 @@ export const placementPortalRouter = router({
     } catch {
       throw new TRPCError({ code: "BAD_REQUEST", message: "La fiche est incomplète ou invalide : vérifiez le résumé et les points clés." });
     }
-    const pdf = buildPlacementSummaryPdf(draft, { portrait: sources.portrait, reference: sources.profile.profileCode });
+    const pdf = buildPlacementSummaryPdf(draft, { portrait: sources.portrait, reference: sources.profile.profileCode, locale: input.locale });
     return { previewPdfDataUrl: `data:application/pdf;base64,${pdf.toString("base64")}`, portraitIncluded: sources.portrait !== null };
+  }),
+
+  /** PDF validé, en français (celui diffusé) ou en anglais (même contenu, libellés traduits). */
+  adminDownloadCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), candidateId: z.number().int().positive(), locale: summaryLocaleInput })).query(async ({ input }) => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
+    const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, input.candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
+    if (!profile || profile.summaryStatus !== "approved") throw new TRPCError({ code: "NOT_FOUND", message: "Aucune fiche validée : validez la fiche avant de l'exporter." });
+    logger.info("[placementSummary] export admin", { profileId: profile.id, admin: admin.email, locale: input.locale ?? "fr" });
+    return approvedSummaryFile(db, profile, input.locale);
   }),
 
   /** Statut « profil sélectionnable » pour l’espace client (corridor Afrique → monde). */
@@ -748,7 +790,7 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
         reviewedAt: now,
         reviewedByAdminId: admin.id,
       }).where(eq(placementAccessRequests.id, request.id));
-      return { status: "under_review" as const, organizationId: request.organizationId, contactEmail: request.contactEmail, temporaryPassword: null as string | null };
+      return { status: "under_review" as const, organizationId: request.organizationId, contactEmail: request.contactEmail, temporaryPassword: null as string | null, decisionEmailSent: false };
     }
     if (input.decision === "rejected") {
       await db.update(placementAccessRequests).set({
@@ -757,7 +799,8 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
         reviewedAt: now,
         reviewedByAdminId: admin.id,
       }).where(eq(placementAccessRequests.id, request.id));
-      return { status: "rejected" as const, organizationId: null as number | null, contactEmail: request.contactEmail, temporaryPassword: null as string | null };
+      const decisionEmailSent = await sendAccessDecisionEmail({ decision: "rejected", legalName: request.legalName, contactFullName: request.contactFullName, contactEmail: request.contactEmail, organizationType: request.organizationType, requestId: request.id });
+      return { status: "rejected" as const, organizationId: null as number | null, contactEmail: request.contactEmail, temporaryPassword: null as string | null, decisionEmailSent };
     }
     const verified = Boolean(input.markVerified);
     let organizationId = request.organizationId;
@@ -814,7 +857,9 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
       reviewedAt: now,
       reviewedByAdminId: admin.id,
     }).where(eq(placementAccessRequests.id, request.id));
-    return { status: "approved" as const, organizationId, contactEmail: request.contactEmail, temporaryPassword };
+    // L'organisation est prévenue de la validation ; l'accès lui-même (mot de passe, lien d'invitation) reste remis à part.
+    const decisionEmailSent = await sendAccessDecisionEmail({ decision: "approved", legalName: request.legalName, contactFullName: request.contactFullName, contactEmail: request.contactEmail, organizationType: request.organizationType, requestId: request.id });
+    return { status: "approved" as const, organizationId, contactEmail: request.contactEmail, temporaryPassword, decisionEmailSent };
   }),
 
   adminCreateOrganization: publicProcedure.input(z.object({ sessionToken: z.string().min(20), organizationType: z.enum(["placement_partner", "employer"]), legalName: z.string().trim().min(2).max(255), country: z.string().trim().min(2).max(120), contactEmail: z.string().email().max(320), verified: z.boolean() })).mutation(async ({ input }) => {
@@ -990,12 +1035,12 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
     });
   }),
 
-  employerDownloadProfileSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(32), submissionId: z.number().int().positive() })).query(async ({ input }) => {
+  employerDownloadProfileSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(32), submissionId: z.number().int().positive(), locale: summaryLocaleInput })).query(async ({ input }) => {
     const { db, organization } = await getEmployerSession(input.sessionToken);
     const row = (await db.select({ submission: placementProfileSubmissions, profile: placementCandidateProfiles, consent: candidatePlacementConsents }).from(placementProfileSubmissions).innerJoin(placementCandidateProfiles, eq(placementProfileSubmissions.profileId, placementCandidateProfiles.id)).innerJoin(candidatePlacementConsents, eq(candidatePlacementConsents.candidateId, placementCandidateProfiles.candidateId)).where(and(eq(placementProfileSubmissions.id, input.submissionId), eq(placementProfileSubmissions.organizationId, organization.id), isNull(placementCandidateProfiles.archivedAt))).limit(1))[0];
     if (!row || row.submission.status === "withdrawn" || row.profile.summaryStatus !== "approved" || row.consent.status !== "granted" || !row.consent.pdfShareConsent || !row.profile.summaryPdfKey) throw new TRPCError({ code: "FORBIDDEN", message: "Aucune fiche validée" });
-    logger.info("[placementSummary] fiche téléchargée par un partenaire", { submissionId: input.submissionId, organizationId: organization.id, profileCode: row.profile.profileCode });
-    return { url: await storageGetSignedUrl(row.profile.summaryPdfKey), filename: `fiche-synthese-${row.profile.profileCode}.pdf` };
+    logger.info("[placementSummary] fiche téléchargée par un partenaire", { submissionId: input.submissionId, organizationId: organization.id, profileCode: row.profile.profileCode, locale: input.locale ?? "fr" });
+    return approvedSummaryFile(db, row.profile, input.locale);
   }),
 
   /** Historique traçable : présentation (envoi) + retours de décision pour l’organisation. */
@@ -1249,6 +1294,13 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
       note: input.note ?? (input.decision === "selected"
         ? `Sélection confirmée par ${organization.legalName}. File admin : contrat / lettre d’invitation puis Protocole N°02.`
         : null),
+    });
+    // L'équipe 3M est prévenue tout de suite (cloche + e-mail) : avant, ce retour restait invisible tant qu'on n'ouvrait pas le pilotage.
+    const profileRef = (await db.select({ code: placementCandidateProfiles.profileCode }).from(placementCandidateProfiles).where(eq(placementCandidateProfiles.id, submission.profileId)).limit(1))[0]?.code ?? null;
+    await relayToAdmin(db, {
+      title: `Retour recruteur : ${CANDIDATE_SUBMISSION_STATUS_LABELS[input.decision] ?? input.decision}`,
+      message: `${organization.legalName} (${organization.country}) a répondu sur la fiche ${profileRef ?? `n° ${submission.id}`} : ${CANDIDATE_SUBMISSION_STATUS_LABELS[input.decision] ?? input.decision}.${input.note ? ` Commentaire : ${input.note}` : ""} À vérifier dans Pilotage de placement international avant toute communication au candidat.`,
+      relatedId: profileRef ? `placement_submission:${profileRef}` : `placement_submission:${submission.id}`,
     });
     return {
       message: input.decision === "selected"

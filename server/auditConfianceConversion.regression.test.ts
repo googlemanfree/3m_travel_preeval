@@ -13,17 +13,17 @@ describe("audit confiance & conversion — corrections publiques", () => {
     expect(contacts).toContain("Montée Chapelle Obili");
     expect(prerender).toContain('aria-label="Bureaux"');
     expect(prerender).toContain("yaounde.addressLines");
-    expect(prerender).toContain("Évaluation gratuite (compte candidat gratuit)");
+    expect(prerender).toContain("Évaluation gratuite (sans compte)");
   });
 
-  it("clarifie le CTA évaluation (compte candidat gratuit requis) près des boutons principaux", () => {
+  it("clarifie le CTA évaluation (envoi sans compte) près des boutons principaux", () => {
     const hero = read("client/src/components/HeroSectionVIP.tsx");
     const brand = read("client/src/data/internationalBrand.ts");
     const home = read("client/src/pages/Home.tsx");
     expect(brand).toContain("evaluateHint");
-    expect(brand).toContain("Compte gratuit requis pour envoyer");
+    expect(brand).toContain("Gratuit et sans compte");
     expect(hero).toContain("hero-eval-hint");
-    expect(home).toContain("compte candidat requis pour envoyer");
+    expect(home).toContain("sans compte obligatoire");
   });
 
   it("sépare clairement WhatsApp et e-mail sur Contact", () => {

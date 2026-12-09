@@ -79,9 +79,9 @@ export default function ConditionsUtilisation() {
           <div>
             <h2 className="mb-4 text-2xl font-bold text-gray-900">3. Compte candidat et évaluation</h2>
             <p className="leading-relaxed text-gray-700">
-              Pour envoyer un formulaire d’évaluation, enregistrer un dossier, suivre son statut et déposer des pièces sensibles
-              (notamment un CV pour un projet travail), la création d’un compte candidat gratuit avec activation par e-mail est
-              requise. Pour une première question sans compte, vous pouvez contacter l’agence par WhatsApp ou via la page Contact.
+              Le formulaire d’évaluation gratuit peut être envoyé sans compte. Pour enregistrer un dossier, suivre son statut et
+              déposer des pièces sensibles (notamment un CV pour un projet travail), la création d’un compte candidat gratuit avec
+              activation par e-mail est requise. Vous pouvez aussi contacter l’agence par WhatsApp ou via la page Contact.
               Vous êtes responsable de la confidentialité de vos identifiants et de l’exactitude des informations transmises.
             </p>
           </div>

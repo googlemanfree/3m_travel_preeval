@@ -37,6 +37,7 @@ const EvaluationDeliveryEditor = lazy(() => import("@/components/EvaluationDeliv
 import { CommunicationHistoryPdfButton } from "@/components/CommunicationHistoryPdfButton";
 import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 import CandidateDocumentsCrm from "@/components/CandidateDocumentsCrm";
+import DocumentTranslationsPanel from "@/components/DocumentTranslationsPanel";
 import { DocumentExplorer } from "@/components/DocumentExplorer";
 import AdminPassportIdentityCard from "@/components/AdminPassportIdentityCard";
 import DossierJournalPanel from "@/components/DossierJournalPanel";
@@ -2080,6 +2081,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             reminding={documentReminderMutation.isPending || actionLocks.documentReminder}
             bilanContext={{ candidateName: candidate.fullName, reference: candidate.folderCode || candidate.id, destination: candidate.destinationCountry, exportCandidateId: summaryCandidateId > 0 ? summaryCandidateId : undefined }}
           />
+          <DocumentTranslationsPanel sessionToken={sessionToken} candidateId={candidate.id} requirements={(data.requirements ?? []) as any[]} />
           <details className="rounded-xl border bg-white" data-testid="dossier-tools">
             <summary className="cursor-pointer select-none p-4 text-sm font-semibold text-slate-800">Outils avancés : checklist pays, CV, extraction</summary>
             <div className="space-y-4 border-t p-4">

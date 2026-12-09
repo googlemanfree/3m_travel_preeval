@@ -63,10 +63,9 @@ describe("sections chargées à la demande : place réservée proche de la haute
     expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.deferred-section-reserve\s*\{\s*min-height:\s*var\(--deferred-min,/);
   });
 
-  it("l'accueil réserve les hauteurs mesurées (avis, FAQ vols, galerie, formulaire) et non plus 200 à 480 px", () => {
+  it("l'accueil réserve les hauteurs mesurées (avis, galerie, formulaire) et non plus 200 à 480 px", () => {
     const home = read("client/src/pages/Home.tsx");
     expect(home).toMatch(/minHeight=\{1800\} minHeightMobile=\{2500\}><ApprovedReviewsSection/);
-    expect(home).toMatch(/minHeight=\{1450\} minHeightMobile=\{1870\}><FlightBookingFAQ/);
     expect(home).toMatch(/minHeight=\{247\} minHeightMobile=\{300\}><ProofGallerySection/);
     expect(home).toMatch(/minHeight=\{460\} minHeightMobile=\{490\}[^>]*><SimpleMultiProjectForm/);
   });

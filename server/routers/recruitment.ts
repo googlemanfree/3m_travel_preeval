@@ -36,6 +36,7 @@ import { getDb } from "../db";
 import { requirePartnerPermission } from "../services/partnerPermissions";
 import { adminLabel } from "../services/partnerProfiles";
 import { countRecentEvents, recordPrivacyEvent } from "../services/privacyAudit";
+import { relayToAdmin, relayToCandidate } from "../services/recruitmentRelay";
 import { requireValidAdminSession } from "./adminAuth";
 import { verifyCandidateToken } from "./candidate";
 import { visibleSelect, visibleWhere } from "./cvtheque";
@@ -85,6 +86,12 @@ async function notify(db: Db, data: { recipientKind: "admin" | "organization" | 
   } catch {
     // une notification manquée ne doit jamais bloquer l'action elle-même
   }
+  // Le même signal part aussi là où on le voit vraiment : cloche + e-mail de l'équipe 3M, « Mes notifications » + e-mail du candidat.
+  if (data.recipientKind === "admin") {
+    await relayToAdmin(db, { title: data.title, message: data.message, relatedId: data.relatedType && data.relatedId ? `${data.relatedType}:${data.relatedId}` : null });
+  } else if (data.recipientKind === "candidate" && data.candidateId) {
+    await relayToCandidate(db, { candidateId: data.candidateId, type: `recruitment_${data.kind}`, title: data.title, body: data.message });
+  }
 }
 
 async function logEvent(db: Db, data: { subjectType: "need" | "need_candidate" | "interview"; subjectId: number; organizationId?: number | null; actorType: "admin" | "employer" | "candidate" | "system"; actorLabel?: string | null; action: string; note?: string | null }) {
@@ -98,6 +105,15 @@ async function logEvent(db: Db, data: { subjectType: "need" | "need_candidate" |
     note: data.note?.slice(0, 500) ?? null,
   });
 }
+
+/** Date d'entretien lisible pour le candidat, à l'heure de Yaoundé (bureau principal). */
+export function formatInterviewDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Douala", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date).replace(":", " h ");
+}
+
+const EMPLOYER_DECISION_LABELS = { selected: "candidat retenu", not_selected: "candidat non retenu", on_hold: "décision en attente" } as const;
 
 const insertId = (result: unknown): number => Number((result as any)?.[0]?.insertId ?? 0);
 
@@ -267,7 +283,7 @@ export const recruitmentRouter = router({
     if (target && !canAdvanceNeedCandidate(from, target)) throw new TRPCError({ code: "CONFLICT", message: "Décision impossible depuis l’état actuel." });
     await db.update(needCandidates).set({ employerDecision: input.decision, employerComment: input.comment ?? null, ...(target ? { status: target } : {}) }).where(eq(needCandidates.id, row.link.id));
     await logEvent(db, { subjectType: "need_candidate", subjectId: row.link.id, organizationId: organization.id, actorType: "employer", actorLabel: account.fullName, action: `employer_${input.decision}`, note: input.comment });
-    await notify(db, { recipientKind: "admin", kind: "candidate_response", title: "Décision d’un employeur", message: `${organization.legalName} a pris une décision sur un candidat présenté.`, relatedType: "need", relatedId: row.link.needId });
+    await notify(db, { recipientKind: "admin", kind: "candidate_response", title: "Décision d’un employeur", message: `${organization.legalName} a pris une décision sur un candidat présenté : ${EMPLOYER_DECISION_LABELS[input.decision]}.`, relatedType: "need", relatedId: row.link.needId });
     return { ok: true as const };
   })),
 
@@ -463,6 +479,7 @@ export const recruitmentRouter = router({
     await db.update(interviewRequests).set({ status: input.status, adminNote: input.note ?? row.iv.adminNote, ...(input.scheduledAt ? { scheduledAt: new Date(input.scheduledAt) } : {}) }).where(eq(interviewRequests.id, row.iv.id));
     await logEvent(db, { subjectType: "interview", subjectId: row.iv.id, organizationId: row.iv.organizationId, actorType: "admin", actorLabel: adminLabel(admin), action: `interview_${input.status}`, note: input.note });
     if (input.status === "accepted") await notify(db, { recipientKind: "candidate", candidateId: row.candidateId, kind: "candidate_interview", title: "Demande d’entretien", message: "Un employeur examiné par 3M souhaite vous rencontrer. Indiquez votre disponibilité dans votre espace.", relatedType: "interview", relatedId: row.iv.id });
+    if (input.status === "scheduled") await notify(db, { recipientKind: "candidate", candidateId: row.candidateId, kind: "candidate_interview_scheduled", title: "Votre entretien est programmé", message: `Votre entretien avec un employeur examiné par 3M est programmé${input.scheduledAt ? ` le ${formatInterviewDate(input.scheduledAt)} (heure du Cameroun)` : ""}. Les détails pratiques sont dans votre espace ; 3M vous accompagne pour la préparation.`, relatedType: "interview", relatedId: row.iv.id });
     if (["scheduled", "declined", "done"].includes(input.status)) {
       await notify(db, { recipientKind: "organization", organizationId: row.iv.organizationId, kind: "interview_update", title: "Mise à jour de votre demande d’entretien", message: input.status === "scheduled" ? "L’entretien est programmé : consultez le suivi pour la date." : input.status === "done" ? "L’entretien est marqué comme réalisé." : "La demande d’entretien n’a pas pu aboutir.", relatedType: "interview", relatedId: row.iv.id });
     }

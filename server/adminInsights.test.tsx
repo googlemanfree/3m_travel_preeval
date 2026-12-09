@@ -20,6 +20,7 @@ vi.mock("@/lib/trpc", () => {
     trpc: {
       useUtils: () => new Proxy({}, { get: () => new Proxy({}, { get: () => ({ invalidate: vi.fn() }) }) }),
       remoteSupport: { adminHandover: query(() => ({ data: undefined })) },
+      adminTracking: { adminTrackingDashboard: { useQuery: () => ({ data: undefined, error: null, isLoading: false, isFetching: false, refetch: vi.fn() }) } },
       adminInsights: {
         adminToday: query(() => state.today), adminProofQueue: query(() => state.proofs), adminValidateProof: mutation(state.validate),
         adminFunnel: query(() => ({ data: undefined })), adminSendWeeklyReport: mutation(vi.fn()), adminDataQuality: query(() => ({ data: undefined })),
@@ -183,7 +184,7 @@ describe("pilotage avancé : serveur", () => {
     expect((sql.match(/CREATE TABLE IF NOT EXISTS/g) ?? []).length).toBe(2);
     expect(sql).not.toMatch(/\b(?:DROP|ALTER|DELETE|UPDATE|TRUNCATE|INSERT)\b/i);
     expect(read("server/routers.ts")).toContain("adminInsights: adminInsightsRouter");
-    expect(read("client/src/pages/AdminDashboard.tsx")).toContain("<AdminInsights sessionToken={sessionToken} />");
+    expect(read("client/src/pages/AdminDashboard.tsx")).toContain("<AdminInsights sessionToken={sessionToken} onOpenCandidate={(adminCandidateRef) => setSelectedCandidateId(adminCandidateRef)} />");
   });
 
   it("double validation : un administrateur ordinaire dépose une demande, seul le super administrateur la décide", () => {
@@ -200,11 +201,12 @@ describe("pilotage avancé : écrans", () => {
   it("« Ma journée » affiche les compteurs, les rendez-vous et prépare un rendez-vous", () => {
     state.today = { data: { appointments: [{ id: 5, startsAt: new Date(Date.now() + 3600_000).toISOString(), channel: "video", candidateId: 9, candidateName: "Aïcha Diallo" }], actions: [{ id: 1, candidateId: 9, candidateName: "Aïcha Diallo", action: "Relancer pour le passeport", dueOn: "2026-10-01", overdue: true }], counters: { waitingUrgent: 2, proofsToCheck: 3, declinedAcknowledgements: 0, sensitiveRequests: 1 } } };
     render(<AdminInsights sessionToken={"t".repeat(40)} />);
+    fireEvent.click(screen.getByTestId("insights-tab-today"));
     expect(screen.getByTestId("insights-today").textContent).toMatch(/Messages urgents sans réponse/);
     expect(screen.getByTestId("today-slot-5").textContent).toMatch(/Aïcha Diallo/);
     expect(screen.getByText("Préparer le rendez-vous")).toBeTruthy();
     expect(screen.getByText("En retard")).toBeTruthy();
-    for (const id of ["proofs", "funnel", "quality", "delays", "matching"]) expect(screen.getByTestId(`insights-tab-${id}`)).toBeTruthy();
+    for (const id of ["tracking", "proofs", "funnel", "quality", "delays", "matching"]) expect(screen.getByTestId(`insights-tab-${id}`)).toBeTruthy();
   });
 
   it("file des preuves : un montant différent de l'attendu exige un motif avant de valider", () => {

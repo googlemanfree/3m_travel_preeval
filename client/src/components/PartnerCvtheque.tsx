@@ -82,7 +82,7 @@ function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy }: {
 /** CVthèque d'un partenaire : recherche multicritère (diplôme jamais obligatoire) et sélection personnelle. Aucune donnée d'identité. */
 export function PartnerCvtheque({ sessionToken, mode }: Props) {
   const utils = trpc.useUtils();
-  const [filters, setFilters] = useState({ q: "", experienceMin: "", availability: "" as "" | Availability, residenceCountry: "", destination: "", workAuthorization: "" as "" | WorkAuthorization });
+  const [filters, setFilters] = useState({ q: "", jobTitle: "", sector: "", experienceMin: "", availability: "" as "" | Availability, residenceCountry: "", destination: "", workAuthorization: "" as "" | WorkAuthorization });
   const [education, setEducation] = useState<EducationLevel[]>([]);
   const [applied, setApplied] = useState<typeof filters | null>(null);
   const [page, setPage] = useState(1);
@@ -92,6 +92,8 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
   const search = trpc.cvtheque.search.useQuery({
     sessionToken,
     q: applied?.q || undefined,
+    jobTitle: applied?.jobTitle || undefined,
+    sector: applied?.sector || undefined,
     experienceMin: applied?.experienceMin ? Number(applied.experienceMin) : undefined,
     availability: applied?.availability || undefined,
     residenceCountry: applied?.residenceCountry || undefined,
@@ -100,6 +102,10 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
     educationLevels: education.length ? education : undefined,
     page,
   }, { enabled: mode === "search" && applied !== null, retry: false });
+  const facets = trpc.cvtheque.searchFacets.useQuery({ sessionToken }, { enabled: mode === "search", retry: false });
+  // Partir d'un besoin déposé : le poste et le pays du besoin préremplissent la recherche (l'employeur peut ensuite affiner).
+  const needs = trpc.recruitment.needList.useQuery({ sessionToken }, { enabled: mode === "search", retry: false });
+  const openNeeds = (needs.data ?? []).filter((need) => !["closed", "rejected"].includes(need.status));
   const selection = trpc.cvtheque.selectionList.useQuery({ sessionToken }, { enabled: mode === "selection", retry: false });
   const detail = trpc.cvtheque.getProfile.useQuery({ sessionToken, profileCode: openCode ?? "" }, { enabled: Boolean(openCode), retry: false });
   const refresh = () => { void utils.cvtheque.search.invalidate(); void utils.cvtheque.selectionList.invalidate(); void utils.cvtheque.getProfile.invalidate(); };
@@ -119,7 +125,18 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
       <p className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-950">Seuls les profils que le candidat a autorisés et que 3M a examinés apparaissent ici, sans nom, coordonnées, nationalité ni pièce d’identité. Une fiche n’indique ni admissibilité à un visa, ni emploi garanti. Vos recherches et consultations sont enregistrées.</p>
       {mode === "search" && (
         <form className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); setPage(1); setApplied({ ...filters }); }}>
-          <label className="text-sm font-semibold text-slate-800 md:col-span-3">Métier, compétences, mots-clés
+          {openNeeds.length > 0 && (
+            <label className="text-sm font-semibold text-slate-800 md:col-span-3">Chercher pour un de mes besoins
+              <select defaultValue="" onChange={(event) => { const need = openNeeds.find((item) => String(item.id) === event.target.value); if (need) setFilters((current) => ({ ...current, jobTitle: need.title, destination: need.country })); }} className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm" data-testid="cvtheque-need-prefill"><option value="">— Choisir un besoin pour préremplir le poste et le pays —</option>{openNeeds.map((need) => <option key={need.id} value={need.id}>{need.title} · {need.country}</option>)}</select>
+            </label>
+          )}
+          <label className="text-sm font-semibold text-slate-800">Poste recherché
+            <Input value={filters.jobTitle} onChange={(event) => set("jobTitle", event.target.value)} maxLength={160} className="mt-1" placeholder="Ex. : aide-soignant" data-testid="cvtheque-job-title" />
+          </label>
+          <label className="text-sm font-semibold text-slate-800">Secteur
+            <select value={filters.sector} onChange={(event) => set("sector", event.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm" data-testid="cvtheque-sector"><option value="">Tous les secteurs</option>{filters.sector && !(facets.data?.sectors ?? []).some((item) => item.value === filters.sector) && <option value={filters.sector}>{filters.sector}</option>}{(facets.data?.sectors ?? []).map((item) => <option key={item.value} value={item.value}>{item.value} ({item.count})</option>)}</select>
+          </label>
+          <label className="text-sm font-semibold text-slate-800">Métier, compétences, mots-clés
             <span className="relative mt-1 block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" /><Input value={filters.q} onChange={(event) => set("q", event.target.value)} maxLength={120} className="pl-9" placeholder="Ex. : soudeur, soins aux personnes, logistique" data-testid="cvtheque-q" /></span>
           </label>
           <label className="text-sm font-semibold text-slate-800">Expérience minimale (années)

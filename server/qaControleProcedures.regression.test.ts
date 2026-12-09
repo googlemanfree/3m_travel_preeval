@@ -89,11 +89,11 @@ describe("QA contrôle — procédures, évaluation, vols, marque", () => {
 
   it("évaluation gratuite : formulaire court, compte candidat gratuit annoncé", () => {
     expect(form).toContain('data-testid="evaluation-guest-start"');
-    expect(form).toContain("Compte candidat requis.");
+    expect(form).toContain("Aucun compte nécessaire pour envoyer.");
     expect(form).not.toContain("evaluation-account-gate");
     expect(form).not.toContain("Créez un compte ou connectez-vous avant de soumettre");
     expect(form).toContain('data-testid="evaluation-create-account-after-submit"');
-    expect(home).toContain("compte candidat requis pour envoyer");
+    expect(home).toContain("sans compte obligatoire");
     expect(aureol).toContain("formulaire court gratuit");
     expect(aureol).toContain("compte candidat gratuit");
   });

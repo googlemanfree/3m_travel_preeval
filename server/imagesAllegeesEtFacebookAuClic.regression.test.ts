@@ -57,7 +57,7 @@ describe("préchargement du héros de l'accueil", () => {
 
   it("l'accueil garde les deux préchargements, les autres pages aucun", () => {
     const home = composePublicPrerender(template, "/").html;
-    expect(home).toContain("/photos-accueil/3m-hero-real-woman-man-mobile_335e606e.webp");
+    expect(home).toContain("/photos-accueil/3m-hero-duo-portrait-mobile_f0342cfc.webp");
     expect(home).toContain("/photos-accueil/3m-hero-real-woman-man_f9790b0e.webp");
     for (const path of ["/tarifs", "/contact", "/procedures/france-etudes", "/canada", "/en"]) {
       const html = composePublicPrerender(template, path).html;

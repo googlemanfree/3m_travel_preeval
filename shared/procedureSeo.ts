@@ -96,7 +96,7 @@ export const getProcedureFaqItems = (procedure: ProcedureSeoInput, locale: Proce
       },
       {
         question: `How do I start my evaluation for ${procedure.name}?`,
-        answer: `Create a free candidate account, then use the site's free evaluation form, specifying your destination and project type. The account also covers follow-up and document upload. For an initial orientation without an account, contact 3M TRAVEL AGENCY in Yaoundé.`,
+        answer: `Use the site's free evaluation form, without an account, specifying your destination and project type. An optional free candidate account then covers follow-up and document upload. You can also contact 3M TRAVEL AGENCY in Yaoundé.`,
       },
     ];
   }
@@ -118,7 +118,7 @@ export const getProcedureFaqItems = (procedure: ProcedureSeoInput, locale: Proce
     },
     {
       question: `Comment démarrer mon évaluation pour ${procedure.name} ?`,
-      answer: `Créez un compte candidat gratuit, puis utilisez le formulaire d'évaluation gratuit du site en précisant votre destination et votre type de projet. Le compte sert aussi au suivi et au dépôt de pièces. Pour une première orientation sans compte, contactez 3M TRAVEL AGENCY à Yaoundé.`,
+      answer: `Utilisez le formulaire d'évaluation gratuit du site, sans compte, en précisant votre destination et votre type de projet. Un compte candidat gratuit, facultatif, sert ensuite au suivi et au dépôt de pièces. Vous pouvez aussi contacter 3M TRAVEL AGENCY à Yaoundé.`,
     },
   ];
 };

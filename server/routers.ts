@@ -72,6 +72,7 @@ import { adminSavedViewsRouter } from "./routers/adminSavedViews";
 import { insuranceRequestsRouter } from "./routers/insuranceRequests";
 import { caseTrackingRouter } from "./routers/caseTracking";
 import { adminCaseDeskRouter } from "./routers/adminCaseDesk";
+import { documentTranslationsRouter } from "./routers/documentTranslations";
 import { destinationMediaRouter } from "./routers/destinationMedia";
 import { embassyNewsRouter } from "./routers/embassyNews";
 import { mediaLibraryRouter } from "./routers/mediaLibrary";
@@ -103,6 +104,7 @@ import { stayProgramsRouter } from "./routers/stayPrograms";
 import { activationSafetyRouter } from "./routers/activationSafety";
 import { remoteSupportRouter } from "./routers/remoteSupport";
 import { adminInsightsRouter } from "./routers/adminInsights";
+import { adminTrackingRouter } from "./routers/adminTracking";
 import { adminOpsRouter } from "./routers/adminOps";
 import { adminContentRouter } from "./routers/adminContent";
 import { clientSpaceRouter } from "./routers/clientSpace";
@@ -217,6 +219,7 @@ export const appRouter = router({
   insuranceRequests: insuranceRequestsRouter,
   caseTracking: caseTrackingRouter,
   adminCaseDesk: adminCaseDeskRouter,
+  documentTranslations: documentTranslationsRouter,
   destinationMedia: destinationMediaRouter,
   embassyNews: embassyNewsRouter,
   mediaLibrary: mediaLibraryRouter,
@@ -269,6 +272,7 @@ export const appRouter = router({
   activationSafety: activationSafetyRouter,
   remoteSupport: remoteSupportRouter,
   adminInsights: adminInsightsRouter,
+  adminTracking: adminTrackingRouter,
   adminOps: adminOpsRouter,
   adminContent: adminContentRouter,
   clientSpace: clientSpaceRouter,

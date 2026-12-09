@@ -5,6 +5,7 @@ import { loadBrandLogoSync } from "../utils/brandLogo";
 import { z } from "zod";
 import type { CvDraft } from "../../shared/cvDraft";
 import { SUMMARY_RECIPIENTS, SUMMARY_RECIPIENT_LABELS, recipientFromProcedure, summaryMissingForRecipient, type SummaryRecipient } from "../../shared/placementSummaryRecipients";
+import { SUMMARY_PDF_TEXT, englishCountryName, englishGeneratedText, englishProcedure, summaryLocaleOrDefault, type SummaryLocale } from "./placementSummaryLocale";
 
 export { SUMMARY_RECIPIENTS, SUMMARY_RECIPIENT_LABELS, recipientFromProcedure, summaryMissingForRecipient, type SummaryRecipient };
 
@@ -44,7 +45,8 @@ export type PlacementSummaryDraft = {
   experience: string;
   languages: string;
   profileSummary: string;
-  documents: Array<{ type: string; status: string }>;
+  /** Pièces avec leur statut réel ; `translation` = mention de traduction (« Traduction vérifiée par 3M (allemand) »), jamais le contenu. */
+  documents: Array<{ type: string; status: string; translation?: string }>;
   /** Intitulé du profil (ex. « Gestionnaire logistique »), tiré du CV. */
   headline?: string;
   /** Points clés (3 à 5) : expériences, formation, compétences. */
@@ -351,6 +353,8 @@ export type SummaryPdfOptions = {
   portrait?: SummaryPortrait | null;
   reference?: string | null;
   generatedAt?: Date;
+  /** Langue du PDF : français par défaut (fiche validée) ; « en » produit la version anglaise du même brouillon. */
+  locale?: SummaryLocale;
 };
 
 const NAVY: [number, number, number] = [23, 55, 94];
@@ -363,44 +367,53 @@ const PHOTO_HEIGHT = 45;
 
 type SummarySection = "objective" | "profile" | "highlights" | "experiences" | "education" | "skills" | "availability" | "languages" | "documents";
 
-/** Rubriques de la fiche selon le destinataire. L'ordre « employeur » est celui de la fiche d'origine. */
-const RECIPIENT_PLAN: Record<SummaryRecipient, { cardLabel: string; titleSuffix: string; order: SummarySection[]; titles: { objective: string; experiences: string; education: string; availability: string; documents: string } }> = {
-  employeur: {
-    cardLabel: "EMPLOYEUR",
-    titleSuffix: " - Employeur",
-    order: ["objective", "profile", "highlights", "experiences", "education", "skills", "availability", "languages", "documents"],
-    titles: { objective: "Poste visé", experiences: "Parcours professionnel", education: "Formation", availability: "Disponibilité", documents: "Pièces du dossier" },
-  },
-  admission: {
-    cardLabel: "ADMISSION",
-    titleSuffix: " - Admission",
-    order: ["objective", "profile", "education", "languages", "highlights", "experiences", "skills", "availability", "documents"],
-    titles: { objective: "Projet d'études", experiences: "Expérience professionnelle (complément)", education: "Parcours scolaire et diplômes", availability: "Rentrée souhaitée et disponibilité", documents: "Pièces académiques et dossier" },
-  },
-  placement: {
-    cardLabel: "PLACEMENT",
-    titleSuffix: " - Placement",
-    order: ["profile", "objective", "skills", "experiences", "education", "languages", "availability", "highlights", "documents"],
-    titles: { objective: "Objectif de placement", experiences: "Parcours professionnel", education: "Formation", availability: "Disponibilité et mobilité", documents: "Pièces du dossier" },
-  },
-  autre: {
-    cardLabel: "SYNTHESE",
-    titleSuffix: "",
-    order: ["objective", "profile", "highlights", "experiences", "education", "skills", "languages", "availability", "documents"],
-    titles: { objective: "Objet de la fiche", experiences: "Parcours", education: "Formation", availability: "Disponibilité", documents: "Pièces du dossier" },
-  },
+/** Ordre des rubriques selon le destinataire (l'ordre « employeur » est celui de la fiche d'origine). Intitulés : placementSummaryLocale.ts. */
+const RECIPIENT_ORDER: Record<SummaryRecipient, SummarySection[]> = {
+  employeur: ["objective", "profile", "highlights", "experiences", "education", "skills", "availability", "languages", "documents"],
+  admission: ["objective", "profile", "education", "languages", "highlights", "experiences", "skills", "availability", "documents"],
+  placement: ["profile", "objective", "skills", "experiences", "education", "languages", "availability", "highlights", "documents"],
+  autre: ["objective", "profile", "highlights", "experiences", "education", "skills", "languages", "availability", "documents"],
 };
 
-export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: SummaryPdfOptions = {}): Buffer {
+/** Version anglaise : libellés traduits ; texte libre conservé, sauf les fragments générés par le site et le pays reconnu. */
+function localizeDraft(draft: PlacementSummaryDraft, locale: SummaryLocale): PlacementSummaryDraft {
+  if (locale === "fr") return draft;
+  const text = SUMMARY_PDF_TEXT[locale];
+  const line = (value: string) => englishGeneratedText(value);
+  const lines = (values?: string[]) => values?.map(line);
+  return {
+    ...draft,
+    destination: englishCountryName(line(draft.destination)),
+    procedure: englishProcedure(line(draft.procedure)),
+    sector: line(draft.sector),
+    experience: line(draft.experience),
+    languages: line(draft.languages),
+    profileSummary: line(draft.profileSummary),
+    ...(draft.headline ? { headline: line(draft.headline) } : {}),
+    ...(draft.highlights ? { highlights: lines(draft.highlights) } : {}),
+    ...(draft.experiences ? { experiences: lines(draft.experiences) } : {}),
+    ...(draft.education ? { education: lines(draft.education) } : {}),
+    ...(draft.skills ? { skills: lines(draft.skills) } : {}),
+    ...(draft.availability ? { availability: line(draft.availability) } : {}),
+    ...(draft.objective ? { objective: line(draft.objective) } : {}),
+    documents: draft.documents.map((document) => ({ type: text.documentTypes[document.type] ?? document.type, status: document.status })),
+  };
+}
+
+export function buildPlacementSummaryPdf(sourceDraft: PlacementSummaryDraft, options: SummaryPdfOptions = {}): Buffer {
+  const locale = summaryLocaleOrDefault(options.locale);
+  const text = SUMMARY_PDF_TEXT[locale];
+  const draft = localizeDraft(sourceDraft, locale);
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = 210;
   const logo = loadBrandLogoSync();
   const letterhead: LetterheadOptions = {
     logoDataUri: logo?.dataUri,
     logoFormat: logo?.format,
-    documentKind: `Fiche de synthèse candidat${RECIPIENT_PLAN[draft.recipient ?? recipientFromProcedure(draft.procedure)].titleSuffix}`,
+    documentKind: `${text.documentKind}${text.titleSuffixes[sourceDraft.recipient ?? recipientFromProcedure(sourceDraft.procedure)]}`,
     reference: options.reference ?? null,
-    dateLabel: (options.generatedAt ?? new Date()).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala" }),
+    locale,
+    dateLabel: (options.generatedAt ?? new Date()).toLocaleDateString(text.dateLocale, { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala" }),
   };
   const layout = letterheadLayout(letterhead);
   const margin = layout.marginLeft;
@@ -416,7 +429,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
     page += 1;
     y = layout.nextPageTop;
   };
-  const write = (text: string, x: number, size: number, style: "normal" | "bold", color: [number, number, number]) => {
+  const write = (text: string, x: number, size: number, style: "normal" | "bold" | "italic", color: [number, number, number]) => {
     pdf.setFont("helvetica", style);
     pdf.setFontSize(size);
     pdf.setTextColor(...color);
@@ -442,8 +455,9 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
     y += 6.5;
   };
 
-  const recipient: SummaryRecipient = draft.recipient ?? recipientFromProcedure(draft.procedure);
-  const plan = RECIPIENT_PLAN[recipient];
+  // Le destinataire se lit sur le brouillon d'origine (procédure non traduite).
+  const recipient: SummaryRecipient = sourceDraft.recipient ?? recipientFromProcedure(sourceDraft.procedure);
+  const plan = { cardLabel: text.cardLabels[recipient], order: RECIPIENT_ORDER[recipient], titles: text.sectionTitles[recipient] };
 
   // Demi-carte d'identité : à gauche la carte (photo d'identité 35 x 45 mm si autorisée), à droite les faits du dossier et son état.
   const cardTop = layout.firstPageTop + 1;
@@ -457,7 +471,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
   pdf.roundedRect(margin, cardTop, cardWidth, stripHeight, 2, 2, "F");
   pdf.rect(margin, cardTop + stripHeight - 2, cardWidth, 2, "F");
   y = cardTop + 4.1;
-  write(`CARTE CANDIDAT  |  ${plan.cardLabel}`, margin + 3, 7, "bold", [255, 255, 255]);
+  write(`${text.candidateCard}  |  ${plan.cardLabel}`, margin + 3, 7, "bold", [255, 255, 255]);
   const photoX = margin + 4;
   const photoY = cardTop + stripHeight + 4;
   let photoDrawn = false;
@@ -493,7 +507,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(6.5);
     pdf.setTextColor(...MUTED);
-    pdf.text(["Photo d'identité", "non jointe"], photoX + PHOTO_WIDTH / 2, photoY + PHOTO_HEIGHT / 2 - 1, { align: "center" });
+    pdf.text(text.photoMissing, photoX + PHOTO_WIDTH / 2, photoY + PHOTO_HEIGHT / 2 - 1, { align: "center" });
   }
   const cardTextX = photoX + PHOTO_WIDTH + 4;
   const cardTextWidth = cardWidth - (cardTextX - margin) - 3;
@@ -519,11 +533,11 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
   const sideX = margin + cardWidth + 6;
   const sideWidth = textWidthFull - cardWidth - 6;
   y = cardTop + 4;
-  write("DESTINATAIRE", sideX, 7, "bold", BLUE);
+  write(text.recipientHeading, sideX, 7, "bold", BLUE);
   y += 5;
-  write(SUMMARY_RECIPIENT_LABELS[recipient], sideX, 12, "bold", NAVY);
+  write(text.recipientLabels[recipient], sideX, 12, "bold", NAVY);
   y += 6;
-  write("PROCÉDURE", sideX, 7, "bold", BLUE);
+  write(text.procedureHeading, sideX, 7, "bold", BLUE);
   y += 4.2;
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(9);
@@ -532,7 +546,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
   const totalDocuments = draft.documents.length;
   const validatedDocuments = draft.documents.filter((document) => document.status === "Validé").length;
   const complete = totalDocuments > 0 && validatedDocuments === totalDocuments;
-  const bannerText = complete ? `Dossier complet : ${totalDocuments} pièce(s) validée(s) par 3M, prêt pour présentation` : totalDocuments > 0 ? `Dossier en cours : ${validatedDocuments} pièce(s) validée(s) sur ${totalDocuments}` : "Pièces en cours de collecte";
+  const bannerText = complete ? text.bannerComplete(totalDocuments) : totalDocuments > 0 ? text.bannerInProgress(validatedDocuments, totalDocuments) : text.bannerCollecting;
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(8.5);
   const bannerLines = pdf.splitTextToSize(pdfSafe(bannerText), sideWidth - 6) as string[];
@@ -555,21 +569,22 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
   };
   const sections: Record<SummarySection, () => void> = {
     objective: () => { if (draft.objective) { sectionTitle(plan.titles.objective); paragraph(draft.objective, 10, textWidthFull, 5, INK); } },
-    profile: () => { sectionTitle("Profil"); paragraph(draft.profileSummary, 10, textWidthFull, 5, INK); },
-    highlights: () => { if (draft.highlights?.length) { sectionTitle("Points clés"); bulletList(draft.highlights); } },
+    profile: () => { sectionTitle(text.profile); paragraph(draft.profileSummary, 10, textWidthFull, 5, INK); },
+    highlights: () => { if (draft.highlights?.length) { sectionTitle(text.highlights); bulletList(draft.highlights); } },
     experiences: () => { if (draft.experiences?.length) { sectionTitle(plan.titles.experiences); bulletList(draft.experiences); } },
     education: () => { if (draft.education?.length) { sectionTitle(plan.titles.education); bulletList(draft.education); } },
-    skills: () => { if (draft.skills?.length) { sectionTitle("Compétences"); paragraph(draft.skills.join("  |  "), 10, textWidthFull, 5, INK); } },
+    skills: () => { if (draft.skills?.length) { sectionTitle(text.skills); paragraph(draft.skills.join("  |  "), 10, textWidthFull, 5, INK); } },
     availability: () => { if (draft.availability) { sectionTitle(plan.titles.availability); paragraph(draft.availability, 10, textWidthFull, 5, INK); } },
     languages: () => {
-      sectionTitle("Expérience et langues");
-      paragraph(`Expérience : ${draft.experience}`, 10, textWidthFull, 5, INK);
-      paragraph(`Langues : ${draft.languages}`, 10, textWidthFull, 5, INK);
+      sectionTitle(text.experienceAndLanguages);
+      const colon = locale === "fr" ? " : " : ": ";
+      paragraph(`${text.experienceLabel}${colon}${draft.experience}`, 10, textWidthFull, 5, INK);
+      paragraph(`${text.languagesLabel}${colon}${draft.languages}`, 10, textWidthFull, 5, INK);
     },
     documents: () => {
       sectionTitle(plan.titles.documents);
       if (draft.documents.length === 0) {
-        paragraph("Aucune pièce référencée pour le moment.", 10, textWidthFull, 5, MUTED);
+        paragraph(text.noDocuments, 10, textWidthFull, 5, MUTED);
       } else {
         // Deux colonnes : la liste des pièces tient sur la page au lieu de déborder sur une seconde page presque vide.
         const column = textWidthFull / 2;
@@ -581,9 +596,20 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
             pdf.setFont("helvetica", "normal"); pdf.setFontSize(10);
             const label = (pdf.splitTextToSize(pdfSafe(document.type), statusX - x - 3) as string[])[0] ?? "";
             write(label, x, 10, "normal", INK);
-            write(document.status, statusX, 10, "bold", document.status === "Validé" ? [21, 128, 61] : document.status === "À corriger" ? [185, 28, 28] : [180, 83, 9]);
+            write(text.documentStatuses[document.status] ?? document.status, statusX, 10, "bold", document.status === "Validé" ? [21, 128, 61] : document.status === "À corriger" ? [185, 28, 28] : [180, 83, 9]);
           });
           y += 5.5;
+          // Mention de traduction sous la pièce (vérifiée ou traduite) : jamais le texte ni le fichier traduit.
+          const pair = draft.documents.slice(index, index + 2);
+          if (pair.some((document) => document.translation)) {
+            pair.forEach((document, offset) => {
+              if (!document.translation) return;
+              pdf.setFont("helvetica", "italic"); pdf.setFontSize(8);
+              const line = (pdf.splitTextToSize(pdfSafe(document.translation), column - 4) as string[])[0] ?? "";
+              write(line, margin + offset * column, 8, "italic", MUTED);
+            });
+            y += 4;
+          }
         }
       }
     },
@@ -591,7 +617,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
   for (const section of plan.order) sections[section]();
 
   y += 4;
-  paragraph("Contact : 3M TRAVEL AGENCY uniquement. Les coordonnées du candidat sont transmises par l'agence.", 8.5, textWidthFull, 4, MUTED);
+  paragraph(text.contact, 8.5, textWidthFull, 4, MUTED);
   applyLetterhead(pdf, letterhead);
 
   return Buffer.from(pdf.output("arraybuffer"));

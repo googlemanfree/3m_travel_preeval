@@ -5,7 +5,7 @@ export const PUBLIC_FAQ_ITEMS = [
   },
   {
     question: "Faut-il créer un compte avant de commencer ?",
-    answer: "Oui. Le formulaire d’évaluation gratuit s’envoie depuis votre espace candidat : la création du compte est gratuite et donne aussi accès au suivi du dossier, au dépôt de CV et de pièces. Pour une première question sans compte, écrivez-nous sur WhatsApp ou via la page Contact.",
+    answer: "Non. Le formulaire d’évaluation gratuit s’envoie sans compte. Après l’envoi, un compte candidat gratuit et facultatif permet de suivre le dossier dans Mon espace et de déposer CV et pièces confidentielles. Vous pouvez aussi nous écrire sur WhatsApp ou via la page Contact.",
   },
   {
     question: "Quels documents dois-je préparer ?",

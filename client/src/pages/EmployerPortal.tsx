@@ -3,6 +3,7 @@ import { toDataURL } from "qrcode";
 import { Bell, Building2, BriefcaseBusiness, CheckCircle2, ClipboardCheck, Clock3, Download, IdCard, LockKeyhole, LogOut, RefreshCw, Share2, ShieldCheck, Star, UserRoundCog, X, Eye, EyeOff, Search, BookmarkCheck, ClipboardList } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { openSummaryPdfFile } from "@/lib/summaryPdfFile";
 import { B2bPartnerRegistrationForm, type PartnerOrganizationType } from "@/components/B2bPartnerRegistrationForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,7 +56,7 @@ function readStoredOrganization(): PortalOrganization | null {
 }
 
 export default function EmployerPortal() {
-  const { t } = useLanguage();
+  const { t, language: siteLanguage } = useLanguage();
   const portalDefaults = useMemo(() => readPortalDefaults(), []);
   const [authTab, setAuthTab] = useState<AuthTab>(portalDefaults.tab);
   const selectAuthTab = (tab: AuthTab) => {
@@ -223,8 +224,9 @@ export default function EmployerPortal() {
   });
   const downloadSummary = async (submissionId: number) => {
     try {
-      const result = await utils.placementPortal.employerDownloadProfileSummary.fetch({ sessionToken, submissionId });
-      window.open(result.url, "_blank", "noopener,noreferrer");
+      // Fiche dans la langue du portail : anglais si le partenaire navigue en anglais, sinon la fiche française validée.
+      const result = await utils.placementPortal.employerDownloadProfileSummary.fetch({ sessionToken, submissionId, locale: siteLanguage === "en" ? "en" : "fr" });
+      openSummaryPdfFile(result);
     } catch (error) {
       toast.error(t("Fiche indisponible", "Summary unavailable"), { description: error instanceof Error ? error.message : "" });
     }

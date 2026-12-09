@@ -128,6 +128,10 @@ export const visibleSelect = (db: Db) => db
   .innerJoin(candidatePlacementConsents, eq(candidatePlacementConsents.candidateId, cvthequeProfiles.candidateId));
 
 const sessionSchema = z.string().min(20);
+/** Seuil d'anonymat des listes de filtres. */
+export const FACET_MIN_PROFILES = 3;
+/** Secteur affiché sur la carte employeur : celui de la CVthèque, sinon celui de la fiche synthèse (même règle que toEmployerCard). */
+const effectiveSector = sql<string | null>`coalesce(${cvthequeProfiles.sector}, ${placementCandidateProfiles.sector})`;
 const employerSessionSchema = z.string().min(32);
 
 export const cvthequeRouter = router({
@@ -304,6 +308,8 @@ export const cvthequeRouter = router({
   search: publicProcedure.input(z.object({
     sessionToken: employerSessionSchema,
     q: z.string().trim().max(120).optional(),
+    jobTitle: z.string().trim().max(160).optional(),
+    sector: z.string().trim().max(160).optional(),
     experienceMin: z.number().int().min(0).max(60).optional(),
     availability: z.enum(AVAILABILITY_VALUES).optional(),
     residenceCountry: z.string().trim().max(120).optional(),
@@ -320,6 +326,9 @@ export const cvthequeRouter = router({
     }
     const conditions = [visibleWhere()];
     for (const term of searchTerms(input.q)) conditions.push(like(cvthequeProfiles.searchText, `%${term}%`));
+    // Poste et secteur : filtres explicites, en plus des mots-clés (un poste « Soudeur » ne doit pas remonter un « aide-soudeur » par la seule compétence).
+    if (input.jobTitle) conditions.push(like(cvthequeProfiles.jobTitle, `%${input.jobTitle.replace(/["\\%_]/g, "")}%`));
+    if (input.sector) conditions.push(like(effectiveSector, `%${input.sector.replace(/["\\%_]/g, "")}%`));
     if (input.experienceMin !== undefined) conditions.push(gte(cvthequeProfiles.experienceYears, input.experienceMin));
     if (input.availability) conditions.push(eq(cvthequeProfiles.availability, input.availability));
     if (input.residenceCountry) conditions.push(like(cvthequeProfiles.residenceCountry, `%${input.residenceCountry}%`));
@@ -340,6 +349,26 @@ export const cvthequeRouter = router({
     // Seuls les critères utilisés sont journalisés (jamais le contenu des fiches).
     await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, actorLabel: account.fullName, organizationId: organization.id, action: "cvtheque.search", resourceType: "cvtheque", details: `filtres=${Object.keys(input).filter((key) => !["sessionToken", "page"].includes(key) && (input as Record<string, unknown>)[key] !== undefined).join(",") || "aucun"}; résultats=${Number(total)}`, ip: ipOf(ctx) });
     return { total: Number(total), page: input.page, pageSize: SEARCH_PAGE_SIZE, items: rows.map((row) => toEmployerCard(row, { full: false, inSelection: selectedIds.has(row.cp.id) })) };
+  })),
+
+  /** Secteurs réellement présents parmi les fiches visibles : la liste du filtre « Secteur » ne propose jamais un secteur vide. */
+  searchFacets: publicProcedure.input(z.object({ sessionToken: employerSessionSchema })).query(({ input }) => guarded(async () => {
+    const { db, account } = await getEmployerSession(input.sessionToken);
+    await requirePartnerPermission(db, account, "viewCvtheque");
+    const rows = await db.select({ sector: effectiveSector, n: sql<number>`count(*)` })
+      .from(cvthequeProfiles)
+      .innerJoin(placementCandidateProfiles, eq(placementCandidateProfiles.id, cvthequeProfiles.profileId))
+      .innerJoin(candidatePlacementConsents, eq(candidatePlacementConsents.candidateId, cvthequeProfiles.candidateId))
+      .where(visibleWhere())
+      .groupBy(effectiveSector)
+      .limit(100);
+    // Un secteur porté par moins de 3 fiches n'est pas listé : il pourrait suffire à reconnaître une personne.
+    return {
+      sectors: rows
+        .filter((row) => row.sector && row.sector.trim() && Number(row.n) >= FACET_MIN_PROFILES)
+        .map((row) => ({ value: row.sector!.trim(), count: Number(row.n) }))
+        .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "fr")),
+    };
   })),
 
   getProfile: publicProcedure.input(z.object({ sessionToken: employerSessionSchema, profileCode: z.string().trim().min(4).max(48) })).query(({ input, ctx }) => guarded(async () => {

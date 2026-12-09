@@ -7,7 +7,8 @@ describe("vitesse : sections du bas de la page d'accueil chargées après le pre
   const home = read("client/src/pages/Home.tsx");
 
   it("les sections lourdes ne sont plus importées en tête de page", () => {
-    for (const name of ["SimpleMultiProjectForm", "FlightBookingFAQ", "EvaluationFormModal", "ProofGallerySection", "ApprovedReviewsSection"]) {
+    // La FAQ vols a quitté l’accueil (elle reste sur /flights).
+    for (const name of ["SimpleMultiProjectForm", "EvaluationFormModal", "ProofGallerySection", "ApprovedReviewsSection"]) {
       expect(home, name).not.toMatch(new RegExp(`^import .*\\b${name}\\b.* from`, "m"));
       expect(home, name).toMatch(new RegExp(`const ${name} = lazyWithTimeout`));
     }

@@ -12,6 +12,7 @@ import { ProcedureBlueprint } from "@/components/ProcedureBlueprint";
 import CandidateGuideDocument from "@/components/CandidateGuideDocument";
 import { getCandidateGuide } from "@/data/candidateGuides";
 import { clampSeoDescription, clampSeoTitle } from "@/lib/seoText";
+import { getFormationFaqItems } from "@/data/formationFaq";
 
 interface DestinationFormationPageProps {
   slug: string;
@@ -46,6 +47,7 @@ export default function DestinationFormationPage({ slug }: DestinationFormationP
   const photos = getCountryPhotos(destination.slug);
   const facts = getCountryFacts(destination.slug);
   const heroPhoto = photos[0];
+  const faqItems = getFormationFaqItems(destination, sources);
   const evalLink = `/evaluation?project=etudes&destination=${encodeURIComponent(destination.name)}`;
 
   return (
@@ -145,6 +147,21 @@ export default function DestinationFormationPage({ slug }: DestinationFormationP
             <CandidateGuideDocument guide={guide} />
           </div>
         ) : null}
+
+        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" aria-labelledby="formation-faq-title" data-testid="formation-faq">
+          <h2 id="formation-faq-title" className="text-xl font-black text-slate-950">Questions fréquentes — {destination.name}</h2>
+          <div className="mt-4 divide-y divide-slate-200">
+            {faqItems.map((item) => (
+              <details key={item.question} className="group py-3">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-slate-900 sm:text-base">
+                  {item.question}
+                  <span aria-hidden="true" className="text-blue-700 transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-2 text-sm leading-7 text-slate-600">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
 
         <section className="mt-8 rounded-2xl bg-blue-900 p-6 text-white sm:p-10">
           <h2 className="text-xl font-black">3M TRAVEL AGENCY vous accompagne</h2>
