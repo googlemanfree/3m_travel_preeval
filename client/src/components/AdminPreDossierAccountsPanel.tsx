@@ -50,7 +50,7 @@ import { ADMIN_PROCEDURE_TYPES } from "@shared/dossierProcedureSelection";
 import { CountrySelect } from "@/components/CountryPicker";
 import { BilanStatusChips, type AccountBilanStatus } from "@/components/BilanStatusChips";
 import { AccountOrderingBar, SortHeader, useAccountView } from "@/components/AccountOrderingBar";
-import { arrangeAccounts } from "@shared/accountOrdering";
+import { arrangeAccounts, isUnevaluatedWithCv } from "@shared/accountOrdering";
 
 type PreDossierAccount = {
   id: number;
@@ -95,7 +95,8 @@ type PreDossierListFilter =
   | "payment_pending"
   | "eval_pending"
   | "ready"
-  | "without_cv";
+  | "without_cv"
+  | "unevaluated_cv";
 
 export default function AdminPreDossierAccountsPanel({
   sessionToken,
@@ -492,6 +493,7 @@ export default function AdminPreDossierAccountsPanel({
     if (filter === "eval_pending") return !account.evaluationValidated;
     if (filter === "ready") return Boolean(account.evaluationValidated && account.paymentValidated);
     if (filter === "without_cv") return Boolean(account.evaluationWithoutCv);
+    if (filter === "unevaluated_cv") return isUnevaluatedWithCv(account);
     return true;
   };
   const filterCounts = {
@@ -500,6 +502,7 @@ export default function AdminPreDossierAccountsPanel({
     eval_pending: allAccounts.filter((account) => !account.evaluationValidated).length,
     ready: allAccounts.filter((account) => Boolean(account.evaluationValidated && account.paymentValidated)).length,
     without_cv: allAccounts.filter((account) => Boolean(account.evaluationWithoutCv)).length,
+    unevaluated_cv: allAccounts.filter((account) => isUnevaluatedWithCv(account as PreDossierAccount)).length,
   };
   const visibleAccounts = allAccounts.filter((account) => matchesListFilter(account as PreDossierAccount, listFilter));
   // Rangée et classée selon le choix de l'administrateur (tri, regroupement par étape ou destination).
@@ -656,6 +659,7 @@ export default function AdminPreDossierAccountsPanel({
             {(
               [
                 { id: "all", label: "Tous", count: filterCounts.all },
+                { id: "unevaluated_cv", label: "Non évalués · CV envoyé", count: filterCounts.unevaluated_cv },
                 { id: "eval_pending", label: "Éval à valider", count: filterCounts.eval_pending },
                 { id: "payment_pending", label: "Paiement en attente", count: filterCounts.payment_pending },
                 { id: "ready", label: "Prêt à activer", count: filterCounts.ready },

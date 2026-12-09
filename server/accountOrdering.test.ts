@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ACCOUNT_VIEW, accountStage, arrangeAccounts, parseStoredView, sortAccounts } from "../shared/accountOrdering";
+import { DEFAULT_ACCOUNT_VIEW, SORT_OPTIONS, accountHasCv, accountStage, arrangeAccounts, isUnevaluatedWithCv, parseStoredView, sortAccounts } from "../shared/accountOrdering";
+import { readFileSync } from "node:fs";
 import { evaluationDisplayReference } from "../shared/evaluationReference";
 
 const NOW = new Date("2026-11-10T12:00:00Z").getTime();
@@ -62,5 +63,37 @@ describe("référence affichée : COMPTE-… avant paiement, 3M-… seulement ap
     expect(evaluationDisplayReference({ dossierNumber: "3M-2026-1320001", candidateId: 717, paymentStatus: "SUCCESS" })).toBe("3M-2026-1320001");
     expect(evaluationDisplayReference({ dossierNumber: "3M-2026-1320001", candidateId: 717, paymentStatus: "PENDING", dossierStatus: "documents_recus" })).toBe("3M-2026-1320001");
     expect(evaluationDisplayReference({ dossierNumber: "EVAL-DRAFT-5", candidateId: 9, paymentStatus: "SUCCESS" })).toBe("COMPTE-00009");
+  });
+});
+
+describe("candidats non évalués dont le CV est envoyé", () => {
+  const withCv = { cvFileUrl: "/manus-storage/cv/awa.pdf" };
+  it("un CV déposé (adresse ouvrable ou indicateur) compte comme « CV envoyé » ; une adresse suspecte ou vide non", () => {
+    expect(accountHasCv(acc(1, withCv))).toBe(true);
+    expect(accountHasCv(acc(2, { hasCv: true }))).toBe(true);
+    expect(accountHasCv(acc(3, { cvFileUrl: "https://exemple.org/cv.pdf" }))).toBe(true);
+    expect(accountHasCv(acc(4))).toBe(false);
+    expect(accountHasCv(acc(5, { cvFileUrl: "/manus-storage/../secret" }))).toBe(false);
+    expect(accountHasCv(acc(6, { cvFileUrl: "" }))).toBe(false);
+  });
+  it("retient seulement les comptes à l'étape « Évaluation à faire » avec un CV", () => {
+    expect(isUnevaluatedWithCv(acc(1, withCv))).toBe(true);
+    expect(isUnevaluatedWithCv(acc(2))).toBe(false); // pas de CV
+    expect(isUnevaluatedWithCv(acc(3, { ...withCv, evaluationValidated: true }))).toBe(false); // déjà évalué
+    expect(isUnevaluatedWithCv(acc(4, { ...withCv, pendingEvaluationReference: "EVAL-1" }))).toBe(false); // évaluation externe à valider
+    expect(isUnevaluatedWithCv(acc(5, { ...withCv, bilan: { sent: true, sentAt: "2026-11-02T08:00:00Z" } }))).toBe(false); // bilan déjà envoyé
+    expect(isUnevaluatedWithCv(acc(6, { ...withCv, evaluationValidated: true, paymentValidated: true }))).toBe(false);
+  });
+  it("le tri « Non évalués avec CV envoyé d'abord » place ces comptes en tête (les plus récents d'abord), puis les autres, et se mémorise", () => {
+    const list = [acc(1), acc(2, withCv), acc(3, { ...withCv, evaluationValidated: true }), acc(4, withCv), acc(5, { hasCv: true, bilan: { sent: true, sentAt: "2026-11-02T08:00:00Z" } })];
+    expect(sortAccounts(list, { sort: "unevaluated_cv", dir: "asc" }, NOW).map((item) => item.id)).toEqual([4, 2, 5, 3, 1]);
+    expect(parseStoredView(JSON.stringify({ sort: "unevaluated_cv", dir: "asc", group: "none" })).sort).toBe("unevaluated_cv");
+    expect(SORT_OPTIONS.some((option) => option.value === "unevaluated_cv:asc" && option.label === "Non évalués avec CV envoyé d'abord")).toBe(true);
+  });
+  it("l'écran propose le filtre « Non évalués · CV envoyé » avec son compteur", () => {
+    const panel = readFileSync("client/src/components/AdminPreDossierAccountsPanel.tsx", "utf8");
+    expect(panel).toContain('{ id: "unevaluated_cv", label: "Non évalués · CV envoyé", count: filterCounts.unevaluated_cv }');
+    expect(panel).toContain('if (filter === "unevaluated_cv") return isUnevaluatedWithCv(account);');
+    expect(panel).toContain("unevaluated_cv: allAccounts.filter((account) => isUnevaluatedWithCv(account as PreDossierAccount)).length");
   });
 });

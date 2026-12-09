@@ -2,7 +2,9 @@
  * Ranger, classer, réorganiser la liste des comptes avant ouverture de dossier : tri (date, nom, connexion, pièces, bilan en attente, étape du parcours)
  * et regroupement (par étape ou par destination). Calculs purs ; la mémorisation du choix et l'affichage sont dans l'écran.
  */
-export type AccountSortKey = "created" | "name" | "activity" | "documents" | "waiting" | "stage";
+import { isOpenableStoredUrl } from "./storedFileUrl";
+
+export type AccountSortKey = "created" | "name" | "activity" | "documents" | "waiting" | "stage" | "unevaluated_cv";
 export type AccountGroupKey = "none" | "stage" | "destination";
 export type AccountSortDirection = "asc" | "desc";
 export type AccountView = { sort: AccountSortKey; dir: AccountSortDirection; group: AccountGroupKey };
@@ -18,6 +20,7 @@ export const SORT_OPTIONS: ReadonlyArray<{ value: string; label: string; sort: A
   { value: "documents:desc", label: "Plus de pièces d'abord", sort: "documents", dir: "desc" },
   { value: "waiting:desc", label: "Bilan en attente depuis le plus longtemps", sort: "waiting", dir: "desc" },
   { value: "stage:asc", label: "Étape du parcours", sort: "stage", dir: "asc" },
+  { value: "unevaluated_cv:asc", label: "Non évalués avec CV envoyé d'abord", sort: "unevaluated_cv", dir: "asc" },
 ];
 export const GROUP_OPTIONS: ReadonlyArray<{ value: AccountGroupKey; label: string }> = [
   { value: "none", label: "Sans regroupement" },
@@ -35,6 +38,9 @@ export type OrderableAccount = {
   destinationPreference?: string | null;
   evaluationValidated?: boolean;
   paymentValidated?: boolean;
+  /** CV déposé par le candidat (indicateur ou adresse du fichier). */
+  hasCv?: boolean;
+  cvFileUrl?: string | null;
   pendingEvaluationReference?: string | null;
   bilan?: { sent?: boolean; sentAt?: DateLike; decision?: string | null; openingRequested?: boolean } | null;
 };
@@ -64,6 +70,15 @@ export function accountStage(account: OrderableAccount): (typeof STAGES)[number]
   if (!account.evaluationValidated) return pick("eval_todo");
   return pick("other");
 }
+
+/** Le candidat a envoyé son CV. */
+export const accountHasCv = (account: OrderableAccount): boolean => Boolean(account.hasCv) || isOpenableStoredUrl(account.cvFileUrl);
+
+/**
+ * « Non évalué, CV envoyé » : le candidat a déposé son CV et l'agence n'a encore rien fait (étape « Évaluation à faire » : ni évaluation
+ * externe à valider, ni bilan envoyé, ni évaluation validée). Ce sont les évaluations à lancer en priorité.
+ */
+export const isUnevaluatedWithCv = (account: OrderableAccount): boolean => accountStage(account).id === "eval_todo" && accountHasCv(account);
 
 const time = (value: DateLike): number | null => {
   if (!value) return null;
@@ -96,6 +111,7 @@ export function sortAccounts<T extends OrderableAccount>(items: T[], view: Pick<
       case "documents": return account.documentsCount ?? 0;
       case "waiting": return waitingDays(account, now);
       case "stage": return accountStage(account).rank;
+      case "unevaluated_cv": return isUnevaluatedWithCv(account) ? 0 : 1;
       default: return time(account.createdAt);
     }
   };
