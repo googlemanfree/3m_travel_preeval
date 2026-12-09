@@ -76,6 +76,8 @@ const EnPricing = lazyWithTimeout(() => import("./pages/EnPricing"));
 const EnContact = lazyWithTimeout(() => import("./pages/EnContact"));
 const EnProcedures = lazyWithTimeout(() => import("./pages/EnProcedures"));
 const GuidePage = lazyWithTimeout(() => import("./pages/GuidePage"));
+const JobOffersPublic = lazyWithTimeout(() => import("./pages/JobOffersPublic"));
+const JobOfferDetailPage = lazyWithTimeout(() => import("./pages/JobOffersPublic").then((module) => ({ default: module.JobOfferDetailPage })));
 import Services from "./pages/Services";
 const Paiement = lazyWithTimeout(() => import("./pages/Paiement"));
 const SuiviVol = lazyWithTimeout(() => import("./pages/SuiviVol"));
@@ -438,6 +440,9 @@ function Router() {
       <Route path={"/verifier-document"} component={VerifierDocument} />
       <Route path={"/guides"} component={GuidesHub} />
       <Route path={"/guides/:slug"} component={GuidePage} />
+      {/* Offres d'emploi publiques : liste et poste, candidature directe sans compte. */}
+      <Route path={"/offres-emploi"} component={JobOffersPublic} />
+      <Route path={"/offres-emploi/:slug"} component={JobOfferDetailPage} />
       <Route path={"/blog"} component={Blog} />
       <Route path={"/blog/etudes/:slug"} component={StudyDestinationArticle} />
       <Route path={"/evisas"} component={EvisasAdvanced} />

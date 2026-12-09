@@ -23,7 +23,7 @@ vi.mock("@/lib/trpc", () => {
   const mutation = (fn: ReturnType<typeof vi.fn>) => ({ useMutation: () => ({ mutate: fn, isPending: false }) });
   return {
   trpc: {
-    useUtils: () => ({ jobOffers: { myApplications: { invalidate: vi.fn() }, list: { invalidate: vi.fn() }, adminOffers: { invalidate: vi.fn() }, adminApplications: { invalidate: vi.fn() }, adminReports: { invalidate: vi.fn() } } }),
+    useUtils: () => ({ jobOffers: { myApplications: { invalidate: vi.fn() }, list: { invalidate: vi.fn() }, adminOffers: { invalidate: vi.fn() }, adminApplications: { invalidate: vi.fn() }, adminReports: { invalidate: vi.fn() }, adminDirectApplications: { invalidate: vi.fn() } } }),
     jobOffers: {
       list: { useQuery: () => state.offers },
       myApplications: { useQuery: () => state.mine },
@@ -33,6 +33,7 @@ vi.mock("@/lib/trpc", () => {
       adminOffers: { useQuery: () => state.adminOffers },
       adminApplications: { useQuery: () => state.adminApplications },
       adminReports: { useQuery: () => state.adminReports },
+      adminDirectApplications: { useQuery: () => ({ data: [], isLoading: false, error: null }) },
       adminSaveOffer: mutation(vi.fn()),
       adminSetOfferStatus: mutation(state.setOfferStatus),
       adminSetApplicationStatus: mutation(state.setApplicationStatus),
@@ -130,6 +131,9 @@ describe("emploi côté administration", () => {
   it("traite une candidature : étape, motif de refus codé, prévenir le candidat", () => {
     state.adminApplications = { data: [{ id: 4, candidateId: 3, candidateName: "Awa Exemple", candidateEmail: "awa@exemple.org", candidatePhone: null, offerId: 9, offerReference: "OFF-2026-0009", offerTitle: "Soudeur industriel", status: "submitted", disclosureLevel: 1, precheck: [{ label: "Expérience : 3 an(s)", state: "partial" }], profile: { jobTitle: "Soudeur", yearsOfExperience: "2 ans", educationLevel: null }, coverNote: "Disponible dès mars", rejectionCode: null, adminNote: null, submittedAt: null, lastStatusAt: null }], error: null };
     render(<AdminJobOffers sessionToken={"t".repeat(30)} />);
+    // Les candidatures directes (sans compte) s'ouvrent en premier ; celles de l'espace candidat sont dans l'onglet voisin.
+    expect(screen.getByTestId("admin-job-direct-applications")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Candidatures depuis l'espace candidat" }));
     const queue = screen.getByTestId("admin-job-applications");
     expect(queue.textContent).toMatch(/Profil minimal présenté : jobTitle : Soudeur/);
     expect(queue.textContent).not.toMatch(/educationLevel/);

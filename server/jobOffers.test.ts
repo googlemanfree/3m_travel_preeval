@@ -127,7 +127,7 @@ describe("offres d'emploi : serveur, confidentialité et migration", () => {
 
   it("toute gestion exige une session d'administration ; consulter des candidatures est journalisé ; publier passe par les contrôles", () => {
     const adminProcedures = router.match(/\n  admin[A-Za-z]+:/g) ?? [];
-    expect(adminProcedures.length).toBe(7);
+    expect(adminProcedures.length).toBe(8);
     expect((router.match(/requireValidAdminSession\(input\.sessionToken\)/g) ?? []).length).toBe(adminProcedures.length);
     expect(router).toContain('audit(db, admin, "job_applications.viewed"');
     expect(router).toContain("jobOfferPublishBlockers(");
