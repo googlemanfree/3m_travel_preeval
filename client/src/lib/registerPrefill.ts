@@ -1,0 +1,21 @@
+/** Clé sessionStorage : coordonnées saisies dans l’évaluation gratuite, reprises par l’inscription. */
+export const REGISTER_PREFILL_KEY = "3m_register_prefill_v1";
+
+export type RegisterPrefill = { fullName?: string; email?: string; phone?: string; dossierCode?: string | null };
+
+export function readRegisterPrefill(): RegisterPrefill {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(REGISTER_PREFILL_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as RegisterPrefill;
+    return {
+      fullName: typeof parsed.fullName === "string" ? parsed.fullName.slice(0, 200) : undefined,
+      email: typeof parsed.email === "string" ? parsed.email.slice(0, 320) : undefined,
+      phone: typeof parsed.phone === "string" ? parsed.phone.slice(0, 40) : undefined,
+      dossierCode: typeof parsed.dossierCode === "string" ? parsed.dossierCode.slice(0, 40) : null,
+    };
+  } catch {
+    return {};
+  }
+}

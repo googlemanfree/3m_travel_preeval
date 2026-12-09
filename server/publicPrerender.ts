@@ -26,6 +26,8 @@ import { getEnglishContentByEnSlug, getEnglishContentByFrId, type ProcedureEngli
 import { PRERENDER_SNAPSHOTS } from "./prerenderSnapshots.generated";
 import { getCataloguedDestinationImage } from "../client/src/data/premiumVisuals";
 import { getDestination20 } from "../client/src/data/destinations20";
+import { getFormationFaqItems } from "../client/src/data/formationFaq";
+import { DESTINATION_OFFICIAL_SOURCES } from "../client/src/data/destinationOfficialSources";
 import { getServiceVisual } from "../client/src/data/premiumVisuals";
 import {
   countryResourceLead,
@@ -339,7 +341,7 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/afrique-centrale": { title: `Mobilité depuis l’Afrique centrale | ${SITE}`, description: "Études, travail, voyage et visas depuis le Cameroun, le Gabon, le Congo, la RDC, le Tchad : évaluation gratuite, dossier suivi à distance, honoraires en FCFA.", heading: "Votre mobilité internationale, depuis l’Afrique centrale", lead: "Évaluation gratuite, dossier préparé pièce par pièce, suivi à distance en français et honoraires clairs en FCFA. Bureaux à Yaoundé et Ottawa. Aucun résultat n’est garanti : la décision finale appartient aux autorités, aux établissements et aux employeurs." },
   "/formation": { title: `Nos formations | ${SITE}`, description: "Découvrez les programmes de formation et d’orientation proposés par 3M TRAVEL AGENCY.", heading: "Formation et orientation", lead: "Les contenus sont présentés à titre d’information ; chaque inscription est confirmée selon les conditions applicables." },
   "/blog": { title: `Ressources mobilité internationale | ${SITE}`, description: "Guides et articles pratiques sur les démarches de mobilité internationale.", heading: "Ressources et guides", lead: "Consultez nos contenus de préparation et complétez-les avec les sources officielles de votre destination." },
-  "/procedures": { title: `Procédures & destinations | ${SITE}`, description: "Annuaire des procédures de mobilité : étapes, documents et repères par destination. Évaluation gratuite depuis un compte candidat gratuit.", keywords: ["procédures visa", "documents visa", "mobilité internationale", "dossier immigration", "évaluation sans compte", "3M TRAVEL AGENCY"], heading: "Procédures par destination", lead: "Chaque procédure est adaptée à la destination. Démarrez l’évaluation gratuite sans compte ; créez un compte pour enregistrer le dossier et suivre les pièces." },
+  "/procedures": { title: `Procédures & destinations | ${SITE}`, description: "Annuaire des procédures de mobilité : étapes, documents et repères par destination. Évaluation gratuite, sans compte obligatoire.", keywords: ["procédures visa", "documents visa", "mobilité internationale", "dossier immigration", "évaluation sans compte", "3M TRAVEL AGENCY"], heading: "Procédures par destination", lead: "Chaque procédure est adaptée à la destination. Démarrez l’évaluation gratuite sans compte ; créez un compte pour enregistrer le dossier et suivre les pièces." },
   "/evisas": { title: `Services e-Visa | ${SITE}`, description: "Préparation et suivi des demandes d’e-Visa avec circuit documentaire sécurisé.", heading: "Services e-Visa", lead: "La décision de délivrance relève de l’autorité compétente ; les documents sont traités avec traçabilité." },
   "/tarifs": { title: `Tarifs et honoraires | ${SITE}`, description: "Honoraires indicatifs, étapes de paiement, et résumé public d’annulation/remboursement avant engagement (protocole signé).", heading: "Tarifs et transparence", lead: "Les frais externes et décisions partenaires sont présentés avant engagement lorsqu’ils sont connus. Résumé public des cas d’annulation et de remboursement ci-dessous, avant tout paiement." },
   "/avis": { title: `Avis et retours | ${SITE}`, description: "Retours publiés après modération et informations de transparence de 3M TRAVEL AGENCY.", heading: "Avis et transparence", lead: "Les retours sont traités avec modération ; aucun résultat individuel n’est garanti." },
@@ -565,9 +567,9 @@ const routeSpecificPrerender = (path: string) => {
     const ottawa = COMPANY_PROFILE.offices.ottawa;
     const ids = COMPANY_PROFILE.legalIdentifiers;
     return [
-      `<section aria-label="Accueil 3M TRAVEL AGENCY"><h2>${esc(BRAND_PUBLIC_NAME)} — de l’Afrique vers le monde</h2><p>Voyages, visas, études et mobilité internationale : évaluation gratuite depuis un compte candidat gratuit, accompagnement documenté, bureaux à Yaoundé et Ottawa. Aucune décision de visa ou d’emploi n’est garantie.</p></section>`,
+      `<section aria-label="Accueil 3M TRAVEL AGENCY"><h2>${esc(BRAND_PUBLIC_NAME)} — de l’Afrique vers le monde</h2><p>Voyages, visas, études et mobilité internationale : évaluation gratuite sans compte obligatoire, accompagnement documenté, bureaux à Yaoundé et Ottawa. Aucune décision de visa ou d’emploi n’est garantie.</p></section>`,
       `<section aria-label="Preuve d’enregistrement vérifiable"><h2>Identité légale</h2><p><strong>${esc(LEGAL_ENTITY)}</strong> — ${esc(ids.country)}. Registre : ${esc(ids.registryAuthority)}. N° RCCM : ${esc(ids.registration)}. NIU : ${esc(ids.taxpayerId)}.</p>${SINCE_STATEMENT_FR ? `<p>${esc(SINCE_STATEMENT_FR)}</p>` : ""}<p><a href="${esc(ids.registryPortalUrl)}" rel="noopener noreferrer">Portail RCCM Cameroun (OHADA)</a> · <a href="${esc(ids.registrySearchUrl)}" rel="noopener noreferrer">Recherche au registre</a> · <a href="/about">À propos</a></p></section>`,
-      `<section aria-label="Services principaux"><h2>Services</h2><ul><li><a href="/?project=travail#evaluation-multi">Évaluation gratuite (compte candidat gratuit)</a></li><li><a href="/procedures">Procédures et destinations</a></li><li><a href="/travail">Visa travail</a></li><li><a href="/etudes">Visa études</a></li><li><a href="/flights">Vols et réservation</a></li><li><a href="/tarifs">Tarifs et honoraires</a></li><li><a href="/sources-officielles">Sources officielles</a></li><li><a href="/contact">Contact</a></li><li><a href="/about">À propos</a></li><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/conditions-utilisation">Conditions d’utilisation</a></li><li><a href="/politique-confidentialite">Politique de confidentialité</a></li></ul></section>`,
+      `<section aria-label="Services principaux"><h2>Services</h2><ul><li><a href="/?project=travail#evaluation-multi">Évaluation gratuite (sans compte)</a></li><li><a href="/procedures">Procédures et destinations</a></li><li><a href="/travail">Visa travail</a></li><li><a href="/etudes">Visa études</a></li><li><a href="/flights">Vols et réservation</a></li><li><a href="/tarifs">Tarifs et honoraires</a></li><li><a href="/sources-officielles">Sources officielles</a></li><li><a href="/contact">Contact</a></li><li><a href="/about">À propos</a></li><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/conditions-utilisation">Conditions d’utilisation</a></li><li><a href="/politique-confidentialite">Politique de confidentialité</a></li></ul></section>`,
       `<section aria-label="Destinations prioritaires"><h2>Corridors les plus demandés</h2><ul><li><a href="/canada">Canada</a></li><li><a href="/procedures/france-visiteur">France — visiteur</a></li><li><a href="/procedures/france-etudes">France — études</a></li><li><a href="/procedures/france-travail">France — travail</a></li><li><a href="/procedures/allemagne-travail">Allemagne — travail</a></li><li><a href="/schengen">Espace Schengen</a></li></ul></section>`,
       `<section aria-label="Bureaux"><h2>Bureaux et canaux</h2><p><strong>${esc(yaounde.label)}</strong> — ${yaounde.addressLines.map(esc).join(", ")}. ${esc(COMPANY_PROFILE.contactRoles.yaoundeWhatsapp)} : ${esc(yaounde.whatsappDisplay)}${yaounde.phoneDisplay ? ` · ${esc(COMPANY_PROFILE.contactRoles.yaoundePhone)} : ${esc(yaounde.phoneDisplay)}` : ""}. ${esc(yaounde.openingHours.join(" · "))}</p><p><strong>${esc(ottawa.label)}</strong> — ${ottawa.addressLines.map(esc).join(", ")}. ${esc(COMPANY_PROFILE.contactRoles.ottawaWhatsapp)} : ${esc(ottawa.whatsappDisplay)}. ${esc(ottawa.openingHours.join(" · "))}</p><p>Délai de réponse indicatif : ${esc(COMPANY_PROFILE.responseSla.label)}. ${esc(COMPANY_PROFILE.responseSla.definition)}</p><p><a href="mailto:${esc(COMPANY_PROFILE.publicEmail)}">${esc(COMPANY_PROFILE.publicEmail)}</a> · <a href="/contact">Page contact</a> · <a href="/tarifs">Tarifs</a></p></section>`,
     ].join("");
@@ -673,7 +675,7 @@ const routeSpecificPrerender = (path: string) => {
     const germanyVisitor = PUBLIC_DESTINATION_DETAILS.find(({ procedure }) => procedure.id === "allemagne-visiteur");
     const featuredWithGermany = germanyVisitor && !featured.some(({ procedure }) => procedure.id === germanyVisitor.procedure.id) ? [...featured, germanyVisitor] : featured;
     const procedures = featuredWithGermany.map(({ procedure }) => `<li><a href="/procedures/${encodeURIComponent(procedure.id)}">${esc(procedure.name)} — ${esc(procedure.visaType)}</a></li>`).join("");
-    return `<section aria-label="Catalogue des procédures"><h2>Catalogue des procédures documentées</h2><p>Les fiches de procédures restent disponibles dans l’annuaire interactif. Pour accélérer le premier affichage, voici une sélection de destinations prioritaires ; utilisez la recherche pour accéder à toute la liste.</p><p>L’évaluation gratuite s’envoie depuis un compte candidat gratuit, qui permet aussi d’enregistrer le dossier, de déposer un CV et de suivre le statut.</p><ul>${procedures}</ul><p><a href="/?project=travail#evaluation-multi">Évaluation gratuite (compte candidat gratuit)</a> · <a href="/procedures#catalogue">Ouvrir l’annuaire interactif complet</a> · <a href="/sources-officielles">Consulter les sources officielles</a></p></section>`;
+    return `<section aria-label="Catalogue des procédures"><h2>Catalogue des procédures documentées</h2><p>Les fiches de procédures restent disponibles dans l’annuaire interactif. Pour accélérer le premier affichage, voici une sélection de destinations prioritaires ; utilisez la recherche pour accéder à toute la liste.</p><p>L’évaluation gratuite s’envoie sans compte ; un compte candidat gratuit, facultatif, permet ensuite d’enregistrer le dossier, de déposer un CV et de suivre le statut.</p><ul>${procedures}</ul><p><a href="/?project=travail#evaluation-multi">Évaluation gratuite (sans compte)</a> · <a href="/procedures#catalogue">Ouvrir l’annuaire interactif complet</a> · <a href="/sources-officielles">Consulter les sources officielles</a></p></section>`;
   }
   if (path === "/evisas") {
     const catalogue = evisasDatabaseComplete.map((entry) => `<li><a href="/evisa/${encodeURIComponent(entry.id)}">${esc(entry.country)}</a> — ${esc(entry.type)} · ${esc(entry.region)}</li>`).join("");
@@ -811,6 +813,10 @@ export function composePublicPrerender(template: string, url: string) {
     ? `/procedures/${procedureDetail.procedure.id}`
     : path;
   const canonical = `${ORIGIN}${canonicalPath}`;
+  // Fiches « formation & travail » : FAQ issue des données publiées (même source que la page affichée).
+  const formationSlug = path.match(/^\/procedures\/([^/]+)$/)?.[1];
+  const formationDestination = formationSlug && (FORMATION_PAGE_SLUGS as readonly string[]).includes(formationSlug) ? getDestination20(formationSlug) : undefined;
+  const formationFaq = formationDestination ? getFormationFaqItems(formationDestination, DESTINATION_OFFICIAL_SOURCES[formationDestination.slug] ?? []) : undefined;
   // Le chemin vient de l’URL demandée : le JSON-LD l’échappe déjà, pas les attributs HTML.
   const canonicalAttr = esc(canonical);
   const isAboutPage = path === "/about";
@@ -1010,9 +1016,15 @@ export function composePublicPrerender(template: string, url: string) {
             LOCAL_BUSINESS_STRUCTURED_DATA,
             breadcrumb,
           ] }
-        : article
-          ? { "@context": "https://schema.org", "@graph": [article, breadcrumb] }
-          : breadcrumb;
+        : formationFaq
+          ? { "@context": "https://schema.org", "@graph": [
+              { "@type": "FAQPage", mainEntity: formationFaq.map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) },
+              LOCAL_BUSINESS_STRUCTURED_DATA,
+              breadcrumb,
+            ] }
+          : article
+            ? { "@context": "https://schema.org", "@graph": [article, breadcrumb] }
+            : breadcrumb;
   const structuredDataTag = structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>` : "";
   const hreflangAlternatePath = HREFLANG_PAIRS[path];
   const hreflangTags = hreflangAlternatePath ? [

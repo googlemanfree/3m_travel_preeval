@@ -15,6 +15,7 @@ import { CV_ACCEPT_ATTRIBUTE, CV_REQUIRED_AT_REGISTRATION, cvProblemForFile } fr
 import { evaluationRequiresCv } from "@shared/evaluationVisaCv";
 import { DestinationPicker } from "@/components/CountryPicker";
 import { preloadFaceModel } from "@/lib/portraitVerification";
+import { readRegisterPrefill } from "@/lib/registerPrefill";
 
 const LOGO_URL = "/logo-3m.webp";
 const REGISTER_DRAFT_KEY = "3m_register_draft";
@@ -61,14 +62,16 @@ export default function Register() {
   const [duplicateConflict, setDuplicateConflict] = useState<string | null>(null);
   const [registrationCv, setRegistrationCv] = useState<File | null>(null);
   const [registrationCvError, setRegistrationCvError] = useState<string | null>(null);
+  // Coordonnées déjà saisies dans l’évaluation gratuite (envoyée sans compte) : reprises une seule fois.
+  const [evaluationPrefill] = useState(readRegisterPrefill);
   const [form, setForm] = useState({
-    fullName: "",
-    email: "",
-    phone: "",
+    fullName: evaluationPrefill.fullName ?? "",
+    email: evaluationPrefill.email ?? "",
+    phone: evaluationPrefill.phone ?? "",
     nationality: "",
     password: "",
     confirmPassword: "",
-    evaluationAlreadyCompleted: "no" as "yes" | "no",
+    evaluationAlreadyCompleted: (evaluationPrefill.email ? "yes" : "no") as "yes" | "no",
     preferredDestinations: ((): string[] => { const wanted = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("destination")?.trim(); return wanted && getCandidateDestinationOption(wanted) ? [getCandidateDestinationOption(wanted)!.name] : []; })(),
     visaType: "",
     educationLevel: "",

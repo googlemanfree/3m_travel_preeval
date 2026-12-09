@@ -30,7 +30,7 @@ describe("déclaration d’évaluation préalable", () => {
     const adminRouter = source("server/routers/admin.ts");
     const clientTimeline = source("client/src/components/DossierProgressTimeline.tsx");
 
-    expect(register).toContain('evaluationAlreadyCompleted: "no"');
+    expect(register).toContain('evaluationAlreadyCompleted: (evaluationPrefill.email ? "yes" : "no")');
     expect(register).toContain('evaluationAlreadyCompleted: form.evaluationAlreadyCompleted === "yes"');
     expect(candidateRouter).toContain("evaluationAlreadyCompleted: z.boolean().default(false)");
     expect(candidateRouter).toContain('evaluationDeclarationStatus: "pending_validation"');

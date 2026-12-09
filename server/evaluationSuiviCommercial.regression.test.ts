@@ -18,9 +18,9 @@ describe("parcours évaluation + suivi commercial", () => {
   });
 
   it("le compte candidat gratuit est annoncé clairement, puis le suivi après envoi", () => {
-    expect(form).toContain("Compte candidat requis.");
+    expect(form).toContain("Aucun compte nécessaire pour envoyer.");
     expect(form).toContain("Créer un compte pour suivre mon dossier");
-    expect(home).toContain("Gratuit · compte candidat requis pour envoyer · réponse sous 24 h ouvrées");
+    expect(home).toContain("Gratuit · sans compte obligatoire · réponse sous 24 h ouvrées");
   });
 
   it("l’espace client expose la référence et l’eyebrow de suivi réel", () => {
