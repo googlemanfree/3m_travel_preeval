@@ -8,11 +8,13 @@ import { SOURCE_LABELS, conversionRates } from "@shared/adminInsights";
 import { formatXaf } from "@shared/openingFee";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminTrackingDashboard } from "./AdminTrackingDashboard";
 
 type Out = inferRouterOutputs<AppRouter>["adminInsights"];
-type Section = "today" | "proofs" | "funnel" | "quality" | "delays" | "matching";
+type Section = "tracking" | "today" | "proofs" | "funnel" | "quality" | "delays" | "matching";
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
+  { id: "tracking", label: "Tableau de bord de suivi" },
   { id: "today", label: "Ma journée" },
   { id: "proofs", label: "Preuves à valider" },
   { id: "funnel", label: "Entonnoir et rapport" },
@@ -223,14 +225,15 @@ function MatchingPanel({ sessionToken }: { sessionToken: string }) {
   );
 }
 
-/** Pilotage avancé (administration) : ma journée, preuves de paiement, entonnoir et rapport, qualité des données, délais, satisfaction, rapprochement. */
-export function AdminInsights({ sessionToken }: { sessionToken: string }) {
-  const [section, setSection] = useState<Section>("today");
+/** Pilotage avancé (administration) : tableau de bord de suivi, ma journée, preuves de paiement, entonnoir et rapport, qualité des données, délais, satisfaction, rapprochement. */
+export function AdminInsights({ sessionToken, onOpenCandidate }: { sessionToken: string; onOpenCandidate?: (adminCandidateRef: string) => void }) {
+  const [section, setSection] = useState<Section>("tracking");
   return (
     <div className="space-y-4" data-testid="admin-insights">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Pilotage avancé">
         {SECTIONS.map((item) => <Button key={item.id} type="button" size="sm" role="tab" aria-selected={section === item.id} variant={section === item.id ? "default" : "outline"} onClick={() => setSection(item.id)} data-testid={`insights-tab-${item.id}`}>{item.label}</Button>)}
       </div>
+      {section === "tracking" && <AdminTrackingDashboard sessionToken={sessionToken} onOpenCandidate={onOpenCandidate} />}
       {section === "today" && <TodayPanel sessionToken={sessionToken} />}
       {section === "proofs" && <ProofsPanel sessionToken={sessionToken} />}
       {section === "funnel" && <FunnelPanel sessionToken={sessionToken} />}

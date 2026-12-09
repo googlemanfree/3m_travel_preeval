@@ -3223,7 +3223,7 @@ export default function AdminDashboard() {
             <AdminRemoteSupport sessionToken={sessionToken} />
           </Suspense></TabsContent>
           <TabsContent value="insights" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
-            <AdminInsights sessionToken={sessionToken} />
+            <AdminInsights sessionToken={sessionToken} onOpenCandidate={(adminCandidateRef) => setSelectedCandidateId(adminCandidateRef)} />
           </Suspense></TabsContent>
           <TabsContent value="ops" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminOps sessionToken={sessionToken} />
