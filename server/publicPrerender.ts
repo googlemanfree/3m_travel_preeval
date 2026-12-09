@@ -25,6 +25,7 @@ import * as campaignPages from "../client/src/data/contentCampaignPages";
 import { getEnglishContentByEnSlug, getEnglishContentByFrId, type ProcedureEnglishContent } from "../client/src/data/procedures107English";
 import { PRERENDER_SNAPSHOTS } from "./prerenderSnapshots.generated";
 import { getCataloguedDestinationImage } from "../client/src/data/premiumVisuals";
+import { getDestination20 } from "../client/src/data/destinations20";
 import { getServiceVisual } from "../client/src/data/premiumVisuals";
 import {
   countryResourceLead,
@@ -280,8 +281,38 @@ const GUIDE_PAGES: Record<string, PublicMeta> = {
   ...Object.fromEntries(GUIDES.map((guide): [string, PublicMeta] => [`/guides/${guide.slug}`, { title: `${guide.seoTitle} | ${SITE}`, description: guide.description, heading: guide.title, lead: guide.lead }])),
 };
 
+/**
+ * Fiches « formation & travail qualifié » (DestinationFormationPage dans
+ * client/src/App.tsx). Sans entrée dédiée, le pré-rendu leur donnait le titre et
+ * la description de la fiche travail générique (/procedures/france =
+ * « Visa France — Travail », comme /procedures/france-travail) : Google voyait
+ * deux pages identiques. Titre et description reprennent ceux de la page affichée.
+ */
+export const FORMATION_PAGE_SLUGS = [
+  "pays-bas", "belgique", "france", "royaume-uni", "irlande", "portugal", "espagne", "italie", "pologne",
+  "malte", "norvege", "australie", "nouvelle-zelande", "emirats", "qatar", "arabie-saoudite", "coree-du-sud", "japon",
+] as const;
+
+const FORMATION_PAGES: Record<string, PublicMeta> = Object.fromEntries(
+  FORMATION_PAGE_SLUGS.flatMap((slug): [string, PublicMeta][] => {
+    const destination = getDestination20(slug);
+    if (!destination) return [];
+    return [[`/procedures/${slug}`, {
+      title: clampSeoTitle(`${destination.name} : formation et travail | ${SITE}`),
+      description: clampSeoDescription(`${destination.dispositif} Repères sur le visa, les secteurs porteurs et l'accompagnement ${SITE} depuis Yaoundé pour ${destination.name}.`),
+      keywords: [`visa ${destination.name}`, `formation ${destination.name}`, `travail qualifié ${destination.name}`, ...destination.secteurs.slice(0, 2), SITE],
+      heading: `${destination.name} : formation et travail qualifié`,
+      lead: `${destination.visa} ${destination.etapesCles}`,
+    }]];
+  }),
+);
+
 export const PUBLIC_PAGES: Record<string, PublicMeta> = {
+  ...FORMATION_PAGES,
   ...GUIDE_PAGES,
+  // Page dédiée ProcedureLuxembourg (procédure officielle et alertes fraude ADEM),
+  // distincte de la fiche générique /procedures/luxembourg-travail.
+  "/procedures/luxembourg": { title: `Luxembourg : visa travail et anti-arnaque | ${SITE}`, description: "Visa de travail au Luxembourg : démarches officielles, consulat compétent au Cameroun, alertes de fraude ADEM et documents à préparer.", keywords: ["visa Luxembourg", "travail Luxembourg", "ADEM", "arnaque emploi Luxembourg", SITE], heading: "Luxembourg : procédure officielle et anti-arnaque", lead: "Démarches encadrées pour les ressortissants de pays tiers, représentation consulaire officielle à Yaoundé et signaux d’alerte à connaître avant tout paiement." },
   "/en": {
     title: `3M TRAVEL AGENCY | International Mobility from Africa`,
     description: "3M TRAVEL AGENCY supports African candidates’ international mobility — visas, study abroad and travel — with remote follow-up and offices in Yaoundé and Ottawa.",
@@ -724,7 +755,7 @@ export function composePublicPrerender(template: string, url: string) {
   const blogArticle = studyArticle
     ? { title: `${studyArticle.seoTitle} | ${SITE}`, description: studyArticle.description, heading: studyArticle.title, lead: studyArticle.description }
     : undefined;
-  const procedurePage = procedureMetaForPath(path) ?? procedureMetaForPathEn(path);
+  const procedurePage = PUBLIC_PAGES[path] ? undefined : procedureMetaForPath(path) ?? procedureMetaForPathEn(path);
   const procedureDetail = procedurePage
     ? isEnPath
       ? (() => {
@@ -774,7 +805,12 @@ export function composePublicPrerender(template: string, url: string) {
     lead: unknown ? "Vérifiez l’adresse ou revenez à l’accueil." : "Cette page nécessite une authentification et ne doit pas être indexée.",
     noindex: privatePath || unknown,
   };
-  const canonical = `${ORIGIN}${path}`;
+  // Une variante courte de fiche procédure (/procedures/france) se déclare
+  // toujours comme copie de l’identifiant officiel (/procedures/france-travail).
+  const canonicalPath = !isEnPath && procedureDetail && /^\/(?:procedures|destinations)\//.test(path)
+    ? `/procedures/${procedureDetail.procedure.id}`
+    : path;
+  const canonical = `${ORIGIN}${canonicalPath}`;
   // Le chemin vient de l’URL demandée : le JSON-LD l’échappe déjà, pas les attributs HTML.
   const canonicalAttr = esc(canonical);
   const isAboutPage = path === "/about";

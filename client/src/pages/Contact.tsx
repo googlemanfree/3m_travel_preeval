@@ -252,7 +252,7 @@ export default function Contact() {
               Une question sur un visa, un e-Visa, une légalisation, une traduction ou une assurance voyage ? L’équipe vous répond à distance (WhatsApp, espace client) avec appuis Yaoundé et Ottawa — sans promesse de résultat.
             </p>
 
-            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row" data-floating-avoid>
               <a
                 href="/consultation"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 py-3 font-black text-blue-950 transition-colors hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -262,7 +262,8 @@ export default function Contact() {
               <span className="inline-flex flex-col items-center gap-1">
                 <a
                   href="/?project=travail#evaluation-multi"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-amber-300/50 bg-amber-400/15 px-6 py-3 font-bold text-amber-50 transition hover:bg-amber-400/25"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-amber-400 px-6 py-3 font-black text-slate-950 shadow-lg shadow-amber-900/20 transition-colors hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  data-testid="contact-eval-cta"
                 >
                   {INTERNATIONAL_BRAND.cta.evaluate.fr}
                 </a>

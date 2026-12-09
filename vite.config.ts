@@ -221,6 +221,30 @@ const plugins = [
   ...(!isProductionBuild ? [jsxLocPlugin(), vitePluginManusDebugCollector()] : []),
 ];
 
+// Paquets du socle client, nécessaires au premier affichage de n'importe quelle page publique.
+const CORE_VENDOR_PACKAGES = [
+  "react",
+  "react-dom",
+  "scheduler",
+  "wouter",
+  "regexparam",
+  "use-sync-external-store",
+  "@radix-ui",
+  "@floating-ui",
+  "react-remove-scroll",
+  "react-remove-scroll-bar",
+  "react-style-singleton",
+  "use-callback-ref",
+  "use-sidecar",
+  "aria-hidden",
+  "get-nonce",
+  "tslib",
+  "sonner",
+  "tailwind-merge",
+  "clsx",
+  "class-variance-authority",
+];
+
 export default defineConfig({
   plugins,
   // Vitest lit cette option depuis la configuration Vite ; le type Vite seul
@@ -264,7 +288,7 @@ export default defineConfig({
             if (id.includes("recharts")) {
               return "recharts-vendor";
             }
-            if (id.includes("framer-motion")) {
+            if (id.includes("framer-motion") || id.includes("/motion-dom/") || id.includes("/motion-utils/")) {
               return "motion-vendor";
             }
             if (id.includes("@tanstack") || id.includes("@trpc") || id.includes("superjson")) {
@@ -276,7 +300,14 @@ export default defineConfig({
             if (id.includes("lucide-react")) {
               return "icons-vendor";
             }
-            return "vendor";
+            // Socle React/UI utilisé dès l'accueil : un chunk stable et bien mis en cache.
+            if (CORE_VENDOR_PACKAGES.some((pkg) => id.includes(`/node_modules/${pkg}/`))) {
+              return "vendor";
+            }
+            // Tout le reste (canvg, pako, qrcode, lodash, d3, core-js, recadrage d'image…) n'est utilisé que par des
+            // pages chargées à la demande : laissé au découpage automatique, il n'est plus téléchargé sur l'accueil.
+            // Avant, ce « return "vendor" » général faisait télécharger ~1 Mo de bibliothèques à chaque première visite.
+            return undefined;
           }
         },
       },
