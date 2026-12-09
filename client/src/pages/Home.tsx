@@ -207,7 +207,7 @@ export default function Home() {
 
       <motion.div {...sectionReveal} className="mobile-section-transition">
         <ReviewsErrorBoundary>
-          <DeferredSection minHeight={1850} minHeightMobile={2600}><ApprovedReviewsSection /></DeferredSection>
+          <DeferredSection minHeight={1800} minHeightMobile={2500}><ApprovedReviewsSection /></DeferredSection>
         </ReviewsErrorBoundary>
       </motion.div>
 

@@ -51,7 +51,7 @@ describe("bulle des assistants et bandeau de cookies", () => {
 
 describe("sections chargées à la demande : place réservée proche de la hauteur réelle", () => {
   it("DeferredSection réserve une hauteur différente sur téléphone et sur écran large", () => {
-    const { container } = render(<DeferredSection minHeight={1850} minHeightMobile={2600}><div /></DeferredSection>);
+    const { container } = render(<DeferredSection minHeight={1800} minHeightMobile={2500}><div /></DeferredSection>);
     // Le contenu est rendu tout de suite (pas de lazy ici) : on contrôle donc la source du repli.
     expect(container).toBeTruthy();
     const source = read("client/src/components/DeferredSection.tsx");
@@ -65,10 +65,16 @@ describe("sections chargées à la demande : place réservée proche de la haute
 
   it("l'accueil réserve les hauteurs mesurées (avis, FAQ vols, galerie, formulaire) et non plus 200 à 480 px", () => {
     const home = read("client/src/pages/Home.tsx");
-    expect(home).toMatch(/minHeight=\{1850\} minHeightMobile=\{2600\}><ApprovedReviewsSection/);
+    expect(home).toMatch(/minHeight=\{1800\} minHeightMobile=\{2500\}><ApprovedReviewsSection/);
     expect(home).toMatch(/minHeight=\{1450\} minHeightMobile=\{1870\}><FlightBookingFAQ/);
     expect(home).toMatch(/minHeight=\{247\} minHeightMobile=\{300\}><ProofGallerySection/);
     expect(home).toMatch(/minHeight=\{460\} minHeightMobile=\{490\}[^>]*><SimpleMultiProjectForm/);
+  });
+
+  it("le squelette des avis réserve la même hauteur que la section réservée (sinon 2 600 → 1 000 → 2 560 px à l'arrivée)", () => {
+    const reviews = read("client/src/components/ApprovedReviewsSection.tsx");
+    expect(reviews).toMatch(/REVIEWS_RESERVED_HEIGHT = \{ "--deferred-min-mobile": "2500px", "--deferred-min": "1800px" \}/);
+    expect(reviews).toMatch(/className="deferred-section-reserve scroll-mt-24[^"]*" style=\{REVIEWS_RESERVED_HEIGHT\}[^>]*data-testid="approved-reviews-loading"/);
   });
 
   it("l'arrivée par /#evaluation-multi recale la position tant que la page bouge, sans voler le défilement de la personne", () => {
