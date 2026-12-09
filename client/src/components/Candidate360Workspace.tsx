@@ -19,6 +19,8 @@ import { isEvalAgencyShell } from "@shared/evalAgencyShell";
 import { Badge } from "@/components/ui/badge";
 import { AdminDeclaredAnswersPanel } from "@/components/AdminDeclaredAnswersPanel";
 import { CandidateSynthesisPanel } from "@/components/CandidateSynthesisPanel";
+import { candidate360WorkflowLabel, toCandidate360WorkflowStatus } from "@shared/candidate360Workflow";
+import { dossierStatusLabel } from "@shared/dossierStages";
 import { CountrySelect } from "@/components/CountryPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,6 +130,8 @@ type Props = {
   /** Procédures liées (même client) pour bascule multi-dossiers dans le 360°. */
   siblingProcedures?: SiblingProcedureTab[];
   onSelectSibling?: (siblingId: string) => void;
+  /** Avancement calculé par le cockpit du dossier actif affiché au-dessus : la fiche reprend le même chiffre au lieu d'un second calcul. */
+  progressOverride?: { percent: number; done: number; total: number } | null;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -162,7 +166,13 @@ function formatDate(value?: Date | string | null) {
   return new Date(value).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 }
 
-function StateBadge({ status }: { status: string }) {
+/** Statuts des pièces, exigences et tâches (distincts des étapes de pilotage). */
+const ITEM_STATUS_LABELS: Record<string, string> = {
+  approved: "Validée", verified: "Validée", validated: "Validée", pending: "À vérifier", received: "Reçue",
+  rejected: "Refusée", waived: "Dispensée", open: "À faire", in_progress: "En cours", completed: "Terminée", done: "Terminée", cancelled: "Annulée",
+};
+
+function StateBadge({ status, kind = "item" }: { status: string; kind?: "item" | "workflow" }) {
   const styles: Record<string, string> = {
     approved: "bg-emerald-50 text-emerald-800 border-emerald-200",
     rejected: "bg-rose-50 text-rose-800 border-rose-200",
@@ -171,8 +181,12 @@ function StateBadge({ status }: { status: string }) {
     completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
     open: "bg-amber-50 text-amber-800 border-amber-200",
     in_progress: "bg-sky-50 text-sky-800 border-sky-200",
+    verified: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    validated: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    waived: "bg-slate-50 text-slate-700 border-slate-200",
   };
-  return <Badge className={styles[status] ?? "bg-slate-50 text-slate-700 border-slate-200"}>{STATUS_LABELS[status] ?? status}</Badge>;
+  // Pièces, tâches et étapes partagent ce badge : avant, « approved », « pending » ou « verified » s'affichaient en anglais brut.
+  return <Badge className={styles[status] ?? "bg-slate-50 text-slate-700 border-slate-200"}>{kind === "workflow" ? candidate360WorkflowLabel(status) : ITEM_STATUS_LABELS[status] ?? STATUS_LABELS[status] ?? dossierStatusLabel(status)}</Badge>;
 }
 
 function PaymentStatePill({ status }: { status: unknown }) {
@@ -208,7 +222,7 @@ const CV_FIELD_LABELS: Record<string, string> = {
   languageTestsTaken: "Tests de langue passés",
 };
 
-export function Candidate360Workspace({ sessionToken, candidate, onRefresh, initialTab = "overview", onTabChange, siblingProcedures = [], onSelectSibling }: Props) {
+export function Candidate360Workspace({ sessionToken, candidate, onRefresh, initialTab = "overview", onTabChange, siblingProcedures = [], onSelectSibling, progressOverride = null }: Props) {
   const utils = trpc.useUtils();
   const [evaluationOpen, setEvaluationOpen] = useState(false);
   const [protocolTwoEmployer, setProtocolTwoEmployer] = useState("");
@@ -395,10 +409,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
     const totalRequirements = data.requirements.length;
     const completedRequirements = data.requirements.filter((item: any) => ["received", "approved", "completed"].includes(item.status)).length;
     const documentsPercent = totalRequirements ? Math.round((completedRequirements / totalRequirements) * 100) : 0;
-    const stageValue = stageValues[data.operationalCase.currentStatus] ?? 8;
+    const currentWorkflow = toCandidate360WorkflowStatus(data.operationalCase.currentStatus);
+    const stageValue = stageValues[currentWorkflow] ?? 8;
     const value = totalRequirements ? Math.max(stageValue, Math.min(95, Math.round((stageValue * 0.7) + (documentsPercent * 0.3)))) : stageValue;
-    return { value, currentLabel: STATUS_LABELS[data.operationalCase.currentStatus] ?? data.operationalCase.currentStatus, documentsLabel: totalRequirements ? `${completedRequirements}/${totalRequirements} pièce(s) validée(s)` : "Checklist à créer" };
-  }, [data]);
+    // Dossier actif : un seul chiffre d'avancement à l'écran, celui du cockpit (avant, deux pourcentages différents se côtoyaient).
+    if (progressOverride) return { value: progressOverride.percent, currentLabel: `${candidate360WorkflowLabel(currentWorkflow)} · ${progressOverride.done}/${progressOverride.total} étapes du cockpit`, documentsLabel: totalRequirements ? `${completedRequirements}/${totalRequirements} pièce(s) validée(s)` : "Checklist à créer" };
+    return { value, currentLabel: candidate360WorkflowLabel(currentWorkflow), documentsLabel: totalRequirements ? `${completedRequirements}/${totalRequirements} pièce(s) validée(s)` : "Checklist à créer" };
+  }, [data, progressOverride]);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -425,7 +442,8 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
 
   useEffect(() => {
     if (!data?.operationalCase) return;
-    setWorkflowStatus(data.operationalCase.currentStatus);
+    // Statut brut hérité du dossier source (ex. « en_attente_documents ») : ramené à l'étape de pilotage équivalente.
+    setWorkflowStatus(toCandidate360WorkflowStatus(data.operationalCase.currentStatus));
     setPriority(data.operationalCase.priority);
     setAdvisorId(data.operationalCase.assignedAdminId ? String(data.operationalCase.assignedAdminId) : "unassigned");
     setLabels((data.operationalCase.labels ?? []).join(", "));
@@ -1752,7 +1770,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
           )}
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:p-6">
             <div className="flex flex-col gap-4 border-b border-slate-100 pb-5 xl:flex-row xl:items-start xl:justify-between">
-              <div className="flex items-start gap-3"><div className="rounded-xl bg-blue-700 p-2.5 text-white"><Gauge className="h-5 w-5" /></div><div><div className="flex flex-wrap items-center gap-2"><h4 className="text-lg font-bold text-slate-950">Pilotage du dossier</h4><StateBadge status={workflowStatus} /><Badge className={priority === "urgent" ? "border-rose-200 bg-rose-50 text-rose-800" : priority === "high" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700"}>{PRIORITY_LABELS[priority]}</Badge></div><p className="mt-1 max-w-2xl text-sm text-slate-600">Modifiez les paramètres, préparez les relances et enregistrez une seule mise à jour synchronisée pour l’espace candidat.</p></div></div>
+              <div className="flex items-start gap-3"><div className="rounded-xl bg-blue-700 p-2.5 text-white"><Gauge className="h-5 w-5" /></div><div><div className="flex flex-wrap items-center gap-2"><h4 className="text-lg font-bold text-slate-950">Pilotage du dossier</h4><StateBadge status={workflowStatus} kind="workflow" /><Badge className={priority === "urgent" ? "border-rose-200 bg-rose-50 text-rose-800" : priority === "high" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700"}>{PRIORITY_LABELS[priority]}</Badge></div><p className="mt-1 max-w-2xl text-sm text-slate-600">Modifiez les paramètres, préparez les relances et enregistrez une seule mise à jour synchronisée pour l’espace candidat.</p></div></div>
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <Button type="button" variant="outline" onClick={() => setQuickMessageOpen(true)} className="gap-2"><Mail className="h-4 w-4" />Message</Button>
                 <Button type="button" variant="outline" disabled={!pendingRequirements.length || documentReminderMutation.isPending || actionLocks.documentReminder} onClick={() => { lockAction("documentReminder"); documentReminderMutation.mutate({ sessionToken, candidateId: candidate.id }); }} className="gap-2"><Bell className="h-4 w-4" />Relancer pièces</Button>
@@ -1827,7 +1845,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             </div>
             <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4" aria-label="Action suivante du dossier">
-                <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Action suivante</p><p className="mt-1 text-base font-bold text-slate-950">{nextAction.label}</p></div><Badge className="border-blue-200 bg-white text-blue-800">{STATUS_LABELS[workflowStatus] ?? workflowStatus}</Badge></div>
+                <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Action suivante</p><p className="mt-1 text-base font-bold text-slate-950">{nextAction.label}</p></div><Badge className="border-blue-200 bg-white text-blue-800">{candidate360WorkflowLabel(workflowStatus)}</Badge></div>
                 <p className="mt-2 text-sm leading-5 text-slate-700">{nextAction.description}</p>
                 <Button type="button" size="sm" variant="outline" className="mt-3 border-blue-300 bg-white text-blue-800 hover:bg-blue-100" onClick={() => setActiveTab(nextActionTarget)}>Ouvrir l’espace concerné <ArrowRight className="ml-2 h-4 w-4" /></Button>
                 <p className="mt-3 text-xs font-semibold text-blue-800">Les conditions ci-dessous doivent être satisfaites avant toute progression.</p>

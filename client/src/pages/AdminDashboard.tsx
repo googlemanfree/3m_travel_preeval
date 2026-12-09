@@ -2,6 +2,8 @@
  * Dashboard Administrateur — 3M TRAVEL AGENCY
  * Gestion unifiée des candidats (dossiers en ligne + dossiers agence)
  */
+import { dossierStatusLabel } from "@shared/dossierStages";
+import { buildDossierCockpit } from "@shared/dossierCockpit";
 import { describeCommissionChange } from "@shared/commissionHistory";
 import { providerDisplayState } from "@shared/providerStatus";
 import { resolveProcedureKind, type ProcedureKind } from "@shared/procedureKind";
@@ -515,7 +517,7 @@ function getManualPriorityDeadline(
 
 function StatusBadge({ status }: { status: string }) {
   const config = STATUS_CONFIG[status as AdminStatus];
-  if (!config) return <Badge variant="outline">{status}</Badge>;
+  if (!config) return <Badge variant="outline">{dossierStatusLabel(status)}</Badge>;
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${config.bg} ${config.color}`}>
       {config.icon}
@@ -695,6 +697,12 @@ export function CandidateDetailModal({
         : null,
     };
   }, [fullDossier.data, paymentAlreadyConfirmed, guidedNext, cvOwnerQuery.data, passportQuery.data]);
+  /** Même calcul que le cockpit affiché au-dessus de la fiche 360 : un seul pourcentage d'avancement à l'écran. */
+  const activeCockpitProgress = useMemo(() => {
+    if (!activeCockpitInput) return null;
+    const cockpit = buildDossierCockpit(activeCockpitInput);
+    return { percent: cockpit.percent, done: cockpit.done, total: cockpit.total };
+  }, [activeCockpitInput]);
   const isPreDossierAccount = candidate?.source === "ACCOUNT_ONLY";
   const evaluationBlocksActivation = isPreDossierAccount
     && candidate?.evaluationDeclarationStatus !== "not_declared"
@@ -1464,6 +1472,7 @@ export function CandidateDetailModal({
               <Candidate360Workspace
                 sessionToken={sessionToken}
                 candidate={candidate as any}
+                progressOverride={activeCockpitProgress}
                 siblingProcedures={((candidate as Candidate).siblingProcedures ?? []).map((sibling) => ({
                   id: sibling.id,
                   folderCode: sibling.folderCode,
