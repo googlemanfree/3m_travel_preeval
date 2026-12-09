@@ -26,10 +26,12 @@ export const LEGAL_IDENTITY = {
 const { brandName, legalName, legalForm, rccm, niu, activeSince } = LEGAL_IDENTITY;
 
 /**
- * Rappel « l'agence exerce depuis 2019 » à côté de l'identité légale. DÉSACTIVÉ jusqu'à validation par le dirigeant :
- * passer à true pour l'afficher partout (pied de page, mentions légales, conditions, contact, textes SEO), rien d'autre ne change.
+ * Rappel « l'agence exerce depuis 2019 » à côté de l'identité légale. ACTIVÉ le 2026-12-09 sur demande expresse du dirigeant
+ * (« l'agence existe depuis 2019, il doit être mentionné en pied de page et ailleurs »). Interrupteur unique : pied de page,
+ * mentions légales, conditions, contact, à propos, vérifier l'agence, texte d'accueil indexé. Formulation volontairement limitée
+ * à « exerce depuis 2019 » : le RCCM actuel date de 2026, on ne dit jamais « enregistrée depuis 2019 ».
  */
-export const SHOW_SINCE_STATEMENT = false;
+export const SHOW_SINCE_STATEMENT = true;
 
 /** « 3M GROUP SARL (SARL unipersonnelle) » : le capital social n'est volontairement affiché nulle part. */
 export const LEGAL_ENTITY = `${legalName} (${legalForm})`;
