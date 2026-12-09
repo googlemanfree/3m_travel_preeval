@@ -32,6 +32,7 @@ import { computeSelectableStage, POST_SELECTION_LABELS, resolvePostSelectionStag
 import { getDb } from "../db";
 import { passportPhotoAdminStatus } from "../../shared/passportPhotoRequirement";
 import { sendEmail } from "../_core/email";
+import { escapeBrandHtml, renderBrandedEmailHtml } from "../../shared/brandHtml";
 import { logger } from "../_core/logger";
 import { publicProcedure, router } from "../_core/trpc";
 import { requireValidAdminSession } from "./adminAuth";
@@ -266,7 +267,90 @@ async function writeCollaborationEvent(
   });
 }
 
+/** Libellé montré au candidat : type d'organisme et pays, jamais le nom de l'organisme (confidentialité des partenaires). */
+export function submissionRecipientLabel(organization: { organizationType: string; country?: string | null }): string {
+  const kind = organization.organizationType === "employer" ? "un employeur" : "une agence de placement";
+  const country = organization.country?.trim();
+  return country ? `${kind} (${country})` : kind;
+}
+
+/** Statut d'une soumission, tel que le candidat le lit dans son espace. */
+export const CANDIDATE_SUBMISSION_STATUS_LABELS: Record<string, string> = {
+  submitted: "Dossier transmis",
+  under_review: "En cours d'étude",
+  shortlisted: "Présélectionné",
+  selected: "Retenu",
+  not_selected: "Non retenu pour ce poste",
+  documents_requested: "Pièces complémentaires demandées",
+  procedure_ready: "Procédure engagée",
+  withdrawn: "Présentation retirée",
+};
+
+async function notifyCandidateOfSubmission(db: SummaryDb, input: { candidateId: number; profileCode: string; organization: { organizationType: string; country?: string | null } }): Promise<boolean> {
+  const recipient = submissionRecipientLabel(input.organization);
+  const title = "Votre dossier a été présenté à un recruteur";
+  const body = `3M a transmis votre fiche synthèse (réf. ${input.profileCode}) à ${recipient}. Vos coordonnées ne sont pas communiquées : toute réponse passe par 3M. Nous vous tiendrons informé(e) de la suite dans votre espace.`;
+  let notified = false;
+  try {
+    await db.insert(clientNotifications).values({ candidateId: input.candidateId, type: "placement_profile_submitted", title, body, actionUrl: "/mon-espace", isRead: false });
+    notified = true;
+  } catch (error) {
+    logger.error("placement_portal.submission_notification_failed", { candidateId: input.candidateId }, error);
+  }
+  try {
+    const candidate = (await db.select({ email: candidates.email, fullName: candidates.fullName }).from(candidates).where(eq(candidates.id, input.candidateId)).limit(1))[0];
+    if (candidate?.email) {
+      const firstName = (candidate.fullName || "").trim().split(/\s+/)[0] || "";
+      await sendEmail({
+        to: candidate.email,
+        subject: "3M TRAVEL AGENCY — Votre dossier a été présenté à un recruteur",
+        html: renderBrandedEmailHtml({
+          title,
+          reference: input.profileCode,
+          preheader: `Votre fiche synthèse a été transmise à ${recipient}.`,
+          bodyHtml: `<p>Bonjour${firstName ? ` ${escapeBrandHtml(firstName)}` : ""},</p><p>Bonne nouvelle : après traitement de votre dossier, 3M a transmis votre <strong>fiche synthèse</strong> à <strong>${escapeBrandHtml(recipient)}</strong>.</p><p>Vos coordonnées ne sont pas communiquées : toute réponse passe par 3M, et nous vous informerons de chaque étape dans votre espace.</p>`,
+          cta: { label: "Suivre mon dossier", url: "https://www.3mtravelagency.com/mon-espace" },
+          noteHtml: "Cette présentation ne vaut pas promesse d'embauche : la décision appartient au recruteur.",
+        }),
+      });
+    }
+  } catch (error) {
+    logger.error("placement_portal.submission_email_failed", { candidateId: input.candidateId }, error);
+  }
+  return notified;
+}
+
 export const placementPortalRouter = router({
+  /** Espace candidat : sa fiche synthèse traitée (la même que celle remise aux recruteurs) et l'historique de ses présentations. */
+  getMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
+    const candidateId = verifyCandidateToken(input.candidateToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
+    const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
+    if (!profile) return { state: "none" as const, profileCode: null, validatedAt: null, pdfAvailable: false, submissions: [] };
+    const submissions = await db.select({ id: placementProfileSubmissions.id, status: placementProfileSubmissions.status, submittedAt: placementProfileSubmissions.submittedAt, organizationType: placementOrganizations.organizationType, country: placementOrganizations.country })
+      .from(placementProfileSubmissions).innerJoin(placementOrganizations, eq(placementProfileSubmissions.organizationId, placementOrganizations.id))
+      .where(eq(placementProfileSubmissions.profileId, profile.id)).orderBy(desc(placementProfileSubmissions.submittedAt)).limit(30);
+    // Seule une fiche validée est montrée : un brouillon ou une fiche « à revalider » reste interne à l'équipe.
+    const state = profile.summaryStatus === "approved" && profile.summaryPdfKey ? "processed" as const : "in_progress" as const;
+    return {
+      state,
+      profileCode: profile.profileCode,
+      validatedAt: state === "processed" ? profile.summaryValidatedAt : null,
+      pdfAvailable: state === "processed",
+      submissions: submissions.map((row) => ({ id: row.id, submittedAt: row.submittedAt, recipient: submissionRecipientLabel(row), statusLabel: CANDIDATE_SUBMISSION_STATUS_LABELS[row.status] ?? "Dossier transmis" })),
+    };
+  }),
+
+  downloadMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
+    const candidateId = verifyCandidateToken(input.candidateToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
+    const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
+    if (!profile || profile.summaryStatus !== "approved" || !profile.summaryPdfKey) throw new TRPCError({ code: "NOT_FOUND", message: "Votre fiche synthèse n'est pas encore validée par l'équipe 3M." });
+    return { url: await storageGetSignedUrl(profile.summaryPdfKey), filename: `fiche-synthese-${profile.profileCode}.pdf` };
+  }),
+
   getMyConsent: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
     const candidateId = verifyCandidateToken(input.candidateToken);
     const db = await getDb();
@@ -800,7 +884,9 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
     const result = await db.insert(placementProfileSubmissions).values({ profileId: profile[0].id, organizationId: organization[0].id, submittedByAdminId: admin.id, adminNote: input.adminNote ?? null });
     const submissionId = Number((result as any)[0]?.insertId ?? 0);
     await db.insert(placementSubmissionEvents).values({ submissionId, actorType: "admin", actorId: admin.id, action: "profile_submitted", note: "Profil anonymisé transmis à une organisation vérifiée." });
-    return { submissionId };
+    // Le candidat est prévenu à chaque présentation (espace + e-mail). Un échec d'envoi ne bloque jamais la soumission.
+    const candidateNotified = await notifyCandidateOfSubmission(db, { candidateId: profile[0].candidateId, profileCode: profile[0].profileCode, organization: organization[0] });
+    return { submissionId, candidateNotified };
   }),
 
   employerLogin: publicProcedure.input(z.object({ email: z.string().email().max(320), password: z.string().min(1).max(128), twoFactorCode: z.string().trim().min(6).max(32).optional() })).mutation(async ({ input }) => {

@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   portraitBytes: Buffer.alloc(0),
   cvOutcome: undefined as any,
   cvCalls: 0,
+  emails: [] as any[],
 }));
 
 vi.mock("./db", () => ({
@@ -44,11 +45,12 @@ vi.mock("./storage", () => ({
   storageGetSignedUrl: async (key: string) => `https://signed.example/${key}`,
   storageGet: async (key: string) => ({ key, url: `https://files.example/${key}` }),
 }));
+vi.mock("./_core/email", () => ({ sendEmail: vi.fn(async (message: any) => { state.emails.push(message); return true; }) }));
 vi.mock("./services/cvDraftGenerator", () => ({
   generateCvDraft: async () => { state.cvCalls += 1; return state.cvOutcome; },
 }));
 
-import { agencyDossierDocuments, candidateFiles, caseDocuments, candidatePlacementConsents, candidates, evaluations, placementCandidateProfiles, placementProfileSubmissions } from "../drizzle/schema";
+import { agencyDossierDocuments, candidateFiles, caseDocuments, clientNotifications, placementOrganizations, candidatePlacementConsents, candidates, evaluations, placementCandidateProfiles, placementProfileSubmissions } from "../drizzle/schema";
 import { PASSPORT_PHOTO_DEPOSITED_REASON } from "../shared/passportPhotoRequirement";
 import { placementPortalRouter } from "./routers/placementPortal";
 import { buildPlacementSummaryDraft, fingerprintPlacementSources } from "./services/placementProfileSummary";
@@ -101,6 +103,7 @@ beforeEach(() => {
   state.stored = [];
   state.fetches = [];
   state.cvCalls = 0;
+  state.emails = [];
   state.portraitBytes = png();
   state.cvOutcome = undefined;
   seed();
@@ -365,5 +368,40 @@ describe("cockpit d'un dossier actif : accès direct à la fiche synthèse", () 
     const dashboard = readFileSync(resolve(process.cwd(), "client/src/pages/AdminDashboard.tsx"), "utf8");
     expect(cockpit).toContain('data-testid="cockpit-open-candidate-summary"');
     expect(dashboard).toContain('document.getElementById("candidate360-overview-summary")');
+  });
+});
+
+describe("espace candidat : dossier traité et notification de présentation", () => {
+  it("présenter le profil à un recruteur prévient le candidat (espace + e-mail), sans nommer l'organisme", async () => {
+    seed();
+    state.rows.set(placementOrganizations, [{ id: 7, organizationType: "placement_partner", legalName: "Agence Secrète SA", country: "Luxembourg", verificationStatus: "verified" }]);
+    state.rows.set(clientNotifications, []);
+    const result = await caller().adminSubmitProfile({ sessionToken: token, profileId: 3, organizationId: 7 });
+    expect(result.candidateNotified).toBe(true);
+    const notification = (state.rows.get(clientNotifications) ?? [])[0];
+    expect(notification).toMatchObject({ candidateId: 5, type: "placement_profile_submitted", actionUrl: "/mon-espace" });
+    expect(notification.body).toContain("une agence de placement (Luxembourg)");
+    expect(state.emails).toHaveLength(1);
+    expect(state.emails[0].to).toBe("aicha@example.com");
+    expect(JSON.stringify([notification, state.emails[0]])).not.toContain("Agence Secrète");
+  });
+
+  it("le candidat ne voit sa fiche qu'une fois validée, avec l'historique de ses présentations", async () => {
+    seed();
+    state.rows.set(placementProfileSubmissions, [{ id: 11, status: "shortlisted", submittedAt: new Date("2026-12-01"), organizationType: "employer", country: "Luxembourg" }]);
+    const draft = await caller().getMyPlacementSummary({ candidateToken: token });
+    expect(draft).toMatchObject({ state: "in_progress", pdfAvailable: false, validatedAt: null });
+    await expect(caller().downloadMyPlacementSummary({ candidateToken: token })).rejects.toThrow(/pas encore validée/);
+    seed({ profile: { summaryStatus: "approved", summaryPdfKey: "placement-summaries/PRF-AB12CD34.pdf", summaryValidatedAt: new Date("2026-12-02") } as never });
+    state.rows.set(placementProfileSubmissions, [{ id: 11, status: "shortlisted", submittedAt: new Date("2026-12-01"), organizationType: "employer", country: "Luxembourg" }]);
+    const processed = await caller().getMyPlacementSummary({ candidateToken: token });
+    expect(processed).toMatchObject({ state: "processed", pdfAvailable: true, profileCode: "PRF-AB12CD34" });
+    expect(processed.submissions[0]).toMatchObject({ recipient: "un employeur (Luxembourg)", statusLabel: "Présélectionné" });
+    expect((await caller().downloadMyPlacementSummary({ candidateToken: token })).url).toContain("placement-summaries/PRF-AB12CD34.pdf");
+  });
+
+  it("la carte « Mon dossier traité » est affichée dans l'espace candidat", () => {
+    const space = readFileSync(resolve(process.cwd(), "client/src/pages/EvaluationSpace.tsx"), "utf8");
+    expect(space).toContain("<CandidatePlacementSummaryCard />");
   });
 });
