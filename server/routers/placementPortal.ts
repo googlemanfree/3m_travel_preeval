@@ -27,6 +27,8 @@ import {
   partnerRegistrationExtras,
 } from "../../drizzle/schema";
 import { ensurePartnerProfileFromRequest } from "../services/partnerProfiles";
+import { relayToAdmin } from "../services/recruitmentRelay";
+import { sendAccessDecisionEmail } from "../services/partnerAccessDecision";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, defaultCategoryForOrganizationType, isIntermediaryCategory, organizationTypeForCategory } from "../../shared/partnerModule";
 import { computeSelectableStage, POST_SELECTION_LABELS, resolvePostSelectionStage } from "../../shared/talentCorridor";
 import { getDb } from "../db";
@@ -788,7 +790,7 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
         reviewedAt: now,
         reviewedByAdminId: admin.id,
       }).where(eq(placementAccessRequests.id, request.id));
-      return { status: "under_review" as const, organizationId: request.organizationId, contactEmail: request.contactEmail, temporaryPassword: null as string | null };
+      return { status: "under_review" as const, organizationId: request.organizationId, contactEmail: request.contactEmail, temporaryPassword: null as string | null, decisionEmailSent: false };
     }
     if (input.decision === "rejected") {
       await db.update(placementAccessRequests).set({
@@ -797,7 +799,8 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
         reviewedAt: now,
         reviewedByAdminId: admin.id,
       }).where(eq(placementAccessRequests.id, request.id));
-      return { status: "rejected" as const, organizationId: null as number | null, contactEmail: request.contactEmail, temporaryPassword: null as string | null };
+      const decisionEmailSent = await sendAccessDecisionEmail({ decision: "rejected", legalName: request.legalName, contactFullName: request.contactFullName, contactEmail: request.contactEmail, organizationType: request.organizationType, requestId: request.id });
+      return { status: "rejected" as const, organizationId: null as number | null, contactEmail: request.contactEmail, temporaryPassword: null as string | null, decisionEmailSent };
     }
     const verified = Boolean(input.markVerified);
     let organizationId = request.organizationId;
@@ -854,7 +857,9 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
       reviewedAt: now,
       reviewedByAdminId: admin.id,
     }).where(eq(placementAccessRequests.id, request.id));
-    return { status: "approved" as const, organizationId, contactEmail: request.contactEmail, temporaryPassword };
+    // L'organisation est prévenue de la validation ; l'accès lui-même (mot de passe, lien d'invitation) reste remis à part.
+    const decisionEmailSent = await sendAccessDecisionEmail({ decision: "approved", legalName: request.legalName, contactFullName: request.contactFullName, contactEmail: request.contactEmail, organizationType: request.organizationType, requestId: request.id });
+    return { status: "approved" as const, organizationId, contactEmail: request.contactEmail, temporaryPassword, decisionEmailSent };
   }),
 
   adminCreateOrganization: publicProcedure.input(z.object({ sessionToken: z.string().min(20), organizationType: z.enum(["placement_partner", "employer"]), legalName: z.string().trim().min(2).max(255), country: z.string().trim().min(2).max(120), contactEmail: z.string().email().max(320), verified: z.boolean() })).mutation(async ({ input }) => {
@@ -1289,6 +1294,13 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
       note: input.note ?? (input.decision === "selected"
         ? `Sélection confirmée par ${organization.legalName}. File admin : contrat / lettre d’invitation puis Protocole N°02.`
         : null),
+    });
+    // L'équipe 3M est prévenue tout de suite (cloche + e-mail) : avant, ce retour restait invisible tant qu'on n'ouvrait pas le pilotage.
+    const profileRef = (await db.select({ code: placementCandidateProfiles.profileCode }).from(placementCandidateProfiles).where(eq(placementCandidateProfiles.id, submission.profileId)).limit(1))[0]?.code ?? null;
+    await relayToAdmin(db, {
+      title: `Retour recruteur : ${CANDIDATE_SUBMISSION_STATUS_LABELS[input.decision] ?? input.decision}`,
+      message: `${organization.legalName} (${organization.country}) a répondu sur la fiche ${profileRef ?? `n° ${submission.id}`} : ${CANDIDATE_SUBMISSION_STATUS_LABELS[input.decision] ?? input.decision}.${input.note ? ` Commentaire : ${input.note}` : ""} À vérifier dans Pilotage de placement international avant toute communication au candidat.`,
+      relatedId: profileRef ? `placement_submission:${profileRef}` : `placement_submission:${submission.id}`,
     });
     return {
       message: input.decision === "selected"

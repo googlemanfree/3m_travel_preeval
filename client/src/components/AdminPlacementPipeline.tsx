@@ -92,11 +92,11 @@ export function AdminPlacementPipeline({ sessionToken, onOpenCandidate }: Props)
     onSuccess: (result) => {
       if (result.temporaryPassword) {
         setIssuedAccess({ email: result.contactEmail, temporaryPassword: result.temporaryPassword });
-        toast.success("Demande approuvée — identifiants générés", { description: "Remettez le mot de passe temporaire par un canal approuvé." });
+        toast.success("Demande approuvée — identifiants générés", { description: `Remettez le mot de passe temporaire par un canal approuvé.${result.decisionEmailSent ? " L’organisation a reçu l’e-mail de validation (sans mot de passe)." : ""}` });
       } else if (result.status === "approved") {
         toast.success("Demande approuvée", { description: "Organisation créée. Générez l’accès dans la carte Accès partenaire si besoin." });
       } else if (result.status === "rejected") {
-        toast.success("Demande refusée");
+        toast.success("Demande refusée", { description: result.decisionEmailSent ? "L’organisation a été prévenue par e-mail." : "L’e-mail à l’organisation n’est pas parti : prévenez-la par un autre canal." });
       } else {
         toast.success("Demande marquée en examen");
       }
