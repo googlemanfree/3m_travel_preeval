@@ -31,6 +31,7 @@ import { handleEvaluationReviewDeadlineAlertJob } from "../scheduled/evaluationR
 import { initEvaluationCron } from "../cron/evaluationCron";
 import { initScheduledJobsCron } from "../cron/scheduledJobsCron";
 import { startCountryGuidesRefresh } from "../services/countryGuidesSnapshot";
+import { startPublicJobOffersRefresh } from "../services/jobOffersSnapshot";
 import { requireCronSecret } from "./scheduledAuth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -250,6 +251,8 @@ async function startServer() {
     });
     // Listes de pièces relues par les conseillers : rechargées toutes les minutes, sur toutes les instances.
     void import("../services/countryGridOverrides").then(({ startGridOverrideSync }) => startGridOverrideSync(getDb));
+    // Offres d'emploi publiées : lues par le prérendu et le plan du site sur toutes les instances (lecture seule, légère).
+    startPublicJobOffersRefresh();
     if (!backgroundJobsEnabled()) {
       console.log("[taches-automatiques] JOBS_ENABLED=off : aucune tâche automatique ni envoi planifié sur cette instance.");
       return;

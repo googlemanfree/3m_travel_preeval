@@ -24,6 +24,8 @@ import {
   type ReportReason,
 } from "@shared/jobOffers";
 import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
+import { jobOfferPath } from "@shared/publicJobOffers";
+import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 type Offers = inferRouterOutputs<AppRouter>["jobOffers"]["adminOffers"];
 type Applications = inferRouterOutputs<AppRouter>["jobOffers"]["adminApplications"];
 type Reports = inferRouterOutputs<AppRouter>["jobOffers"]["adminReports"];
+type DirectApplications = inferRouterOutputs<AppRouter>["jobOffers"]["adminDirectApplications"];
 const selectClass = "mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm";
 const Field = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => <label className={`text-xs font-semibold text-slate-700 ${wide ? "sm:col-span-2" : ""}`}>{label}{children}</label>;
 const OFFER_TONE: Record<JobOfferStatus, string> = { draft: "border-slate-300 bg-slate-100 text-slate-700", in_moderation: "border-amber-300 bg-amber-50 text-amber-900", published: "border-emerald-300 bg-emerald-50 text-emerald-900", closed: "border-slate-300 bg-slate-100 text-slate-600", rejected: "border-rose-200 bg-rose-50 text-rose-800", archived: "border-slate-300 bg-slate-100 text-slate-500" };
@@ -50,11 +53,12 @@ const linesToDiplomas = (value: string) => value.split("\n").map((line) => line.
  */
 export function AdminJobOffers({ sessionToken }: { sessionToken: string }) {
   const utils = trpc.useUtils();
-  const [view, setView] = useState<"applications" | "offers" | "reports">("applications");
+  const [view, setView] = useState<"direct" | "applications" | "offers" | "reports">("direct");
   const offers = trpc.jobOffers.adminOffers.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), retry: false });
   const applications = trpc.jobOffers.adminApplications.useQuery({ sessionToken }, { enabled: Boolean(sessionToken) && view === "applications", retry: false });
   const reports = trpc.jobOffers.adminReports.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), retry: false });
-  const refresh = () => { void utils.jobOffers.adminOffers.invalidate(); void utils.jobOffers.adminApplications.invalidate(); void utils.jobOffers.adminReports.invalidate(); };
+  const direct = trpc.jobOffers.adminDirectApplications.useQuery({ sessionToken }, { enabled: Boolean(sessionToken) && view === "direct", retry: false });
+  const refresh = () => { void utils.jobOffers.adminDirectApplications.invalidate(); void utils.jobOffers.adminOffers.invalidate(); void utils.jobOffers.adminApplications.invalidate(); void utils.jobOffers.adminReports.invalidate(); };
   const error = offers.error?.message || reports.error?.message;
   const openReports = ((reports.data ?? []) as Reports).filter((item) => item.status === "open" || item.status === "reviewing").length;
   const toModerate = ((offers.data ?? []) as Offers).filter((item) => item.status === "in_moderation").length;
@@ -67,14 +71,52 @@ export function AdminJobOffers({ sessionToken }: { sessionToken: string }) {
         {error ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">{error}</p> : null}
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Sections des offres d'emploi">
-        {([["applications", "Candidatures"], ["offers", `Offres${toModerate ? ` (${toModerate} à modérer)` : ""}`], ["reports", `Signalements${openReports ? ` (${openReports})` : ""}`]] as const).map(([id, label]) => (
+        {([["direct", "Candidatures directes (sans compte)"], ["applications", "Candidatures depuis l'espace candidat"], ["offers", `Offres${toModerate ? ` (${toModerate} à modérer)` : ""}`], ["reports", `Signalements${openReports ? ` (${openReports})` : ""}`]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${view === id ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700"}`}>{label}</button>
         ))}
       </div>
+      {view === "direct" ? <DirectApplicationsView rows={(direct.data ?? []) as DirectApplications} loading={direct.isLoading} error={direct.error?.message ?? null} /> : null}
       {view === "applications" ? <ApplicationsView sessionToken={sessionToken} rows={(applications.data ?? []) as Applications} onChanged={refresh} /> : null}
       {view === "offers" ? <OffersView sessionToken={sessionToken} rows={(offers.data ?? []) as Offers} onChanged={refresh} /> : null}
       {view === "reports" ? <ReportsView sessionToken={sessionToken} rows={(reports.data ?? []) as Reports} onChanged={refresh} /> : null}
     </section>
+  );
+}
+
+/** Candidatures envoyées depuis la page publique d'un poste, sans compte : chacune a ouvert une fiche candidat (évaluation). */
+function DirectApplicationsView({ rows, loading, error }: { rows: DirectApplications; loading: boolean; error: string | null }) {
+  const [offer, setOffer] = useState("");
+  const offers = Array.from(new Map(rows.map((row) => [row.offerReference, row.offerTitle])).entries());
+  const shown = rows.filter((row) => !offer || row.offerReference === offer);
+  return (
+    <div data-testid="admin-job-direct-applications">
+      <p className="text-sm text-slate-600">Chaque candidature envoyée depuis la page publique d'un poste crée une fiche candidat, traitée comme une évaluation gratuite (revue humaine, bilan, pièces). Ouvrez-la pour évaluer le profil et le rattacher au poste.</p>
+      {offers.length > 1 ? <label className="mt-2 block text-xs font-semibold text-slate-700">Offre<select className={`${selectClass} max-w-md`} value={offer} onChange={(event) => setOffer(event.target.value)}><option value="">Toutes les offres</option>{offers.map(([reference, title]) => <option key={reference} value={reference}>{reference} · {title}</option>)}</select></label> : null}
+      {error ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">{error}</p> : null}
+      {loading ? <p className="mt-2 text-sm text-slate-600">Chargement…</p> : null}
+      <ul className="mt-3 space-y-2">
+        {shown.map((row) => {
+          const href = openAndEvaluateUrl(row.candidateRef);
+          return (
+            <li key={row.evaluationId} className="rounded-lg border border-slate-200 p-3 text-sm">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">{row.fullName} <span className="font-normal text-slate-500">· {row.dossierCode}</span></p>
+                  <p className="text-xs text-slate-600">{row.offerReference} · {row.offerTitle}</p>
+                  <p className="text-xs text-slate-600">{[row.currentJobTitle, row.yearsOfExperience ? `${row.yearsOfExperience} an(s)` : null, row.city].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-slate-500">{[row.email, row.phone].filter(Boolean).join(" · ")}{row.createdAt ? ` · reçue le ${new Date(row.createdAt).toLocaleDateString("fr-FR")}` : ""}{row.source && row.source !== "direct" ? ` · via ${row.source}` : ""}</p>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${row.cvReceived ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>{row.cvReceived ? "CV reçu" : "CV à demander"}</span>
+                  {href ? <a href={href} className="text-xs font-semibold text-teal-800 underline">Ouvrir la fiche candidat</a> : null}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+        {!loading && shown.length === 0 ? <li className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Aucune candidature directe pour le moment. Partagez le lien public d'une offre publiée (WhatsApp, Facebook) pour en recevoir.</li> : null}
+      </ul>
+    </div>
   );
 }
 
@@ -143,7 +185,7 @@ function OfferRow({ sessionToken, offer, onChanged }: { sessionToken: string; of
   return (
     <li className="rounded-xl border border-slate-200 p-4" data-testid={`admin-job-offer-${offer.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0"><p className="text-base font-black text-slate-950">{offer.title} <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${OFFER_TONE[offer.status as JobOfferStatus]}`}>{JOB_OFFER_STATUS_LABELS[offer.status as JobOfferStatus]}</span></p><p className="text-xs text-slate-600">{offer.reference} · {[offer.employerName, offer.city, offer.countryCode, label].filter(Boolean).join(" · ")} · {offer.applicationsCount} candidature(s)</p></div>
+        <div className="min-w-0"><p className="text-base font-black text-slate-950">{offer.title} <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${OFFER_TONE[offer.status as JobOfferStatus]}`}>{JOB_OFFER_STATUS_LABELS[offer.status as JobOfferStatus]}</span></p><p className="text-xs text-slate-600">{offer.reference} · {[offer.employerName, offer.city, offer.countryCode, label].filter(Boolean).join(" · ")} · {offer.directApplicationsCount} candidature(s) directe(s) · {offer.applicationsCount} depuis l'espace candidat</p>{offer.status === "published" ? <a href={jobOfferPath({ reference: String(offer.reference ?? ""), title: String(offer.title ?? ""), countryCode: String(offer.countryCode ?? ""), city: offer.city ?? null })} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-teal-800 underline">Page publique (lien à partager)</a> : null}</div>
         <Button type="button" size="sm" variant="outline" onClick={() => setEditing(!editing)}>Modifier</Button>
       </div>
       {flags.contact.length > 0 || flags.money.length > 0 ? (

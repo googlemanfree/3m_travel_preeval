@@ -1,8 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { adminNotifications, candidates, clientNotifications, evaluations, placementOrganizations } from "../../drizzle/schema";
+import { adminNotifications, candidates, clientDocuments, clientNotifications, evaluations, placementOrganizations } from "../../drizzle/schema";
 import { jobApplicationEvents, jobApplications, jobOfferReports, jobOffers } from "../../drizzle/jobOffersSchema";
 import {
   CONTRACT_TYPES,
@@ -25,6 +25,16 @@ import {
   type JobApplicationStatus,
 } from "../../shared/jobOffers";
 import { WORLD_COUNTRY_ROWS } from "../../shared/worldCountries";
+import { DIRECT_APPLICATION_CONSENT_VERSION, JOB_OFFER_CAMPAIGN_PREFIX, countryNameFr, toPublicJobOffer } from "../../shared/publicJobOffers";
+import { normalizeDestination } from "../../shared/dataCoherence";
+import { notifyOwner } from "../_core/notification";
+import { logger } from "../_core/logger";
+import { sendEvaluationReceptionEmail } from "../emailService";
+import { generateDossierCode } from "../utils/generateDossierCode";
+import { openStructuredEvaluation } from "../services/structuredEvaluationPipeline";
+import { triggerBilanAuto } from "../services/bilanAuto/runtime";
+import { getPublicJobOffer, refreshPublicJobOffers, refreshPublicJobOffersIfStale } from "../services/jobOffersSnapshot";
+import { createEvaluationUploadToken, evaluationSubmissionGuard } from "./evaluation";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { adminLabel } from "../services/partnerProfiles";
@@ -136,6 +146,128 @@ const offerInput = z.object({
  * publiées de son pays, un pré-contrôle qui informe sans écarter, et postule avec son accord (5 candidatures actives au plus).
  */
 export const jobOffersRouter = router({
+  // ─── Pages publiques (sans compte) ─────────────────────────────────────────────────────────────
+
+  /** Offres publiées et ouvertes, vue publique (aucun employeur masqué, aucun salaire non publié, aucune note interne). */
+  publicList: publicProcedure.input(z.object({ countryCode: z.string().trim().length(2).optional() }).optional()).query(async ({ input }) => {
+    const offers = await refreshPublicJobOffersIfStale();
+    const wanted = input?.countryCode?.toUpperCase();
+    return wanted ? offers.filter((offer) => offer.countryCode === wanted) : [...offers];
+  }),
+
+  publicDetail: publicProcedure.input(z.object({ reference: z.string().trim().min(6).max(24) })).query(async ({ input }) => {
+    await refreshPublicJobOffersIfStale();
+    const offer = getPublicJobOffer(input.reference);
+    if (offer) return { offer, open: true as const };
+    // Offre clôturée ou retirée : la page reste lisible (lien partagé sur WhatsApp), sans formulaire.
+    try {
+      const db = await getDb();
+      const [row] = db ? await db.select().from(jobOffers).where(eq(jobOffers.reference, input.reference.toUpperCase())).limit(1) : [];
+      if (row && (row.status === "closed" || (row.status === "published" && !isOfferOpen(row)))) return { offer: toPublicJobOffer(row), open: false as const };
+    } catch {
+      // Table absente : traitée comme une offre introuvable.
+    }
+    throw new TRPCError({ code: "NOT_FOUND", message: "Cette offre n'existe pas ou n'est plus en ligne." });
+  }),
+
+  /**
+   * Candidature directe SANS compte : ouvre une fiche candidat (évaluation) dans l'administration, comme le formulaire
+   * d'évaluation gratuite de l'accueil, rattachée à l'offre par evaluations.acquisitionCampaign = « offre:<référence> ».
+   * Le CV se dépose ensuite avec le jeton renvoyé (evaluation.uploadSupportingDocument, type « cv »).
+   */
+  applyDirect: publicProcedure.input(z.object({
+    reference: z.string().trim().min(6).max(24),
+    fullName: z.string().trim().min(2, "Indiquez votre nom complet.").max(255),
+    email: z.string().trim().email("Adresse e-mail invalide.").max(320),
+    whatsappPhone: z.string().trim().min(8, "Numéro WhatsApp invalide.").max(50),
+    nationality: z.string().trim().max(100).optional(),
+    currentCity: z.string().trim().max(100).optional(),
+    currentJobTitle: z.string().trim().min(2, "Indiquez votre métier actuel.").max(150),
+    yearsOfExperience: z.number().int().min(0).max(60),
+    educationLevel: z.string().trim().max(100).optional(),
+    frenchLevel: z.string().trim().max(50).optional(),
+    englishLevel: z.string().trim().max(50).optional(),
+    coverNote: z.string().trim().max(1500).optional(),
+    consent: z.boolean().refine((value) => value === true, "Votre accord est nécessaire pour envoyer la candidature."),
+    acquisitionSource: z.enum(["facebook", "whatsapp", "direct", "other"]).default("direct"),
+    /** Champ piège invisible : rempli seulement par les robots. */
+    website: z.string().max(200).optional(),
+  })).mutation(async ({ input, ctx }) => {
+    evaluationSubmissionGuard.assertAllowed(ctx?.req, input.email);
+    const db = await requireDb();
+    const reference = input.reference.toUpperCase();
+    const [offer] = await guarded(() => db.select().from(jobOffers).where(eq(jobOffers.reference, reference)).limit(1));
+    if (!offer || !isOfferOpen(offer)) throw new TRPCError({ code: "NOT_FOUND", message: "Cette offre n'est plus ouverte aux candidatures. Consultez les autres offres ou faites évaluer votre profil." });
+    if (input.website) {
+      // Robot : réponse identique à un succès, rien n'est enregistré.
+      logger.info("job_offers.direct_application_honeypot", { reference });
+      return { success: true as const, duplicate: false as const, evaluationId: 0, dossierCode: "", documentUploadToken: "", emailSent: false };
+    }
+    const email = input.email.toLowerCase();
+    const campaign = `${JOB_OFFER_CAMPAIGN_PREFIX}${offer.reference}`;
+    const [already] = await db.select({ id: evaluations.id, referenceCode: evaluations.referenceCode }).from(evaluations).where(and(eq(evaluations.email, email), eq(evaluations.acquisitionCampaign, campaign))).limit(1);
+    if (already) return { success: true as const, duplicate: true as const, evaluationId: already.id, dossierCode: already.referenceCode ?? "", documentUploadToken: createEvaluationUploadToken(already.id, email), emailSent: false };
+
+    const countryName = countryNameFr(offer.countryCode);
+    const destination = normalizeDestination({ destinationCountry: countryName, projectType: "travail" });
+    const dossierCode = generateDossierCode();
+    const inserted = await db.insert(evaluations).values({
+      fullName: input.fullName,
+      email,
+      phone: input.whatsappPhone,
+      nationality: input.nationality || undefined,
+      cityOfResidence: input.currentCity || undefined,
+      currentJobTitle: input.currentJobTitle,
+      yearsOfExperience: String(input.yearsOfExperience),
+      educationLevel: input.educationLevel || undefined,
+      frenchLevel: input.frenchLevel || undefined,
+      englishLevel: input.englishLevel || undefined,
+      destinationCategory: destination.destinationCategory,
+      destinationCountry: destination.destinationCountry || countryName,
+      visaType: destination.visaType,
+      projectType: "travail",
+      message: input.coverNote || undefined,
+      projectDetailsJson: JSON.stringify({
+        source: "offre_emploi",
+        jobOffer: { reference: offer.reference, title: offer.title, countryCode: offer.countryCode, city: offer.city, contractType: offer.contractType },
+        destinationCountry: countryName,
+        projectType: "travail",
+        currentCity: input.currentCity,
+        sector: input.currentJobTitle,
+        yearsOfExperience: input.yearsOfExperience,
+        educationLevel: input.educationLevel,
+        languages: [input.frenchLevel ? `Français ${input.frenchLevel}` : "", input.englishLevel ? `Anglais ${input.englishLevel}` : ""].filter(Boolean).join(", "),
+        directApplicationConsentVersion: DIRECT_APPLICATION_CONSENT_VERSION,
+        directApplicationConsentAt: new Date().toISOString(),
+      }),
+      acquisitionSource: input.acquisitionSource,
+      acquisitionCampaign: campaign,
+      referenceCode: dossierCode,
+      reviewDeadline: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      status: "pending",
+    }).$returningId();
+    const evaluationId = inserted[0]?.id;
+    if (!evaluationId) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "La candidature n'a pas pu être enregistrée. Réessayez dans quelques instants." });
+    // Même suite que l'évaluation gratuite : dossier « reçu » ouvert tout de suite, revue humaine, bilan automatique.
+    await openStructuredEvaluation(evaluationId);
+    try {
+      await db.insert(adminNotifications).values({ type: "new_evaluation", title: "Candidature directe à une offre", message: `${input.fullName} — ${offer.reference} — ${offer.title} (sans compte)`.slice(0, 1000), relatedId: `evaluation_${evaluationId}`, targetAdminType: "accompagnement" });
+    } catch {
+      // La notification ne doit jamais faire échouer la candidature.
+    }
+    try {
+      await notifyOwner({ title: `Candidature directe : ${offer.title}`, content: `**Offre :** ${offer.reference} — ${offer.title} (${countryName})\n**Candidat :** ${input.fullName}\n**Métier :** ${input.currentJobTitle} · ${input.yearsOfExperience} an(s)` });
+    } catch {
+      // Service de notification indisponible : la candidature est enregistrée.
+    }
+    const emailSent = await sendEvaluationReceptionEmail({ to: email, fullName: input.fullName, referenceCode: dossierCode, destinationCountry: countryName }).catch(() => false);
+    if (emailSent) await db.update(evaluations).set({ receiptSentAt: new Date() }).where(eq(evaluations.id, evaluationId));
+    triggerBilanAuto(evaluationId);
+    return { success: true as const, duplicate: false as const, evaluationId, dossierCode, documentUploadToken: createEvaluationUploadToken(evaluationId, email), emailSent };
+  }),
+
+  // ─── Espace candidat (avec compte) ─────────────────────────────────────────────────────────────
+
   list: candidateProcedure.input(z.object({ countryCode })).query(({ ctx, input }) => guarded(async () => {
     const db = await requireDb();
     const now = new Date();
@@ -243,7 +375,12 @@ export const jobOffersRouter = router({
     const conditions = [input.status ? eq(jobOffers.status, input.status) : undefined, input.countryCode ? eq(jobOffers.countryCode, input.countryCode) : undefined].filter(Boolean) as ReturnType<typeof eq>[];
     const rows = await db.select().from(jobOffers).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(jobOffers.updatedAt)).limit(200);
     const counts = rows.length ? await db.select({ offerId: jobApplications.offerId, total: sql<number>`count(*)` }).from(jobApplications).where(inArray(jobApplications.offerId, rows.map((row) => row.id))).groupBy(jobApplications.offerId) : [];
-    return rows.map((row) => ({ ...row, applicationsCount: Number(counts.find((item) => item.offerId === row.id)?.total ?? 0) }));
+    const direct = rows.length ? await db.select({ campaign: evaluations.acquisitionCampaign, total: sql<number>`count(*)` }).from(evaluations).where(inArray(evaluations.acquisitionCampaign, rows.map((row) => `${JOB_OFFER_CAMPAIGN_PREFIX}${row.reference}`))).groupBy(evaluations.acquisitionCampaign) : [];
+    return rows.map((row) => ({
+      ...row,
+      applicationsCount: Number(counts.find((item) => item.offerId === row.id)?.total ?? 0),
+      directApplicationsCount: Number(direct.find((item) => item.campaign === `${JOB_OFFER_CAMPAIGN_PREFIX}${row.reference}`)?.total ?? 0),
+    }));
   })),
 
   adminSaveOffer: publicProcedure.input(offerInput).mutation(({ input }) => guarded(async () => {
@@ -269,6 +406,7 @@ export const jobOffersRouter = router({
       await db.update(jobOffers).set({ reference: `OFF-${new Date().getUTCFullYear()}-${String(savedId).padStart(4, "0")}` }).where(eq(jobOffers.id, savedId));
     }
     await audit(db, admin, "job_offer.saved", savedId, `${rest.countryCode} ${rest.title}`);
+    void refreshPublicJobOffers();
     return { id: savedId };
   })),
 
@@ -304,7 +442,56 @@ export const jobOffersRouter = router({
       ...(input.status === "closed" ? { closedAt: now, closeReason: input.closeReason ?? "cancelled" } : {}),
     }).where(eq(jobOffers.id, offer.id));
     await audit(db, admin, "job_offer.status", offer.id, `${offer.status} -> ${input.status}`);
+    // La page publique et le plan du site suivent tout de suite la publication ou la clôture.
+    void refreshPublicJobOffers();
     return { ok: true as const };
+  })),
+
+  /** Candidatures directes sans compte : fiches candidat (évaluations) rattachées aux offres, ouvertes dans le tableau des évaluations. */
+  adminDirectApplications: publicProcedure.input(z.object({ sessionToken: session, offerReference: z.string().trim().max(24).optional() })).query(({ input }) => guarded(async () => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    const condition = input.offerReference ? eq(evaluations.acquisitionCampaign, `${JOB_OFFER_CAMPAIGN_PREFIX}${input.offerReference.toUpperCase()}`) : like(evaluations.acquisitionCampaign, `${JOB_OFFER_CAMPAIGN_PREFIX}%`);
+    const rows = await db.select({
+      id: evaluations.id,
+      referenceCode: evaluations.referenceCode,
+      fullName: evaluations.fullName,
+      email: evaluations.email,
+      phone: evaluations.phone,
+      currentJobTitle: evaluations.currentJobTitle,
+      yearsOfExperience: evaluations.yearsOfExperience,
+      cityOfResidence: evaluations.cityOfResidence,
+      campaign: evaluations.acquisitionCampaign,
+      source: evaluations.acquisitionSource,
+      status: evaluations.status,
+      cvFileUrl: evaluations.cvFileUrl,
+      createdAt: evaluations.createdAt,
+    }).from(evaluations).where(condition).orderBy(desc(evaluations.createdAt)).limit(200);
+    if (rows.length === 0) return [];
+    const references = Array.from(new Set(rows.map((row) => String(row.campaign ?? "").slice(JOB_OFFER_CAMPAIGN_PREFIX.length))));
+    const offers = await db.select({ reference: jobOffers.reference, title: jobOffers.title }).from(jobOffers).where(inArray(jobOffers.reference, references));
+    const cvs = await db.select({ evaluationId: clientDocuments.evaluationId }).from(clientDocuments).where(and(inArray(clientDocuments.evaluationId, rows.map((row) => row.id)), eq(clientDocuments.documentType, "cv")));
+    await audit(db, admin, "job_direct_applications.viewed", input.offerReference ?? "all", `${rows.length} candidature(s) directe(s) consultée(s)`);
+    return rows.map((row) => {
+      const reference = String(row.campaign ?? "").slice(JOB_OFFER_CAMPAIGN_PREFIX.length);
+      return {
+        evaluationId: row.id,
+        candidateRef: `evaluation_${row.id}`,
+        dossierCode: row.referenceCode,
+        fullName: row.fullName,
+        email: row.email,
+        phone: row.phone,
+        currentJobTitle: row.currentJobTitle,
+        yearsOfExperience: row.yearsOfExperience,
+        city: row.cityOfResidence,
+        source: row.source,
+        status: row.status,
+        cvReceived: Boolean(row.cvFileUrl) || cvs.some((item) => item.evaluationId === row.id),
+        offerReference: reference,
+        offerTitle: offers.find((item) => item.reference === reference)?.title ?? "Offre",
+        createdAt: iso(row.createdAt),
+      };
+    });
   })),
 
   adminApplications: publicProcedure.input(z.object({ sessionToken: session, status: z.enum(JOB_APPLICATION_STATUSES).optional(), offerId: z.number().int().positive().optional() })).query(({ input }) => guarded(async () => {

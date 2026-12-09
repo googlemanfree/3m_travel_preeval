@@ -40,6 +40,8 @@ import { clampSeoDescription, clampSeoTitle } from "../client/src/lib/seoText";
 import { PATHWAY_LABELS, ROUTE_TYPE_LABELS, STEP_ACTOR_LABELS, OFFER_REQUIREMENT_LABELS } from "@shared/countryCatalog";
 import { guideCodeForSlug, guideCountryName, guidePath } from "@shared/countryGuides";
 import { getCountryGuide, getCountryGuides, type CountryGuide } from "./services/countryGuidesSnapshot";
+import { getPublicJobOffer, getPublicJobOffers } from "./services/jobOffersSnapshot";
+import { PUBLIC_JOB_OFFERS_PATH, jobOfferLocationLabel, jobOfferSeoDescription, jobOfferSeoTitle, jobPostingStructuredData, referenceFromJobOfferSlug, type PublicJobOffer } from "@shared/publicJobOffers";
 import { LEGAL_ENTITY, LEGAL_IDS_FR, SINCE_STATEMENT_FR } from "@shared/legalIdentity";
 
 const LOCAL_BUSINESS_STRUCTURED_DATA = {
@@ -389,6 +391,7 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/outils/budget-mobilite": { title: `Simulateur de budget de mobilité | ${SITE}`, description: "Estimez le budget de votre mobilité avec vos propres montants : visa, dossier, billet, logement, frais de vie, fonds à justifier. Gratuit, sans compte.", heading: "Simulateur de budget de mobilité", lead: "Outil gratuit : vous saisissez vos montants, le total se calcule devise par devise sur votre appareil, et vous pouvez l'imprimer.", keywords: ["budget mobilité internationale", "combien coûte un visa", "budget études à l'étranger", "fonds à justifier visa", "simulateur budget expatriation"] },
   "/quoi-de-neuf": { title: `Quoi de neuf : changements de règles | ${SITE}`, description: "Les derniers changements de règles, de procédures et de contenu relevés par 3M TRAVEL AGENCY, avec leur date et la page concernée.", heading: "Quoi de neuf", lead: "Les changements de règles et de contenu relevés par notre équipe, avec leur date. Vérifiez toujours auprès de l'autorité concernée.", keywords: ["changement règles visa", "actualités visa", "mises à jour procédures immigration"] },
   "/outils/parcours-mobilite": { title: `Quel parcours de mobilité pour mon projet ? | ${SITE}`, description: "Cinq questions pour trouver la voie adaptée à votre projet (travail, études, séjour, famille), les points à surveiller, par où commencer. Gratuit, sans compte.", heading: "Quel parcours pour mon projet ?", lead: "Outil gratuit : cinq questions, la famille de parcours adaptée, les points d'attention et les premières étapes, sans compte.", keywords: ["quel visa choisir", "parcours de mobilité internationale", "visa travail ou études", "orientation visa", "mobilité internationale"] },
+  "/offres-emploi": { title: `Offres d'emploi à l'international | ${SITE}`, description: "Postes vérifiés par 3M TRAVEL AGENCY en Europe et au Canada pour les candidats d'Afrique. Candidature directe et gratuite, sans création de compte.", keywords: ["offres d'emploi Europe", "emploi Canada Cameroun", "travailler au Luxembourg", "recrutement international Afrique", SITE], heading: "Postes à pourvoir à l'international", lead: "Des postes vérifiés auprès des employeurs et agences de placement. Candidature directe et gratuite, sans création de compte : un conseiller l'examine et vous recontacte." },
   "/pays": { title: `Guides visa par pays | ${SITE}`, description: "Pour chaque pays : étapes du visa travail, études ou visiteur, pièces à préparer, délais et frais, avec la date de vérification.", heading: "Guides visa par pays", lead: "Chaque guide est publié après vérification complète de son contenu, avec la date de vérification." },
   "/ressources": { title: `Bibliothèque de ressources | ${SITE}`, description: "Guides PDF par pays pour le travail, les études et la visite — pages destinations premium et fiches 3M TRAVEL AGENCY.", heading: "Guides par destination", lead: "Choisissez un pays pour consulter tous les guides PDF associés, avec images premium et renvoi vers les sources officielles." },
   "/guide-procedures": { title: `Guide des procédures | ${SITE}`, description: "Bibliothèque PDF des procédures 3M TRAVEL AGENCY : travail, études, visiteur, avec renvoi vers les portails officiels (IRCC, ADEM, France-Visas…).", heading: "Bibliothèque PDF des procédures de mobilité", lead: "Chaque guide publié est rattaché à sa fiche procédure et aux sources officielles à vérifier avant toute démarche." },
@@ -460,6 +463,42 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
 };
 
 const esc = (value: string) => value.replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char] ?? char);
+
+/** Poste publié lu dans l'adresse /offres-emploi/<référence>-<titre> (instantané des offres ouvertes). */
+const jobOfferForPath = (path: string): PublicJobOffer | undefined => {
+  const match = path.match(/^\/offres-emploi\/([^/]+)$/);
+  if (!match) return undefined;
+  const reference = referenceFromJobOfferSlug(match[1]);
+  return reference ? getPublicJobOffer(reference) : undefined;
+};
+
+const jobOfferMetaForPath = (path: string): PublicMeta | undefined => {
+  const offer = jobOfferForPath(path);
+  if (!offer) return undefined;
+  return {
+    title: clampSeoTitle(jobOfferSeoTitle(offer)),
+    description: clampSeoDescription(jobOfferSeoDescription(offer)),
+    keywords: [offer.title, `emploi ${offer.countryName}`, `travailler ${offer.countryName}`, offer.contractLabel, SITE],
+    heading: offer.title,
+    lead: `${offer.contractLabel} à ${jobOfferLocationLabel(offer)} chez ${offer.employer}. ${offer.visaLabel}. Candidature directe et gratuite, sans création de compte.`,
+  };
+};
+
+const jobOfferCardHtml = (offer: PublicJobOffer) => `<li><a href="${esc(offer.path)}">${esc(offer.title)}</a> — ${esc(offer.contractLabel)}, ${esc(jobOfferLocationLabel(offer))}${offer.salaryLabel ? ` — ${esc(offer.salaryLabel)}` : ""}</li>`;
+
+const jobOfferBodyHtml = (offer: PublicJobOffer) => {
+  const languages = offer.languages.map((item) => `${item.lang} ${item.level}`).join(", ");
+  const facts = [
+    ["Lieu", jobOfferLocationLabel(offer)],
+    ["Contrat", `${offer.contractLabel}${offer.contractMonths ? ` (${offer.contractMonths} mois)` : ""}`],
+    ["Visa", offer.visaLabel],
+    ["Salaire", offer.salaryLabel],
+    ["Langues", languages || null],
+    ["Expérience", offer.experienceMinYears ? `${offer.experienceMinYears} an(s) au moins` : null],
+    ["Date limite", offer.applicationDeadline],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  return `<article aria-label="Offre d'emploi ${esc(offer.reference)}"><dl>${facts.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl><h2>Description du poste</h2><p>${esc(offer.description)}</p>${offer.requirements ? `<h2>Profil recherché</h2><p>${esc(offer.requirements)}</p>` : ""}${offer.benefits ? `<h2>Avantages</h2><p>${esc(offer.benefits)}</p>` : ""}<h2>Postuler sans compte</h2><p>Candidature directe et gratuite : nom, WhatsApp, métier, expérience et CV si vous l'avez. Un conseiller 3M examine votre profil et vous recontacte. Aucun frais ne peut vous être demandé pour obtenir ce poste.</p><p>Référence ${esc(offer.reference)} · <a href="${PUBLIC_JOB_OFFERS_PATH}">Toutes les offres</a> · <a href="/?project=travail#evaluation-multi">Faire évaluer mon profil</a></p></article>`;
+};
 const publicPath = (url: string) => {
   const raw = url.split("?")[0] || "/";
   return raw === "/" ? "/" : raw.replace(/\/+$/, "");
@@ -703,6 +742,15 @@ const routeSpecificPrerender = (path: string) => {
   if (path === "/outils/parcours-mobilite") {
     return `<section aria-label="Orientation mobilité"><h2>Cinq questions, une orientation</h2><p>Objectif (travail, études, court séjour, regroupement familial, installation), où vous en êtes, langue, calendrier et fonds : l'outil indique la famille de parcours qui correspond à votre situation, les points à surveiller et les premières étapes. L'orientation est générale et indicative : elle ne garantit ni visa ni délai.</p><p><a href="/#evaluation-multi">Évaluer mon profil</a> · <a href="/outils/liste-de-pieces">Liste des pièces à préparer</a> · <a href="/pays">Guides par pays</a></p></section>`;
   }
+  if (path === PUBLIC_JOB_OFFERS_PATH) {
+    const offers = getPublicJobOffers();
+    const list = offers.length
+      ? `<ul>${offers.map(jobOfferCardHtml).join("")}</ul>`
+      : `<p>Aucun poste ouvert pour le moment. De nouveaux postes sont publiés après vérification de chaque employeur. <a href="/?project=travail#evaluation-multi">Faites évaluer votre profil</a> : votre conseiller vous propose les postes qui vous correspondent dès leur ouverture.</p>`;
+    return `<section aria-label="Postes ouverts"><h2>Postes ouverts</h2>${list}<p>Postuler est gratuit et se fait sans compte. Aucun employeur ni intermédiaire ne peut vous demander d'argent pour obtenir un poste.</p></section>`;
+  }
+  const jobOffer = jobOfferForPath(path);
+  if (jobOffer) return jobOfferBodyHtml(jobOffer);
   if (path === "/pays") {
     const guides =Array.from(getCountryGuides().values()).sort((a, b) => a.name.localeCompare(b.name, "fr"));
     const list = guides.length
@@ -742,7 +790,10 @@ export function getIndexablePublicPaths() {
   const studyArticlePaths = studyDestinationArticles.map((entry) => `/blog/etudes/${entry.slug}`);
   // Uniquement les guides publiés : un pays sans fiche relue n'entre jamais dans le plan du site.
   const guidePaths = Array.from(getCountryGuides().keys()).sort().map((slug) => guidePath(slug));
+  // Uniquement les offres publiées et encore ouvertes.
+  const jobOfferPaths = getPublicJobOffers().map((offer) => offer.path);
   return staticPaths
+    .concat(jobOfferPaths.filter((path) => staticPaths.indexOf(path) === -1))
     .concat(guidePaths.filter((path) => staticPaths.indexOf(path) === -1))
     .concat(destinationPaths.filter((path) => staticPaths.indexOf(path) === -1))
     .concat(englishProcedurePaths.filter((path) => staticPaths.indexOf(path) === -1))
@@ -795,7 +846,8 @@ export function composePublicPrerender(template: string, url: string) {
       };
     }
   }
-  const meta = PUBLIC_PAGES[path] ?? procedurePage ?? evisaPage ?? blogArticle ?? resourceCountryMeta ?? guideMetaForPath(path);
+  const meta = PUBLIC_PAGES[path] ?? procedurePage ?? evisaPage ?? blogArticle ?? resourceCountryMeta ?? guideMetaForPath(path) ?? jobOfferMetaForPath(path);
+  const jobOfferPage = jobOfferForPath(path);
   const isStudyArticle = Boolean(studyArticle);
   const socialType = isStudyArticle ? "article" : "website";
   const privatePath = /^\/(admin|mon-espace|mon-dossier|confirm-email|verify-email-link|verify-email|verify-email-sent|verify-application-email|confirm-email-change|login|panier|document-upload|mes-vols-favoris|flights|payment\/[^/]+|flight-booking\/[^/]+)(?:\/|$)/.test(path);
@@ -809,9 +861,12 @@ export function composePublicPrerender(template: string, url: string) {
   };
   // Une variante courte de fiche procédure (/procedures/france) se déclare
   // toujours comme copie de l’identifiant officiel (/procedures/france-travail).
-  const canonicalPath = !isEnPath && procedureDetail && /^\/(?:procedures|destinations)\//.test(path)
-    ? `/procedures/${procedureDetail.procedure.id}`
-    : path;
+  // Une offre dont le titre a changé garde sa référence : l'ancienne adresse se déclare copie de l'adresse actuelle.
+  const canonicalPath = jobOfferPage
+    ? jobOfferPage.path
+    : !isEnPath && procedureDetail && /^\/(?:procedures|destinations)\//.test(path)
+      ? `/procedures/${procedureDetail.procedure.id}`
+      : path;
   const canonical = `${ORIGIN}${canonicalPath}`;
   // Fiches « formation & travail » : FAQ issue des données publiées (même source que la page affichée).
   const formationSlug = path.match(/^\/procedures\/([^/]+)$/)?.[1];
@@ -953,7 +1008,9 @@ export function composePublicPrerender(template: string, url: string) {
       addressCountry: "CM",
     },
   };
-  const structuredData = path === "/" || path === "/en"
+  const structuredData = jobOfferPage
+    ? { ...jobPostingStructuredData(jobOfferPage, ORIGIN), "@context": "https://schema.org" }
+    : path === "/" || path === "/en"
     ? { "@context": "https://schema.org", "@graph": [
         organizationNode,
         founderPerson,
