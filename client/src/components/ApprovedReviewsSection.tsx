@@ -7,6 +7,8 @@ import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const REVIEWS_PAGE_SIZE = 6;
+/** Hauteur réservée pendant le chargement : proche de la section réelle (≈ 2 560 px sur téléphone, ≈ 1 850 px sur écran large), pour que la page ne saute pas quand les avis arrivent. */
+const REVIEWS_RESERVED_HEIGHT = { "--deferred-min-mobile": "2500px", "--deferred-min": "1800px" } as React.CSSProperties;
 /** Sur téléphone, 3 avis d’abord (la grille de 6 faisait plus de 2 000 px) ; « Voir plus » en ajoute. */
 const initialVisibleReviews = () =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches ? 3 : REVIEWS_PAGE_SIZE;
@@ -305,7 +307,7 @@ export default function ApprovedReviewsSection() {
 
   if (showLoadingSkeleton) {
     return (
-      <div id="approved-reviews-title" className="scroll-mt-24 py-16 px-4 bg-gradient-to-b from-white to-slate-50" aria-busy="true" aria-label={labels.loading} data-testid="approved-reviews-loading">
+      <div id="approved-reviews-title" className="deferred-section-reserve scroll-mt-24 py-16 px-4 bg-gradient-to-b from-white to-slate-50" style={REVIEWS_RESERVED_HEIGHT} aria-busy="true" aria-label={labels.loading} data-testid="approved-reviews-loading">
         <div className="max-w-6xl mx-auto">
           <div className="mx-auto mb-10 max-w-2xl text-center">
             <Skeleton className="mx-auto h-8 w-64" />
