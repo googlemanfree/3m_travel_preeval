@@ -2,6 +2,8 @@ import { GitBranch, ArrowRightLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { procedureLabelForDossier } from "@shared/clientMultiDossier";
+import { CANDIDATE360_WORKFLOW_LABELS, isCandidate360WorkflowStatus } from "@shared/candidate360Workflow";
+import { dossierStatusLabel } from "@shared/dossierStages";
 
 export type SimultaneousProcedureCard = {
   id: string;
@@ -22,6 +24,12 @@ function paymentLabel(status?: string | null): string {
   if (value === "SUCCESS" || value === "PAID" || value === "PAYE") return "Payé";
   if (!value || value === "NOT_PAID" || value === "NON_PAYE") return "Non payé";
   return status || "Paiement";
+}
+
+/** Jamais de code brut à l'écran : étape de pilotage 360 ou statut du dossier source, en français. */
+export function procedureStatusText(status?: string | null, procedureLabel?: string | null): string {
+  if (!status?.trim()) return "—";
+  return isCandidate360WorkflowStatus(status) ? CANDIDATE360_WORKFLOW_LABELS[status] : dossierStatusLabel(status, procedureLabel);
 }
 
 function ProcedureCard({
@@ -74,7 +82,7 @@ function ProcedureCard({
         </div>
         <div>
           <dt className="font-semibold uppercase tracking-wide text-slate-500">Statut</dt>
-          <dd className="mt-0.5 text-slate-800">{card.status || "—"}</dd>
+          <dd className="mt-0.5 text-slate-800">{procedureStatusText(card.status, card.procedureLabel)}</dd>
         </div>
       </dl>
       {card.nextActionLabel ? (

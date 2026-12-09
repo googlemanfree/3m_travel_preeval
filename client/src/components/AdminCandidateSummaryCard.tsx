@@ -174,13 +174,18 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     documents: (data.draft as { documents?: Array<{ type: string; status: string }> }).documents ?? [],
   });
   const busy = review.isPending || previewMutation.isPending || fromCv.isPending;
+  const portraitSource = (data as { portraitSource?: "passport_photo" | "dossier_photo" | "profile_photo" | null }).portraitSource ?? null;
+  const passportAwaiting = Boolean((data as { passportPhotoAwaiting?: boolean }).passportPhotoAwaiting);
+  const PORTRAIT_SOURCE_LABEL = { passport_photo: "photo type passeport déposée par le candidat", dossier_photo: "photo d’identité des pièces du dossier", profile_photo: "photo de profil validée" } as const;
   const portraitMessage = !data.photoShareConsent
     ? "Portrait : non autorisé par le candidat, la fiche part sans photo."
     : data.portraitIncluded
-      ? "Portrait : inclus (photo du dossier, accord du candidat)."
+      ? `Portrait : inclus (${portraitSource ? PORTRAIT_SOURCE_LABEL[portraitSource] : "photo du dossier"}, accord du candidat).${passportAwaiting ? " Une photo type passeport a été demandée : elle remplacera celle-ci dès son dépôt." : ""}`
       : data.portraitAvailable
         ? "Portrait : une photo existe mais elle est illisible (JPEG ou PNG de 5 Mo au plus attendu)."
-        : "Portrait : autorisé par le candidat, mais aucune photo exploitable dans le dossier.";
+        : passportAwaiting
+          ? "Portrait : photo type passeport demandée, en attente du dépôt par le candidat."
+          : "Portrait : autorisé par le candidat, mais aucune photo exploitable. Utilisez « Demander photo passeport » dans l’en-tête de la fiche.";
 
   return <section className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-sm" data-testid="admin-candidate-summary-card">
     <div className="flex flex-wrap items-start justify-between gap-3">

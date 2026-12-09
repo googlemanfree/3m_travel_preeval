@@ -86,6 +86,7 @@ import { PlacementConsentCard } from "@/components/PlacementConsentCard";
 import { CvthequePresenceCard } from "@/components/CvthequePresenceCard";
 import { CandidateOpportunitiesCard } from "@/components/CandidateOpportunitiesCard";
 import { SelectableProfileCard } from "@/components/SelectableProfileCard";
+import { CandidatePlacementSummaryCard } from "@/components/CandidatePlacementSummaryCard";
 import SubmitReview from "@/pages/SubmitReview";
 import CaseDocumentsPanel, { agencyDepositedDocuments, allCaseDocuments } from "@/components/CaseDocumentsPanel";
 import { downloadHrefFor } from "@shared/storedFileUrl";
@@ -1272,6 +1273,8 @@ export default function EvaluationSpace() {
                 </div>
               ) : null}
               <Card className="border-blue-100 bg-white p-5 shadow-sm"><SubmitReview embedded initialFullName={cProfile.fullName} initialEmail={cProfile.email} /></Card>
+              {/* Dossier traité par 3M : fiche synthèse validée et présentations aux recruteurs (masqué tant qu'aucune fiche n'existe). */}
+              <CandidatePlacementSummaryCard />
               {/* Profil sélectionnable, consentement de placement, CVthèque et offres : outils du placement, réservés à la procédure travail. */}
               {workProcedure && (
                 <>

@@ -28,6 +28,7 @@ import { setEvaluationArchived, clearEvaluationArchived, listArchivedEvaluationI
 import { eq, desc, asc, like, or, and, isNull, isNotNull, inArray, gte, sql, count } from "drizzle-orm";
 import { buildDocumentClarificationAnsweredNotification, buildDocumentClarificationHistory, classifyDocumentClarificationDeadline } from "../../shared/documentClarification";
 import { passportPhotoAdminStatus } from "../../shared/passportPhotoRequirement";
+import { toCandidate360WorkflowStatus } from "../../shared/candidate360Workflow";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { assertApplicationCanEnterStatus } from "../utils/applicationGates";
 import { getEnrichedCandidateJourney, journeyStepIndex } from "../../shared/candidateJourneyCatalog";
@@ -4931,8 +4932,10 @@ export const adminRouter = router({
         paymentConfirmed: paymentSnapshot?.status === "SUCCESS" || (sourceRecord as any).initialPaymentStatus === "paid",
       });
       const effectiveJourneyStep = Math.min(Math.max(currentJourneyStep, persistedJourneyIndex), Math.max(0, candidateJourney.steps.length - 1));
+      // Le dossier opérationnel peut porter un statut brut du dossier source : les règles de pilotage lisent l'étape équivalente.
+      const workflowStatusForRules = toCandidate360WorkflowStatus(operationalCase.currentStatus);
       const nextAction = determineCandidate360NextAction({
-        workflowStatus: operationalCase.currentStatus,
+        workflowStatus: workflowStatusForRules,
         paymentStatus: paymentSnapshot?.status,
         pendingDocuments,
         openTasks,
@@ -4945,7 +4948,7 @@ export const adminRouter = router({
         destination,
         visaType: visaTypeForJourney,
         procedureLabel,
-        workflowStatus: operationalCase.currentStatus,
+        workflowStatus: workflowStatusForRules,
         paymentStatus: paymentSnapshot?.status,
         pendingDocuments,
         openTasks,

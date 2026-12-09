@@ -10,6 +10,7 @@ import {
   candidatePlacementConsents,
   candidateFiles,
   candidates,
+  caseDocuments,
   clientNotifications,
   evaluations,
   placementAccessRequests,
@@ -29,7 +30,9 @@ import { ensurePartnerProfileFromRequest } from "../services/partnerProfiles";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, defaultCategoryForOrganizationType, isIntermediaryCategory, organizationTypeForCategory } from "../../shared/partnerModule";
 import { computeSelectableStage, POST_SELECTION_LABELS, resolvePostSelectionStage } from "../../shared/talentCorridor";
 import { getDb } from "../db";
+import { passportPhotoAdminStatus } from "../../shared/passportPhotoRequirement";
 import { sendEmail } from "../_core/email";
+import { escapeBrandHtml, renderBrandedEmailHtml } from "../../shared/brandHtml";
 import { logger } from "../_core/logger";
 import { publicProcedure, router } from "../_core/trpc";
 import { requireValidAdminSession } from "./adminAuth";
@@ -38,7 +41,7 @@ import { beginTwoFactorEnrollment, confirmTwoFactorEnrollment, getTwoFactorStatu
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts, scopedLoginIdentifier } from "../loginAttemptsService";
 import { nextPostSelectionStage, type PostSelectionStage } from "../../shared/talentCorridor";
 import { storageGetSignedUrl, storagePut } from "../storage";
-import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, detectPortrait, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft } from "../services/placementProfileSummary";
+import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSource, detectPortrait, enrichDraftFromEvaluation, fillMissingFromBase, type EvaluationProfileColumns, type PortraitSource, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft } from "../services/placementProfileSummary";
 import { CV_STYLES, styleForCountry } from "../../shared/cvDraft";
 import { generateCvDraft } from "../services/cvDraftGenerator";
 import { CV_DRAFT_MAX_PER_HOUR, createCvDraftLimiter } from "./cvDraft";
@@ -52,21 +55,43 @@ const allowSummaryFromCv = createCvDraftLimiter();
 
 type SummaryDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-/** Portrait du candidat : seulement avec son accord « photo » ; JPEG/PNG reconnus par signature, 5 Mo au plus. */
-async function loadSharedPortrait(db: SummaryDb, candidateId: number, photoConsent: boolean) {
-  if (!photoConsent) return { portrait: null, photoId: null as number | null };
+/** « /manus-storage/<clé> » → clé ; toute autre forme (lien externe, remontée de dossier) est refusée. */
+export function storageKeyFromSiteUrl(url?: string | null): string | null {
+  const match = /^\/manus-storage\/([^?#]+)$/.exec(String(url ?? "").trim());
+  if (!match) return null;
+  const key = decodeURIComponent(match[1]);
+  return key.split("/").some((part) => part === ".." || part === "." || part === "") ? null : key;
+}
+
+/**
+ * Portrait du candidat : seulement avec son accord « photo » ; JPEG/PNG reconnus par signature, 5 Mo au plus.
+ * La photo type passeport demandée par l'administration (photo de profil validée) passe en premier : avant, la fiche ne
+ * regardait que les pièces « photo » du dossier et partait souvent sans photo alors que la photo passeport existait.
+ */
+async function loadSharedPortrait(db: SummaryDb, candidate: { id: number; avatarUrl?: string | null; avatarVerificationStatus?: string | null; avatarVerificationReason?: string | null }, photoConsent: boolean) {
+  const none = { portrait: null, photoId: null as number | string | null, portraitSource: null as PortraitSource | null };
+  if (!photoConsent) return none;
   const photo = (await db.select({ id: candidateFiles.id, key: candidateFiles.fileKey })
     .from(candidateFiles)
-    .where(and(eq(candidateFiles.candidateId, candidateId), eq(candidateFiles.fileType, "photo"), ne(candidateFiles.status, "rejected")))
+    .where(and(eq(candidateFiles.candidateId, candidate.id), eq(candidateFiles.fileType, "photo"), ne(candidateFiles.status, "rejected")))
     .orderBy(desc(candidateFiles.id)).limit(1))[0];
-  if (!photo) return { portrait: null, photoId: null as number | null };
+  const choice = choosePortraitSource({
+    avatarUrl: candidate.avatarUrl,
+    avatarStatus: candidate.avatarVerificationStatus,
+    passportPhotoDeposited: passportPhotoAdminStatus({ avatarVerificationReason: candidate.avatarVerificationReason ?? null, avatarVerificationStatus: candidate.avatarVerificationStatus ?? null }) === "deposited",
+    dossierPhotoId: photo?.id ?? null,
+  });
+  if (!choice) return none;
+  const found = { photoId: choice.ref, portraitSource: choice.source };
   try {
-    const response = await fetch(await storageGetSignedUrl(photo.key), { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return { portrait: null, photoId: photo.id as number | null };
-    return { portrait: detectPortrait(Buffer.from(await response.arrayBuffer())), photoId: photo.id as number | null };
+    // Photo de profil : seule une adresse du stockage du site (« /manus-storage/<clé> ») est lue, jamais une adresse externe.
+    const key = choice.source === "dossier_photo" ? photo?.key ?? null : storageKeyFromSiteUrl(candidate.avatarUrl);
+    if (!key) return { ...found, portrait: null };
+    const response = await fetch(await storageGetSignedUrl(key), { signal: AbortSignal.timeout(8000) });
+    return { ...found, portrait: response.ok ? detectPortrait(Buffer.from(await response.arrayBuffer())) : null };
   } catch (error) {
-    logger.warn("[placementSummary] portrait illisible", { candidateId, error: error instanceof Error ? error.message : String(error) });
-    return { portrait: null, photoId: photo.id as number | null };
+    logger.warn("[placementSummary] portrait illisible", { candidateId: candidate.id, error: error instanceof Error ? error.message : String(error) });
+    return { ...found, portrait: null };
   }
 }
 
@@ -108,21 +133,34 @@ async function ensureSummaryProfile(
   return reloaded;
 }
 
+/** Source complémentaire : une table absente ou une requête en échec n'empêche jamais d'ouvrir la fiche. */
+async function optionalRows<T>(query: PromiseLike<T>, fallback: T): Promise<T> {
+  try { return await query; } catch (error) {
+    logger.warn("[placementSummary] source complémentaire indisponible", { error: error instanceof Error ? error.message : String(error) });
+    return fallback;
+  }
+}
+
 /** Tout ce qui alimente la fiche de synthèse d'un candidat, lu dans le dossier (jamais saisi par l'administrateur). */
 async function loadSummarySources(db: SummaryDb, candidateId: number) {
   const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
   const candidate = (await db.select().from(candidates).where(eq(candidates.id, candidateId)).limit(1))[0];
   if (!profile || !candidate) throw new TRPCError({ code: "NOT_FOUND", message: "Profil de synthèse introuvable." });
   const consent = (await db.select().from(candidatePlacementConsents).where(eq(candidatePlacementConsents.candidateId, candidateId)).limit(1))[0];
-  const [candidateDocs, agencyDocs] = await Promise.all([
+  const [candidateDocs, agencyDocs, caseDocs, latestEvaluation] = await Promise.all([
     db.select({ type: candidateFiles.fileType, name: candidateFiles.fileName, status: candidateFiles.status, comment: candidateFiles.rejectionReason }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)).limit(200),
     db.select({ type: agencyDossierDocuments.documentType, name: agencyDossierDocuments.documentName, status: agencyDossierDocuments.verificationStatus, comment: agencyDossierDocuments.verificationComment }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(eq(agencyDossiers.email, candidate.email)).limit(200),
+    // Pièces des dossiers suivis dans la fiche 360 (dont celles déposées par l'administration) : avant, absentes de la fiche.
+    optionalRows(db.select({ type: caseDocuments.documentType, name: caseDocuments.fileName, status: caseDocuments.reviewStatus }).from(caseDocuments).where(eq(caseDocuments.candidateId, candidateId)).limit(200), [] as Array<{ type: string; name: string; status: string }>),
+    // Bilan le plus récent : complète secteur, expérience, langues, intitulé, parcours et formation quand la fiche dit « À préciser ».
+    optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
   ]);
-  const base = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs] });
+  const rawBase = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs, ...caseDocs] });
+  const base = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
   const photoConsent = consent?.status === "granted" && Boolean(consent.photoShareConsent);
-  const { portrait, photoId } = await loadSharedPortrait(db, candidateId, photoConsent);
+  const { portrait, photoId, portraitSource } = await loadSharedPortrait(db, candidate, photoConsent);
   const sourceFingerprint = fingerprintPlacementSources({ draft: base, fullName: candidate.fullName || "", photoConsent, photoId });
-  return { profile, candidate, consent, base, photoConsent, portrait, photoId, sourceFingerprint };
+  return { profile, candidate, consent, base, photoConsent, portrait, photoId, portraitSource, sourceFingerprint };
 }
 
 /** Résout candidates.id → référence fiche 360° (online_* / agency_*). */
@@ -229,7 +267,90 @@ async function writeCollaborationEvent(
   });
 }
 
+/** Libellé montré au candidat : type d'organisme et pays, jamais le nom de l'organisme (confidentialité des partenaires). */
+export function submissionRecipientLabel(organization: { organizationType: string; country?: string | null }): string {
+  const kind = organization.organizationType === "employer" ? "un employeur" : "une agence de placement";
+  const country = organization.country?.trim();
+  return country ? `${kind} (${country})` : kind;
+}
+
+/** Statut d'une soumission, tel que le candidat le lit dans son espace. */
+export const CANDIDATE_SUBMISSION_STATUS_LABELS: Record<string, string> = {
+  submitted: "Dossier transmis",
+  under_review: "En cours d'étude",
+  shortlisted: "Présélectionné",
+  selected: "Retenu",
+  not_selected: "Non retenu pour ce poste",
+  documents_requested: "Pièces complémentaires demandées",
+  procedure_ready: "Procédure engagée",
+  withdrawn: "Présentation retirée",
+};
+
+async function notifyCandidateOfSubmission(db: SummaryDb, input: { candidateId: number; profileCode: string; organization: { organizationType: string; country?: string | null } }): Promise<boolean> {
+  const recipient = submissionRecipientLabel(input.organization);
+  const title = "Votre dossier a été présenté à un recruteur";
+  const body = `3M a transmis votre fiche synthèse (réf. ${input.profileCode}) à ${recipient}. Vos coordonnées ne sont pas communiquées : toute réponse passe par 3M. Nous vous tiendrons informé(e) de la suite dans votre espace.`;
+  let notified = false;
+  try {
+    await db.insert(clientNotifications).values({ candidateId: input.candidateId, type: "placement_profile_submitted", title, body, actionUrl: "/mon-espace", isRead: false });
+    notified = true;
+  } catch (error) {
+    logger.error("placement_portal.submission_notification_failed", { candidateId: input.candidateId }, error);
+  }
+  try {
+    const candidate = (await db.select({ email: candidates.email, fullName: candidates.fullName }).from(candidates).where(eq(candidates.id, input.candidateId)).limit(1))[0];
+    if (candidate?.email) {
+      const firstName = (candidate.fullName || "").trim().split(/\s+/)[0] || "";
+      await sendEmail({
+        to: candidate.email,
+        subject: "3M TRAVEL AGENCY — Votre dossier a été présenté à un recruteur",
+        html: renderBrandedEmailHtml({
+          title,
+          reference: input.profileCode,
+          preheader: `Votre fiche synthèse a été transmise à ${recipient}.`,
+          bodyHtml: `<p>Bonjour${firstName ? ` ${escapeBrandHtml(firstName)}` : ""},</p><p>Bonne nouvelle : après traitement de votre dossier, 3M a transmis votre <strong>fiche synthèse</strong> à <strong>${escapeBrandHtml(recipient)}</strong>.</p><p>Vos coordonnées ne sont pas communiquées : toute réponse passe par 3M, et nous vous informerons de chaque étape dans votre espace.</p>`,
+          cta: { label: "Suivre mon dossier", url: "https://www.3mtravelagency.com/mon-espace" },
+          noteHtml: "Cette présentation ne vaut pas promesse d'embauche : la décision appartient au recruteur.",
+        }),
+      });
+    }
+  } catch (error) {
+    logger.error("placement_portal.submission_email_failed", { candidateId: input.candidateId }, error);
+  }
+  return notified;
+}
+
 export const placementPortalRouter = router({
+  /** Espace candidat : sa fiche synthèse traitée (la même que celle remise aux recruteurs) et l'historique de ses présentations. */
+  getMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
+    const candidateId = verifyCandidateToken(input.candidateToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
+    const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
+    if (!profile) return { state: "none" as const, profileCode: null, validatedAt: null, pdfAvailable: false, submissions: [] };
+    const submissions = await db.select({ id: placementProfileSubmissions.id, status: placementProfileSubmissions.status, submittedAt: placementProfileSubmissions.submittedAt, organizationType: placementOrganizations.organizationType, country: placementOrganizations.country })
+      .from(placementProfileSubmissions).innerJoin(placementOrganizations, eq(placementProfileSubmissions.organizationId, placementOrganizations.id))
+      .where(eq(placementProfileSubmissions.profileId, profile.id)).orderBy(desc(placementProfileSubmissions.submittedAt)).limit(30);
+    // Seule une fiche validée est montrée : un brouillon ou une fiche « à revalider » reste interne à l'équipe.
+    const state = profile.summaryStatus === "approved" && profile.summaryPdfKey ? "processed" as const : "in_progress" as const;
+    return {
+      state,
+      profileCode: profile.profileCode,
+      validatedAt: state === "processed" ? profile.summaryValidatedAt : null,
+      pdfAvailable: state === "processed",
+      submissions: submissions.map((row) => ({ id: row.id, submittedAt: row.submittedAt, recipient: submissionRecipientLabel(row), statusLabel: CANDIDATE_SUBMISSION_STATUS_LABELS[row.status] ?? "Dossier transmis" })),
+    };
+  }),
+
+  downloadMyPlacementSummary: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
+    const candidateId = verifyCandidateToken(input.candidateToken);
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
+    const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
+    if (!profile || profile.summaryStatus !== "approved" || !profile.summaryPdfKey) throw new TRPCError({ code: "NOT_FOUND", message: "Votre fiche synthèse n'est pas encore validée par l'équipe 3M." });
+    return { url: await storageGetSignedUrl(profile.summaryPdfKey), filename: `fiche-synthese-${profile.profileCode}.pdf` };
+  }),
+
   getMyConsent: publicProcedure.input(z.object({ candidateToken: z.string().min(20) })).query(async ({ input }) => {
     const candidateId = verifyCandidateToken(input.candidateToken);
     const db = await getDb();
@@ -279,11 +400,13 @@ export const placementPortalRouter = router({
       procedure: input.procedureHint,
     });
     const sources = await loadSummarySources(db, input.candidateId);
-    const { profile, base, sourceFingerprint, portrait, photoId } = sources;
+    const { profile, base, sourceFingerprint, portrait, photoId, portraitSource } = sources;
     // Brouillon de travail = ce que l'administrateur a déjà relu (s'il existe) ; les faits du dossier (identité externe, pièces) sont toujours recalculés.
     let draft = base;
     if (profile.summaryDraft) {
       try { draft = normalizePlacementSummaryDraft(JSON.parse(profile.summaryDraft), base); } catch { draft = base; }
+      // Brouillon non encore validé : les rubriques restées vides sont reprises du bilan (le texte relu n'est jamais remplacé).
+      if (profile.summaryStatus !== "approved") draft = fillMissingFromBase(draft, base);
     }
     const sourcesChanged = profile.summaryFingerprint !== sourceFingerprint;
     let status = profile.summaryStatus;
@@ -304,6 +427,8 @@ export const placementPortalRouter = router({
       photoShareConsent: sources.photoConsent,
       portraitAvailable: photoId !== null,
       portraitIncluded: portrait !== null,
+      portraitSource,
+      passportPhotoAwaiting: passportPhotoAdminStatus({ avatarVerificationReason: sources.candidate.avatarVerificationReason ?? null, avatarVerificationStatus: sources.candidate.avatarVerificationStatus ?? null }) === "awaiting",
       profileCode: profile.profileCode,
       submissionCount,
       reviewedBy: admin.email,
@@ -759,7 +884,9 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
     const result = await db.insert(placementProfileSubmissions).values({ profileId: profile[0].id, organizationId: organization[0].id, submittedByAdminId: admin.id, adminNote: input.adminNote ?? null });
     const submissionId = Number((result as any)[0]?.insertId ?? 0);
     await db.insert(placementSubmissionEvents).values({ submissionId, actorType: "admin", actorId: admin.id, action: "profile_submitted", note: "Profil anonymisé transmis à une organisation vérifiée." });
-    return { submissionId };
+    // Le candidat est prévenu à chaque présentation (espace + e-mail). Un échec d'envoi ne bloque jamais la soumission.
+    const candidateNotified = await notifyCandidateOfSubmission(db, { candidateId: profile[0].candidateId, profileCode: profile[0].profileCode, organization: organization[0] });
+    return { submissionId, candidateNotified };
   }),
 
   employerLogin: publicProcedure.input(z.object({ email: z.string().email().max(320), password: z.string().min(1).max(128), twoFactorCode: z.string().trim().min(6).max(32).optional() })).mutation(async ({ input }) => {

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ChevronRight, CircleDashed } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, CircleDashed, FileText } from "lucide-react";
 import { buildDossierCockpit, type CockpitInput, type CockpitTab } from "@shared/dossierCockpit";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -11,7 +11,7 @@ const STATE_STYLE = {
 } as const;
 
 /** « Ce qui bloque ce dossier » : avancement, points bloquants nommés, et un bouton pour aller les lever. */
-export function ActiveDossierCockpit({ input, onGoTo, tracking }: { input: CockpitInput; onGoTo: (tab: CockpitTab) => void; /** Lien de suivi à remettre au client (absent : non proposé). */ tracking?: { sessionToken: string; candidateId: string; fullName: string; phone?: string | null } }) {
+export function ActiveDossierCockpit({ input, onGoTo, tracking, onOpenSummary }: { input: CockpitInput; onGoTo: (tab: CockpitTab) => void; /** Ouvre la fiche synthèse candidat (PDF employeur / agence de placement) de la fiche 360. */ onOpenSummary?: () => void; /** Lien de suivi à remettre au client (absent : non proposé). */ tracking?: { sessionToken: string; candidateId: string; fullName: string; phone?: string | null } }) {
   const cockpit = buildDossierCockpit(input);
   const blockers = cockpit.blockers;
   return (
@@ -44,7 +44,14 @@ export function ActiveDossierCockpit({ input, onGoTo, tracking }: { input: Cockp
           </li>
         ))}
       </ul>
-      {tracking && <TrackingLinkButton {...tracking} />}
+      <div className="flex flex-wrap items-center gap-2">
+        {onOpenSummary && (
+          <Button type="button" size="sm" variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-900 hover:bg-indigo-100" onClick={onOpenSummary} data-testid="cockpit-open-candidate-summary">
+            <FileText className="mr-1 h-3.5 w-3.5" aria-hidden="true" />Fiche synthèse candidat (PDF employeur)
+          </Button>
+        )}
+        {tracking && <TrackingLinkButton {...tracking} />}
+      </div>
     </section>
   );
 }

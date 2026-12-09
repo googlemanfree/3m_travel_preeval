@@ -121,6 +121,73 @@ export function buildPlacementSummaryDraft(input: PlacementSummaryInput): Placem
   };
 }
 
+/** Réponses du bilan (colonnes de l'évaluation) utiles à la fiche. Toutes facultatives. */
+export type EvaluationProfileColumns = Partial<Record<
+  "educationLevel" | "diplomaTitle" | "fieldOfStudy" | "graduationYear" | "employmentStatus" | "currentJobTitle" | "yearsOfExperience" | "industrySector" | "mainTasks" | "frenchLevel" | "englishLevel" | "languageTestsTaken",
+  string | null | undefined
+>>;
+
+const isPlaceholder = (value?: string | null) => !value || !value.trim() || /^(à|a) préciser$/i.test(value.trim());
+const col = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * Complète la fiche avec ce que le candidat a déclaré dans son bilan, sans jamais écraser une valeur existante :
+ * secteur, expérience, langues, intitulé, parcours et formation. Évite les « À préciser » quand le bilan contient la réponse.
+ */
+export function enrichDraftFromEvaluation(draft: PlacementSummaryDraft, columns: EvaluationProfileColumns | null | undefined): PlacementSummaryDraft {
+  if (!columns) return draft;
+  const next: PlacementSummaryDraft = { ...draft };
+  const sector = col(columns.industrySector);
+  const years = col(columns.yearsOfExperience);
+  const job = col(columns.currentJobTitle);
+  const tasks = col(columns.mainTasks);
+  if (isPlaceholder(next.sector) && sector) next.sector = sanitizeSummaryText(sector);
+  if (isPlaceholder(next.experience) && years) next.experience = sanitizeSummaryText(/^\d+([.,]\d+)?$/.test(years) ? `${years} an${Number(years.replace(",", ".")) >= 2 ? "s" : ""}` : years);
+  const languages = [col(columns.frenchLevel) && `Français ${col(columns.frenchLevel)}`, col(columns.englishLevel) && `Anglais ${col(columns.englishLevel)}`, col(columns.languageTestsTaken) && `Tests : ${col(columns.languageTestsTaken)}`].filter(Boolean).join(" · ");
+  if (isPlaceholder(next.languages) && languages) next.languages = sanitizeSummaryText(languages);
+  if (!next.headline && job) next.headline = sanitizeSummaryText(job, "", 160);
+  if (!next.experiences?.length && job) {
+    next.experiences = [sanitizeSummaryText(`${job}${sector ? ` - ${sector}` : ""}${tasks ? ` : ${tasks}` : ""}`, "", 420)];
+  }
+  const diploma = col(columns.diplomaTitle) || col(columns.educationLevel);
+  if (!next.education?.length && diploma) {
+    const field = col(columns.fieldOfStudy);
+    const year = col(columns.graduationYear);
+    next.education = [sanitizeSummaryText(`${diploma}${field && field !== diploma ? ` - ${field}` : ""}${year ? ` (${year})` : ""}`, "", 240)];
+  }
+  return next;
+}
+
+/** Rubriques facultatives absentes du brouillon relu : reprises de la base (bilan) sans toucher au texte de l'administrateur. */
+export function fillMissingFromBase(draft: PlacementSummaryDraft, base: PlacementSummaryDraft): PlacementSummaryDraft {
+  return {
+    ...draft,
+    ...(!draft.headline && base.headline ? { headline: base.headline } : {}),
+    ...(!draft.experiences?.length && base.experiences?.length ? { experiences: base.experiences } : {}),
+    ...(!draft.education?.length && base.education?.length ? { education: base.education } : {}),
+    ...(isPlaceholder(draft.sector) && !isPlaceholder(base.sector) ? { sector: base.sector } : {}),
+    ...(isPlaceholder(draft.experience) && !isPlaceholder(base.experience) ? { experience: base.experience } : {}),
+    ...(isPlaceholder(draft.languages) && !isPlaceholder(base.languages) ? { languages: base.languages } : {}),
+  };
+}
+
+/** Origine de la photo imprimée sur la fiche. */
+export type PortraitSource = "passport_photo" | "dossier_photo" | "profile_photo";
+
+/**
+ * Choix de la photo (toujours sous réserve de l'accord « photo » du candidat) :
+ * 1. la photo type passeport demandée par l'administration et déposée par le candidat (photo de profil validée) ;
+ * 2. une photo d'identité déposée parmi les pièces du dossier ;
+ * 3. à défaut, la photo de profil validée (portrait vérifié).
+ */
+export function choosePortraitSource(input: { avatarUrl?: string | null; avatarStatus?: string | null; passportPhotoDeposited: boolean; dossierPhotoId?: number | null }): { source: PortraitSource; ref: number | string } | null {
+  const avatarOk = Boolean(input.avatarUrl) && input.avatarStatus === "verified";
+  if (avatarOk && input.passportPhotoDeposited) return { source: "passport_photo", ref: `avatar:${input.avatarUrl}` };
+  if (input.dossierPhotoId) return { source: "dossier_photo", ref: input.dossierPhotoId }; // même empreinte qu'avant pour les fiches déjà validées
+  if (avatarOk) return { source: "profile_photo", ref: `avatar:${input.avatarUrl}` };
+  return null;
+}
+
 // ---- Brouillon relu par l'administrateur ---------------------------------------------------------------------------
 
 const shortText = (max: number) => z.string().trim().max(max).optional();
@@ -190,7 +257,7 @@ export function fingerprintPlacementSummary(draft: PlacementSummaryDraft) {
  * Empreinte des SOURCES de la fiche (dossier, pièces, accord photo, photo disponible). Elle ne dépend pas des
  * corrections de l'administrateur : une fiche validée repasse « à revalider » seulement si le dossier a changé.
  */
-export function fingerprintPlacementSources(input: { draft: PlacementSummaryDraft; fullName: string; photoConsent: boolean; photoId: number | null }) {
+export function fingerprintPlacementSources(input: { draft: PlacementSummaryDraft; fullName: string; photoConsent: boolean; photoId: number | string | null }) {
   const sources = {
     fullName: input.fullName,
     destination: input.draft.destination,
@@ -504,10 +571,18 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
       if (draft.documents.length === 0) {
         paragraph("Aucune pièce référencée pour le moment.", 10, textWidthFull, 5, MUTED);
       } else {
-        for (const document of draft.documents) {
+        // Deux colonnes : la liste des pièces tient sur la page au lieu de déborder sur une seconde page presque vide.
+        const column = textWidthFull / 2;
+        for (let index = 0; index < draft.documents.length; index += 2) {
           ensureRoom(5.5);
-          write(document.type, margin, 10, "normal", INK);
-          write(document.status, margin + 70, 10, "bold", document.status === "Validé" ? [21, 128, 61] : document.status === "À corriger" ? [185, 28, 28] : [180, 83, 9]);
+          draft.documents.slice(index, index + 2).forEach((document, offset) => {
+            const x = margin + offset * column;
+            const statusX = x + Math.min(55, column - 22);
+            pdf.setFont("helvetica", "normal"); pdf.setFontSize(10);
+            const label = (pdf.splitTextToSize(pdfSafe(document.type), statusX - x - 3) as string[])[0] ?? "";
+            write(label, x, 10, "normal", INK);
+            write(document.status, statusX, 10, "bold", document.status === "Validé" ? [21, 128, 61] : document.status === "À corriger" ? [185, 28, 28] : [180, 83, 9]);
+          });
           y += 5.5;
         }
       }
@@ -515,7 +590,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
   };
   for (const section of plan.order) sections[section]();
 
-  y += 8;
+  y += 4;
   paragraph("Contact : 3M TRAVEL AGENCY uniquement. Les coordonnées du candidat sont transmises par l'agence.", 8.5, textWidthFull, 4, MUTED);
   applyLetterhead(pdf, letterhead);
 
