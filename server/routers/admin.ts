@@ -4,6 +4,7 @@
  */
 
 import { isJunkMessage, JUNK_MESSAGE_ERROR } from "../../shared/messageQuality";
+import { ADMIN_AUTO_VALIDATION_NOTE, ADMIN_DEPOSIT_COMMENT, ADMIN_RECEIPT_COMMENT } from "../../shared/adminDeposit";
 import { resolveProcedureKind } from "../../shared/procedureKind";
 import { isActivatedStatus } from "../../shared/candidateStatus";
 import { publicProcedure, router } from "../_core/trpc";
@@ -4167,7 +4168,7 @@ export const adminRouter = router({
         const [dossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, input.agencyDossierId)).limit(1);
         if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Pré-dossier agence introuvable." });
         const stored = await storagePut(`agency-dossiers/${input.agencyDossierId}/documents/${Date.now()}-${safeName}`, buffer, input.mimeType);
-        const [inserted] = await db.insert(agencyDossierDocuments).values({ dossierId: input.agencyDossierId, documentType: input.fileType, documentName: safeName, documentUrl: stored.url, fileSize: buffer.length, source: "admin_upload", uploadedBy: admin.email || "admin", verificationStatus: "pending" }).$returningId();
+        const [inserted] = await db.insert(agencyDossierDocuments).values({ dossierId: input.agencyDossierId, documentType: input.fileType, documentName: safeName, documentUrl: stored.url, fileSize: buffer.length, source: "admin_upload", uploadedBy: admin.email || "admin", verificationStatus: "verified", verificationComment: ADMIN_AUTO_VALIDATION_NOTE }).$returningId();
         await db.insert(agencyDossierHistory).values({ dossierId: input.agencyDossierId, action: "document_uploaded", changedBy: admin.email || "admin", oldValue: null, newValue: JSON.stringify({ documentId: inserted.id, documentType: input.fileType, documentName: safeName, source: "admin_upload" }), details: "Document remis en agence et rattaché au pré-dossier sélectionné" });
         if (input.receiptDataUrl) {
           const receiptMatch = input.receiptDataUrl.match(/^data:application\/pdf;base64,(.+)$/);
@@ -4175,7 +4176,7 @@ export const adminRouter = router({
           const receiptBuffer = Buffer.from(receiptMatch[1], "base64");
           if (!receiptBuffer.length || receiptBuffer.length > 10 * 1024 * 1024 || !receiptBuffer.subarray(0, 4).equals(Buffer.from("%PDF"))) throw new TRPCError({ code: "BAD_REQUEST", message: "Décharge PDF invalide ou trop volumineuse." });
           const receiptStored = await storagePut(`agency-dossiers/${input.agencyDossierId}/receipts/${Date.now()}-receipt.pdf`, receiptBuffer, "application/pdf");
-          const [receipt] = await db.insert(agencyDossierDocuments).values({ dossierId: input.agencyDossierId, documentType: "decharge_remise_main_propre", documentName: input.receiptFileName || `Decharge-${safeName}.pdf`, documentUrl: receiptStored.url, fileSize: receiptBuffer.length, source: "admin_upload", uploadedBy: admin.email || "admin", verificationStatus: "pending" }).$returningId();
+          const [receipt] = await db.insert(agencyDossierDocuments).values({ dossierId: input.agencyDossierId, documentType: "decharge_remise_main_propre", documentName: input.receiptFileName || `Decharge-${safeName}.pdf`, documentUrl: receiptStored.url, fileSize: receiptBuffer.length, source: "admin_upload", uploadedBy: admin.email || "admin", verificationStatus: "verified", verificationComment: ADMIN_AUTO_VALIDATION_NOTE }).$returningId();
           await db.insert(agencyDossierHistory).values({ dossierId: input.agencyDossierId, action: "receipt_generated", changedBy: admin.email || "admin", oldValue: null, newValue: JSON.stringify({ documentId: receipt.id, sourceDocumentId: inserted.id }), details: "Décharge générée pour le document remis en agence" });
         }
         let publishedToClient = 0;
@@ -4206,8 +4207,8 @@ export const adminRouter = router({
         fileKey: stored.key,
         fileSizeBytes: buffer.length,
         mimeType: input.mimeType,
-        status: "uploaded",
-        correctionComment: `Document déposé par l’administration (${admin.email || "administrateur"}).`,
+        status: "verified",
+        correctionComment: `${ADMIN_DEPOSIT_COMMENT} (${admin.email || "administrateur"}). ${ADMIN_AUTO_VALIDATION_NOTE}`,
         extractedData: input.recognition ? JSON.stringify({ source: "admin_ai_suggestion", ...input.recognition }) : null,
       });
       let receiptUrl: string | null = null;
@@ -4226,8 +4227,8 @@ export const adminRouter = router({
           fileKey: receiptStored.key,
           fileSizeBytes: receiptBuffer.length,
           mimeType: "application/pdf",
-          status: "uploaded",
-          correctionComment: `Décharge automatique du document remis en main propre (document source #${Number(insertedDocument[0]?.insertId || 0)}).`,
+          status: "verified",
+          correctionComment: `${ADMIN_RECEIPT_COMMENT} (document source #${Number(insertedDocument[0]?.insertId || 0)}).`,
           extractedData: JSON.stringify({ source: "agency_handover_receipt", sourceDocumentId: Number(insertedDocument[0]?.insertId || 0), sourceDocumentName: input.fileName }),
         });
       }

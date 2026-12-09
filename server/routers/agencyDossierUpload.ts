@@ -8,6 +8,7 @@ import { sdk } from "../_core/sdk";
 import { agencyDossiers, agencyDossierDocuments, agencyDossierHistory } from "../../drizzle/schema";
 import { notifyDocumentSubmission } from "../services/documentSubmissionNotification";
 import { publishAgencyDocumentsToCase } from "../services/publishAgencyDocumentsToCase";
+import { ADMIN_AUTO_VALIDATION_NOTE } from "../../shared/adminDeposit";
 
 interface MulterRequest extends Request {
   file?: Express.Multer.File;
@@ -98,7 +99,8 @@ export function registerAgencyDossierUploadRoute(app: Express): void {
         fileSize: file.size,
         source: "agency_scan",
         uploadedBy: user.email || "admin",
-        verificationStatus: "pending",
+        verificationStatus: "verified",
+        verificationComment: ADMIN_AUTO_VALIDATION_NOTE,
       }).$returningId();
 
       await db.insert(agencyDossierHistory).values({
@@ -153,7 +155,7 @@ export function registerAgencyDossierUploadRoute(app: Express): void {
           documentName: safeName,
           documentUrl: stored.url,
           fileSize: file.size,
-          verificationStatus: "pending",
+          verificationStatus: "verified",
           source: "agency_scan",
           uploadedBy: user.email || "admin",
         },

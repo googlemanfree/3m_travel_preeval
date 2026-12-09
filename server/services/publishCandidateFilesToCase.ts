@@ -16,6 +16,7 @@ import {
 import type { getDb } from "../db";
 import { ensureRequirementsForDocuments } from "./caseDocumentRequirements";
 import { fileKeyFromDocumentUrl } from "./publishAgencyDocumentsToCase";
+import { ADMIN_AUTO_VALIDATION_NOTE, isAdminDepositedCandidateFile } from "../../shared/adminDeposit";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -228,6 +229,12 @@ export async function publishCandidateFilesToCase(
     const fileKey = (file.fileKey && String(file.fileKey).trim()) || fileKeyFromDocumentUrl(file.fileUrl);
     const nameKey = `${fold(displayType)}::${fold(file.fileName)}`;
     const matchedExisting = (fileKey && existingKeys.get(fileKey)) || existingNames.get(nameKey) || null;
+    // Pièce déposée par l'administration : validée d'office et attribuée à l'agence (jamais au candidat), y compris les dépôts plus anciens.
+    const depositedByAdmin = isAdminDepositedCandidateFile(file);
+    if (depositedByAdmin && String(file.status ?? "").toLowerCase() === "uploaded") {
+      await db.update(candidateFiles).set({ status: "verified" }).where(eq(candidateFiles.id, file.id));
+      file.status = "verified";
+    }
     const reviewStatus = mapCandidateFileStatusToReviewStatus(file.status);
 
     if (matchedExisting) {
@@ -245,8 +252,9 @@ export async function publishCandidateFilesToCase(
           .update(caseDocuments)
           .set({
             reviewStatus,
-            reviewNote: statusNote,
+            reviewNote: depositedByAdmin && reviewStatus === "approved" ? ADMIN_AUTO_VALIDATION_NOTE : statusNote,
             reviewedAt: reviewStatus === "approved" || reviewStatus === "rejected" ? new Date() : null,
+            ...(depositedByAdmin ? { uploadedByRole: "admin" as const } : {}),
           })
           .where(eq(caseDocuments.id, matchedExisting.id));
         matchedExisting.reviewStatus = reviewStatus;
@@ -292,10 +300,11 @@ export async function publishCandidateFilesToCase(
       fileKey,
       mimeType: file.mimeType ?? null,
       fileSizeBytes: file.fileSizeBytes ?? null,
-      uploadedByRole: "candidate",
+      uploadedByRole: depositedByAdmin ? "admin" : "candidate",
       reviewStatus,
-      reviewNote: file.correctionComment
-        || "Document déposé par le candidat et synchronisé dans le coffre du dossier.",
+      reviewNote: depositedByAdmin
+        ? ADMIN_AUTO_VALIDATION_NOTE
+        : file.correctionComment || "Document déposé par le candidat et synchronisé dans le coffre du dossier.",
       versionNo: versionRows.length + 1,
       uploadedAt: file.uploadedAt ?? new Date(),
       reviewedAt: reviewStatus === "approved" || reviewStatus === "rejected" ? new Date() : null,
