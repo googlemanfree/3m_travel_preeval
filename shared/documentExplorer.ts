@@ -3,6 +3,8 @@
  * partagée pour que les deux côtés rangent les pièces exactement de la même façon.
  */
 
+import { effectiveDepositStatus, isAdminDepositedCandidateFile } from "./adminDeposit";
+
 export type ExplorerFolderId = "identite" | "etudes" | "professionnel" | "justificatifs" | "agence" | "paiements" | "autres";
 
 export const EXPLORER_FOLDERS: Array<{ id: ExplorerFolderId; label: string; hint: string }> = [
@@ -110,12 +112,17 @@ export function normalizeExplorerItems(rows: Array<Record<string, any>>, prefix 
     const name = String(row.fileName ?? row.documentName ?? row.name ?? "Document");
     const type = String(row.documentType ?? row.fileType ?? row.type ?? "autre");
     const source = String(row.source ?? row.documentSource ?? row.uploadedByRole ?? "");
-    const origin: ExplorerItem["origin"] = /agency|admin|advisor|conseiller|agence/i.test(source) ? "agency" : /candidate|candidat|client/i.test(source) ? "candidate" : "unknown";
+    // Un dépôt de l'administration dans les pièces du candidat n'a pas de colonne « source » : on le reconnaît à son marquage.
+    const adminMarked = isAdminDepositedCandidateFile({ correctionComment: row.correctionComment, extractedData: row.extractedData });
+    const origin: ExplorerItem["origin"] = adminMarked || /agency|admin|advisor|conseiller|agence/i.test(source) ? "agency" : /candidate|candidat|client/i.test(source) ? "candidate" : "unknown";
+    // Remis ou scanné par l'agence : validé d'office (sauf refus d'un conseiller), même pour les dépôts d'avant cette règle.
+    const rawStatus = toStatus(row.reviewStatus ?? row.verificationStatus ?? row.status);
+    const status = effectiveDepositStatus<ExplorerStatus>(rawStatus, origin === "agency", "verified") ?? rawStatus;
     return {
       key: typeof row.explorerKey === "string" && row.explorerKey ? row.explorerKey : `${prefix}-${row.id ?? index}-${name}`,
       name,
       type,
-      status: toStatus(row.reviewStatus ?? row.verificationStatus ?? row.status),
+      status,
       url: (row.documentUrl ?? row.fileUrl ?? row.url ?? null) || null,
       sizeBytes: Number(row.fileSizeBytes ?? row.fileSize ?? row.sizeBytes ?? 0) || null,
       date: toIso(row.uploadedAt ?? row.createdAt ?? row.date),
@@ -125,7 +132,10 @@ export function normalizeExplorerItems(rows: Array<Record<string, any>>, prefix 
   });
 }
 
-/** Retire les doublons évidents (même nom, même taille) en gardant le plus récent. */
+/**
+ * Retire les doublons évidents : même nom, même taille et même adresse (on garde le plus récent) ; et la copie du coffre du dossier qui
+ * n'a pas de taille quand la pièce d'origine, même nom et même jour, en a une (c'est la même pièce vue par deux listes).
+ */
 export function dedupeExplorerItems(items: ExplorerItem[]): ExplorerItem[] {
   const seen = new Map<string, ExplorerItem>();
   for (const item of items) {
@@ -133,7 +143,10 @@ export function dedupeExplorerItems(items: ExplorerItem[]): ExplorerItem[] {
     const existing = seen.get(key);
     if (!existing || (item.date ?? "") > (existing.date ?? "")) seen.set(key, item);
   }
-  return Array.from(seen.values());
+  const unique = Array.from(seen.values());
+  const sameDay = (item: ExplorerItem) => `${fold(item.name)}|${(item.date ?? "").slice(0, 10)}`;
+  const withSize = new Set(unique.filter((item) => item.sizeBytes).map(sameDay));
+  return unique.filter((item) => item.sizeBytes || !withSize.has(sameDay(item)));
 }
 
 export function formatExplorerSize(bytes: number | null): string {

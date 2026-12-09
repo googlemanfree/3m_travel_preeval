@@ -23,6 +23,7 @@ import { buildCountryProcedureDocumentChecklist } from "../../shared/countryProc
 import type { getDb } from "../db";
 import { notifyAgencyDocumentsPublishedWhatsApp } from "./clientWhatsAppNotify";
 import { seedCountryProcedureChecklist } from "./seedCountryProcedureCase";
+import { ADMIN_AUTO_VALIDATION_NOTE, isAgencyDepositedSource } from "../../shared/adminDeposit";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -319,6 +320,11 @@ export async function publishAgencyDocumentsToCase(
     const fileKey = fileKeyFromDocumentUrl(doc.documentUrl);
     const nameKey = `${fold(displayType)}::${fold(doc.documentName)}`;
     const matchedExisting = (fileKey && existingKeys.get(fileKey)) || existingNames.get(nameKey) || null;
+    // Remise ou scannée par l'agence : validée d'office (sauf refus d'un conseiller), y compris les pièces déposées avant cette règle.
+    if (isAgencyDepositedSource(doc.source) && String(doc.verificationStatus ?? "").toLowerCase() === "pending") {
+      await db.update(agencyDossierDocuments).set({ verificationStatus: "verified", verificationComment: doc.verificationComment || ADMIN_AUTO_VALIDATION_NOTE }).where(eq(agencyDossierDocuments.id, doc.id));
+      doc.verificationStatus = "verified";
+    }
     const reviewStatus = mapAgencyVerificationToReviewStatus(doc.verificationStatus);
 
     if (matchedExisting) {
