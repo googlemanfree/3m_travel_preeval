@@ -22,7 +22,7 @@ export default function DestinationFormationPage({ slug }: DestinationFormationP
 
   useEffect(() => {
     if (!destination) return;
-    document.title = clampSeoTitle(`${destination.name} : formation & travail qualifié | 3M TRAVEL AGENCY`);
+    document.title = clampSeoTitle(`${destination.name} : formation et travail | 3M TRAVEL AGENCY`);
     document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute(
       "content",
       clampSeoDescription(`${destination.dispositif} Repères sur le visa, les secteurs porteurs et l'accompagnement 3M TRAVEL AGENCY depuis Yaoundé pour ${destination.name}.`),

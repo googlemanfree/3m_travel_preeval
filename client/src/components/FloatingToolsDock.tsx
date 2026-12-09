@@ -8,6 +8,8 @@ import { SmartFlightAssistant } from "@/components/SmartFlightAssistant";
 const DOCK_HINT_KEY = "3m-floating-dock-hint-seen-v2";
 const COOKIE_BANNER_CLASS = "cookie-banner-open";
 const COOKIE_BANNER_EVENT = "3m-cookie-banner-change";
+// Boutons d'action principaux que le dock mobile ne doit jamais recouvrir.
+const AVOID_SELECTOR = '[data-testid="hero-cta-group"], [data-floating-avoid]';
 
 function persistHintSeen() {
   try {
@@ -38,6 +40,44 @@ export function FloatingToolsDock() {
     window.addEventListener(COOKIE_BANNER_EVENT, sync);
     return () => window.removeEventListener(COOKIE_BANNER_EVENT, sync);
   }, []);
+
+  // Sur mobile, le bouton du dock se plaçait par-dessus le bouton « Évaluer mon
+  // projet » du hero. Tant qu'un CTA principal passe dans la bande basse de
+  // l'écran (là où vit le dock), le bouton s'efface puis revient au défilement.
+  const [ctaUnderDock, setCtaUnderDock] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(min-width: 768px)").matches) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        }
+        setCtaUnderDock(visible.size > 0);
+      },
+      { rootMargin: "-82% 0px 0px 0px" },
+    );
+    const observeAll = () => document.querySelectorAll(AVOID_SELECTOR).forEach((el) => observer.observe(el));
+    observeAll();
+    // Le hero et les pages chargées à la demande arrivent après le dock.
+    let frame = 0;
+    const mutation = new MutationObserver(() => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        observeAll();
+      });
+    });
+    mutation.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      mutation.disconnect();
+    };
+  }, []);
+  const dockHidden = ctaUnderDock && !expanded;
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -99,8 +139,10 @@ export function FloatingToolsDock() {
   return (
     <>
       <div
-        className="safe-bottom-floating fixed right-4 z-[46] md:hidden"
+        className={`safe-bottom-floating fixed right-4 z-[46] transition-opacity duration-200 md:hidden ${dockHidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
         data-testid="floating-tools-dock"
+        data-cta-under-dock={dockHidden ? "true" : undefined}
+        aria-hidden={dockHidden || undefined}
       >
         <AnimatePresence>
           {showHint && !expanded && !cookieBannerOpen && (

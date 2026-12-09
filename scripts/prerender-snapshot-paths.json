@@ -97,7 +97,22 @@
     "/services",
     "/tourisme",
     "/travail",
-    "/verifier-document"
+    "/verifier-document",
+    "/procedures/pays-bas",
+    "/procedures/belgique",
+    "/procedures/france",
+    "/procedures/royaume-uni",
+    "/procedures/irlande",
+    "/procedures/portugal",
+    "/procedures/espagne",
+    "/procedures/italie",
+    "/procedures/pologne",
+    "/procedures/malte",
+    "/procedures/norvege",
+    "/procedures/australie",
+    "/procedures/nouvelle-zelande",
+    "/procedures/qatar",
+    "/procedures/luxembourg"
   ],
   "_exclusions": "Exclues : pages juridiques (non modifiées) et pages dont le contenu vient de la base ou d'une API (avis, vols, grilles de pièces, nouveautés, catalogue pays, services numériques) : un instantané pourrait devenir faux."
 }
