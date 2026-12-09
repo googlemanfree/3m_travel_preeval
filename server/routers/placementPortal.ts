@@ -27,6 +27,7 @@ import {
   partnerRegistrationExtras,
 } from "../../drizzle/schema";
 import { ensurePartnerProfileFromRequest } from "../services/partnerProfiles";
+import { relayToAdmin } from "../services/recruitmentRelay";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, defaultCategoryForOrganizationType, isIntermediaryCategory, organizationTypeForCategory } from "../../shared/partnerModule";
 import { computeSelectableStage, POST_SELECTION_LABELS, resolvePostSelectionStage } from "../../shared/talentCorridor";
 import { getDb } from "../db";
@@ -1249,6 +1250,13 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
       note: input.note ?? (input.decision === "selected"
         ? `Sélection confirmée par ${organization.legalName}. File admin : contrat / lettre d’invitation puis Protocole N°02.`
         : null),
+    });
+    // L'équipe 3M est prévenue tout de suite (cloche + e-mail) : avant, ce retour restait invisible tant qu'on n'ouvrait pas le pilotage.
+    const profileRef = (await db.select({ code: placementCandidateProfiles.profileCode }).from(placementCandidateProfiles).where(eq(placementCandidateProfiles.id, submission.profileId)).limit(1))[0]?.code ?? null;
+    await relayToAdmin(db, {
+      title: `Retour recruteur : ${CANDIDATE_SUBMISSION_STATUS_LABELS[input.decision] ?? input.decision}`,
+      message: `${organization.legalName} (${organization.country}) a répondu sur la fiche ${profileRef ?? `n° ${submission.id}`} : ${CANDIDATE_SUBMISSION_STATUS_LABELS[input.decision] ?? input.decision}.${input.note ? ` Commentaire : ${input.note}` : ""} À vérifier dans Pilotage de placement international avant toute communication au candidat.`,
+      relatedId: profileRef ? `placement_submission:${profileRef}` : `placement_submission:${submission.id}`,
     });
     return {
       message: input.decision === "selected"
