@@ -72,6 +72,7 @@ import { adminSavedViewsRouter } from "./routers/adminSavedViews";
 import { insuranceRequestsRouter } from "./routers/insuranceRequests";
 import { caseTrackingRouter } from "./routers/caseTracking";
 import { adminCaseDeskRouter } from "./routers/adminCaseDesk";
+import { documentTranslationsRouter } from "./routers/documentTranslations";
 import { destinationMediaRouter } from "./routers/destinationMedia";
 import { embassyNewsRouter } from "./routers/embassyNews";
 import { mediaLibraryRouter } from "./routers/mediaLibrary";
@@ -217,6 +218,7 @@ export const appRouter = router({
   insuranceRequests: insuranceRequestsRouter,
   caseTracking: caseTrackingRouter,
   adminCaseDesk: adminCaseDeskRouter,
+  documentTranslations: documentTranslationsRouter,
   destinationMedia: destinationMediaRouter,
   embassyNews: embassyNewsRouter,
   mediaLibrary: mediaLibraryRouter,
