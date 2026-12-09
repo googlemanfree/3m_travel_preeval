@@ -12,6 +12,7 @@ const { state } = vi.hoisted(() => ({
     reviewCalls: [] as any[],
     previewCalls: [] as any[],
     cvCalls: [] as any[],
+    exportCalls: [] as any[],
     cvResult: undefined as any,
     toast: { success: vi.fn(), error: vi.fn() },
   },
@@ -19,6 +20,7 @@ const { state } = vi.hoisted(() => ({
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    useUtils: () => ({ placementPortal: { adminDownloadCandidateSummary: { fetch: async (variables: any) => { state.exportCalls.push(variables); return { url: null, pdfBase64: null, filename: "x.pdf" }; } } } }),
     placementPortal: {
       adminGetCandidateSummary: { useQuery: () => ({ data: state.data, isLoading: false, isFetching: false, error: state.error, refetch: vi.fn() }) },
       adminEnsureCandidateSummary: { useMutation: (handlers: Handlers) => ({ isPending: false, mutate: (variables: any) => { handlers.onSuccess?.({ profileId: 1, profileCode: "PRF-TEST", created: true }); } }) },
@@ -54,6 +56,7 @@ beforeEach(() => {
   state.reviewCalls.length = 0;
   state.previewCalls.length = 0;
   state.cvCalls.length = 0;
+  state.exportCalls.length = 0;
   state.cvResult = undefined;
   state.toast.success.mockClear();
   state.toast.error.mockClear();
@@ -124,6 +127,20 @@ describe("fiche synthèse (administrateur) : relecture avant diffusion", () => {
     expect(sent).not.toHaveProperty("identity");
     expect(sent).not.toHaveProperty("documents");
     expect((screen.getByTitle(/Prévisualisation de la fiche synthèse PDF/) as HTMLIFrameElement).src).toContain("APERCU");
+  });
+
+  it("langue du PDF : français par défaut ; l'anglais régénère l'aperçu et s'applique à l'export de la fiche validée", async () => {
+    state.data = baseData({ status: "approved" });
+    mount();
+    const select = screen.getByTestId("summary-pdf-locale") as HTMLSelectElement;
+    expect(select.value).toBe("fr");
+    expect(screen.queryByTestId("summary-pdf-locale-note")).toBeNull();
+    fireEvent.change(select, { target: { value: "en" } });
+    expect(state.previewCalls.at(-1)).toMatchObject({ candidateId: 5, locale: "en" });
+    expect(screen.getByTestId("summary-pdf-locale-note").textContent).toContain("reste tel que saisi");
+    fireEvent.click(screen.getByTestId("summary-export-validated"));
+    await Promise.resolve();
+    expect(state.exportCalls.at(-1)).toMatchObject({ candidateId: 5, locale: "en" });
   });
 
   it("valider envoie le brouillon relu et la note ; au plus 5 points clés partent au serveur", () => {

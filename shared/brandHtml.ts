@@ -73,6 +73,8 @@ export type LetterheadOptions = {
   recipient?: string | null;
   /** « Objet ». */
   subject?: string | null;
+  /** Langue des mentions fixes de l'en-tête (« Réf. », « Yaoundé, le ») : français par défaut. */
+  locale?: "fr" | "en";
   /** Filigrane du logo (activé par défaut quand le logo est fourni). */
   watermark?: boolean;
   /** Service concerné par le document (voir `serviceFocusLabel`) : remplace la liste générale des services sous le nom de l'agence. */
