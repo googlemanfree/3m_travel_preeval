@@ -56,7 +56,8 @@ describe("page d'accueil : « Nos services » et preuves de visas Schengen", () 
     expect(home.indexOf("<ProofGallerySection />")).toBeLessThan(home.indexOf("<ApprovedReviewsSection />"));
     expect(home.indexOf("<ApprovedReviewsSection />")).toBeLessThan(home.indexOf("<QuickActionsSection />"));
     expect(home.indexOf("<QuickActionsSection />")).toBeLessThan(home.indexOf("<ServicesOverviewSection />"));
-    expect(home.indexOf("<ServicesOverviewSection />")).toBeLessThan(home.indexOf('aria-label="Procédures les plus demandées"'));
+    // La grille « Procédures les plus demandées » a été retirée (doublon de la vitrine des destinations).
+    expect(home.indexOf("<ServicesOverviewSection />")).toBeLessThan(home.indexOf("<DestinationsShowcaseSection />"));
   });
 
 

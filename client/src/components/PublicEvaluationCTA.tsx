@@ -8,8 +8,8 @@ export function buildFreeEvaluationHref(project: EvaluationProject = "travail") 
 
 /** Texte d’accompagnement attendu près des CTA d’évaluation (évite la surprise compte / CV). */
 export const EVALUATION_CTA_HINT = {
-  fr: "Compte candidat gratuit requis pour envoyer l’évaluation — il sert aussi au suivi et au dépôt de CV.",
-  en: "A free candidate account is required to submit the assessment — it also covers follow-up and CV upload.",
+  fr: "Envoi sans compte — un compte candidat gratuit, facultatif, sert ensuite au suivi et au dépôt de CV.",
+  en: "No account needed to submit — an optional free candidate account then covers follow-up and CV upload.",
 } as const;
 
 export function PublicEvaluationCTA({

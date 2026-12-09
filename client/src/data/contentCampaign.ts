@@ -17,7 +17,7 @@ export const FAQ_GENERAL_GROUPS: FaqGroup[] = [
     items: [
       {
         question: "Faut-il créer un compte pour commencer ?",
-        answer: "Oui. L’évaluation gratuite s’envoie depuis un compte candidat, dont la création est gratuite : vous y indiquez votre projet, votre destination, votre nationalité et vos coordonnées, puis vous déposez vos pièces confidentielles et suivez le statut de votre dossier. Pour une première question sans compte, écrivez-nous sur WhatsApp.",
+        answer: "Non. L’évaluation gratuite s’envoie sans compte : vous indiquez votre projet, votre destination, votre nationalité et vos coordonnées. Ensuite, un compte candidat gratuit et facultatif vous permet de déposer vos pièces confidentielles et de suivre le statut de votre dossier. Vous pouvez aussi nous écrire sur WhatsApp.",
       },
       {
         question: "L’évaluation est-elle vraiment gratuite ?",

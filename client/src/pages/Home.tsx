@@ -25,10 +25,8 @@ import QuickActionsSection from "@/components/QuickActionsSection";
 import HomePrimaryPathsSection from "@/components/HomePrimaryPathsSection";
 import DestinationsShowcaseSection from "@/components/DestinationsShowcaseSection";
 const SimpleMultiProjectForm = lazyWithTimeout(() => import("@/components/SimpleMultiProjectForm").then((module) => ({ default: module.SimpleMultiProjectForm })));
-const FlightBookingFAQ = lazyWithTimeout(() => import("@/components/FlightBookingFAQ").then((module) => ({ default: module.FlightBookingFAQ })));
 
 const EvaluationFormModal = lazyWithTimeout(() => import("@/components/EvaluationFormModal").then((module) => ({ default: module.EvaluationFormModal })));
-import ProfileVerificationModule from "@/components/ProfileVerificationModule";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CORRIDOR_ROUTES } from "@shared/talentCorridor";
@@ -361,42 +359,8 @@ export default function Home() {
         </section>
       </MobileFold>
 
-      <ProfileVerificationModule />
-
       {/* ─── NOS SERVICES : mobilité internationale, travel et services administratifs/numériques ── */}
       <ServicesOverviewSection />
-
-      {/* ─── PROCÉDURES LES PLUS DEMANDÉES : liens directs vers les pages de service dédiées ── */}
-      <section aria-label="Procédures les plus demandées" className="section-pad-tight bg-white">
-        <div className="max-w-5xl mx-auto px-4">
-          <h2 className="text-xl md:text-2xl font-black text-slate-950 text-center mb-2">Depuis l’Afrique vers le monde — parcours les plus demandés</h2>
-          <p className="premium-section-lead mx-auto mb-6 text-center">Candidats de tous les pays africains : commencez par la destination qui correspond à votre projet. Chaque fiche détaille les étapes et les documents à préparer.</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-            {[
-              { href: "/procedures/canada-travail", flag: "🇨🇦", label: "Canada — Travail" },
-              { href: "/procedures/canada-etudes", flag: "🇨🇦", label: "Canada — Études" },
-              { href: "/procedures/france-etudes", flag: "🇫🇷", label: "Études en France" },
-              { href: "/procedures/allemagne-travail", flag: "🇩🇪", label: "Allemagne — Travail" },
-              { href: "/evisas", flag: "🌍", label: "e-Visa" },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="card-lift flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-4 text-center hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-              >
-                <span className="text-2xl" aria-hidden="true">{item.flag}</span>
-                <span className="text-xs font-bold text-slate-800">{item.label}</span>
-              </a>
-            ))}
-          </div>
-          <p className="mt-4 text-center">
-            <a href="/procedures" className="text-sm font-bold text-blue-700 hover:text-blue-900">Consulter le catalogue des procédures documentées →</a>
-          </p>
-          <p className="mt-2 text-center text-sm text-slate-700" data-testid="home-central-africa-link">
-            Vous êtes au Cameroun, au Gabon, au Congo, en RDC ou au Tchad ? <a href="/afrique-centrale" className="font-bold text-blue-700 underline underline-offset-4 hover:text-blue-900">Découvrez notre accompagnement depuis l’Afrique centrale →</a>
-          </p>
-        </div>
-      </section>
 
       {/* ─── NOS DESTINATIONS : grille des 23 pays de formation/emploi qualifie ── */}
       <DestinationsShowcaseSection />
@@ -405,11 +369,11 @@ export default function Home() {
       <section id="evaluation-multi" className="section-pad scroll-mt-24 bg-gradient-to-b from-white to-blue-50">
         <div className="max-w-4xl mx-auto px-4">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="section-head">
-            <p className="section-eyebrow mb-2">Gratuit · compte candidat requis pour envoyer · réponse sous 24 h ouvrées</p>
+            <p className="section-eyebrow mb-2">Gratuit · sans compte obligatoire · réponse sous 24 h ouvrées</p>
             <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">Évaluez votre projet avant d’avancer</h2>
             <p className="text-gray-600 max-w-2xl mx-auto" data-testid="evaluation-response-sla">
               Indiquez votre objectif (travail, études ou tourisme) : un conseiller 3M oriente la procédure et les pièces utiles.
-              Délai indicatif de réponse : <strong>sous 24 heures ouvrées</strong> après envoi. Compte ensuite pour le suivi dans Mon espace.
+              Délai indicatif de réponse : <strong>sous 24 heures ouvrées</strong> après envoi. Un compte gratuit, facultatif, permet ensuite de suivre le dossier dans Mon espace.
             </p>
           </motion.div>
           <DeferredSection minHeight={460} minHeightMobile={490} label="Chargement du formulaire"><SimpleMultiProjectForm /></DeferredSection>
@@ -610,7 +574,6 @@ export default function Home() {
 
       <PricingSection />
 
-      <DeferredSection minHeight={1450} minHeightMobile={1870}><FlightBookingFAQ /></DeferredSection>
 
       <section className="section-pad relative overflow-hidden" style={{ background: "linear-gradient(135deg, #061a36 0%, #0a3264 48%, #165dff 100%)" }} data-testid="home-final-cta" aria-labelledby="home-final-cta-title">
         <div className="fx-aurora" aria-hidden="true" />
@@ -669,7 +632,7 @@ export default function Home() {
               {t("Évaluer mon projet — gratuit", "Evaluate my project — free")}
             </a>
             <p className="px-1 text-center text-[11px] leading-4 text-slate-600">
-              {t("Compte requis avant l’évaluation complète", "An account is required before the full evaluation")}
+              {t("Gratuit, sans compte : réponse sous 24 h ouvrées", "Free, no account: reply within 24 business hours")}
             </p>
           </div>
         </div>

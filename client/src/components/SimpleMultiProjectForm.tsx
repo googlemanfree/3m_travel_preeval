@@ -14,7 +14,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import React from "react";
 import { useLocation } from "wouter";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
-import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, FileText, LoaderCircle, Lock, LogIn, MailCheck, MessageCircleMore, Pencil, ShieldCheck, Sparkles, UploadCloud, UserPlus } from "lucide-react";
+import { REGISTER_PREFILL_KEY } from "@/lib/registerPrefill";
+import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, FileText, LoaderCircle,  MailCheck, MessageCircleMore, Pencil, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
 import { CountrySelect } from "@/components/CountryPicker";
 import { DynamicFormSections } from "@/components/DynamicFormSections";
 import { DynamicProjectChoice } from "@/components/DynamicProjectChoice";
@@ -402,7 +403,7 @@ function AuthenticatedSimpleMultiProjectForm() {
           </p>
           {!isAuthenticated && (
             <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950" role="status" data-testid="evaluation-guest-start">
-              <strong>Compte candidat requis.</strong> La création du compte est gratuite : elle protège vos réponses et vos pièces confidentielles, et permet de suivre le statut de votre dossier.
+              <strong>Aucun compte nécessaire pour envoyer.</strong> Après l’envoi, vous pourrez créer un compte gratuit en un clic pour suivre votre dossier dans Mon espace.
             </div>
           )}
           {isPostRegistrationOnboarding && <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950" role="status"><strong>Votre compte est activé.</strong> Complétez maintenant cette évaluation préparatoire ; elle organise les informations utiles, mais ne remplace pas un formulaire consulaire officiel ni une décision.</div>}
@@ -476,7 +477,15 @@ function AuthenticatedSimpleMultiProjectForm() {
                   type="button"
                   className="bg-[#0B2A52] text-white hover:bg-[#163d73]"
                   data-testid="evaluation-create-account-after-submit"
-                  onClick={() => setLocation(`/register?from=${encodeURIComponent(evaluationReturnPath)}`)}
+                  onClick={() => {
+                    // Préremplissage de l’inscription sans mettre de données personnelles dans l’URL.
+                    try {
+                      sessionStorage.setItem(REGISTER_PREFILL_KEY, JSON.stringify({ fullName: formData.fullName, email: formData.email, phone: formData.whatsappPhone, dossierCode: submittedDossierCode }));
+                    } catch {
+                      /* stockage indisponible : l’inscription reste possible sans préremplissage */
+                    }
+                    setLocation(`/register?from=${encodeURIComponent(evaluationReturnPath)}`);
+                  }}
                 >
                   Créer un compte pour suivre mon dossier
                 </Button>
@@ -562,55 +571,14 @@ function AuthenticatedSimpleMultiProjectForm() {
   );
 }
 
+/**
+ * Évaluation gratuite ouverte à tous : le visiteur envoie son projet sans créer de
+ * compte (les procédures serveur submitEvaluation / uploadSupportingDocument sont
+ * publiques et protégées par un jeton d’envoi). Le compte est proposé après
+ * l’envoi, prérempli, pour suivre le dossier dans Mon espace.
+ */
 export function SimpleMultiProjectForm() {
-  const [location] = useLocation();
-  const { isAuthenticated } = useCandidateAuth();
-
-  if (isAuthenticated) {
-    return <AuthenticatedSimpleMultiProjectForm />;
-  }
-
-  const returnPath = typeof window === "undefined"
-    ? "/#evaluation-multi"
-    : `${window.location.pathname}${window.location.search}#evaluation-multi`;
-  const encodedReturnPath = encodeURIComponent(returnPath || `${location}#evaluation-multi`);
-
-  return (
-    <section
-      aria-labelledby="evaluation-registration-gate-title"
-      data-testid="evaluation-registration-gate"
-      className="mx-auto w-full max-w-3xl rounded-3xl border border-blue-100 bg-white p-5 text-center shadow-xl shadow-blue-900/10 sm:p-8"
-    >
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
-        <Lock className="h-7 w-7" aria-hidden="true" />
-      </div>
-      <h2 id="evaluation-registration-gate-title" className="mt-4 text-xl font-black text-slate-950 sm:text-2xl">
-        Créez votre compte avant de commencer
-      </h2>
-      <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-        L’évaluation complète nécessite un espace candidat sécurisé. Inscrivez-vous ou connectez-vous pour répondre à toutes les étapes, déposer les pièces demandées et suivre votre bilan.
-      </p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <a
-          href={`/register?from=${encodedReturnPath}`}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:scale-95"
-        >
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-          Créer mon compte
-        </a>
-        <a
-          href={`/login?redirect=1&from=${encodedReturnPath}`}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-blue-700 px-5 py-3 text-sm font-black text-blue-800 transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:scale-95"
-        >
-          <LogIn className="h-4 w-4" aria-hidden="true" />
-          Se connecter
-        </a>
-      </div>
-      <p className="mt-4 text-xs leading-5 text-slate-500">
-        Aucun dossier d’évaluation ne peut être commencé ou envoyé sans compte candidat.
-      </p>
-    </section>
-  );
+  return <AuthenticatedSimpleMultiProjectForm />;
 }
 
 function SummarySection({ title, lines, onEdit }: { title: string; lines: string[]; onEdit: () => void }) {

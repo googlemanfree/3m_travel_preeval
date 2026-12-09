@@ -130,8 +130,8 @@ const NAV_COPY = {
   connected: { fr: "Connecté", en: "Signed in" },
   evaluate: { fr: "Évaluer mon profil", en: "Assess my profile" },
   evaluateHint: {
-    fr: "Compte gratuit, puis dépôt du CV",
-    en: "Free account, then CV upload",
+    fr: "Gratuit, sans compte obligatoire",
+    en: "Free, no account required",
   },
   openMenu: { fr: "Ouvrir le menu", en: "Open menu" },
   closeMenu: { fr: "Fermer le menu", en: "Close menu" },

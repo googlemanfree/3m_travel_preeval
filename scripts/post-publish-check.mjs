@@ -136,7 +136,7 @@ try {
 } catch (error) { line(false, "Services tiers avant consentement", String(error)); }
 
 // --- Ressources critiques servies directement (sans redirection ni « no-store »).
-for (const path of ["/photos-accueil/3m-hero-real-woman-man_f9790b0e.webp", "/photos-accueil/3m-hero-real-woman-man-mobile_335e606e.webp", "/polices/manrope-latin.woff2", "/polices/sora-latin.woff2", "/partage/3m-partage-1200x630.jpg"]) {
+for (const path of ["/photos-accueil/3m-hero-real-woman-man_f9790b0e.webp", "/photos-accueil/3m-hero-duo-portrait-mobile_f0342cfc.webp", "/polices/manrope-latin.woff2", "/polices/sora-latin.woff2", "/partage/3m-partage-1200x630.jpg"]) {
   try {
     const response = await get(path);
     const cache = response.headers.get("cache-control") || "";

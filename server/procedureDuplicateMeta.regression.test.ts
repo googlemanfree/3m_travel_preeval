@@ -34,3 +34,17 @@ describe("fiches procédure sans doublon SEO", () => {
     expect(canonicalOf(html)).toBe("https://www.3mtravelagency.com/procedures/france-travail");
   });
 });
+
+describe("FAQ des fiches formation", () => {
+  it("publie une FAQ structurée issue des données de la fiche, sans promesse", async () => {
+    const { getFormationFaqItems } = await import("../client/src/data/formationFaq");
+    const { getDestination20 } = await import("../client/src/data/destinations20");
+    const france = getDestination20("france")!;
+    const items = getFormationFaqItems(france, [{ label: "France-Visas", url: "https://france-visas.gouv.fr" }]);
+    expect(items[1].answer).toBe(france.visa);
+    expect(items.at(-1)?.answer).toMatch(/^Non\./);
+    const html = composePublicPrerender(template, "/procedures/france").html;
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain("Quel visa ou titre de séjour demander pour France ?");
+  });
+});

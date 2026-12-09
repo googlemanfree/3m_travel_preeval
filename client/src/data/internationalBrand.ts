@@ -89,8 +89,8 @@ export const INTERNATIONAL_BRAND = {
   cta: {
     evaluate: { fr: "Évaluer mon projet — gratuit", en: "Evaluate my project — free" },
     evaluateHint: {
-      fr: "Compte gratuit requis pour envoyer : il sert ensuite à suivre votre dossier.",
-      en: "Free account required to submit: it is then used to follow your file.",
+      fr: "Gratuit et sans compte : un conseiller vous répond sous 24 heures ouvrées.",
+      en: "Free, no account needed: an adviser replies within 24 business hours.",
     },
     advisor: { fr: "Parler à un conseiller", en: "Talk to an advisor" },
     procedures: { fr: "Explorer les procédures", en: "Explore procedures" },

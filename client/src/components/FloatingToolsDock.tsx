@@ -1,9 +1,18 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageCircleMore, X } from "lucide-react";
 import { FloatingActionMenu } from "@/components/FloatingActionMenu";
-import AiCopilotWidgetEnhanced from "@/components/AiCopilotWidgetEnhanced";
-import { SmartFlightAssistant } from "@/components/SmartFlightAssistant";
+
+// Assistants chargés à part : ils ne servent qu’après un geste du visiteur et
+// n’ont pas à retarder le premier affichage (bundle initial plus léger sur mobile).
+// Un module introuvable après un déploiement ne casse jamais la page : la pastille ne s’affiche simplement pas.
+const Nothing = () => null;
+const AiCopilotWidgetEnhanced = lazy(() => import("@/components/AiCopilotWidgetEnhanced").catch(() => ({ default: Nothing })));
+const SmartFlightAssistant = lazy(() =>
+  import("@/components/SmartFlightAssistant")
+    .then((module) => ({ default: module.SmartFlightAssistant }))
+    .catch(() => ({ default: Nothing })),
+);
 
 const DOCK_HINT_KEY = "3m-floating-dock-hint-seen-v2";
 const COOKIE_BANNER_CLASS = "cookie-banner-open";
@@ -208,8 +217,10 @@ export function FloatingToolsDock() {
         className="floating-tools-stack"
       >
         <FloatingActionMenu />
-        <AiCopilotWidgetEnhanced />
-        <SmartFlightAssistant />
+        <Suspense fallback={null}>
+          <AiCopilotWidgetEnhanced />
+          <SmartFlightAssistant />
+        </Suspense>
       </div>
     </>
   );

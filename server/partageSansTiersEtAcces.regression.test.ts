@@ -95,7 +95,7 @@ describe("images du héros servies directement", () => {
   it("l'accueil ne passe plus par la redirection /manus-storage pour le héros", () => {
     const html = read("client/index.html");
     const hero = read("client/src/components/HeroSectionVIP.tsx");
-    for (const file of ["3m-hero-real-woman-man_f9790b0e.webp", "3m-hero-real-woman-man-mobile_335e606e.webp"]) {
+    for (const file of ["3m-hero-real-woman-man_f9790b0e.webp", "3m-hero-duo-portrait-mobile_f0342cfc.webp"]) {
       expect(html).toContain(`/photos-accueil/${file}`);
       expect(hero).toContain(`/photos-accueil/${file}`);
       expect(html).not.toContain(`/manus-storage/${file}`);

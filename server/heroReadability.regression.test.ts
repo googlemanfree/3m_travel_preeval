@@ -78,7 +78,7 @@ describe("hero : lisibilité et hiérarchie", () => {
     expect(hero).toContain("text-white drop-shadow-");
     expect(hero).toContain('data-testid="hero-background-image"');
     expect(hero).toContain("3m-hero-real-woman-man_f9790b0e.webp");
-    expect(hero).toContain("3m-hero-real-woman-man-mobile_335e606e.webp");
+    expect(hero).toContain("3m-hero-duo-portrait-mobile_f0342cfc.webp");
     expect(hero).toContain("opacity-100");
     expect(hero).toContain("from-[#07162c]/28");
     expect(hero).not.toContain("from-[#07162c]/75");
