@@ -49,6 +49,7 @@ vi.mock("@/lib/trpc", () => ({
     },
     cvtheque: {
       search: { useQuery: () => state.search },
+      searchFacets: { useQuery: () => ({ data: { sectors: [] }, error: null }) },
       selectionList: { useQuery: () => ({ data: [], error: null, isLoading: false }) },
       getProfile: { useQuery: () => ({ data: undefined, error: null }) },
       selectionAdd: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },

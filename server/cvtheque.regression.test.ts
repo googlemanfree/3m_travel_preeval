@@ -109,6 +109,22 @@ describe("CVthèque — propriétés de sécurité du serveur", () => {
     expect(byName("getProfile")).toContain('action: "cvtheque.profile_viewed"');
   });
 
+  it("la liste des secteurs exige la session, la permission, et masque les secteurs portés par trop peu de fiches", () => {
+    const facets = byName("searchFacets");
+    expect(facets).toContain("getEmployerSession(input.sessionToken)");
+    expect(facets).toContain('requirePartnerPermission(db, account, "viewCvtheque")');
+    expect(facets).toContain(".where(visibleWhere())");
+    expect(facets).toContain("Number(row.n) >= FACET_MIN_PROFILES");
+    expect(router).toContain("export const FACET_MIN_PROFILES = 3;");
+  });
+
+  it("poste et secteur sont des filtres explicites, échappés comme la destination", () => {
+    const search = byName("search");
+    expect(search).toContain("jobTitle: z.string().trim().max(160).optional()");
+    expect(search).toContain("like(cvthequeProfiles.jobTitle,");
+    expect(search).toContain("like(effectiveSector,");
+  });
+
   it("le diplôme n'est jamais un critère obligatoire de recherche", () => {
     const search = byName("search");
     expect(search).toContain("educationLevels: z.array(z.enum(EDUCATION_LEVELS)).max(6).optional()");
