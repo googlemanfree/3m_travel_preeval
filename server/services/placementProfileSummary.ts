@@ -44,7 +44,8 @@ export type PlacementSummaryDraft = {
   experience: string;
   languages: string;
   profileSummary: string;
-  documents: Array<{ type: string; status: string }>;
+  /** Pièces avec leur statut réel ; `translation` = mention de traduction (« Traduction vérifiée par 3M (allemand) »), jamais le contenu. */
+  documents: Array<{ type: string; status: string; translation?: string }>;
   /** Intitulé du profil (ex. « Gestionnaire logistique »), tiré du CV. */
   headline?: string;
   /** Points clés (3 à 5) : expériences, formation, compétences. */
@@ -416,7 +417,7 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
     page += 1;
     y = layout.nextPageTop;
   };
-  const write = (text: string, x: number, size: number, style: "normal" | "bold", color: [number, number, number]) => {
+  const write = (text: string, x: number, size: number, style: "normal" | "bold" | "italic", color: [number, number, number]) => {
     pdf.setFont("helvetica", style);
     pdf.setFontSize(size);
     pdf.setTextColor(...color);
@@ -584,6 +585,17 @@ export function buildPlacementSummaryPdf(draft: PlacementSummaryDraft, options: 
             write(document.status, statusX, 10, "bold", document.status === "Validé" ? [21, 128, 61] : document.status === "À corriger" ? [185, 28, 28] : [180, 83, 9]);
           });
           y += 5.5;
+          // Mention de traduction sous la pièce (vérifiée ou traduite) : jamais le texte ni le fichier traduit.
+          const pair = draft.documents.slice(index, index + 2);
+          if (pair.some((document) => document.translation)) {
+            pair.forEach((document, offset) => {
+              if (!document.translation) return;
+              pdf.setFont("helvetica", "italic"); pdf.setFontSize(8);
+              const line = (pdf.splitTextToSize(pdfSafe(document.translation), column - 4) as string[])[0] ?? "";
+              write(line, margin + offset * column, 8, "italic", MUTED);
+            });
+            y += 4;
+          }
         }
       }
     },

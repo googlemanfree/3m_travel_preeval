@@ -45,6 +45,8 @@ import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSou
 import { CV_STYLES, styleForCountry } from "../../shared/cvDraft";
 import { generateCvDraft } from "../services/cvDraftGenerator";
 import { CV_DRAFT_MAX_PER_HOUR, createCvDraftLimiter } from "./cvDraft";
+import { listCandidateTranslationsForSummary } from "../services/documentTranslationStore";
+import { withTranslationMentions } from "../../shared/documentTranslation";
 
 const employerSessionHours = 24;
 export const hashToken = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -156,7 +158,10 @@ async function loadSummarySources(db: SummaryDb, candidateId: number) {
     optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
   ]);
   const rawBase = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs, ...caseDocs] });
-  const base = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
+  const enriched = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
+  // Traductions des pièces (fiche 360) : seule la mention « vérifiée » ou « traduite » entre dans la fiche, jamais le texte ni le fichier.
+  const translations = await optionalRows(listCandidateTranslationsForSummary(db as any, candidateId), [] as Awaited<ReturnType<typeof listCandidateTranslationsForSummary>>);
+  const base = { ...enriched, documents: withTranslationMentions(enriched.documents, translations) };
   const photoConsent = consent?.status === "granted" && Boolean(consent.photoShareConsent);
   const { portrait, photoId, portraitSource } = await loadSharedPortrait(db, candidate, photoConsent);
   const sourceFingerprint = fingerprintPlacementSources({ draft: base, fullName: candidate.fullName || "", photoConsent, photoId });
