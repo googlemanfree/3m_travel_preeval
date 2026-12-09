@@ -10,6 +10,7 @@ import {
   candidatePlacementConsents,
   candidateFiles,
   candidates,
+  caseDocuments,
   clientNotifications,
   evaluations,
   placementAccessRequests,
@@ -29,6 +30,7 @@ import { ensurePartnerProfileFromRequest } from "../services/partnerProfiles";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, defaultCategoryForOrganizationType, isIntermediaryCategory, organizationTypeForCategory } from "../../shared/partnerModule";
 import { computeSelectableStage, POST_SELECTION_LABELS, resolvePostSelectionStage } from "../../shared/talentCorridor";
 import { getDb } from "../db";
+import { passportPhotoAdminStatus } from "../../shared/passportPhotoRequirement";
 import { sendEmail } from "../_core/email";
 import { logger } from "../_core/logger";
 import { publicProcedure, router } from "../_core/trpc";
@@ -38,7 +40,7 @@ import { beginTwoFactorEnrollment, confirmTwoFactorEnrollment, getTwoFactorStatu
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts, scopedLoginIdentifier } from "../loginAttemptsService";
 import { nextPostSelectionStage, type PostSelectionStage } from "../../shared/talentCorridor";
 import { storageGetSignedUrl, storagePut } from "../storage";
-import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, detectPortrait, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft } from "../services/placementProfileSummary";
+import { buildPlacementSummaryDraft, buildPlacementSummaryPdf, choosePortraitSource, detectPortrait, enrichDraftFromEvaluation, fillMissingFromBase, type EvaluationProfileColumns, type PortraitSource, fingerprintPlacementSources, normalizePlacementSummaryDraft, summaryFieldsFromCvDraft } from "../services/placementProfileSummary";
 import { CV_STYLES, styleForCountry } from "../../shared/cvDraft";
 import { generateCvDraft } from "../services/cvDraftGenerator";
 import { CV_DRAFT_MAX_PER_HOUR, createCvDraftLimiter } from "./cvDraft";
@@ -52,21 +54,43 @@ const allowSummaryFromCv = createCvDraftLimiter();
 
 type SummaryDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-/** Portrait du candidat : seulement avec son accord « photo » ; JPEG/PNG reconnus par signature, 5 Mo au plus. */
-async function loadSharedPortrait(db: SummaryDb, candidateId: number, photoConsent: boolean) {
-  if (!photoConsent) return { portrait: null, photoId: null as number | null };
+/** « /manus-storage/<clé> » → clé ; toute autre forme (lien externe, remontée de dossier) est refusée. */
+export function storageKeyFromSiteUrl(url?: string | null): string | null {
+  const match = /^\/manus-storage\/([^?#]+)$/.exec(String(url ?? "").trim());
+  if (!match) return null;
+  const key = decodeURIComponent(match[1]);
+  return key.split("/").some((part) => part === ".." || part === "." || part === "") ? null : key;
+}
+
+/**
+ * Portrait du candidat : seulement avec son accord « photo » ; JPEG/PNG reconnus par signature, 5 Mo au plus.
+ * La photo type passeport demandée par l'administration (photo de profil validée) passe en premier : avant, la fiche ne
+ * regardait que les pièces « photo » du dossier et partait souvent sans photo alors que la photo passeport existait.
+ */
+async function loadSharedPortrait(db: SummaryDb, candidate: { id: number; avatarUrl?: string | null; avatarVerificationStatus?: string | null; avatarVerificationReason?: string | null }, photoConsent: boolean) {
+  const none = { portrait: null, photoId: null as number | string | null, portraitSource: null as PortraitSource | null };
+  if (!photoConsent) return none;
   const photo = (await db.select({ id: candidateFiles.id, key: candidateFiles.fileKey })
     .from(candidateFiles)
-    .where(and(eq(candidateFiles.candidateId, candidateId), eq(candidateFiles.fileType, "photo"), ne(candidateFiles.status, "rejected")))
+    .where(and(eq(candidateFiles.candidateId, candidate.id), eq(candidateFiles.fileType, "photo"), ne(candidateFiles.status, "rejected")))
     .orderBy(desc(candidateFiles.id)).limit(1))[0];
-  if (!photo) return { portrait: null, photoId: null as number | null };
+  const choice = choosePortraitSource({
+    avatarUrl: candidate.avatarUrl,
+    avatarStatus: candidate.avatarVerificationStatus,
+    passportPhotoDeposited: passportPhotoAdminStatus({ avatarVerificationReason: candidate.avatarVerificationReason ?? null, avatarVerificationStatus: candidate.avatarVerificationStatus ?? null }) === "deposited",
+    dossierPhotoId: photo?.id ?? null,
+  });
+  if (!choice) return none;
+  const found = { photoId: choice.ref, portraitSource: choice.source };
   try {
-    const response = await fetch(await storageGetSignedUrl(photo.key), { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return { portrait: null, photoId: photo.id as number | null };
-    return { portrait: detectPortrait(Buffer.from(await response.arrayBuffer())), photoId: photo.id as number | null };
+    // Photo de profil : seule une adresse du stockage du site (« /manus-storage/<clé> ») est lue, jamais une adresse externe.
+    const key = choice.source === "dossier_photo" ? photo?.key ?? null : storageKeyFromSiteUrl(candidate.avatarUrl);
+    if (!key) return { ...found, portrait: null };
+    const response = await fetch(await storageGetSignedUrl(key), { signal: AbortSignal.timeout(8000) });
+    return { ...found, portrait: response.ok ? detectPortrait(Buffer.from(await response.arrayBuffer())) : null };
   } catch (error) {
-    logger.warn("[placementSummary] portrait illisible", { candidateId, error: error instanceof Error ? error.message : String(error) });
-    return { portrait: null, photoId: photo.id as number | null };
+    logger.warn("[placementSummary] portrait illisible", { candidateId: candidate.id, error: error instanceof Error ? error.message : String(error) });
+    return { ...found, portrait: null };
   }
 }
 
@@ -108,21 +132,34 @@ async function ensureSummaryProfile(
   return reloaded;
 }
 
+/** Source complémentaire : une table absente ou une requête en échec n'empêche jamais d'ouvrir la fiche. */
+async function optionalRows<T>(query: PromiseLike<T>, fallback: T): Promise<T> {
+  try { return await query; } catch (error) {
+    logger.warn("[placementSummary] source complémentaire indisponible", { error: error instanceof Error ? error.message : String(error) });
+    return fallback;
+  }
+}
+
 /** Tout ce qui alimente la fiche de synthèse d'un candidat, lu dans le dossier (jamais saisi par l'administrateur). */
 async function loadSummarySources(db: SummaryDb, candidateId: number) {
   const profile = (await db.select().from(placementCandidateProfiles).where(and(eq(placementCandidateProfiles.candidateId, candidateId), isNull(placementCandidateProfiles.archivedAt))).orderBy(desc(placementCandidateProfiles.updatedAt)).limit(1))[0];
   const candidate = (await db.select().from(candidates).where(eq(candidates.id, candidateId)).limit(1))[0];
   if (!profile || !candidate) throw new TRPCError({ code: "NOT_FOUND", message: "Profil de synthèse introuvable." });
   const consent = (await db.select().from(candidatePlacementConsents).where(eq(candidatePlacementConsents.candidateId, candidateId)).limit(1))[0];
-  const [candidateDocs, agencyDocs] = await Promise.all([
+  const [candidateDocs, agencyDocs, caseDocs, latestEvaluation] = await Promise.all([
     db.select({ type: candidateFiles.fileType, name: candidateFiles.fileName, status: candidateFiles.status, comment: candidateFiles.rejectionReason }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)).limit(200),
     db.select({ type: agencyDossierDocuments.documentType, name: agencyDossierDocuments.documentName, status: agencyDossierDocuments.verificationStatus, comment: agencyDossierDocuments.verificationComment }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(eq(agencyDossiers.email, candidate.email)).limit(200),
+    // Pièces des dossiers suivis dans la fiche 360 (dont celles déposées par l'administration) : avant, absentes de la fiche.
+    optionalRows(db.select({ type: caseDocuments.documentType, name: caseDocuments.fileName, status: caseDocuments.reviewStatus }).from(caseDocuments).where(eq(caseDocuments.candidateId, candidateId)).limit(200), [] as Array<{ type: string; name: string; status: string }>),
+    // Bilan le plus récent : complète secteur, expérience, langues, intitulé, parcours et formation quand la fiche dit « À préciser ».
+    optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
   ]);
-  const base = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs] });
+  const rawBase = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs, ...caseDocs] });
+  const base = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
   const photoConsent = consent?.status === "granted" && Boolean(consent.photoShareConsent);
-  const { portrait, photoId } = await loadSharedPortrait(db, candidateId, photoConsent);
+  const { portrait, photoId, portraitSource } = await loadSharedPortrait(db, candidate, photoConsent);
   const sourceFingerprint = fingerprintPlacementSources({ draft: base, fullName: candidate.fullName || "", photoConsent, photoId });
-  return { profile, candidate, consent, base, photoConsent, portrait, photoId, sourceFingerprint };
+  return { profile, candidate, consent, base, photoConsent, portrait, photoId, portraitSource, sourceFingerprint };
 }
 
 /** Résout candidates.id → référence fiche 360° (online_* / agency_*). */
@@ -279,11 +316,13 @@ export const placementPortalRouter = router({
       procedure: input.procedureHint,
     });
     const sources = await loadSummarySources(db, input.candidateId);
-    const { profile, base, sourceFingerprint, portrait, photoId } = sources;
+    const { profile, base, sourceFingerprint, portrait, photoId, portraitSource } = sources;
     // Brouillon de travail = ce que l'administrateur a déjà relu (s'il existe) ; les faits du dossier (identité externe, pièces) sont toujours recalculés.
     let draft = base;
     if (profile.summaryDraft) {
       try { draft = normalizePlacementSummaryDraft(JSON.parse(profile.summaryDraft), base); } catch { draft = base; }
+      // Brouillon non encore validé : les rubriques restées vides sont reprises du bilan (le texte relu n'est jamais remplacé).
+      if (profile.summaryStatus !== "approved") draft = fillMissingFromBase(draft, base);
     }
     const sourcesChanged = profile.summaryFingerprint !== sourceFingerprint;
     let status = profile.summaryStatus;
@@ -304,6 +343,8 @@ export const placementPortalRouter = router({
       photoShareConsent: sources.photoConsent,
       portraitAvailable: photoId !== null,
       portraitIncluded: portrait !== null,
+      portraitSource,
+      passportPhotoAwaiting: passportPhotoAdminStatus({ avatarVerificationReason: sources.candidate.avatarVerificationReason ?? null, avatarVerificationStatus: sources.candidate.avatarVerificationStatus ?? null }) === "awaiting",
       profileCode: profile.profileCode,
       submissionCount,
       reviewedBy: admin.email,

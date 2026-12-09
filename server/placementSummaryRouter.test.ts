@@ -48,7 +48,8 @@ vi.mock("./services/cvDraftGenerator", () => ({
   generateCvDraft: async () => { state.cvCalls += 1; return state.cvOutcome; },
 }));
 
-import { agencyDossierDocuments, candidateFiles, candidatePlacementConsents, candidates, evaluations, placementCandidateProfiles, placementProfileSubmissions } from "../drizzle/schema";
+import { agencyDossierDocuments, candidateFiles, caseDocuments, candidatePlacementConsents, candidates, evaluations, placementCandidateProfiles, placementProfileSubmissions } from "../drizzle/schema";
+import { PASSPORT_PHOTO_DEPOSITED_REASON } from "../shared/passportPhotoRequirement";
 import { placementPortalRouter } from "./routers/placementPortal";
 import { buildPlacementSummaryDraft, fingerprintPlacementSources } from "./services/placementProfileSummary";
 
@@ -295,5 +296,74 @@ describe("fiche de synthèse : téléchargement partenaire (garde-fous du code)"
   it("le téléchargement est tracé sans contenu de la fiche", () => {
     expect(download).toContain('logger.info("[placementSummary] fiche téléchargée par un partenaire"');
     expect(download).not.toContain("summaryDraft");
+  });
+});
+
+describe("fiche de synthèse : photo passeport, pièces de la fiche 360 et bilan", () => {
+  const passportCandidate = { ...candidateRow, avatarUrl: "/manus-storage/avatars/5.png", avatarVerificationStatus: "verified", avatarVerificationReason: PASSPORT_PHOTO_DEPOSITED_REASON };
+
+  it("la photo type passeport déposée (photo de profil validée) passe avant la photo des pièces", async () => {
+    seed({ photoConsent: true });
+    state.rows.set(candidates, [passportCandidate]);
+    const result = await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 });
+    expect(result.portraitSource).toBe("passport_photo");
+    expect(result.portraitIncluded).toBe(true);
+    expect(state.fetches.some((url) => url.includes("avatars/5.png"))).toBe(true);
+  });
+
+  it("sans photo dans les pièces : la photo de profil validée est utilisée", async () => {
+    seed({ photoConsent: true, photoFile: false });
+    state.rows.set(candidates, [{ ...passportCandidate, avatarVerificationReason: "Portrait humain vérifié avant enregistrement." }]);
+    const result = await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 });
+    expect(result).toMatchObject({ portraitSource: "profile_photo", portraitIncluded: true });
+  });
+
+  it("photo de profil non validée ou sans accord photo : jamais imprimée", async () => {
+    seed({ photoConsent: true, photoFile: false });
+    state.rows.set(candidates, [{ ...passportCandidate, avatarVerificationStatus: "pending" }]);
+    expect(await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 })).toMatchObject({ portraitSource: null, portraitIncluded: false });
+    seed({ photoConsent: false });
+    state.rows.set(candidates, [passportCandidate]);
+    expect(await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 })).toMatchObject({ portraitSource: null, portraitIncluded: false });
+  });
+
+  it("une pièce déposée par l'administration dans la fiche 360 apparaît dans la fiche", async () => {
+    seed();
+    state.rows.set(caseDocuments, [{ type: "diplome", name: "diplome.pdf", status: "approved" }]);
+    const result = await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 });
+    expect(result.draft.documents).toEqual(expect.arrayContaining([{ type: "Diplôme", status: "Validé" }]));
+  });
+
+  it("les rubriques « À préciser » et vides sont complétées par le bilan, sans écraser ce qui existe", async () => {
+    seed({ profile: { sector: null, yearsExperience: null, languagesSummary: null } as never });
+    state.rows.set(evaluations, [{ currentJobTitle: "Cariste", industrySector: "Logistique", yearsOfExperience: "4", mainTasks: "Chargement, inventaire", diplomaTitle: "BTS Logistique", graduationYear: "2019", frenchLevel: "B2", englishLevel: "A2" }]);
+    const result = await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 });
+    expect(result.draft).toMatchObject({ sector: "Logistique", experience: "4 ans", languages: "Français B2 · Anglais A2", headline: "Cariste" });
+    expect(result.draft.education).toEqual(["BTS Logistique (2019)"]);
+    expect(result.draft.experiences?.[0]).toContain("Cariste - Logistique : Chargement, inventaire");
+    seed();
+    state.rows.set(evaluations, [{ industrySector: "BTP", yearsOfExperience: "1" }]);
+    const kept = await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 });
+    expect(kept.draft).toMatchObject({ sector: "Logistique", experience: "6 ans" });
+  });
+});
+
+describe("adresse de la photo de profil", () => {
+  it("ne lit que le stockage du site, jamais une adresse externe ni une remontée de dossier", async () => {
+    const { storageKeyFromSiteUrl } = await import("./routers/placementPortal");
+    expect(storageKeyFromSiteUrl("/manus-storage/avatars/5.png")).toBe("avatars/5.png");
+    expect(storageKeyFromSiteUrl("https://evil.example/a.png")).toBeNull();
+    expect(storageKeyFromSiteUrl("/manus-storage/../secret")).toBeNull();
+    expect(storageKeyFromSiteUrl("/manus-storage/a/%2e%2e/b")).toBeNull();
+    expect(storageKeyFromSiteUrl(null)).toBeNull();
+  });
+});
+
+describe("cockpit d'un dossier actif : accès direct à la fiche synthèse", () => {
+  it("le cockpit propose la fiche synthèse et la fiche 360 l'ouvre sur la vue d'ensemble", () => {
+    const cockpit = readFileSync(resolve(process.cwd(), "client/src/components/ActiveDossierCockpit.tsx"), "utf8");
+    const dashboard = readFileSync(resolve(process.cwd(), "client/src/pages/AdminDashboard.tsx"), "utf8");
+    expect(cockpit).toContain('data-testid="cockpit-open-candidate-summary"');
+    expect(dashboard).toContain('document.getElementById("candidate360-overview-summary")');
   });
 });

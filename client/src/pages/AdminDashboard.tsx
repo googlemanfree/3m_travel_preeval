@@ -1458,7 +1458,7 @@ export function CandidateDetailModal({
               </>
             ) : (
               <>
-              {activeCockpitInput && <ActiveDossierCockpit input={activeCockpitInput} onGoTo={(tab) => open360Tab(tab === "history" ? "history" : tab)} tracking={/^(online|agency|account)_\d+$/.test(String(candidateId)) ? { sessionToken, candidateId: String(candidateId), fullName: candidate?.fullName ?? "", phone: (candidate as { phone?: string | null } | undefined)?.phone ?? null } : undefined} />}
+              {activeCockpitInput && <ActiveDossierCockpit input={activeCockpitInput} onGoTo={(tab) => open360Tab(tab === "history" ? "history" : tab)} onOpenSummary={() => { setCandidate360Tab("overview"); window.setTimeout(() => document.getElementById("candidate360-overview-summary")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }), 80); }} tracking={/^(online|agency|account)_\d+$/.test(String(candidateId)) ? { sessionToken, candidateId: String(candidateId), fullName: candidate?.fullName ?? "", phone: (candidate as { phone?: string | null } | undefined)?.phone ?? null } : undefined} />}
               <PanelErrorBoundary label="fiche candidat" resetKey={(candidate as any)?.id}>
               <Suspense fallback={<div role="status" aria-live="polite" className="space-y-3 p-4" data-testid="fiche-360-chargement"><div className="h-20 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><div className="h-40 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><span className="sr-only">Chargement de la fiche…</span></div>}>
               <Candidate360Workspace
