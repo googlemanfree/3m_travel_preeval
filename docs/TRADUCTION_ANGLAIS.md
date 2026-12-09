@@ -42,3 +42,7 @@ Lots 1 à 19 : plus de 3 500 chaînes et des phrases composées. Les lots 1 à 7
 - **Lot 23 et 24** : descriptions touristiques et présentations d'emploi par pays, conseils de préparation (budget, calendrier, légalisation, arrivée), textes de présentation de l'agence et de 3M Solutions, phrases-modèles par pays (pièces selon le dispositif, formalités locales) ; les liens « Consulter : <page officielle> » gardent le titre de la source (nom propre) et ne traduisent que le verbe. Mesure du 2026-11-29 sur l'instance de test (dernier code) : 13 506 mots français sur 411 795 (3 %), dont 2 479 sont traités par ce lot.
 - **Mesure complète** : `DUMP_JSON=/tmp/restant.json node scripts/i18n/measure-french.cjs --sitemap <site>` écrit tous les textes encore en français (avec leur nombre d'occurrences) pour préparer le lot suivant.
 
+### Lot 32 (2026-12-08) : vols, contact, FAQ, inscription, procédures
+Mesure en production : les titres principaux de `/flights`, `/contact`, `/faq`, `/register` et `/procedures` restaient en français en mode anglais, ainsi que la plupart de leurs libellés (champs, boutons, cartes de corridors, en-tête et pied de page communs). Le lot 32 ajoute 369 chaînes et phrases-modèles (« Préparer une évaluation Travail pour {c} », « 3M TRAVEL AGENCY — {c} »).
+Pour repérer ce que `measure-french.cjs` ne voit pas (titres courts sans mot français courant), comparer le texte de la page en français et en anglais : tout nœud identique et qui n'est ni un nom propre ni un identifiant est une chaîne absente du dictionnaire.
+

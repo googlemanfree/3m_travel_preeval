@@ -120,17 +120,28 @@ describe("identité légale : toutes les surfaces", () => {
 });
 
 describe("rappel « activité depuis 2019 »", () => {
-  it("retiré jusqu'à validation de la direction : interrupteur unique, aucun texte affiché", () => {
-    expect(SHOW_SINCE_STATEMENT).toBe(false);
-    for (const text of [SINCE_SHORT_FR, SINCE_SHORT_EN, SINCE_STATEMENT_FR, SINCE_STATEMENT_EN]) expect(text).toBe("");
+  it("activé sur demande du dirigeant (2026-12-09) : interrupteur unique, textes FR et EN renseignés", () => {
+    expect(SHOW_SINCE_STATEMENT).toBe(true);
+    for (const text of [SINCE_SHORT_FR, SINCE_SHORT_EN, SINCE_STATEMENT_FR, SINCE_STATEMENT_EN]) expect(text).toContain("2019");
+    expect(SINCE_SHORT_FR).toBe("Agence en activité depuis 2019 · documents légaux mis à jour");
+    expect(SINCE_STATEMENT_FR).toContain("RCCM CM-NSI-01-2026-B13-01038");
   });
-  it("aucune page publique ne dit « depuis 2019 » ni « enregistrée depuis »", () => {
+  it("ne prétend jamais que la société est « enregistrée » depuis 2019 : le RCCM actuel date de 2026", () => {
+    for (const text of [SINCE_SHORT_FR, SINCE_SHORT_EN, SINCE_STATEMENT_FR, SINCE_STATEMENT_EN]) expect(text).not.toMatch(/enregistrée depuis|registered since|created in 2019|créée en 2019/i);
+    expect(LEGAL_IDENTITY.rccm).toContain("2026");
+  });
+  it("s'affiche en pied de page, mentions légales, conditions, contact, à propos et vérification de l'agence", () => {
+    const footer = read("client/src/components/Footer.tsx");
+    expect(footer).toContain("SINCE_SHORT_FR");
+    expect(footer).toContain('data-testid="footer-since"');
+    for (const file of ["client/src/pages/MentionsLegales.tsx", "client/src/pages/ConditionsUtilisation.tsx", "client/src/pages/Contact.tsx", "client/src/pages/About.tsx"]) expect(read(file), file).toContain("<LegalSince");
+    expect(read("client/src/pages/VerifierAgence.tsx")).toContain('data-testid="agency-since"');
+  });
+  it("figure dans le texte d'accueil indexé (SEO) à côté de l'identité légale", () => {
     const template = '<!doctype html><html lang="fr"><head><title>t</title></head><body><div id="root"><!--prerender-app--></div></body></html>';
-    for (const path of ["/", "/mentions-legales", "/about", "/contact", "/conditions-utilisation", "/politique-confidentialite"]) {
-      const html = composePublicPrerender(template, path).html;
-      expect(html, path).not.toMatch(/depuis 2019|enregistrée depuis|since 2019/i);
-    }
-    for (const file of ["client/src/components/Footer.tsx", "client/src/pages/MentionsLegales.tsx", "client/src/pages/ConditionsUtilisation.tsx", "client/src/pages/VerifierAgence.tsx"]) expect(read(file), file).not.toMatch(/depuis 2019|enregistrée depuis/i);
+    const html = composePublicPrerender(template, "/").html;
+    expect(html).toMatch(/exerce depuis 2019/);
+    expect(html).not.toMatch(/enregistrée depuis|since 2019/i);
   });
 });
 

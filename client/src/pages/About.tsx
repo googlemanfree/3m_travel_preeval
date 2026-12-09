@@ -11,6 +11,7 @@ import { getServiceVisual } from "@/data/premiumVisuals";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import { setPageSeo } from "@/lib/pageSeo";
 import { LEGAL_ENTITY } from "@shared/legalIdentity";
+import { LegalSince } from "@/components/LegalSince";
 import {
   BRAND_PUBLIC_NAME,
   COMPANY_FOUNDER,
@@ -228,6 +229,7 @@ export default function About() {
             <p className="mt-4 text-sm leading-6 text-slate-600">
               Sous sa direction, {BRAND_PUBLIC_NAME} ({LEGAL_ENTITY}, RCCM {COMPANY_PROFILE.legalIdentifiers.registration}, NIU {COMPANY_PROFILE.legalIdentifiers.taxpayerId}) structure l’accueil, l’évaluation et le suivi à distance des dossiers pour des candidats africains et des destinations internationales, avec bureaux à Yaoundé et Ottawa, clarté des honoraires, consentement des candidats et vérification humaine avant toute remise d’accès partenaires.
             </p>
+            <LegalSince language="fr" className="mt-3 text-sm font-semibold text-slate-700" />
             <dl className="mt-6 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                 <dt className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">Fondateur</dt>

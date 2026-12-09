@@ -6,7 +6,7 @@ import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import { AGENCY_3M_DOES, AGENCY_CHECKS, AGENCY_CHECK_FAQ, AGENCY_IF_SCAMMED, AGENCY_RED_FLAGS } from "@/data/contentCampaign";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
-import { LEGAL_ENTITY } from "@shared/legalIdentity";
+import { LEGAL_ENTITY, SINCE_SHORT_FR } from "@shared/legalIdentity";
 
 const TITLE = "Vérifier une agence avant de payer | 3M TRAVEL AGENCY";
 const DESCRIPTION = "Signes d’une offre frauduleuse, vérifications à faire avant de payer une agence de visa, d’études ou d’emploi, et ce que 3M TRAVEL AGENCY s’engage à faire et à ne jamais faire.";
@@ -61,6 +61,7 @@ export default function VerifierAgence() {
             <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Registre :</dt><dd className="text-slate-700">{identity.registryAuthority}</dd></div>
             <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">Numéro RCCM :</dt><dd className="text-slate-700">{identity.registration}</dd></div>
             <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2"><dt className="font-bold text-slate-900">NIU (identifiant fiscal) :</dt><dd className="text-slate-700">{identity.taxpayerId}</dd></div>
+            {SINCE_SHORT_FR && <div className="flex flex-wrap gap-x-2 border-b border-slate-100 py-2" data-testid="agency-since"><dt className="font-bold text-slate-900">Ancienneté :</dt><dd className="text-slate-700">{SINCE_SHORT_FR}</dd></div>}
             <div className="flex flex-wrap gap-x-2 py-2"><dt className="font-bold text-slate-900">Adresse :</dt><dd className="text-slate-700">Biyem-Assi, Montée Chapelle Obili, Yaoundé, Cameroun</dd></div>
           </dl>
           <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-6 text-sm leading-6 text-slate-700">
