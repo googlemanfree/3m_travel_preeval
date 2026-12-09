@@ -70,12 +70,15 @@ const DESTINATION_GROUPS: DestinationGroup[] = [
   },
 ];
 
-function DestinationCardTile({ item }: { item: DestinationCard }) {
+/** Sur téléphone, seules les premières cartes de chaque groupe s'affichent d'abord (la section entière dépassait 8 600 px). */
+const MOBILE_TILES_PER_GROUP = 4;
+
+function DestinationCardTile({ item, collapsedOnMobile = false }: { item: DestinationCard; collapsedOnMobile?: boolean }) {
   const visual = getDestinationVisual(item.slug);
   return (
     <a
       href={item.href}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+      className={`group flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md ${collapsedOnMobile ? "hidden sm:flex" : "flex"}`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-slate-800 to-slate-950">
         {visual ? (
@@ -102,6 +105,8 @@ function DestinationCardTile({ item }: { item: DestinationCard }) {
 
 export default function DestinationsShowcaseSection() {
   const [query, setQuery] = useState("");
+  // Téléphone : la liste complète des pays reste repliée tant qu'on ne la demande pas ou qu'on ne cherche pas un pays.
+  const [expanded, setExpanded] = useState(false);
   const normalizedQuery = query.trim().toLocaleLowerCase("fr");
 
   const filteredWorld = useMemo(() => {
@@ -133,12 +138,25 @@ export default function DestinationsShowcaseSection() {
           <div key={group.title} className="mb-9 last:mb-0">
             <h3 className="mb-4 text-sm font-black uppercase tracking-wide text-slate-500">{group.title}</h3>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-              {group.items.map((item) => (
-                <DestinationCardTile key={item.href} item={item} />
+              {group.items.map((item, index) => (
+                <DestinationCardTile key={item.href} item={item} collapsedOnMobile={!expanded && index >= MOBILE_TILES_PER_GROUP} />
               ))}
             </div>
           </div>
         ))}
+
+        <div className="mt-6 text-center sm:hidden">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+            aria-controls="world-destinations-list"
+            data-testid="destinations-toggle"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-5 text-sm font-black text-blue-800 shadow-sm hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            {expanded ? "Réduire la liste des destinations" : "Voir toutes les destinations"}
+          </button>
+        </div>
 
         <div className="mt-12 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" data-testid="world-destinations-directory">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -162,7 +180,7 @@ export default function DestinationsShowcaseSection() {
             </label>
           </div>
 
-          <div className="mt-6 space-y-6">
+          <div id="world-destinations-list" className={`mt-6 space-y-6 ${expanded || normalizedQuery ? "" : "max-sm:hidden"}`}>
             {regionsToShow.map((region) => {
               const items = normalizedQuery
                 ? filteredWorld.filter((entry) => entry.region === region)
