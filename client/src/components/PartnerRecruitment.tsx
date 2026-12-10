@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bell, ClipboardList, Plus } from "lucide-react";
+import { Bell, ClipboardList, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import {
@@ -18,6 +18,7 @@ import {
   type SupportState,
   type TriState,
 } from "@shared/recruitment";
+import { AVAILABILITY_LABELS, type Availability } from "@shared/cvtheque";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -143,6 +144,36 @@ export function InterviewForm({ sessionToken, profileCode, onDone, onCancel }: {
   );
 }
 
+/** Profils suggérés automatiquement pour un besoin : cartes anonymisées, jamais de nom ni de coordonnée. 3M vérifie avant toute présentation. */
+function NeedSuggestions({ sessionToken, needId }: { sessionToken: string; needId: number }) {
+  const utils = trpc.useUtils();
+  const suggestions = trpc.recruitment.needSuggestions.useQuery({ sessionToken, needId }, { retry: false });
+  const propose = trpc.recruitment.needAddCandidate.useMutation({
+    onSuccess: () => { toast.success("Profil proposé à 3M", { description: "3M vérifie le profil et l’intérêt du candidat avant toute présentation." }); void utils.recruitment.needGet.invalidate(); void utils.recruitment.needSuggestions.invalidate(); void utils.recruitment.needList.invalidate(); },
+    onError: (error) => toast.error("Proposition impossible", { description: error.message }),
+  });
+  if (suggestions.error) return <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-950" role="status">{suggestions.error.message}</p>;
+  if (!suggestions.data) return <p className="text-sm text-slate-600" role="status">Recherche de profils…</p>;
+  if (!suggestions.data.open) return null;
+  return (
+    <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3" data-testid="need-suggestions">
+      <p className="flex items-center gap-1.5 text-sm font-black text-slate-950"><Sparkles className="h-4 w-4 text-indigo-700" aria-hidden="true" />Profils de la CVthèque qui correspondent à ce besoin</p>
+      <p className="text-xs text-slate-600">Suggestion automatique fondée sur les informations professionnelles déclarées. Les profils restent anonymes : 3M vérifie chaque profil et l’intérêt du candidat avant toute présentation.</p>
+      <ul className="mt-2 space-y-2">
+        {suggestions.data.items.map((item) => (
+          <li key={item.profileCode} className="rounded-lg border border-slate-200 bg-white p-3 text-sm" data-testid="need-suggestion">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold text-slate-950">{item.jobTitle ?? "Profil"} · {item.profileCode}</span><span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-900">Correspondance {item.score} %</span></div>
+            <p className="text-xs text-slate-600">{[item.experienceYears !== null ? `${item.experienceYears} an(s) d’expérience` : null, item.availability ? AVAILABILITY_LABELS[item.availability as Availability]?.fr : null, item.languages.length ? item.languages.join(", ") : null].filter(Boolean).join(" · ")}</p>
+            {item.reasons.length > 0 && <p className="mt-1 text-xs text-emerald-900">{item.reasons.join(" · ")}</p>}
+            <Button type="button" size="sm" variant="outline" className="mt-2" disabled={propose.isPending} onClick={() => propose.mutate({ sessionToken, needId, profileCode: item.profileCode })}>Proposer pour ce besoin</Button>
+          </li>
+        ))}
+        {suggestions.data.items.length === 0 && <li className="text-sm text-slate-600">Aucun profil publié ne correspond assez pour l’instant. 3M continue de rechercher des candidats adaptés.</li>}
+      </ul>
+    </div>
+  );
+}
+
 function NeedDetail({ sessionToken, id, onClose }: { sessionToken: string; id: number; onClose: () => void }) {
   const utils = trpc.useUtils();
   const detail = trpc.recruitment.needGet.useQuery({ sessionToken, id }, { retry: false });
@@ -178,6 +209,7 @@ function NeedDetail({ sessionToken, id, onClose }: { sessionToken: string; id: n
           {candidates.length === 0 && <li className="text-sm text-slate-600">Aucun candidat suivi pour l’instant. Proposez un profil depuis la CVthèque.</li>}
         </ul>
       </div>
+      <NeedSuggestions sessionToken={sessionToken} needId={need.id} />
       {history.length > 0 && <details className="text-xs text-slate-600"><summary className="cursor-pointer font-semibold">Historique</summary><ul className="mt-1 space-y-0.5">{history.map((h, i) => <li key={i}>{when(h.at)} — {h.action}</li>)}</ul></details>}
     </div>
   );
