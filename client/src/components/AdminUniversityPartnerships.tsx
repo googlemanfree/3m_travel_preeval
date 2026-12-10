@@ -103,6 +103,7 @@ export function AdminDirectAdmissionRequests({ sessionToken }: { sessionToken: s
                 <p className="text-xs text-slate-500">{[row.educationLevel, row.city, row.email, row.phone].filter(Boolean).join(" · ")} · {day(row.createdAt)}</p>
               </div>
               <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-700">{row.documentTypes.length ? `Pièces : ${row.documentTypes.join(", ")}` : "Aucune pièce jointe"}</span>
+              {row.missingRequired?.length ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-950" data-testid={`direct-request-missing-${row.evaluationId}`}>Pièces exigées manquantes : {row.missingRequired.join(", ")}</span> : null}
             </div>
           </li>
         ))}

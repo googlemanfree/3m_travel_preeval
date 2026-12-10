@@ -2096,6 +2096,7 @@ CREATE TABLE `cvtheque_profiles` (
 	`availability` varchar(32),
 	`destinations` text,
 	`residence_country` varchar(120),
+	`contract_types` text,
 	`work_authorization` enum('none','other_country','application_in_progress','not_specified') NOT NULL DEFAULT 'not_specified',
 	`visibility_state` enum('draft','pending_review','published','withdrawn','rejected') NOT NULL DEFAULT 'draft',
 	`verification_levels` text,
@@ -2620,6 +2621,14 @@ CREATE TABLE `study_intakes` (
 	`created_at` timestamp NOT NULL DEFAULT (now()),
 	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
 	CONSTRAINT `study_intakes_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `study_program_documents` (
+	`program_id` int NOT NULL,
+	`items` text NOT NULL,
+	`updated_by` varchar(320),
+	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `study_program_documents_program_id` PRIMARY KEY(`program_id`)
 );
 --> statement-breakpoint
 CREATE TABLE `study_programs` (

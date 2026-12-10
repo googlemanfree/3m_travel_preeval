@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "c5a70452-73c0-44ec-8ac4-835b32d66a0f",
+  "id": "94e3981d-ced0-46d3-9bc3-27086ca1ca27",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "admin_accounts": {
@@ -14482,6 +14482,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "contract_types": {
+          "name": "contract_types",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "work_authorization": {
           "name": "work_authorization",
           "type": "enum('none','other_country','application_in_progress','not_specified')",
@@ -18265,6 +18272,53 @@
           "name": "study_intakes_id",
           "columns": [
             "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "study_program_documents": {
+      "name": "study_program_documents",
+      "columns": {
+        "program_id": {
+          "name": "program_id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "items": {
+          "name": "items",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "onUpdate": true,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "study_program_documents_program_id": {
+          "name": "study_program_documents_program_id",
+          "columns": [
+            "program_id"
           ]
         }
       },

@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, like, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { adminNotifications, candidates, clientDocuments, clientNotifications, evaluations } from "../../drizzle/schema";
+import { adminNotifications, agencyDossiers, applications, candidates, clientDocuments, clientNotifications, evaluations } from "../../drizzle/schema";
 import {
   studyApplicationEvents,
   studyApplications,
@@ -35,6 +35,16 @@ import {
   type StudyApplicationStatus,
 } from "../../shared/studyCatalog";
 import { WORLD_COUNTRY_ROWS } from "../../shared/worldCountries";
+import {
+  MAX_PROGRAM_DOCUMENTS,
+  PROGRAM_DOCUMENT_KINDS,
+  PROGRAM_DOCUMENT_LABEL_MAX,
+  PROGRAM_DOCUMENT_NOTE_MAX,
+  compareProgramDocuments,
+  normalizeProgramDocuments,
+  programDocumentsView,
+} from "../../shared/studyProgramDocuments";
+import { deleteProgramDocuments, loadDepositedDocuments, loadProgramDocuments, saveProgramDocuments } from "../services/studyProgramDocumentsStore";
 import { ADMISSION_CAMPAIGN_PREFIX, ADMISSION_REQUEST_CONSENT_VERSION, admissionCampaign, intakeIdFromAdmissionCampaign } from "../../shared/universityPartnership";
 import { normalizeDestination } from "../../shared/dataCoherence";
 import { notifyOwner } from "../_core/notification";
@@ -103,6 +113,7 @@ async function publishedSchoolsView(db: Db, institutions: Array<typeof studyInst
       db.select().from(studyTuitionFees).where(and(inArray(studyTuitionFees.programId, programIds), eq(studyTuitionFees.status, "published"))).orderBy(desc(studyTuitionFees.academicYear)),
     ])
     : [[], []];
+  const requiredDocuments = await loadProgramDocuments(db, programIds);
   const now = new Date();
   return institutions.map((institution) => ({
     id: institution.id,
@@ -124,6 +135,8 @@ async function publishedSchoolsView(db: Db, institutions: Array<typeof studyInst
       mode: program.mode,
       admissionNote: program.admissionNote,
       languageNote: program.languageNote,
+      /** Pièces exigées saisies par 3M pour ce programme (vide si aucune liste n'a été saisie). */
+      requiredDocuments: programDocumentsView(requiredDocuments.get(program.id) ?? []),
       intakes: intakes.filter((intake) => intake.programId === program.id).map((intake) => ({
         id: intake.id,
         label: intake.label,
@@ -194,6 +207,24 @@ async function intakeLabels(db: Db, intakeIds: number[]): Promise<Map<number, st
   return result;
 }
 
+/** Programme de chaque rentrée (même retirée du catalogue public). */
+async function intakePrograms(db: Db, intakeIds: number[]): Promise<Map<number, number>> {
+  if (intakeIds.length === 0) return new Map();
+  const rows = await db.select({ id: studyIntakes.id, programId: studyIntakes.programId }).from(studyIntakes).where(inArray(studyIntakes.id, intakeIds));
+  return new Map(rows.map((row) => [row.id, row.programId]));
+}
+
+/** Adresse e-mail de la fiche 360 (« online_<id> » = demande en ligne, « agency_<id> » = dossier agence). */
+async function emailOfCandidateReference(db: Db, reference: string): Promise<string | null> {
+  const match = /^(online|agency)_(\d+)$/.exec(reference.trim());
+  if (!match) return null;
+  const id = Number(match[2]);
+  const [row] = match[1] === "online"
+    ? await db.select({ email: applications.email }).from(applications).where(eq(applications.id, id)).limit(1)
+    : await db.select({ email: agencyDossiers.email }).from(agencyDossiers).where(eq(agencyDossiers.id, id)).limit(1);
+  return row?.email ? String(row.email).trim().toLowerCase() : null;
+}
+
 /**
  * Écoles, rentrées et scolarités. Lecture publique : uniquement le publié, sans site d'établissement ni provenance des montants.
  * Candidature : réservée au candidat connecté, avec consentement ; l'agence traite et dépose auprès de l'établissement.
@@ -219,12 +250,17 @@ export const studyCatalogRouter = router({
     const intakes = await db.select().from(studyIntakes).where(inArray(studyIntakes.id, rows.map((row) => row.intakeId)));
     const programs = intakes.length ? await db.select().from(studyPrograms).where(inArray(studyPrograms.id, intakes.map((row) => row.programId))) : [];
     const institutions = programs.length ? await db.select().from(studyInstitutions).where(inArray(studyInstitutions.id, programs.map((row) => row.institutionId))) : [];
+    const requiredDocuments = await loadProgramDocuments(db, programs.map((row) => row.id));
+    const deposited = requiredDocuments.size ? await loadDepositedDocuments(db, { candidateId: ctx.candidate.id, email: ctx.candidate.email }) : [];
     return rows.map((row) => {
       const intake = intakes.find((item) => item.id === row.intakeId);
       const program = programs.find((item) => item.id === intake?.programId);
       const institution = institutions.find((item) => item.id === program?.institutionId);
+      const comparison = compareProgramDocuments(requiredDocuments.get(program?.id ?? 0) ?? [], deposited);
       return {
         id: row.id,
+        /** Pièces exigées par le programme et ce que 3M a déjà reçu (sans nom de fichier ni commentaire interne). */
+        documents: comparison.rows.map(({ proofs: _proofs, ...item }) => item),
         rank: row.preferenceRank,
         status: row.status,
         statusLabel: STUDY_STATUS_LABELS[row.status],
@@ -414,7 +450,8 @@ export const studyCatalogRouter = router({
         db.select().from(studyTuitionFees).where(inArray(studyTuitionFees.programId, programIds)).orderBy(desc(studyTuitionFees.academicYear)),
       ])
       : [[], []];
-    return { institutions, programs, intakes, fees };
+    const documents = await loadProgramDocuments(db, programIds);
+    return { institutions, programs, intakes, fees, programDocuments: Object.fromEntries(Array.from(documents.entries())) };
   })),
 
   adminSaveInstitution: publicProcedure.input(z.object({
@@ -464,10 +501,17 @@ export const studyCatalogRouter = router({
     languageNote: text(500),
     status,
     markChecked: z.boolean().optional(),
+    /** Pièces exigées par l'établissement pour ce programme. Absent = liste inchangée ; [] = liste vidée. */
+    requiredDocuments: z.array(z.object({
+      kind: z.enum(PROGRAM_DOCUMENT_KINDS),
+      label: text(PROGRAM_DOCUMENT_LABEL_MAX),
+      required: z.boolean(),
+      note: text(PROGRAM_DOCUMENT_NOTE_MAX),
+    })).max(MAX_PROGRAM_DOCUMENTS).optional(),
   })).mutation(({ input }) => guarded(async () => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await requireDb();
-    const { sessionToken: _token, id, markChecked, ...values } = input;
+    const { sessionToken: _token, id, markChecked, requiredDocuments, ...values } = input;
     const [institution] = await db.select({ id: studyInstitutions.id }).from(studyInstitutions).where(eq(studyInstitutions.id, values.institutionId)).limit(1);
     if (!institution) throw new TRPCError({ code: "NOT_FOUND", message: "Établissement introuvable." });
     const checked = checkedFields(markChecked);
@@ -476,6 +520,11 @@ export const studyCatalogRouter = router({
     else {
       const created = await db.insert(studyPrograms).values({ ...values, ...checked });
       savedId = Number((created as unknown as Array<{ insertId?: number }>)[0]?.insertId ?? 0);
+    }
+    if (requiredDocuments && savedId > 0) {
+      const items = normalizeProgramDocuments(requiredDocuments);
+      await saveProgramDocuments(db, savedId, items, admin.email ?? null);
+      await audit(db, admin, "study_catalog.program_documents_saved", savedId, `${items.length} pièce(s) exigée(s) dont ${items.filter((item) => item.required).length} obligatoire(s)`);
     }
     await audit(db, admin, "study_catalog.program_saved", savedId, `${values.name} (${values.status})`);
     return { id: savedId };
@@ -565,6 +614,7 @@ export const studyCatalogRouter = router({
       if (ids.length) await db.delete(studyIntakes).where(inArray(studyIntakes.id, ids));
       await db.delete(studyTuitionFees).where(eq(studyTuitionFees.programId, input.id));
       await db.delete(studyPrograms).where(eq(studyPrograms.id, input.id));
+      await deleteProgramDocuments(db, input.id);
     } else {
       const programIds = await programIdsOf(input.id);
       const ids = await intakeIds(programIds);
@@ -573,6 +623,7 @@ export const studyCatalogRouter = router({
       if (programIds.length) {
         await db.delete(studyTuitionFees).where(inArray(studyTuitionFees.programId, programIds));
         await db.delete(studyPrograms).where(inArray(studyPrograms.id, programIds));
+        for (const programId of programIds) await deleteProgramDocuments(db, programId);
       }
       await db.delete(studyInstitutions).where(eq(studyInstitutions.id, input.id));
     }
@@ -596,6 +647,52 @@ export const studyCatalogRouter = router({
   })),
 
   /** Demandes d'admission SANS compte (fiches candidat ouvertes depuis la vitrine des universités partenaires). */
+  /**
+   * Fiche 360 : pour chaque candidature études (compte) et chaque demande d'admission sans compte de la personne, les
+   * pièces exigées par le programme comparées aux pièces déposées, toutes sources confondues. Lecture seule.
+   */
+  adminCandidateProgramDocuments: publicProcedure.input(z.object({
+    sessionToken: session,
+    candidateRef: z.string().trim().max(40).optional(),
+    candidateId: z.number().int().nonnegative().optional(),
+  })).query(({ input }) => guarded(async () => {
+    await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    let email = input.candidateRef ? await emailOfCandidateReference(db, input.candidateRef) : null;
+    let candidateId = input.candidateId && input.candidateId > 0 ? input.candidateId : 0;
+    if (candidateId && !email) email = (await db.select({ email: candidates.email }).from(candidates).where(eq(candidates.id, candidateId)).limit(1))[0]?.email?.toLowerCase() ?? null;
+    if (!candidateId && email) candidateId = (await db.select({ id: candidates.id }).from(candidates).where(sql`LOWER(${candidates.email}) = ${email}`).limit(1))[0]?.id ?? 0;
+    if (!candidateId && !email) return [];
+
+    const applicationsRows = candidateId
+      ? await db.select({ id: studyApplications.id, intakeId: studyApplications.intakeId, status: studyApplications.status }).from(studyApplications).where(and(eq(studyApplications.candidateId, candidateId), notInArray(studyApplications.status, ["withdrawn"]))).limit(20)
+      : [];
+    const requests = email
+      ? await db.select({ id: evaluations.id, campaign: evaluations.acquisitionCampaign }).from(evaluations).where(and(sql`LOWER(${evaluations.email}) = ${email}`, like(evaluations.acquisitionCampaign, `${ADMISSION_CAMPAIGN_PREFIX}%`))).limit(20)
+      : [];
+    const targets = [
+      ...applicationsRows.map((row) => ({ source: "application" as const, id: row.id, intakeId: row.intakeId })),
+      ...requests.map((row) => ({ source: "admission_request" as const, id: row.id, intakeId: intakeIdFromAdmissionCampaign(row.campaign) ?? 0 })).filter((row) => row.intakeId > 0),
+    ];
+    if (targets.length === 0) return [];
+    const intakeIds = Array.from(new Set(targets.map((row) => row.intakeId)));
+    const [labels, programOfIntake] = await Promise.all([intakeLabels(db, intakeIds), intakePrograms(db, intakeIds)]);
+    const requiredDocuments = await loadProgramDocuments(db, Array.from(programOfIntake.values()));
+    const deposited = await loadDepositedDocuments(db, { candidateId, email, evaluationIds: requests.map((row) => row.id) });
+    // Une même rentrée demandée avec et sans compte n'apparaît qu'une fois (la candidature du compte prime).
+    const seen = new Set<number>();
+    return targets.filter((row) => (seen.has(row.intakeId) ? false : (seen.add(row.intakeId), true))).map((row) => {
+      const items = requiredDocuments.get(programOfIntake.get(row.intakeId) ?? 0) ?? [];
+      return {
+        key: `${row.source}:${row.id}`,
+        source: row.source,
+        target: labels.get(row.intakeId) ?? "Rentrée retirée du catalogue",
+        hasList: items.length > 0,
+        ...compareProgramDocuments(items, deposited),
+      };
+    });
+  })),
+
   adminDirectAdmissionRequests: publicProcedure.input(z.object({ sessionToken: session })).query(({ input }) => guarded(async () => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await requireDb();
@@ -614,7 +711,9 @@ export const studyCatalogRouter = router({
     if (rows.length === 0) return [];
     const intakeIds = Array.from(new Set(rows.map((row) => intakeIdFromAdmissionCampaign(row.campaign)).filter((id): id is number => id !== null)));
     const labels = await intakeLabels(db, intakeIds);
-    const documents = await db.select({ evaluationId: clientDocuments.evaluationId, documentType: clientDocuments.documentType }).from(clientDocuments).where(inArray(clientDocuments.evaluationId, rows.map((row) => row.id)));
+    const documents = await db.select({ evaluationId: clientDocuments.evaluationId, documentType: clientDocuments.documentType, documentName: clientDocuments.documentName, status: clientDocuments.verificationStatus }).from(clientDocuments).where(inArray(clientDocuments.evaluationId, rows.map((row) => row.id)));
+    const programOfIntake = await intakePrograms(db, intakeIds);
+    const requiredDocuments = await loadProgramDocuments(db, Array.from(programOfIntake.values()));
     await audit(db, admin, "study_direct_requests.viewed", "all", `${rows.length} demande(s) d'admission sans compte consultée(s)`);
     return rows.map((row) => {
       const intakeId = intakeIdFromAdmissionCampaign(row.campaign);
@@ -630,6 +729,10 @@ export const studyCatalogRouter = router({
         status: row.status,
         target: intakeId ? labels.get(intakeId) ?? "Rentrée retirée du catalogue" : "Rentrée inconnue",
         documentTypes: Array.from(new Set(documents.filter((item) => item.evaluationId === row.id).map((item) => item.documentType))),
+        /** Pièces obligatoires du programme encore manquantes ou refusées parmi celles envoyées avec la demande. */
+        missingRequired: intakeId && programOfIntake.has(intakeId)
+          ? compareProgramDocuments(requiredDocuments.get(programOfIntake.get(intakeId) ?? 0) ?? [], documents.filter((item) => item.evaluationId === row.id).map((item) => ({ type: item.documentType, name: item.documentName, status: item.status }))).missingLabels
+          : [],
         createdAt: iso(row.createdAt),
       };
     });

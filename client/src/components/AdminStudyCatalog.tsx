@@ -24,6 +24,7 @@ import {
   type StudyCatalogStatus,
 } from "@shared/studyCatalog";
 import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
+import { MAX_PROGRAM_DOCUMENTS, PROGRAM_DOCUMENT_KINDS, PROGRAM_DOCUMENT_LABELS, programDocumentLabel, type ProgramDocumentItem, type ProgramDocumentKind } from "@shared/studyProgramDocuments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,7 +84,7 @@ export function AdminStudyCatalog({ sessionToken }: { sessionToken: string }) {
         <ul className="mt-4 space-y-3">
           {(data?.institutions ?? []).map((institution) => (
             <li key={institution.id} className="rounded-xl border border-slate-200 p-4" data-testid={`admin-study-institution-${institution.id}`}>
-              <InstitutionBlock sessionToken={sessionToken} institution={institution} programs={data!.programs.filter((program) => program.institutionId === institution.id)} intakes={data!.intakes} fees={data!.fees} onChanged={refresh} onDelete={(kind, id) => remove.mutate({ sessionToken, kind, id })} />
+              <InstitutionBlock sessionToken={sessionToken} institution={institution} programDocuments={data!.programDocuments ?? {}} programs={data!.programs.filter((program) => program.institutionId === institution.id)} intakes={data!.intakes} fees={data!.fees} onChanged={refresh} onDelete={(kind, id) => remove.mutate({ sessionToken, kind, id })} />
             </li>
           ))}
           {data && data.institutions.length === 0 ? <li className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Aucun établissement pour {COUNTRY_NAME.get(country) ?? country}. Ajoutez-en un.</li> : null}
@@ -157,7 +158,9 @@ function InstitutionForm({ sessionToken, countryCode, initial, onSaved }: { sess
   );
 }
 
-function InstitutionBlock({ sessionToken, institution, programs, intakes, fees, onChanged, onDelete }: { sessionToken: string; institution: Tree["institutions"][number]; programs: Tree["programs"]; intakes: Tree["intakes"]; fees: Tree["fees"]; onChanged: () => void; onDelete: (kind: "institution" | "program" | "intake" | "fee", id: number) => void }) {
+type ProgramDocumentsMap = Record<number, ProgramDocumentItem[]>;
+
+function InstitutionBlock({ sessionToken, institution, programDocuments, programs, intakes, fees, onChanged, onDelete }: { sessionToken: string; institution: Tree["institutions"][number]; programDocuments: ProgramDocumentsMap; programs: Tree["programs"]; intakes: Tree["intakes"]; fees: Tree["fees"]; onChanged: () => void; onDelete: (kind: "institution" | "program" | "intake" | "fee", id: number) => void }) {
   const [editing, setEditing] = useState(false);
   const [addingProgram, setAddingProgram] = useState(false);
   return (
@@ -168,7 +171,7 @@ function InstitutionBlock({ sessionToken, institution, programs, intakes, fees, 
       </div>
       {editing ? <InstitutionForm sessionToken={sessionToken} countryCode={institution.countryCode} initial={institution} onSaved={() => { setEditing(false); onChanged(); }} /> : null}
       <div className="mt-3 space-y-3">
-        {programs.map((program) => <ProgramBlock key={program.id} sessionToken={sessionToken} program={program} intakes={intakes.filter((item) => item.programId === program.id)} fees={fees.filter((item) => item.programId === program.id)} onChanged={onChanged} onDelete={onDelete} />)}
+        {programs.map((program) => <ProgramBlock key={program.id} sessionToken={sessionToken} program={program} documents={programDocuments[program.id] ?? []} intakes={intakes.filter((item) => item.programId === program.id)} fees={fees.filter((item) => item.programId === program.id)} onChanged={onChanged} onDelete={onDelete} />)}
       </div>
       <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => setAddingProgram(!addingProgram)}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Ajouter un programme</Button>
       {addingProgram ? <ProgramForm sessionToken={sessionToken} institutionId={institution.id} onSaved={() => { setAddingProgram(false); onChanged(); }} /> : null}
@@ -176,7 +179,8 @@ function InstitutionBlock({ sessionToken, institution, programs, intakes, fees, 
   );
 }
 
-function ProgramForm({ sessionToken, institutionId, initial, onSaved }: { sessionToken: string; institutionId: number; initial?: Tree["programs"][number]; onSaved: () => void }) {
+function ProgramForm({ sessionToken, institutionId, initial, initialDocuments, onSaved }: { sessionToken: string; institutionId: number; initial?: Tree["programs"][number]; initialDocuments?: ProgramDocumentItem[]; onSaved: () => void }) {
+  const [documents, setDocuments] = useState<ProgramDocumentItem[]>(initialDocuments ?? []);
   const [form, setForm] = useState({
     name: initial?.name ?? "", level: initial?.level ?? "bachelor", field: initial?.field ?? "", teachingLanguage: initial?.teachingLanguage ?? "", durationMonths: initial?.durationMonths ? String(initial.durationMonths) : "",
     mode: initial?.mode ?? "on_site", admissionNote: initial?.admissionNote ?? "", languageNote: initial?.languageNote ?? "", status: (initial?.status ?? "needs_review") as StudyCatalogStatus,
@@ -193,12 +197,56 @@ function ProgramForm({ sessionToken, institutionId, initial, onSaved }: { sessio
       <Field label="Conditions d'admission déclarées par l'école" wide><Textarea className="mt-1" rows={2} maxLength={3000} value={form.admissionNote} onChange={(event) => setForm({ ...form, admissionNote: event.target.value })} /></Field>
       <Field label="Exigence de langue"><Input className="mt-1" value={form.languageNote} maxLength={500} onChange={(event) => setForm({ ...form, languageNote: event.target.value })} /></Field>
       <StatusSelect value={form.status} onChange={(status) => setForm({ ...form, status })} />
-      <div className="sm:col-span-2"><Button type="button" size="sm" disabled={save.isPending || form.name.trim().length < 2} onClick={() => save.mutate({ sessionToken, id: initial?.id, institutionId, name: form.name, level: form.level, field: form.field, teachingLanguage: form.teachingLanguage, durationMonths: form.durationMonths ? Number(form.durationMonths) : null, mode: form.mode, admissionNote: form.admissionNote, languageNote: form.languageNote, status: form.status, markChecked: true })}><Save className="mr-1 h-4 w-4" aria-hidden="true" />Enregistrer le programme</Button></div>
+      <ProgramDocumentsEditor items={documents} onChange={setDocuments} />
+      <div className="sm:col-span-2"><Button type="button" size="sm" disabled={save.isPending || form.name.trim().length < 2 || documents.some((item) => item.kind === "other" && !item.label?.trim())} onClick={() => save.mutate({ sessionToken, id: initial?.id, institutionId, name: form.name, level: form.level, field: form.field, teachingLanguage: form.teachingLanguage, durationMonths: form.durationMonths ? Number(form.durationMonths) : null, mode: form.mode, admissionNote: form.admissionNote, languageNote: form.languageNote, status: form.status, markChecked: true, requiredDocuments: documents })}><Save className="mr-1 h-4 w-4" aria-hidden="true" />Enregistrer le programme</Button></div>
     </div>
   );
 }
 
-function ProgramBlock({ sessionToken, program, intakes, fees, onChanged, onDelete }: { sessionToken: string; program: Tree["programs"][number]; intakes: Tree["intakes"]; fees: Tree["fees"]; onChanged: () => void; onDelete: (kind: "institution" | "program" | "intake" | "fee", id: number) => void }) {
+/**
+ * Pièces exigées par l'établissement pour ce programme : 3M les recopie depuis les exigences de l'école. Le candidat les
+ * voit dans sa demande d'admission ; la fiche 360 les compare aux pièces déposées.
+ */
+function ProgramDocumentsEditor({ items, onChange }: { items: ProgramDocumentItem[]; onChange: (items: ProgramDocumentItem[]) => void }) {
+  const [nextKind, setNextKind] = useState<ProgramDocumentKind>("passport");
+  const update = (index: number, patch: Partial<ProgramDocumentItem>) => onChange(items.map((item, position) => (position === index ? { ...item, ...patch } : item)));
+  const taken = new Set(items.filter((item) => item.kind !== "other").map((item) => item.kind));
+  const available = PROGRAM_DOCUMENT_KINDS.filter((kind) => kind === "other" || !taken.has(kind));
+  const add = () => {
+    if (items.length >= MAX_PROGRAM_DOCUMENTS) return;
+    const kind = available.includes(nextKind) ? nextKind : available[0];
+    onChange([...items, { kind, label: null, required: true, note: null }]);
+    const rest = available.filter((item) => item !== kind || item === "other");
+    setNextKind(rest[0] ?? "other");
+  };
+  return (
+    <fieldset className="rounded-lg border border-indigo-200 bg-white p-3 sm:col-span-2" data-testid="program-documents-editor">
+      <legend className="px-1 text-xs font-black text-indigo-900">Pièces exigées par l'établissement ({items.length})</legend>
+      <p className="text-xs text-slate-600">Recopiez la liste publiée par l'école. Le candidat la voit dans sa demande d'admission, et la fiche 360 signale les pièces obligatoires manquantes.</p>
+      {items.length === 0 ? <p className="mt-2 text-xs text-slate-500">Aucune pièce saisie : la demande d'admission propose seulement le CV et le dernier diplôme.</p> : null}
+      <ul className="mt-2 space-y-2">
+        {items.map((item, index) => (
+          <li key={`${item.kind}-${index}`} className="grid gap-2 rounded-md bg-slate-50 p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-end">
+            {item.kind === "other"
+              ? <Field label="Intitulé de la pièce *"><Input className="mt-1" value={item.label ?? ""} maxLength={120} placeholder="Ex. Portfolio" onChange={(event) => update(index, { label: event.target.value })} /></Field>
+              : <Field label={PROGRAM_DOCUMENT_LABELS[item.kind].fr}><Input className="mt-1" value={item.label ?? ""} maxLength={120} placeholder="Précision (facultatif)" aria-label={`Précision pour ${PROGRAM_DOCUMENT_LABELS[item.kind].fr}`} onChange={(event) => update(index, { label: event.target.value || null })} /></Field>}
+            <Field label="Consigne au candidat"><Input className="mt-1" value={item.note ?? ""} maxLength={300} placeholder="Ex. copie certifiée, traduite en français" onChange={(event) => update(index, { note: event.target.value || null })} /></Field>
+            <label className="flex items-center gap-1 text-xs font-semibold text-slate-700"><input type="checkbox" checked={item.required} onChange={(event) => update(index, { required: event.target.checked })} />Obligatoire</label>
+            <Button type="button" variant="ghost" size="sm" aria-label={`Retirer ${programDocumentLabel(item)}`} onClick={() => onChange(items.filter((_, position) => position !== index))}><Trash2 className="h-3 w-3 text-rose-700" aria-hidden="true" /></Button>
+          </li>
+        ))}
+      </ul>
+      {items.length < MAX_PROGRAM_DOCUMENTS ? (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="text-xs font-semibold text-slate-700">Ajouter<select aria-label="Pièce à ajouter" className={selectClass} value={available.includes(nextKind) ? nextKind : available[0]} onChange={(event) => setNextKind(event.target.value as ProgramDocumentKind)}>{available.map((kind) => <option key={kind} value={kind}>{PROGRAM_DOCUMENT_LABELS[kind].fr}</option>)}</select></label>
+          <Button type="button" size="sm" variant="outline" onClick={add}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Ajouter la pièce</Button>
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+function ProgramBlock({ sessionToken, program, documents, intakes, fees, onChanged, onDelete }: { sessionToken: string; program: Tree["programs"][number]; documents: ProgramDocumentItem[]; intakes: Tree["intakes"]; fees: Tree["fees"]; onChanged: () => void; onDelete: (kind: "institution" | "program" | "intake" | "fee", id: number) => void }) {
   const [editing, setEditing] = useState(false);
   return (
     <article className="rounded-lg border border-slate-200 p-3">
@@ -206,7 +254,8 @@ function ProgramBlock({ sessionToken, program, intakes, fees, onChanged, onDelet
         <div className="min-w-0"><p className="text-sm font-black text-slate-900">{program.name} <Chip status={program.status as StudyCatalogStatus} /></p><p className="text-xs text-slate-600">{[STUDY_LEVEL_LABELS[program.level as keyof typeof STUDY_LEVEL_LABELS], program.field, program.teachingLanguage].filter(Boolean).join(" · ")}</p></div>
         <div className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => setEditing(!editing)}>Modifier</Button><Button type="button" size="sm" variant="ghost" aria-label={`Supprimer ${program.name}`} onClick={() => onDelete("program", program.id)}><Trash2 className="h-4 w-4 text-rose-700" aria-hidden="true" /></Button></div>
       </div>
-      {editing ? <ProgramForm sessionToken={sessionToken} institutionId={program.institutionId} initial={program} onSaved={() => { setEditing(false); onChanged(); }} /> : null}
+      <p className="mt-1 text-xs text-slate-600" data-testid={`program-documents-summary-${program.id}`}>{documents.length ? <>Pièces exigées : {documents.map((item) => `${programDocumentLabel(item)}${item.required ? "" : " (facultative)"}`).join(" · ")}</> : <span className="text-amber-800">Pièces exigées non saisies : cliquez sur « Modifier » pour les ajouter.</span>}</p>
+      {editing ? <ProgramForm sessionToken={sessionToken} institutionId={program.institutionId} initial={program} initialDocuments={documents} onSaved={() => { setEditing(false); onChanged(); }} /> : null}
       <IntakesEditor sessionToken={sessionToken} programId={program.id} intakes={intakes} onChanged={onChanged} onDelete={onDelete} />
       <FeesEditor sessionToken={sessionToken} programId={program.id} fees={fees} onChanged={onChanged} onDelete={onDelete} />
     </article>

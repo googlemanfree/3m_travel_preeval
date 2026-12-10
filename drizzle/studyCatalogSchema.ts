@@ -97,3 +97,14 @@ export const studyApplicationEvents = mysqlTable("study_application_events", {
   note: varchar("note", { length: 1000 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => [index("idx_study_application_events_app").on(table.applicationId, table.createdAt)]);
+
+/**
+ * Pièces exigées par programme (migration 0101, table créée aussi au premier usage :
+ * server/services/studyProgramDocumentsStore.ts). `items` = liste JSON normalisée par shared/studyProgramDocuments.ts.
+ */
+export const studyProgramDocuments = mysqlTable("study_program_documents", {
+  programId: int("program_id").primaryKey(),
+  items: text("items").notNull(),
+  updatedBy: varchar("updated_by", { length: 320 }),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});

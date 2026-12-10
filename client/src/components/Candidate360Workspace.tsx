@@ -45,6 +45,7 @@ import { AdminPaymentLedgerPanel } from "@/components/AdminPaymentLedgerPanel";
 import { AdminDuplicateFilesNotice } from "@/components/AdminDocumentInsights";
 import AdminCandidateSummaryCard from "@/components/AdminCandidateSummaryCard";
 import AdminCandidateStudyApplications from "@/components/AdminCandidateStudyApplications";
+import AdminCandidateProgramDocuments from "@/components/AdminCandidateProgramDocuments";
 import AdminCandidateCockpitStrip, { type CockpitTreatTarget } from "@/components/AdminCandidateCockpitStrip";
 import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
@@ -1466,6 +1467,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             />
           </div>
           <AdminCandidateStudyApplications sessionToken={sessionToken} candidateId={summaryCandidateId} />
+          <AdminCandidateProgramDocuments sessionToken={sessionToken} candidateRef={candidate.id} candidateId={summaryCandidateId} />
           <section className="grid gap-4 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)] lg:p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2"><Badge className="border-blue-200 bg-white text-blue-800">Contexte de la demande</Badge>{data.evaluationContext?.projectType && <Badge variant="secondary">{data.evaluationContext.projectType}</Badge>}</div>
@@ -2083,6 +2085,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             reminding={documentReminderMutation.isPending || actionLocks.documentReminder}
             bilanContext={{ candidateName: candidate.fullName, reference: candidate.folderCode || candidate.id, destination: candidate.destinationCountry, exportCandidateId: summaryCandidateId > 0 ? summaryCandidateId : undefined }}
           />
+          <AdminCandidateProgramDocuments sessionToken={sessionToken} candidateRef={candidate.id} candidateId={summaryCandidateId} />
           <DocumentTranslationsPanel sessionToken={sessionToken} candidateId={candidate.id} requirements={(data.requirements ?? []) as any[]} />
           <details className="rounded-xl border bg-white" data-testid="dossier-tools">
             <summary className="cursor-pointer select-none p-4 text-sm font-semibold text-slate-800">Outils avancés : checklist pays, CV, extraction</summary>
