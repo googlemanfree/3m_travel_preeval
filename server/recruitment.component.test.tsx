@@ -17,6 +17,11 @@ const state = vi.hoisted(() => ({
   inbox: { data: undefined as any, error: null as null | { message: string }, isLoading: false, refetch: vi.fn() },
   adminNeed: { data: undefined as any, error: null as null | { message: string }, refetch: vi.fn() },
   search: { data: undefined as any, error: null as null | { message: string }, isFetching: false },
+  needDetail: { data: undefined as any, error: null as null | { message: string } },
+  needSuggestions: { data: undefined as any, error: null as null | { message: string } },
+  adminSuggestions: { data: undefined as any, error: null as null | { message: string }, isLoading: false, refetch: vi.fn() },
+  needAddCandidate: vi.fn(),
+  adminAdd: vi.fn(),
 }));
 
 const invalidate = { invalidate: vi.fn() };
@@ -24,13 +29,16 @@ vi.mock("@/hooks/useCandidateAuth", () => ({ getCandidateToken: () => "t".repeat
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({
-      recruitment: { needList: invalidate, notificationList: invalidate, interviewList: invalidate, needGet: invalidate, candidateOpportunities: invalidate },
+      recruitment: { needList: invalidate, notificationList: invalidate, interviewList: invalidate, needGet: invalidate, needSuggestions: invalidate, candidateOpportunities: invalidate },
       cvtheque: { search: invalidate, selectionList: invalidate, getProfile: invalidate },
     }),
     recruitment: {
       needCreate: { useMutation: () => ({ mutate: state.needCreate, isPending: false }) },
       needList: { useQuery: () => state.needList },
-      needGet: { useQuery: () => ({ data: undefined, error: null }) },
+      needGet: { useQuery: () => state.needDetail },
+      needSuggestions: { useQuery: () => state.needSuggestions },
+      needAddCandidate: { useMutation: () => ({ mutate: state.needAddCandidate, isPending: false }) },
+      adminNeedSuggestions: { useQuery: () => state.adminSuggestions },
       employerDecision: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       interviewRequest: { useMutation: () => ({ mutate: state.interviewRequest, isPending: false }) },
       interviewList: { useQuery: () => ({ data: [], error: null, isLoading: false }) },
@@ -44,7 +52,7 @@ vi.mock("@/lib/trpc", () => ({
       adminNeedGet: { useQuery: () => state.adminNeed },
       adminNeedReview: { useMutation: () => ({ mutate: state.review, isPending: false }) },
       adminNeedCandidateUpdate: { useMutation: () => ({ mutate: state.update, isPending: false }) },
-      adminAddCandidateToNeed: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      adminAddCandidateToNeed: { useMutation: () => ({ mutate: state.adminAdd, isPending: false }) },
       adminInterviewUpdate: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
     },
     cvtheque: {
@@ -67,7 +75,10 @@ import { AdminRecruitmentInbox } from "@/components/AdminRecruitmentInbox";
 const view = (overrides: Record<string, unknown> = {}) => ({ title: "Soudeur", country: "Canada", workLocation: "Québec", contractDuration: "24 mois", salary: "32 CAD brut par heure", employer: "Entreprise examinée par 3M", foreignApplications: "yes", noLocalWorkAuth: "tbc", intlSupport: "to_specify", ...overrides });
 
 beforeEach(() => {
-  for (const key of ["needCreate", "interviewRequest", "respond", "interviewRespond", "review", "update"] as const) state[key].mockReset();
+  for (const key of ["needCreate", "interviewRequest", "respond", "interviewRespond", "review", "update", "needAddCandidate", "adminAdd"] as const) state[key].mockReset();
+  state.needDetail = { data: undefined, error: null };
+  state.needSuggestions = { data: undefined, error: null };
+  state.adminSuggestions = { data: undefined, error: null, isLoading: false, refetch: vi.fn() };
   state.needList = { data: [], error: null, isLoading: false };
   state.opportunities = { data: { opportunities: [], interviews: [], notifications: [] }, error: null };
   state.inbox = { data: { needs: [], interviews: [] }, error: null, isLoading: false, refetch: vi.fn() };
@@ -182,5 +193,41 @@ describe("boîte de réception administrateur", () => {
     expect((screen.getByRole("button", { name: "Informations complémentaires demandées" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Soumettre au candidat" }));
     expect(state.update).toHaveBeenCalledWith(expect.objectContaining({ id: 9, status: "candidate_contacted" }));
+  });
+});
+
+describe("mise en relation automatique", () => {
+  const adminNeedData = {
+    need: { id: 5, title: "Soudeur", organization: "Acier Nord", country: "Luxembourg", status: "verified", missions: "Souder.", beneficiaryConfidential: false, companyName: null, workLocation: null, contractDuration: null, salaryGross: null, salaryCurrency: null, requiredSkills: "soudure TIG", requiredQualifications: null, requiredExperience: null, requiredLanguages: null, intlSupportDetail: null, reviewResidenceCountries: null, foreignApplications: "yes", noLocalWorkAuth: "no", intlSupport: "yes" },
+    organization: "Acier Nord", history: [], candidates: [],
+  };
+
+  it("propose à 3M les profils suggérés avec le score, les raisons et les points à vérifier, puis les ajoute au besoin", () => {
+    state.inbox = { data: { needs: [{ ...adminNeedData.need, candidatesCount: 0, createdAt: "2026-12-01T00:00:00Z" }], interviews: [] }, error: null, isLoading: false, refetch: vi.fn() };
+    state.adminNeed = { data: adminNeedData, error: null, refetch: vi.fn() };
+    state.adminSuggestions = { data: { open: true, items: [{ cvthequeProfileId: 42, profileCode: "PRF-4242", candidateName: "Awa Ndiaye", jobTitle: "Soudeuse", experienceYears: 5, availability: "immediate", score: 86, reasons: ["Métier proche du poste : Soudeuse"], warnings: ["L’employeur déclare ne pas accepter les candidats sans autorisation de travail locale : à vérifier"] }] }, error: null, isLoading: false, refetch: vi.fn() };
+    render(<AdminRecruitmentInbox sessionToken={"a".repeat(30)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Examiner" }));
+    const card = screen.getByTestId("admin-need-suggestion");
+    expect(card.textContent).toContain("Awa Ndiaye");
+    expect(card.textContent).toContain("Correspondance 86 %");
+    expect(card.textContent).toMatch(/À vérifier : .*autorisation de travail locale/);
+    expect(screen.getByTestId("admin-need-suggestions").textContent).toMatch(/aide au tri/);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au besoin" }));
+    expect(state.adminAdd).toHaveBeenCalledWith({ sessionToken: "a".repeat(30), needId: 5, cvthequeProfileId: 42 });
+  });
+
+  it("montre au recruteur des profils anonymes et transmet sa proposition à 3M", () => {
+    state.needList = { data: [{ id: 5, title: "Soudeur", country: "Luxembourg", status: "verified", candidatesCount: 0, createdAt: "2026-12-01T00:00:00Z" }], error: null, isLoading: false };
+    state.needDetail = { data: { need: { ...adminNeedData.need, adminNote: undefined }, adminMessage: null, candidates: [], history: [] }, error: null };
+    state.needSuggestions = { data: { open: true, items: [{ profileCode: "PRF-4242", jobTitle: "Soudeuse", sector: "BTP", experienceYears: 5, availability: "immediate", languages: ["Français"], score: 86, reasons: ["Compétences : 1 sur 1 (soudure TIG)"] }] }, error: null };
+    render(<PartnerNeeds sessionToken={"e".repeat(40)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Voir le suivi" }));
+    const block = screen.getByTestId("need-suggestions");
+    expect(block.textContent).toMatch(/restent anonymes/);
+    expect(block.textContent).toContain("Soudeuse · PRF-4242");
+    expect(block.textContent).toContain("Correspondance 86 %");
+    fireEvent.click(screen.getByRole("button", { name: "Proposer pour ce besoin" }));
+    expect(state.needAddCandidate).toHaveBeenCalledWith({ sessionToken: "e".repeat(40), needId: 5, profileCode: "PRF-4242" });
   });
 });

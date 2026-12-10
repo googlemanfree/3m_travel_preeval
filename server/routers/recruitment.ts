@@ -12,7 +12,8 @@ import {
   recruitmentEvents,
   recruitmentNeeds,
 } from "../../drizzle/schema";
-import { containsForbiddenPromise } from "../../shared/cvtheque";
+import { containsForbiddenPromise, parseList } from "../../shared/cvtheque";
+import { MATCH_MAX_SUGGESTIONS, MATCH_POOL_LIMIT, rankProfilesForNeed, type MatchNeed } from "../../shared/recruitmentMatching";
 import {
   ADMIN_SETTABLE_NEED_CANDIDATE,
   CANDIDATE_STATUS_LABELS,
@@ -155,6 +156,30 @@ async function linkCandidateToNeed(db: Db, data: { needId: number; cvthequeProfi
   return { id, created: true as const };
 }
 
+const SUGGESTION_VIEWS_PER_HOUR = 60;
+
+/**
+ * Mise en relation automatique : fiches publiées de la CVthèque classées pour un besoin (shared/recruitmentMatching).
+ * Seules les fiches visibles (publication, consentement, résumé approuvé) sont examinées ; celles déjà suivies pour ce besoin sont écartées.
+ */
+async function suggestProfilesForNeed(db: Db, need: MatchNeed & { id?: number }, limit = MATCH_MAX_SUGGESTIONS) {
+  const linked = need.id ? await db.select({ id: needCandidates.cvthequeProfileId }).from(needCandidates).where(eq(needCandidates.needId, need.id)) : [];
+  const linkedIds = new Set(linked.map((row) => row.id));
+  const rows = await visibleSelect(db).where(visibleWhere()).orderBy(desc(cvthequeProfiles.publishedAt)).limit(MATCH_POOL_LIMIT);
+  const pool = rows.filter((row) => !linkedIds.has(row.cp.id)).map((row) => ({
+    row,
+    jobTitle: row.cp.jobTitle,
+    sector: row.cp.sector ?? row.sector,
+    skills: parseList(row.cp.skills),
+    languages: parseList(row.cp.languages),
+    destinations: parseList(row.cp.destinations),
+    experienceYears: row.cp.experienceYears,
+    availability: row.cp.availability,
+    residenceCountry: row.cp.residenceCountry,
+  }));
+  return rankProfilesForNeed(need, pool, limit);
+}
+
 export const recruitmentRouter = router({
   // ───────────────────────── Employeur ─────────────────────────
 
@@ -198,7 +223,9 @@ export const recruitmentRouter = router({
     await logEvent(db, { subjectType: "need", subjectId: needId, organizationId: organization.id, actorType: "employer", actorLabel: account.fullName, action: "need_created" });
     if (profile) await linkCandidateToNeed(db, { needId, cvthequeProfileId: profile.cp.id, origin: "employer", organizationId: organization.id, actorType: "employer", actorLabel: account.fullName });
     await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, actorLabel: account.fullName, organizationId: organization.id, action: "recruitment.need_created", resourceType: "recruitment_need", resourceId: needId });
-    await notify(db, { recipientKind: "admin", kind: "need_received", title: "Nouveau besoin de recrutement", message: `${organization.legalName} a déposé un besoin. À examiner dans le suivi des besoins.`, relatedType: "need", relatedId: needId });
+    // Le nombre de profils suggérés aide l'équipe 3M à prioriser ; un calcul impossible ne bloque jamais le dépôt.
+    const suggested = await suggestProfilesForNeed(db, { ...input, id: needId }).then((list) => list.length).catch(() => 0);
+    await notify(db, { recipientKind: "admin", kind: "need_received", title: "Nouveau besoin de recrutement", message: `${organization.legalName} a déposé un besoin.${suggested ? ` ${suggested} profil(s) de la CVthèque semblent correspondre.` : ""} À examiner dans le suivi des besoins.`, relatedType: "need", relatedId: needId });
     await notify(db, { recipientKind: "organization", organizationId: organization.id, kind: "need_received", title: "Besoin reçu par 3M", message: "Votre besoin a bien été reçu. 3M l’examine avant toute présentation de candidat.", relatedType: "need", relatedId: needId });
     return { id: needId };
   })),
@@ -268,6 +295,33 @@ export const recruitmentRouter = router({
     const link = await linkCandidateToNeed(db, { needId: need.id, cvthequeProfileId: profile.cp.id, origin: "employer", organizationId: organization.id, actorType: "employer", actorLabel: account.fullName });
     if (link.created) await notify(db, { recipientKind: "admin", kind: "candidate_proposed", title: "Profil proposé pour un besoin", message: `${organization.legalName} propose un profil de la CVthèque pour un besoin.`, relatedType: "need", relatedId: need.id });
     return { id: link.id, created: link.created };
+  })),
+
+  /** Profils suggérés pour un besoin : cartes anonymisées (métier, expérience, langues…), jamais d'identité ni de coordonnée. Le contact passe toujours par 3M. */
+  needSuggestions: publicProcedure.input(z.object({ sessionToken: employerToken, needId: z.number().int().positive() })).query(({ input }) => guarded(async () => {
+    const { db, account, organization } = await getEmployerSession(input.sessionToken);
+    await requirePartnerPermission(db, account, "viewCvtheque");
+    if (await countRecentEvents(db, "employer", account.id, "recruitment.suggestions_viewed", 3_600_000) >= SUGGESTION_VIEWS_PER_HOUR) {
+      throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de consultations en peu de temps. Réessayez dans une heure." });
+    }
+    const need = (await db.select().from(recruitmentNeeds).where(and(eq(recruitmentNeeds.id, input.needId), eq(recruitmentNeeds.organizationId, organization.id))).limit(1))[0];
+    if (!need) throw new TRPCError({ code: "NOT_FOUND", message: "Besoin introuvable." });
+    if (["closed", "rejected"].includes(need.status)) return { open: false as const, items: [] };
+    const suggestions = await suggestProfilesForNeed(db, need);
+    await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, actorLabel: account.fullName, organizationId: organization.id, action: "recruitment.suggestions_viewed", resourceType: "recruitment_need", resourceId: need.id, details: `suggestions=${suggestions.length}` });
+    return {
+      open: true as const,
+      items: suggestions.map(({ profile, match }) => ({
+        profileCode: profile.row.profileCode,
+        jobTitle: profile.jobTitle,
+        sector: profile.sector,
+        experienceYears: profile.experienceYears,
+        availability: profile.availability,
+        languages: profile.languages,
+        score: match.score,
+        reasons: match.reasons,
+      })),
+    };
   })),
 
   /** Décision de l'employeur après présentation : sélectionné, non retenu ou en attente. Aucune coordonnée n'est échangée par ce biais. */
@@ -407,6 +461,33 @@ export const recruitmentRouter = router({
         id: link.id, candidateName, jobTitle, profileCode, origin: link.origin, status: link.status as NeedCandidateStatus, employerDecision: link.employerDecision, employerComment: link.employerComment, adminNote: link.adminNote, cvthequeState: state, candidateRespondedAt: link.candidateRespondedAt,
       })),
       history: events.map((event) => ({ action: event.action, actorType: event.actorType, actorLabel: event.actorLabel, note: event.note, at: event.createdAt })),
+    };
+  })),
+
+  /** Mise en relation automatique côté 3M : fiches publiées classées par correspondance, avec les points forts et les points à vérifier. */
+  adminNeedSuggestions: publicProcedure.input(z.object({ sessionToken: adminToken, needId: z.number().int().positive() })).query(({ input }) => guarded(async () => {
+    await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    const need = (await db.select().from(recruitmentNeeds).where(eq(recruitmentNeeds.id, input.needId)).limit(1))[0];
+    if (!need) throw new TRPCError({ code: "NOT_FOUND", message: "Besoin introuvable." });
+    if (["closed", "rejected"].includes(need.status)) return { open: false as const, items: [] };
+    const suggestions = await suggestProfilesForNeed(db, need);
+    const ids = suggestions.map(({ profile }) => profile.row.cp.candidateId);
+    const names = ids.length ? await db.select({ id: candidates.id, fullName: candidates.fullName }).from(candidates).where(inArray(candidates.id, ids)) : [];
+    const nameById = new Map(names.map((row) => [row.id, row.fullName]));
+    return {
+      open: true as const,
+      items: suggestions.map(({ profile, match }) => ({
+        cvthequeProfileId: profile.row.cp.id,
+        profileCode: profile.row.profileCode,
+        candidateName: nameById.get(profile.row.cp.candidateId) ?? null,
+        jobTitle: profile.jobTitle,
+        experienceYears: profile.experienceYears,
+        availability: profile.availability,
+        score: match.score,
+        reasons: match.reasons,
+        warnings: match.warnings,
+      })),
     };
   })),
 
