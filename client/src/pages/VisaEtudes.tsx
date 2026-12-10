@@ -121,6 +121,13 @@ export default function VisaEtudes() {
                 {INTERNATIONAL_BRAND.cta.procedures.fr}
               </Link>
               <Link
+                href="/universites-partenaires"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+                data-testid="etudes-university-partners-link"
+              >
+                Universités partenaires
+              </Link>
+              <Link
                 href="/consultation"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
               >

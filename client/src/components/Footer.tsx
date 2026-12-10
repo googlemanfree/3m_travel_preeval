@@ -76,6 +76,7 @@ const USEFUL_LINKS: FooterLink[] = [
 ];
 
 const MINI_SITE_MAP: FooterLink[] = [
+  { key: "mini_university_partners", label: { fr: "Universités partenaires", en: "Partner universities" }, href: "/universites-partenaires", description: { fr: "Demande d'admission accompagnée dans un établissement partenaire ; établissements : devenir partenaire.", en: "Supported admission request to a partner institution; institutions: become a partner." } },
   { key: "mini_job_offers", label: { fr: "Offres d'emploi", en: "Job offers" }, href: "/offres-emploi", description: { fr: "Postes vérifiés à l'international : candidature directe et gratuite, sans compte.", en: "Verified jobs abroad: free direct application, no account needed." } },
   { key: "mini_assessment", label: { fr: "Évaluation gratuite", en: "Free assessment" }, href: "/?project=travail#evaluation-multi", description: { fr: "Formulaire d’évaluation gratuit, sans compte obligatoire ; un compte candidat gratuit permet ensuite de suivre le statut et de déposer votre CV.", en: "Free assessment form, no account required; a free candidate account then lets you follow its status and upload your CV." } },
   { key: "mini_booking", label: { fr: "3M Booking", en: "3M Booking" }, href: "/flights", description: { fr: "Rechercher des options de voyage et de réservation.", en: "Search travel and booking options." } },

@@ -17,9 +17,18 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
-    useUtils: () => ({ studyCatalog: { myApplications: { invalidate: vi.fn() }, adminTree: { invalidate: vi.fn() }, adminApplications: { invalidate: vi.fn() } } }),
+    useUtils: () => ({ studyCatalog: { myApplications: { invalidate: vi.fn() }, adminTree: { invalidate: vi.fn() }, adminApplications: { invalidate: vi.fn() } }, universityPartnership: { adminList: { invalidate: vi.fn() } } }),
+    evaluation: { uploadSupportingDocument: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) } },
+    universityPartnership: {
+      adminList: { useQuery: () => ({ data: [], isLoading: false }) },
+      adminUpdate: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      adminCreateInstitutionDraft: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+    },
     studyCatalog: {
       schools: { useQuery: () => state.schools },
+      partnerShowcase: { useQuery: () => ({ data: [], isLoading: false }) },
+      requestAdmissionDirect: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
+      adminDirectAdmissionRequests: { useQuery: () => ({ data: [], isLoading: false }) },
       myApplications: { useQuery: () => state.mine },
       applyToIntake: { useMutation: () => ({ mutate: state.apply, isPending: false }) },
       withdraw: { useMutation: () => ({ mutate: state.withdraw, isPending: false }) },

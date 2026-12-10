@@ -82,7 +82,8 @@ describe("catalogue études : serveur, migration et confidentialité", () => {
   const router = read("server/routers/studyCatalog.ts");
 
   it("la lecture publique ne renvoie que le publié, sans site d'établissement ni provenance des montants", () => {
-    const publicBlock = router.slice(router.indexOf("schools:"), router.indexOf("myApplications:"));
+    // Lecture publique : la vue partagée (pays et vitrine des partenaires) puis les deux procédures publiques.
+    const publicBlock = router.slice(router.indexOf("async function publishedSchoolsView"), router.indexOf("async function adminApplicationRows")) + router.slice(router.indexOf("schools:"), router.indexOf("myApplications:"));
     expect(publicBlock).toContain('eq(studyInstitutions.status, "published")');
     expect(publicBlock).toContain('eq(studyPrograms.status, "published")');
     expect(publicBlock).toContain('eq(studyIntakes.status, "published")');
@@ -108,9 +109,9 @@ describe("catalogue études : serveur, migration et confidentialité", () => {
 
   it("toute gestion exige une session d'administration et est journalisée", () => {
     const adminProcedures = router.match(/\n  admin[A-Za-z]+:/g) ?? [];
-    expect(adminProcedures.length).toBe(8);
+    expect(adminProcedures.length).toBe(10); // + fiche 360 et demandes d'admission sans compte
     expect((router.match(/requireValidAdminSession\(input\.sessionToken\)/g) ?? []).length).toBe(adminProcedures.length);
-    expect((router.match(/await audit\(db, admin,/g) ?? []).length).toBe(6); // établissement, programme, rentrée, scolarité, suppression, étape d'une candidature
+    expect((router.match(/await audit\(db, admin,/g) ?? []).length).toBe(7); // établissement, programme, rentrée, scolarité, suppression, étape d'une candidature, consultation des demandes sans compte
     expect(router).toContain("refuseIfBlocked(institutionPublishBlockers(");
     expect(router).toContain("refuseIfBlocked(feePublishBlockers(");
     expect(router).toContain("refuseIfBlocked(intakePublishBlockers(");
