@@ -106,6 +106,8 @@ import { activationSafetyRouter } from "./routers/activationSafety";
 import { remoteSupportRouter } from "./routers/remoteSupport";
 import { adminInsightsRouter } from "./routers/adminInsights";
 import { adminTrackingRouter } from "./routers/adminTracking";
+import { adminCorridorStatsRouter } from "./routers/adminCorridorStats";
+import { partnerDashboardRouter } from "./routers/partnerDashboard";
 import { adminOpsRouter } from "./routers/adminOps";
 import { adminContentRouter } from "./routers/adminContent";
 import { clientSpaceRouter } from "./routers/clientSpace";
@@ -275,6 +277,8 @@ export const appRouter = router({
   remoteSupport: remoteSupportRouter,
   adminInsights: adminInsightsRouter,
   adminTracking: adminTrackingRouter,
+  adminCorridorStats: adminCorridorStatsRouter,
+  partnerDashboard: partnerDashboardRouter,
   adminOps: adminOpsRouter,
   adminContent: adminContentRouter,
   clientSpace: clientSpaceRouter,

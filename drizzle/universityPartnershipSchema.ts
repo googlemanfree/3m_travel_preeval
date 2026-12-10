@@ -1,4 +1,4 @@
-import { boolean, index, int, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { boolean, index, int, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Demandes de partenariat des établissements d'enseignement (page /universites-partenaires).
@@ -38,3 +38,24 @@ export const universityPartnershipRequests = mysqlTable("university_partnership_
 ]);
 
 export type UniversityPartnershipRequestRow = typeof universityPartnershipRequests.$inferSelect;
+
+/**
+ * Liens privés de suivi remis par 3M à un établissement partenaire (page /universites-partenaires/suivi).
+ * Table additive (migration 0103), créée aussi au premier usage (server/services/universityPartnerLinkStore.ts).
+ * Seul le hachage du jeton est conservé ; un nouveau lien révoque les précédents de la même demande.
+ */
+export const universityPartnerLinks = mysqlTable("university_partner_links", {
+  id: int("id").autoincrement().primaryKey(),
+  requestId: int("request_id").notNull(),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+  createdBy: varchar("created_by", { length: 320 }),
+  expiresAt: timestamp("expires_at").notNull(),
+  revokedAt: timestamp("revoked_at"),
+  lastUsedAt: timestamp("last_used_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("uq_university_partner_links_token").on(table.tokenHash),
+  index("idx_university_partner_links_request").on(table.requestId),
+]);
+
+export type UniversityPartnerLinkRow = typeof universityPartnerLinks.$inferSelect;

@@ -13,6 +13,7 @@ import {
 } from "@shared/universityPartnership";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminUniversityPartnerLink } from "./AdminUniversityPartnerLink";
 
 type Requests = inferRouterOutputs<AppRouter>["universityPartnership"]["adminList"];
 type DirectRequests = inferRouterOutputs<AppRouter>["studyCatalog"]["adminDirectAdmissionRequests"];
@@ -80,6 +81,7 @@ function RequestRow({ sessionToken, row, onChanged }: { sessionToken: string; ro
           ? <span>Fiche catalogue reliée : n° {row.linkedInstitutionId} (onglet « Écoles, rentrées et candidatures études », pays {row.countryName}).</span>
           : <Button type="button" size="sm" variant="outline" disabled={draft.isPending} onClick={() => draft.mutate({ sessionToken, id: row.id })}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Créer la fiche catalogue (brouillon)</Button>}
       </div>
+      <AdminUniversityPartnerLink sessionToken={sessionToken} requestId={row.id} eligible={Boolean(row.linkedInstitutionId) && (row.status === "agreement_in_progress" || row.status === "active")} />
     </li>
   );
 }

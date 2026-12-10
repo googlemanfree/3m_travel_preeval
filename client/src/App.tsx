@@ -80,6 +80,7 @@ const EnProcedures = lazyWithTimeout(() => import("./pages/EnProcedures"));
 const GuidePage = lazyWithTimeout(() => import("./pages/GuidePage"));
 const JobOffersPublic = lazyWithTimeout(() => import("./pages/JobOffersPublic"));
 const UniversityPartners = lazyWithTimeout(() => import("./pages/UniversityPartners"));
+const UniversityPartnerSpace = lazyWithTimeout(() => import("./pages/UniversityPartnerSpace"));
 const JobOfferDetailPage = lazyWithTimeout(() => import("./pages/JobOffersPublic").then((module) => ({ default: module.JobOfferDetailPage })));
 const Services = lazyRoutePage(() => import("./pages/Services"));
 const Paiement = lazyWithTimeout(() => import("./pages/Paiement"));
@@ -500,6 +501,7 @@ function Router() {
       <Route path={"/offres-emploi"} component={JobOffersPublic} />
       <Route path={"/offres-emploi/:slug"} component={JobOfferDetailPage} />
       {/* Corridor d'admission : vitrine des universités partenaires validées et demande de partenariat des établissements. */}
+      <Route path={"/universites-partenaires/suivi"} component={UniversityPartnerSpace} />
       <Route path={"/universites-partenaires"} component={UniversityPartners} />
       <Route path={"/en/partner-universities"} component={UniversityPartners} />
       <Route path={"/blog"} component={Blog} />

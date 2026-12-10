@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toDataURL } from "qrcode";
-import { Bell, Building2, BriefcaseBusiness, CheckCircle2, ClipboardCheck, Clock3, Download, IdCard, LockKeyhole, LogOut, RefreshCw, Share2, ShieldCheck, Star, UserRoundCog, X, Eye, EyeOff, Search, BookmarkCheck, ClipboardList } from "lucide-react";
+import { Bell, Building2, BriefcaseBusiness, CheckCircle2, ClipboardCheck, Clock3, Download, IdCard, LockKeyhole, LogOut, RefreshCw, Share2, ShieldCheck, Star, UserRoundCog, X, Eye, EyeOff, Search, BookmarkCheck, ClipboardList, LayoutDashboard } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { openSummaryPdfFile } from "@/lib/summaryPdfFile";
@@ -16,6 +16,7 @@ import { ChecklistSection, CommitmentsSection, FaqSection, StepsSection } from "
 import { PartnerTeamPanel } from "@/components/PartnerTeamPanel";
 import { PartnerCvtheque } from "@/components/PartnerCvtheque";
 import { PartnerNeeds, PartnerTracking } from "@/components/PartnerRecruitment";
+import { PartnerOverview } from "@/components/PartnerOverview";
 import { EmployerJobOffers } from "@/components/EmployerJobOffers";
 import { EMPLOYER_COMMITMENTS, EMPLOYER_FAQ, EMPLOYER_HIDDEN, EMPLOYER_HOW_STEPS, EMPLOYER_VISIBLE } from "@/data/contentCampaignPartners";
 
@@ -25,7 +26,7 @@ type Decision = "under_review" | "shortlisted" | "selected" | "not_selected" | "
 type CollaborationAuditAction = "all" | "favorite_shared" | "favorite_share_revoked" | "collaborator_promoted" | "collaborator_role_reader" | "collaborator_suspended" | "collaborator_reactivated" | "collaborator_suspension_reviewed";
 type CollaborationAuditRange = "7d" | "30d" | "all";
 type AuthTab = "login" | "register";
-type WorkspaceTab = "profiles" | "cvtheque" | "selection" | "needs" | "offers" | "tracking" | "history" | "team" | "security";
+type WorkspaceTab = "overview" | "profiles" | "cvtheque" | "selection" | "needs" | "offers" | "tracking" | "history" | "team" | "security";
 type PortalOrganization = { name: string; country: string; organizationType: PartnerOrganizationType };
 
 function readPortalDefaults(): { tab: AuthTab; organizationType: PartnerOrganizationType } {
@@ -72,7 +73,7 @@ export default function EmployerPortal() {
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const [sessionToken, setSessionToken] = useState(() => sessionStorage.getItem(sessionKey) ?? "");
   const [organization, setOrganization] = useState<PortalOrganization | null>(() => readStoredOrganization());
-  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("profiles");
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("overview");
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [favoriteNotes, setFavoriteNotes] = useState<Record<number, string>>({});
   const [shareRecipient, setShareRecipient] = useState<Record<number, string>>({});
@@ -122,7 +123,7 @@ export default function EmployerPortal() {
         country: result.organization.country,
         organizationType: result.organization.organizationType === "placement_partner" ? "placement_partner" : "employer",
       });
-      setWorkspaceTab("profiles");
+      setWorkspaceTab("overview");
       setNeedsTwoFactor(false);
       setTwoFactorCode("");
       toast.success(t("Accès organisation vérifié.", "Verified organisation access."));
@@ -430,8 +431,9 @@ export default function EmployerPortal() {
       <p className="flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4" />{t("Règle de confidentialité", "Privacy rule")}</p>
       <p className="mt-1">{t("Les décisions enregistrées ici sont des retours de sélection. 3M les examine avant toute communication ou transmission de pièces au candidat.", "Decisions recorded here are selection feedback. 3M reviews them before any communication or document transfer to a candidate.")}</p>
     </section>
-    <nav className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 sm:grid-cols-4 lg:grid-cols-8" role="tablist" aria-label={t("Sections de l’espace partenaire", "Partner workspace sections")}>
+    <nav className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 sm:grid-cols-5 lg:grid-cols-10" role="tablist" aria-label={t("Sections de l’espace partenaire", "Partner workspace sections")}>
       {([
+        ["overview", t("Tableau de bord", "Dashboard"), LayoutDashboard],
         ["profiles", t("Profils", "Profiles"), BriefcaseBusiness],
         ["cvtheque", t("CVthèque", "CV library"), Search],
         ["selection", t("Ma sélection", "My selection"), BookmarkCheck],
@@ -534,6 +536,7 @@ export default function EmployerPortal() {
     {workspaceTab === "needs" && <PartnerNeeds sessionToken={sessionToken} />}
     {workspaceTab === "offers" && !isAgencyPortal && <EmployerJobOffers sessionToken={sessionToken} canManage={collaborators.data?.currentRole === "manager"} />}
     {workspaceTab === "tracking" && <PartnerTracking sessionToken={sessionToken} />}
+    {workspaceTab === "overview" && <PartnerOverview sessionToken={sessionToken} onOpen={setWorkspaceTab} />}
     {workspaceTab === "profiles" && (profiles.isLoading ? <div role="status" aria-live="polite" data-testid="partner-profiles-loading" className="space-y-3 py-4"><span className="sr-only">{t("Chargement des profils autorisés…", "Loading authorised profiles…")}</span><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map(index => <div key={index} className="h-16 animate-pulse rounded-xl bg-slate-200 motion-reduce:animate-none" />)}</div><div className="grid gap-4 md:grid-cols-2">{[0, 1].map(index => <div key={index} className="h-56 animate-pulse rounded-xl bg-slate-200 motion-reduce:animate-none" />)}</div></div> : profiles.error ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800">{t("Votre session n’est plus valide. Reconnectez-vous.", "Your session is no longer valid. Please sign in again.")}</p> : <div className="space-y-4" data-testid="partner-profiles-panel">
       {availableProfiles.length > 0 && <section aria-label={t("Synthèse de vos profils", "Summary of your profiles")} className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="partner-summary">{([
         [t("Profils reçus", "Profiles received"), availableProfiles.length],
