@@ -22,6 +22,7 @@ import * as campaignPartners from "../client/src/data/contentCampaignPartners";
 import * as campaignDocs from "../client/src/data/contentCampaignDocs";
 import * as campaignTranslation from "../client/src/data/contentCampaignTranslation";
 import * as campaignPages from "../client/src/data/contentCampaignPages";
+import { PARTNERS_GUARANTEES, PARTNERS_HERO, PARTNERS_MODEL, PARTNERS_PROCESS, PARTNERS_SEO, PARTNERS_WHY } from "../client/src/data/partnersJourney";
 import { getEnglishContentByEnSlug, getEnglishContentByFrId, type ProcedureEnglishContent } from "../client/src/data/procedures107English";
 import { PRERENDER_SNAPSHOTS } from "./prerenderSnapshots.generated";
 import { getCataloguedDestinationImage } from "../client/src/data/premiumVisuals";
@@ -246,6 +247,8 @@ const HREFLANG_PAIRS: Record<string, string> = {
   "/en/verify-an-agency": "/verifier-une-agence",
   "/recruter-des-talents-africains": "/en/hire-african-talent",
   "/en/hire-african-talent": "/recruter-des-talents-africains",
+  "/partenaires": "/en/partners",
+  "/en/partners": "/partenaires",
 };
 if (EN_COMMERCIAL_PAGES_VALIDATED) {
   Object.assign(HREFLANG_PAIRS, {
@@ -396,7 +399,8 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/ressources": { title: `Bibliothèque de ressources | ${SITE}`, description: "Guides PDF par pays pour le travail, les études et la visite — pages destinations premium et fiches 3M TRAVEL AGENCY.", heading: "Guides par destination", lead: "Choisissez un pays pour consulter tous les guides PDF associés, avec images premium et renvoi vers les sources officielles." },
   "/guide-procedures": { title: `Guide des procédures | ${SITE}`, description: "Bibliothèque PDF des procédures 3M TRAVEL AGENCY : travail, études, visiteur, avec renvoi vers les portails officiels (IRCC, ADEM, France-Visas…).", heading: "Bibliothèque PDF des procédures de mobilité", lead: "Chaque guide publié est rattaché à sa fiche procédure et aux sources officielles à vérifier avant toute démarche." },
   "/3m-solutions": { title: "3M Solutions | 3M TRAVEL AGENCY", description: "Services numériques et accompagnement documentaire de 3M TRAVEL AGENCY : web, formation, réseaux et sécurité.", heading: "3M Solutions", lead: "Découvrez les services numériques et soumettez une demande détaillée à l’équipe." },
-  "/partenaires": { title: `Partenaires B2B internationaux | ${SITE}`, description: "Corridor de talents Afrique → Europe, Amériques et Asie : candidats, agences de placement et employeurs. Profils anonymisés, vérification humaine.", keywords: ["partenaires B2B", "agences de placement", "employeurs internationaux", "mobilité Afrique", "3M TRAVEL AGENCY"], heading: "Corridor de talents international", lead: "Quatre interfaces pour recruteurs et candidats. 3M TRAVEL AGENCY gère la procédure administrative après sélection, contrat et lettre d’invitation." },
+  "/partenaires": { title: PARTNERS_SEO.fr.title, description: PARTNERS_SEO.fr.description, keywords: ["partenaires B2B", "recrutement Afrique", "agences de placement", "employeurs internationaux", "vérification des profils", "mobilité internationale", "3M TRAVEL AGENCY"], heading: PARTNERS_HERO.fr.title, lead: PARTNERS_HERO.fr.lead },
+  "/en/partners": { title: PARTNERS_SEO.en.title, description: PARTNERS_SEO.en.description, keywords: ["recruit African talent", "placement agencies", "international employers", "candidate verification", "international mobility", "3M TRAVEL AGENCY"], heading: PARTNERS_HERO.en.title, lead: PARTNERS_HERO.en.lead },
   "/agences-placement": { title: `Agences de placement | ${SITE}`, description: "Portail B2B pour agences de placement partenaires : candidats éligibles, profils anonymisés, accès après vérification humaine.", keywords: ["agences de placement", "partenaires recrutement", "candidats éligibles", "3M TRAVEL AGENCY"], heading: "Espace agences de placement", lead: "Demandez un accès vérifié pour sélectionner des candidats éligibles issus de l’évaluation 3M." },
   "/employeurs": { title: `Employeurs internationaux | ${SITE}`, description: "Portail B2B pour employeurs en Europe, Amériques et Asie : identification à l’inscription, profils anonymisés, consentement candidat, suivi 3M après sélection.", keywords: ["employeurs internationaux", "recrutement mobilité", "profils anonymisés", "3M TRAVEL AGENCY"], heading: "Espace employeurs internationaux", lead: "Identifiez votre organisation, puis connectez-vous après vérification 3M. Aucun accès automatique." },
   "/plan-du-site": { title: `Plan du site | ${SITE}`, description: "Accédez aux principales pages, procédures, ressources et informations de 3M TRAVEL AGENCY.", heading: "Plan du site", lead: "Trouvez rapidement les pages utiles à votre démarche de mobilité internationale." },
@@ -587,6 +591,8 @@ const prerenderFaq = (title: string, items: PrerenderFaq[]) => `<section aria-la
 
 /** Contenu des pages enrichies (campagne d'octobre 2026), lisible sans JavaScript : mêmes textes que les pages, issus des mêmes données. */
 export const CAMPAIGN_PRERENDER: Record<string, () => string> = {
+  "/partenaires": () => prerenderPairs(PARTNERS_WHY.fr.title, PARTNERS_WHY.fr.items) + prerenderSteps(PARTNERS_PROCESS.fr.title, PARTNERS_PROCESS.fr.steps) + prerenderPairs(PARTNERS_GUARANTEES.fr.title, PARTNERS_GUARANTEES.fr.items) + prerenderList(PARTNERS_MODEL.fr.title, PARTNERS_MODEL.fr.items),
+  "/en/partners": () => prerenderPairs(PARTNERS_WHY.en.title, PARTNERS_WHY.en.items) + prerenderSteps(PARTNERS_PROCESS.en.title, PARTNERS_PROCESS.en.steps) + prerenderPairs(PARTNERS_GUARANTEES.en.title, PARTNERS_GUARANTEES.en.items) + prerenderList(PARTNERS_MODEL.en.title, PARTNERS_MODEL.en.items),
   "/employeurs": () => prerenderSteps("Comment fonctionne l’accès employeur", campaignPartners.EMPLOYER_HOW_STEPS) + prerenderList("Ce que vous voyez d’un profil", campaignPartners.EMPLOYER_VISIBLE) + prerenderList("Ce que vous ne voyez jamais", campaignPartners.EMPLOYER_HIDDEN) + prerenderPairs("Les règles du partage", campaignPartners.EMPLOYER_COMMITMENTS) + prerenderFaq("Questions des employeurs", campaignPartners.EMPLOYER_FAQ),
   "/agences-placement": () => prerenderSteps("Devenir agence partenaire", campaignPartners.AGENCY_PARTNER_STEPS) + prerenderList("Ce que nous attendons d’une agence", campaignPartners.AGENCY_PARTNER_CRITERIA) + prerenderFaq("Questions des agences", campaignPartners.AGENCY_PARTNER_FAQ),
   "/ambassador-program": () => prerenderSteps("Comment fonctionne le programme", campaignPartners.AMBASSADOR_HOW_STEPS) + prerenderList("Ce que vous pouvez dire", campaignPartners.AMBASSADOR_YOU_CAN_SAY) + prerenderList("Ce qu’il ne faut jamais dire", campaignPartners.AMBASSADOR_NEVER_SAY) + prerenderFaq("Questions des ambassadeurs", campaignPartners.AMBASSADOR_FAQ),

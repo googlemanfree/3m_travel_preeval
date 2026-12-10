@@ -86,7 +86,7 @@ const menuItems: {
   },
   {
     href: "/partenaires",
-    label: { fr: "Entreprises & partenaires", en: "Companies & partners" },
+    label: { fr: "Employeurs & agences", en: "Employers & agencies" },
     icon: Building2,
   },
 ];

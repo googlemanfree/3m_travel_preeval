@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
+import { useEffect } from "react";
+import { PARTNERS_HERO, PARTNERS_SEO } from "@/data/partnersJourney";
+import { setPageSeo } from "@/lib/pageSeo";
+import { PartnersJourneySections } from "@/components/PartnersJourneySections";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, PARTNER_ROUTES } from "@shared/partnerModule";
 
 /**
@@ -17,6 +21,11 @@ import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, PARTNER_ROUTES } from "@sh
 export default function PartnersHub() {
   const { language } = useLanguage();
   const en = language === "en";
+  const lang = en ? "en" : "fr";
+  const hero = PARTNERS_HERO[lang];
+  useEffect(() => {
+    setPageSeo(PARTNERS_SEO[lang]);
+  }, [lang]);
   const visual = getServiceVisual("recrutement");
 
   const exportAnonymisedProfile = async () => {
@@ -81,13 +90,12 @@ export default function PartnersHub() {
           <Globe2 className="h-4 w-4" aria-hidden="true" />
           {en ? "Africa → Europe · Americas · Asia" : "Afrique → Europe · Amériques · Asie"}
         </p>
-        <h1 className="mt-4 max-w-4xl text-3xl font-black tracking-tight text-white sm:text-4xl md:text-5xl">
-          {en ? "International talent corridor" : "Corridor de talents international"}
+        <p className="mt-4 text-xs font-black uppercase tracking-[0.18em] text-amber-200">{hero.eyebrow}</p>
+        <h1 className="mt-2 max-w-4xl text-3xl font-black tracking-tight text-white sm:text-4xl md:text-5xl">
+          {hero.title}
         </h1>
         <p className="mt-5 max-w-3xl text-base leading-7 text-sky-100 sm:text-lg">
-          {en
-            ? "Candidates across Africa register and build a selectable profile. Verified placement agencies and employers shortlist anonymised profiles. 3M TRAVEL AGENCY then handles the administrative procedure once contract and invitation letter are approved — no job or visa is promised."
-            : "Les candidats d’Afrique s’inscrivent et construisent un profil sélectionnable. Les agences de placement et employeurs vérifiés présélectionnent des profils anonymisés. 3M TRAVEL AGENCY gère ensuite la procédure administrative une fois le contrat et la lettre d’invitation approuvés — aucun emploi ni visa n’est promis."}
+          {hero.lead}
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           {CORRIDOR_REGIONS.map((region) => (
@@ -96,16 +104,26 @@ export default function PartnersHub() {
             </span>
           ))}
         </div>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-          <a href="/register" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-blue-950 hover:bg-blue-50">
-            {en ? INTERNATIONAL_BRAND.cta.space.en : "Créer mon espace candidat"}
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap" data-testid="partners-hero-ctas">
+          <a href={PARTNER_ROUTES.register} data-testid="partners-hero-request" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-[#071b3d] hover:bg-amber-200">
+            {hero.primary} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
-          <a href="/consultation" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-amber-300/50 bg-amber-400/15 px-5 py-3 text-sm font-bold text-amber-50 hover:bg-amber-400/25">
-            {en ? INTERNATIONAL_BRAND.cta.advisor.en : INTERNATIONAL_BRAND.cta.advisor.fr}
+          <a href={CORRIDOR_ROUTES.agenciesRegister} data-testid="partners-hero-agency" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-blue-950 hover:bg-blue-50">
+            {hero.agency}
+          </a>
+          <a href={PARTNER_ROUTES.login} data-testid="partners-hero-login" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/40 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20">
+            {hero.login}
           </a>
         </div>
+        <p className="mt-5 text-sm">
+          <a href="/?project=travail#evaluation-multi" data-testid="partners-hero-candidate" className="font-semibold text-sky-100 underline underline-offset-4 hover:text-white">
+            {hero.candidate}
+          </a>
+        </p>
         </div>
       </section>
+
+      <PartnersJourneySections lang={lang} />
 
       <section className="mx-auto max-w-6xl px-4 pb-12" aria-labelledby="companies-partners-title" id="entreprises-partenaires" data-testid="companies-partners">
         <div className="rounded-3xl border border-white/20 bg-white/95 p-6 shadow-xl sm:p-8">
