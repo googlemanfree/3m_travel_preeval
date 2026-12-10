@@ -12,6 +12,8 @@ import {
   containsForbiddenPromise,
   defaultVerificationLevels,
   isCvthequeVisible,
+  normalizeContractTypes,
+  parseContractTypes,
   parseList,
   parseVerificationLevels,
   searchTerms,
@@ -147,6 +149,38 @@ describe("CVthèque — propriétés de sécurité du serveur", () => {
     expect(router).not.toMatch(/\.delete\(candidates\)/);
     expect(byName("saveDeclared")).toContain('existing.visibilityState === "published" ? "pending_review"');
     expect(byName("requestPublication")).toContain("consent: z.literal(true)");
+  });
+
+  it("type de contrat : vocabulaire des offres, filtre « au moins un », fiches non précisées incluses par défaut", () => {
+    expect(parseContractTypes(JSON.stringify(["seasonal", "cdi", "inconnu"]))).toEqual(["cdi", "seasonal"]);
+    expect(parseContractTypes("{pas json")).toEqual([]);
+    expect(parseContractTypes(null)).toEqual([]);
+    expect(normalizeContractTypes(["cdd", "cdd", "interim"])).toEqual(["cdd", "interim"]);
+    expect(read("shared/cvtheque.ts")).toContain("export const CVTHEQUE_CONTRACT_TYPES = CONTRACT_TYPES;");
+    const search = byName("search");
+    expect(search).toContain("contractTypes: z.array(z.enum(CVTHEQUE_CONTRACT_TYPES))");
+    expect(search).toContain("like(cvthequeProfiles.contractTypes, `%\"${type}\"%`)");
+    expect(search).toContain("input.includeUnspecifiedContract !== false");
+    const card = router.slice(router.indexOf("function toEmployerCard"), router.indexOf("const visibleWhere"));
+    expect(card).toContain("contractTypes: parseContractTypes(row.cp.contractTypes)");
+  });
+
+  it("l'administrateur renseigne les contrats avec une session valide, journalisé, sans changer l'état de publication", () => {
+    const block = byName("adminSetContractTypes");
+    expect(block).toContain("requireValidAdminSession(input.sessionToken)");
+    expect(block).toContain('action: "cvtheque.contract_types_set"');
+    expect(block).not.toContain("visibilityState");
+    // Le candidat qui modifie ses contrats sur une fiche publiée la remet en examen, comme pour tout autre champ.
+    expect(byName("saveDeclared")).toContain("contractTypes: contractTypesColumn(input.contractTypes)");
+  });
+
+  it("la migration 0100 n'ajoute qu'une colonne nullable, aussi créée automatiquement au premier usage", () => {
+    const sql = read("drizzle/0100_cvtheque_contract_types.sql").split("\n").filter((line) => !line.startsWith("--")).join("\n").trim();
+    expect(sql).toBe("ALTER TABLE cvtheque_profiles ADD COLUMN contract_types TEXT NULL;");
+    const guard = read("server/services/cvthequeSchemaGuard.ts");
+    expect(guard).toContain("ALTER TABLE cvtheque_profiles ADD COLUMN contract_types TEXT NULL");
+    expect(guard).toContain("information_schema.COLUMNS");
+    for (const path of ["server/routers/cvtheque.ts", "server/routers/recruitment.ts"]) expect(read(path), path).toContain("await ensureCvthequeContractTypesColumn(db)");
   });
 
   it("la migration 0082 ne crée que de nouvelles tables", () => {

@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gte, inArray, isNull, like, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   candidatePlacementConsents,
@@ -13,6 +13,7 @@ import {
   AVAILABILITY_VALUES,
   CVTHEQUE_CONSENT_KIND,
   CVTHEQUE_CONSENT_VERSION,
+  CVTHEQUE_CONTRACT_TYPES,
   CVTHEQUE_REVIEW_MONTHS,
   EDUCATION_LEVELS,
   PROFILE_VIEW_LIMIT_PER_DAY,
@@ -23,6 +24,8 @@ import {
   buildSearchText,
   canTransitionCvtheque,
   containsForbiddenPromise,
+  normalizeContractTypes,
+  parseContractTypes,
   parseList,
   parseVerificationLevels,
   searchTerms,
@@ -31,6 +34,7 @@ import {
 } from "../../shared/cvtheque";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { ensureCvthequeContractTypesColumn } from "../services/cvthequeSchemaGuard";
 import { requireStrongAdmin } from "../services/adminStrongAuth";
 import { requirePartnerPermission } from "../services/partnerPermissions";
 import { countRecentEvents, recordPrivacyEvent } from "../services/privacyAudit";
@@ -50,6 +54,9 @@ async function requireDb(): Promise<Db> {
 /** Une migration non appliquée ne doit jamais casser le reste du site. */
 async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
+    // Colonne additive de la migration 0100 : ajoutée au premier usage si la base ne l'a pas encore.
+    const db = await getDb();
+    if (db) await ensureCvthequeContractTypesColumn(db);
     return await work();
   } catch (error) {
     if (error instanceof TRPCError) throw error;
@@ -78,7 +85,14 @@ const declaredSchema = z.object({
   destinations: z.string().trim().max(400).optional(),
   residenceCountry: z.string().trim().max(120).optional(),
   workAuthorization: z.enum(WORK_AUTHORIZATION_VALUES).default("not_specified"),
+  /** Types de contrat acceptés ; absent = valeur existante conservée, liste vide = préférence non déclarée. */
+  contractTypes: z.array(z.enum(CVTHEQUE_CONTRACT_TYPES)).max(CVTHEQUE_CONTRACT_TYPES.length).optional(),
 });
+
+const contractTypesColumn = (types: readonly string[]) => {
+  const clean = normalizeContractTypes(types);
+  return clean.length ? JSON.stringify(clean) : null;
+};
 
 async function loadOwnProfile(db: Db, candidateId: number) {
   return (await db.select().from(placementCandidateProfiles)
@@ -106,6 +120,7 @@ function toEmployerCard(row: { cp: typeof cvthequeProfiles.$inferSelect; profile
     availability: row.cp.availability,
     destinations: parseList(row.cp.destinations),
     residenceCountry: row.cp.residenceCountry,
+    contractTypes: parseContractTypes(row.cp.contractTypes),
     workAuthorization: row.cp.workAuthorization,
     verification: levels,
     summary: options.full ? row.summary : row.summary.slice(0, 280),
@@ -156,6 +171,7 @@ export const cvthequeRouter = router({
         availability: entry.availability ?? "",
         destinations: parseList(entry.destinations).join(", "),
         residenceCountry: entry.residenceCountry ?? "",
+        contractTypes: parseContractTypes(entry.contractTypes),
         workAuthorization: entry.workAuthorization,
         reviewNote: entry.visibilityState === "rejected" || entry.visibilityState === "draft" ? entry.reviewNote : null,
         publishedAt: entry.publishedAt,
@@ -184,6 +200,7 @@ export const cvthequeRouter = router({
       destinations: JSON.stringify(destinations),
       residenceCountry: input.residenceCountry || null,
       workAuthorization: input.workAuthorization,
+      ...(input.contractTypes ? { contractTypes: contractTypesColumn(input.contractTypes) } : {}),
       searchText: buildSearchText({ jobTitle: input.jobTitle, sector: profile.sector, skills, languages, destinations }),
     };
     const existing = (await db.select().from(cvthequeProfiles).where(eq(cvthequeProfiles.profileId, profile.id)).limit(1))[0];
@@ -257,6 +274,7 @@ export const cvthequeRouter = router({
       availability: cp.availability,
       destinations: parseList(cp.destinations),
       residenceCountry: cp.residenceCountry,
+      contractTypes: parseContractTypes(cp.contractTypes),
       workAuthorization: cp.workAuthorization,
       verification: parseVerificationLevels(cp.verificationLevels),
       reviewNote: cp.reviewNote,
@@ -303,6 +321,25 @@ export const cvthequeRouter = router({
     return { state: target };
   })),
 
+  /**
+   * 3M renseigne ou corrige les types de contrat acceptés (ex. : préférence recueillie par téléphone ou WhatsApp).
+   * Information déclarative, sans effet sur l'état de publication : l'administrateur est lui-même le relecteur.
+   */
+  adminSetContractTypes: publicProcedure.input(z.object({
+    sessionToken: sessionSchema,
+    id: z.number().int().positive(),
+    contractTypes: z.array(z.enum(CVTHEQUE_CONTRACT_TYPES)).max(CVTHEQUE_CONTRACT_TYPES.length),
+  })).mutation(({ input, ctx }) => guarded(async () => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    const entry = (await db.select({ id: cvthequeProfiles.id }).from(cvthequeProfiles).where(eq(cvthequeProfiles.id, input.id)).limit(1))[0];
+    if (!entry) throw new TRPCError({ code: "NOT_FOUND", message: "Fiche introuvable." });
+    const value = contractTypesColumn(input.contractTypes);
+    await db.update(cvthequeProfiles).set({ contractTypes: value }).where(eq(cvthequeProfiles.id, entry.id));
+    await recordPrivacyEvent(db, { actorType: "admin", actorId: admin.id, actorLabel: adminLabel(admin), action: "cvtheque.contract_types_set", resourceType: "cvtheque_profile", resourceId: entry.id, details: `contrats=${normalizeContractTypes(input.contractTypes).join(",") || "non précisé"}`, ip: ipOf(ctx) });
+    return { contractTypes: parseContractTypes(value) };
+  })),
+
   // ───────────────────────── Employeur : recherche et sélection ─────────────────────────
 
   search: publicProcedure.input(z.object({
@@ -316,6 +353,9 @@ export const cvthequeRouter = router({
     destination: z.string().trim().max(120).optional(),
     workAuthorization: z.enum(WORK_AUTHORIZATION_VALUES).optional(),
     educationLevels: z.array(z.enum(EDUCATION_LEVELS)).max(6).optional(),
+    contractTypes: z.array(z.enum(CVTHEQUE_CONTRACT_TYPES)).max(CVTHEQUE_CONTRACT_TYPES.length).optional(),
+    /** Par défaut, une fiche sans préférence déclarée reste proposée (signalée « non précisé ») : l'employeur peut l'exclure. */
+    includeUnspecifiedContract: z.boolean().optional(),
     page: z.number().int().min(1).max(50).default(1),
   })).query(({ input, ctx }) => guarded(async () => {
     const { db, account, organization } = await getEmployerSession(input.sessionToken);
@@ -336,6 +376,12 @@ export const cvthequeRouter = router({
     if (input.workAuthorization) conditions.push(eq(cvthequeProfiles.workAuthorization, input.workAuthorization));
     // Le diplôme n'est JAMAIS obligatoire : le filtre n'existe que si l'employeur le choisit explicitement.
     if (input.educationLevels?.length) conditions.push(inArray(cvthequeProfiles.educationLevel, input.educationLevels));
+    // Type de contrat : la fiche accepte AU MOINS un des types cochés (valeurs d'une liste fermée, entre guillemets JSON).
+    if (input.contractTypes?.length) {
+      const accepted = normalizeContractTypes(input.contractTypes).map((type) => like(cvthequeProfiles.contractTypes, `%"${type}"%`));
+      if (input.includeUnspecifiedContract !== false) accepted.push(isNull(cvthequeProfiles.contractTypes), eq(cvthequeProfiles.contractTypes, "[]"));
+      conditions.push(or(...accepted)!);
+    }
     const where = and(...conditions);
     const [{ total = 0 } = { total: 0 }] = await db.select({ total: sql<number>`count(*)` })
       .from(cvthequeProfiles)
