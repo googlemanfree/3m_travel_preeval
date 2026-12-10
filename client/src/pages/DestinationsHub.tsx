@@ -18,6 +18,7 @@ import {
   WORLD_DESTINATION_REGION_ORDER,
   worldDestinationsByRegion,
 } from "@/data/worldDestinationDirectory";
+import { resolveProcedurePath } from "@shared/procedurePageRedirects";
 
 const FEATURED = [
   { slug: "allemagne-formation", name: "Allemagne", flag: "🇩🇪", label: "Cours de langue & Ausbildung", visualSlug: "allemagne" },
@@ -26,7 +27,7 @@ const FEATURED = [
 ];
 
 function destinationHref(destination: Destination20) {
-  return destination.existingPageUrl ?? `/procedures/${destination.slug}`;
+  return destination.existingPageUrl ?? resolveProcedurePath(`/procedures/${destination.slug}`);
 }
 
 function DestinationVisualCard({
@@ -136,7 +137,7 @@ export default function DestinationsHub() {
             {FEATURED.map((item) => (
               <DestinationVisualCard
                 key={item.slug}
-                href={`/procedures/${item.slug}`}
+                href={resolveProcedurePath(`/procedures/${item.slug}`)}
                 flag={item.flag}
                 name={item.name}
                 label={item.label}

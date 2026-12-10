@@ -99,7 +99,8 @@ function render(items) {
   const closeList = () => { if (list) { html += "</ul>"; list = false; } };
   for (const { tag, html: inner } of items) {
     if (tag === "h1") continue; // le h1 est déjà fourni par le HTML initial
-    if (tag === "li") { if (!list) { html += "<ul>"; list = true; } html += `<li>${inner}</li>`; continue; }
+    // La limite vaut aussi dans une liste : sinon une longue liste qui suit juste la limite passe entière.
+    if (tag === "li") { if (!list) { html += "<ul>"; list = true; } html += `<li>${inner}</li>`; if (html.length > MAX_CHARS) break; continue; }
     closeList();
     const mapped = { h2: "h2", h3: "h3", h4: "h4", summary: "h4", dt: "h4", td: "p", th: "p", dd: "p", blockquote: "p", figcaption: "p" }[tag] || "p";
     html += `<${mapped}>${inner}</${mapped}>`;

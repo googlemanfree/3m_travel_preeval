@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ChecklistSection, CommitmentsSection, FaqSection, StepsSection } from "@/components/PageEnrichment";
 import { DOC_COMMON_ERRORS, DOC_FAMILIES, DOC_FAQ, DOC_FORMALITIES, DOC_FORMAT_RULES } from "@/data/contentCampaignDocs";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 export default function DocumentCompliancePage() {
   const [query, setQuery] = useState("");
@@ -66,7 +67,7 @@ export default function DocumentCompliancePage() {
               ))}
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href={`/procedures/${country.id}`}><Button variant="outline" className="w-full">Voir la procédure complète</Button></Link>
+              <Link href={procedurePagePath(country.id)}><Button variant="outline" className="w-full">Voir la procédure complète</Button></Link>
               <Link href={`/evaluation?destination=${encodeURIComponent(country.id)}`}><Button className="w-full bg-orange-700 hover:bg-orange-800">Lancer la procédure</Button></Link>
             </div>
           </div>

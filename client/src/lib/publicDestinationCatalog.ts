@@ -2,6 +2,7 @@ import { ADMIN_CONSULAR_CATALOG, type AdminConsularCatalogEntry } from "@/lib/ad
 import { evisasDatabaseComplete } from "@/data/evisasDatabaseComplete";
 import { procedures107Complete, type CountryProcedureComplete } from "@/data/procedures107Complete";
 import { countUniqueDestinations } from "@shared/procedureCatalogStats";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 export type PublicDestinationDetail = {
   procedure: CountryProcedureComplete;
@@ -249,7 +250,7 @@ export const getPublicDestinationDetail = (id?: string) => {
 
 export const getPublicDestinationPath = (idOrName: string) => {
   const detail = getPublicDestinationDetail(idOrName);
-  return detail ? `/procedures/${detail.procedure.id}` : "/procedures";
+  return detail ? procedurePagePath(detail.procedure.id) : "/procedures";
 };
 
 export const getDestinationDetailForResource = (resource: { country: string; category: string }) => {

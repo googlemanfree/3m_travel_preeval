@@ -11,6 +11,7 @@ import { ServicePageShell } from "@/components/ServicePageShell";
 import { SocialShareButtons } from "@/components/SocialShareButtons";
 import { getCountryById } from "@/data/procedures107Complete";
 import NotFound from "./NotFound";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 const dateLabel = (value: string | null) => (value ? new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null);
 const yesNo = (value: boolean | null, yes: string, no: string) => (value === null ? null : value ? yes : no);
@@ -127,7 +128,7 @@ export default function CountryGuide() {
               <ul className="mt-4 grid gap-2 sm:grid-cols-2">
                 {([["travail", "Fiche procédure : travail"], ["etudes", "Fiche procédure : études"], ["visiteur", "Fiche procédure : visiteur"]] as const)
                   .filter(([type]) => Boolean(getCountryById(`${slug}-${type}`)))
-                  .map(([type, label]) => (<li key={type}><Link href={`/procedures/${slug}-${type}`} className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-800 underline underline-offset-4">{label} {name}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>))}
+                  .map(([type, label]) => (<li key={type}><Link href={procedurePagePath(`${slug}-${type}`)} className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-800 underline underline-offset-4">{label} {name}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>))}
                 {slug === "canada" ? <li><Link href="/canada/crs" className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-800 underline underline-offset-4">Calculatrice CRS et grille des 67 points<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li> : null}
                 <li><Link href="/outils/liste-de-pieces" className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-800 underline underline-offset-4">Ma liste de pièces à préparer<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
                 <li><Link href="/outils/budget-mobilite" className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-800 underline underline-offset-4">Estimer mon budget de mobilité<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>

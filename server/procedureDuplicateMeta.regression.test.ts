@@ -8,19 +8,17 @@ const descriptionOf = (html: string) => html.match(/<meta name="description" con
 const canonicalOf = (html: string) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1] ?? "";
 
 describe("fiches procédure sans doublon SEO", () => {
-  it("chaque fiche formation pré-rendue a un titre et une description distincts de la fiche travail", () => {
-    for (const [short, full] of [["france", "france-travail"], ["italie", "italie-travail"], ["royaume-uni", "royaume-uni-travail"], ["qatar", "qatar-travail"], ["luxembourg", "luxembourg-travail"]]) {
-      const a = composePublicPrerender(template, `/procedures/${short}`).html;
-      const b = composePublicPrerender(template, `/procedures/${full}`).html;
-      expect(titleOf(a)).not.toBe(titleOf(b));
-      expect(descriptionOf(a)).not.toBe(descriptionOf(b));
-      expect(canonicalOf(a)).toBe(`https://www.3mtravelagency.com/procedures/${short}`);
+  it("chaque fiche formation encore servie a un titre propre et se déclare canonique", () => {
+    for (const slug of FORMATION_PAGE_SLUGS) {
+      const html = composePublicPrerender(template, `/procedures/${slug}`).html;
+      expect(titleOf(html)).not.toMatch(/^Visa .* — Travail/);
+      expect(canonicalOf(html)).toBe(`https://www.3mtravelagency.com/procedures/${slug}`);
     }
   });
 
   it("les fiches formation reprennent le titre affiché par DestinationFormationPage", () => {
-    const html = composePublicPrerender(template, "/procedures/france").html;
-    expect(titleOf(html)).toBe("France : formation et travail | 3M TRAVEL AGENCY");
+    const html = composePublicPrerender(template, "/procedures/belgique").html;
+    expect(titleOf(html)).toBe("Belgique : formation et travail | 3M TRAVEL AGENCY");
   });
 
   it("la liste des fiches formation reste alignée sur les routes de client/src/App.tsx", () => {
@@ -43,8 +41,8 @@ describe("FAQ des fiches formation", () => {
     const items = getFormationFaqItems(france, [{ label: "France-Visas", url: "https://france-visas.gouv.fr" }]);
     expect(items[1].answer).toBe(france.visa);
     expect(items.at(-1)?.answer).toMatch(/^Non\./);
-    const html = composePublicPrerender(template, "/procedures/france").html;
+    const html = composePublicPrerender(template, "/procedures/belgique").html;
     expect(html).toContain('"@type":"FAQPage"');
-    expect(html).toContain("Quel visa ou titre de séjour demander pour France ?");
+    expect(html).toContain("Quel visa ou titre de séjour demander pour Belgique ?");
   });
 });

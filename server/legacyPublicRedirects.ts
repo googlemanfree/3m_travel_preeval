@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { PROCEDURE_PAGE_REDIRECTS } from "../shared/procedurePageRedirects";
 
 // Alias historiques que client/src/App.tsx redirige avec <Redirect>. Sans 301
 // serveur, le catch-all de production les répond en 404 (composePublicPrerender)
@@ -27,6 +28,8 @@ export const LEGACY_PUBLIC_REDIRECTS = {
   "/procedures-advanced": "/procedures",
   "/visa-types": "/procedures",
   "/procedures/schengen": "/schengen",
+  // Pages procédures en double regroupées sur une seule adresse (shared/procedurePageRedirects.ts).
+  ...PROCEDURE_PAGE_REDIRECTS,
   "/simple-signup": "/register",
   "/cv-generator": "/services",
   "/payment/success": "/payment-success",

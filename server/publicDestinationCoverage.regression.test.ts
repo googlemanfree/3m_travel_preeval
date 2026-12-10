@@ -11,6 +11,7 @@ import { INSTITUTIONAL_PROCEDURE_SOURCES } from "../client/src/data/institutiona
 import { composePublicPrerender } from "./publicPrerender";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { procedurePagePath } from "../shared/procedurePageRedirects";
 
 const shell = "<!doctype html><html><head><title>Base</title></head><body><!--prerender-app--></body></html>";
 
@@ -47,7 +48,7 @@ describe("couverture publique des 107 fiches de procédure", () => {
       expect(procedure.detailedDescription.trim().length).toBeGreaterThan(20);
       expect(procedure.steps.length).toBeGreaterThan(0);
       expect(procedure.requiredDocuments.some((category) => category.documents.length > 0)).toBe(true);
-      expect(getPublicDestinationPath(procedure.id)).toBe(`/procedures/${procedure.id}`);
+      expect(getPublicDestinationPath(procedure.id)).toBe(procedurePagePath(procedure.id));
     }
   });
 
@@ -60,11 +61,13 @@ describe("couverture publique des 107 fiches de procédure", () => {
   it("pré-rend les 107 routes avec un canonical .com, une description et un avertissement de vérification", () => {
     for (const detail of PUBLIC_DESTINATION_DETAILS) {
       const path = `/procedures/${detail.procedure.id}`;
+      // Fiche regroupée (shared/procedurePageRedirects.ts) : l’adresse redirige en 301, le canonical vise la page conservée.
+      const canonicalPath = procedurePagePath(detail.procedure.id);
       const rendered = composePublicPrerender(shell, path);
       expect(rendered.status).toBe(200);
       expect(rendered.noindex).toBe(false);
-      expect(rendered.html).toContain(`<link rel="canonical" href="https://www.3mtravelagency.com${path}" />`);
-      expect(rendered.html).toContain(`<meta property="og:url" content="https://www.3mtravelagency.com${path}" />`);
+      expect(rendered.html).toContain(`<link rel="canonical" href="https://www.3mtravelagency.com${canonicalPath}" />`);
+      expect(rendered.html).toContain(`<meta property="og:url" content="https://www.3mtravelagency.com${canonicalPath}" />`);
       expect(rendered.html).toContain("Étapes de préparation");
       expect(rendered.html).toContain("Documents à préparer");
       expect(rendered.html).toContain("Repères institutionnels");

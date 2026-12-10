@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Search } from "lucide-react";
 import { useLocation } from "wouter";
 import { procedures107Complete } from "@/data/procedures107Complete";
 import { Input } from "@/components/ui/input";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 const fold = (value: string) =>
   value
@@ -46,7 +47,7 @@ export default function HomeSearchBar() {
   };
 
   const goProcedure = (id: string) => {
-    navigate(`/procedures/${encodeURIComponent(id)}`);
+    navigate(procedurePagePath(encodeURIComponent(id)));
     setQuery("");
   };
 
