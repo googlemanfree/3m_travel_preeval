@@ -6,9 +6,20 @@ import {
   candidates,
   cvthequeProfiles,
   consentRecords,
+  partnerNotifications,
   partnerSelections,
   placementCandidateProfiles,
+  placementOrganizations,
 } from "../../drizzle/schema";
+import { cvthequeSummaryRequests, summaryDownloads } from "../../drizzle/cvthequeSummaryAccessSchema";
+import {
+  SUMMARY_ACCESS_LABELS,
+  canRequestSummaryAccess,
+  canTransitionSummaryAccess,
+  candidateDownloadNotice,
+  summaryDownloadBlocker,
+  type SummaryAccessStatus,
+} from "../../shared/cvthequeSummaryAccess";
 import {
   AVAILABILITY_VALUES,
   CVTHEQUE_CONSENT_KIND,
@@ -37,7 +48,9 @@ import { countRecentEvents, recordPrivacyEvent } from "../services/privacyAudit"
 import { adminLabel } from "../services/partnerProfiles";
 import { requireValidAdminSession } from "./adminAuth";
 import { verifyCandidateToken } from "./candidate";
-import { getEmployerSession } from "./placementPortal";
+import { approvedSummaryFile, getEmployerSession, submissionRecipientLabel } from "./placementPortal";
+import { ensureSummaryAccessTables, recordSummaryDownload } from "../services/cvthequeSummaryAccessStore";
+import { relayToAdmin, relayToCandidate } from "../services/recruitmentRelay";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -133,6 +146,42 @@ export const FACET_MIN_PROFILES = 3;
 /** Secteur affiché sur la carte employeur : celui de la CVthèque, sinon celui de la fiche synthèse (même règle que toEmployerCard). */
 const effectiveSector = sql<string | null>`coalesce(${cvthequeProfiles.sector}, ${placementCandidateProfiles.sector})`;
 const employerSessionSchema = z.string().min(32);
+
+
+/** Demandes de fiche synthèse par organisation et par jour : au-delà, c'est de l'aspiration, pas du recrutement. */
+export const SUMMARY_REQUESTS_PER_DAY = 20;
+/** Téléchargements de fiches synthèse par compte et par jour. */
+export const SUMMARY_DOWNLOADS_PER_DAY = 40;
+
+/** État courant d'une fiche CVthèque pour la remise de la fiche synthèse (consentements relus à chaque appel). */
+async function summaryConditions(db: Db, cvthequeProfileId: number) {
+  const row = (await db.select({ cp: cvthequeProfiles, profile: placementCandidateProfiles, consent: candidatePlacementConsents })
+    .from(cvthequeProfiles)
+    .innerJoin(placementCandidateProfiles, eq(placementCandidateProfiles.id, cvthequeProfiles.profileId))
+    .leftJoin(candidatePlacementConsents, eq(candidatePlacementConsents.candidateId, cvthequeProfiles.candidateId))
+    .where(eq(cvthequeProfiles.id, cvthequeProfileId)).limit(1))[0];
+  if (!row) return null;
+  const placementConsentGranted = row.consent?.status === "granted";
+  const summaryApproved = row.profile.summaryStatus === "approved" && !row.profile.archivedAt;
+  return {
+    ...row,
+    flags: {
+      cvthequeVisible: row.cp.visibilityState === "published" && summaryApproved && placementConsentGranted,
+      placementConsentGranted,
+      pdfShareConsent: Boolean(row.consent?.pdfShareConsent),
+      summaryApproved,
+      hasValidatedPdf: Boolean(row.profile.summaryPdfKey),
+    },
+  };
+}
+
+async function notifyOrganization(db: Db, data: { organizationId: number; kind: string; title: string; message: string; relatedId: number }) {
+  try {
+    await db.insert(partnerNotifications).values({ recipientKind: "organization", organizationId: data.organizationId, candidateId: null, kind: data.kind, title: data.title.slice(0, 200), message: data.message.slice(0, 500), relatedType: "summary_request", relatedId: data.relatedId });
+  } catch {
+    // une notification manquée ne bloque jamais la décision
+  }
+}
 
 export const cvthequeRouter = router({
   // ───────────────────────── Candidat : sa présence en CVthèque ─────────────────────────
@@ -416,5 +465,144 @@ export const cvthequeRouter = router({
       await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, actorLabel: account.fullName, organizationId: organization.id, action: "cvtheque.selection_removed", resourceType: "cvtheque_profile", resourceId: profile.id });
     }
     return { ok: true as const };
+  })),
+  // ───────────────────────── Fiche synthèse : demande du recruteur, autorisation 3M, téléchargement tracé ─────────────────────────
+
+  /** Demandes de l'organisation : statut par référence de fiche (le motif d'un refus n'est jamais montré au recruteur). */
+  summaryAccessList: publicProcedure.input(z.object({ sessionToken: employerSessionSchema })).query(({ input }) => guarded(async () => {
+    const { db, account, organization } = await getEmployerSession(input.sessionToken);
+    await requirePartnerPermission(db, account, "viewCvtheque");
+    await ensureSummaryAccessTables(db);
+    const rows = await db.select({ status: cvthequeSummaryRequests.status, profileCode: placementCandidateProfiles.profileCode, updatedAt: cvthequeSummaryRequests.updatedAt })
+      .from(cvthequeSummaryRequests)
+      .innerJoin(placementCandidateProfiles, eq(placementCandidateProfiles.id, cvthequeSummaryRequests.profileId))
+      .where(eq(cvthequeSummaryRequests.organizationId, organization.id))
+      .orderBy(desc(cvthequeSummaryRequests.updatedAt)).limit(500);
+    return rows.map((row) => ({ profileCode: row.profileCode, status: row.status as SummaryAccessStatus, label: SUMMARY_ACCESS_LABELS[row.status as SummaryAccessStatus]?.employer ?? row.status, updatedAt: row.updatedAt }));
+  })),
+
+  summaryRequest: publicProcedure.input(z.object({ sessionToken: employerSessionSchema, profileCode: z.string().trim().min(4).max(48), message: z.string().trim().max(1000).optional() })).mutation(({ input, ctx }) => guarded(async () => {
+    const { db, account, organization } = await getEmployerSession(input.sessionToken);
+    await requirePartnerPermission(db, account, "viewCvtheque");
+    await ensureSummaryAccessTables(db);
+    const row = (await visibleSelect(db).where(and(visibleWhere(), eq(placementCandidateProfiles.profileCode, input.profileCode))).limit(1))[0];
+    if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Cette fiche n’est pas (ou plus) disponible." });
+    if (input.message && containsForbiddenPromise(input.message)) throw new TRPCError({ code: "BAD_REQUEST", message: "Décrivez le poste sans formule de promesse." });
+    const existing = (await db.select().from(cvthequeSummaryRequests).where(and(eq(cvthequeSummaryRequests.cvthequeProfileId, row.cp.id), eq(cvthequeSummaryRequests.organizationId, organization.id))).limit(1))[0];
+    if (existing && !canRequestSummaryAccess(existing.status as SummaryAccessStatus)) return { status: existing.status as SummaryAccessStatus };
+    if (await countRecentEvents(db, "employer", account.id, "cvtheque.summary_requested", 86_400_000) >= SUMMARY_REQUESTS_PER_DAY) {
+      await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, organizationId: organization.id, action: "cvtheque.summary_request_throttled", outcome: "denied" });
+      throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Nombre maximal de demandes de fiches atteint pour aujourd’hui." });
+    }
+    const values = { requestedByAccountId: account.id, requestedByName: account.fullName, requestMessage: input.message ?? null, status: "pending", reviewNote: null, reviewedAt: null, reviewedByAdminId: null, reviewedByName: null };
+    let requestId: number;
+    if (existing) {
+      await db.update(cvthequeSummaryRequests).set(values).where(eq(cvthequeSummaryRequests.id, existing.id));
+      requestId = existing.id;
+    } else {
+      const created = await db.insert(cvthequeSummaryRequests).values({ cvthequeProfileId: row.cp.id, profileId: row.cp.profileId, candidateId: row.cp.candidateId, organizationId: organization.id, ...values });
+      requestId = Number((created as any)[0]?.insertId ?? 0);
+    }
+    await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, actorLabel: account.fullName, organizationId: organization.id, action: "cvtheque.summary_requested", resourceType: "cvtheque_profile", resourceId: row.cp.id, ip: ipOf(ctx) });
+    // Jamais de nom de candidat dans le signal : la référence suffit à l'équipe.
+    await relayToAdmin(db, { title: "Demande de fiche synthèse (CVthèque)", message: `${organization.legalName} demande la fiche synthèse du profil ${row.profileCode}. À autoriser ou refuser dans CVthèque → Demandes de fiches synthèse.`, relatedId: `summary_request:${requestId}` });
+    return { status: "pending" as SummaryAccessStatus };
+  })),
+
+  /** Téléchargement autorisé : conditions relues à chaque fois, trace (qui, quand, langue), candidat prévenu au premier téléchargement de l'organisation. */
+  summaryDownload: publicProcedure.input(z.object({ sessionToken: employerSessionSchema, profileCode: z.string().trim().min(4).max(48), locale: z.enum(["fr", "en"]).optional() })).mutation(({ input, ctx }) => guarded(async () => {
+    const { db, account, organization } = await getEmployerSession(input.sessionToken);
+    await requirePartnerPermission(db, account, "viewCvtheque");
+    await ensureSummaryAccessTables(db);
+    const request = (await db.select({ request: cvthequeSummaryRequests }).from(cvthequeSummaryRequests)
+      .innerJoin(placementCandidateProfiles, eq(placementCandidateProfiles.id, cvthequeSummaryRequests.profileId))
+      .where(and(eq(placementCandidateProfiles.profileCode, input.profileCode), eq(cvthequeSummaryRequests.organizationId, organization.id))).limit(1))[0]?.request;
+    const state = request ? await summaryConditions(db, request.cvthequeProfileId) : null;
+    const blocker = summaryDownloadBlocker({ requestStatus: request?.status as SummaryAccessStatus | undefined, ...(state?.flags ?? { cvthequeVisible: false, placementConsentGranted: false, pdfShareConsent: false, summaryApproved: false, hasValidatedPdf: false }) });
+    if (blocker || !request || !state) {
+      await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, organizationId: organization.id, action: "cvtheque.summary_download_denied", resourceType: "cvtheque_profile", resourceId: request?.cvthequeProfileId ?? null, outcome: "denied" });
+      throw new TRPCError({ code: "FORBIDDEN", message: blocker ?? "La fiche synthèse n’est remise qu’après autorisation de 3M." });
+    }
+    if (await countRecentEvents(db, "employer", account.id, "cvtheque.summary_downloaded", 86_400_000) >= SUMMARY_DOWNLOADS_PER_DAY) {
+      throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Limite quotidienne de téléchargements atteinte." });
+    }
+    const file = await approvedSummaryFile(db, state.profile, input.locale);
+    await recordSummaryDownload(db, { profileId: state.profile.id, candidateId: state.profile.candidateId, organizationId: organization.id, accountId: account.id, accountName: account.fullName, source: "cvtheque", requestId: request.id, locale: input.locale });
+    await recordPrivacyEvent(db, { actorType: "employer", actorId: account.id, actorLabel: account.fullName, organizationId: organization.id, action: "cvtheque.summary_downloaded", resourceType: "cvtheque_profile", resourceId: request.cvthequeProfileId, details: `langue=${input.locale ?? "fr"}`, ip: ipOf(ctx) });
+    if (!request.candidateNotifiedAt) {
+      const notice = candidateDownloadNotice(submissionRecipientLabel(organization), state.profile.profileCode);
+      const notified = await relayToCandidate(db, { candidateId: state.profile.candidateId, type: "placement_summary_downloaded", title: notice.title, body: notice.body, reference: state.profile.profileCode });
+      if (notified) await db.update(cvthequeSummaryRequests).set({ candidateNotifiedAt: new Date() }).where(eq(cvthequeSummaryRequests.id, request.id));
+    }
+    return file;
+  })),
+
+  adminSummaryRequests: publicProcedure.input(z.object({ sessionToken: sessionSchema })).query(({ input }) => guarded(async () => {
+    await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    await ensureSummaryAccessTables(db);
+    const rows = await db.select({ request: cvthequeSummaryRequests, organizationName: placementOrganizations.legalName, organizationCountry: placementOrganizations.country, candidateName: candidates.fullName, profileCode: placementCandidateProfiles.profileCode })
+      .from(cvthequeSummaryRequests)
+      .innerJoin(placementOrganizations, eq(placementOrganizations.id, cvthequeSummaryRequests.organizationId))
+      .innerJoin(placementCandidateProfiles, eq(placementCandidateProfiles.id, cvthequeSummaryRequests.profileId))
+      .innerJoin(candidates, eq(candidates.id, cvthequeSummaryRequests.candidateId))
+      .orderBy(sql`case when ${cvthequeSummaryRequests.status} = 'pending' then 0 else 1 end`, desc(cvthequeSummaryRequests.updatedAt)).limit(300);
+    const requestIds = rows.map((row) => row.request.id);
+    const downloads = requestIds.length ? await db.select().from(summaryDownloads).where(inArray(summaryDownloads.requestId, requestIds)).orderBy(desc(summaryDownloads.createdAt)).limit(2000) : [];
+    const downloadsByRequest = new Map<number, typeof downloads>();
+    for (const download of downloads) {
+      const list = downloadsByRequest.get(download.requestId!) ?? [];
+      list.push(download);
+      downloadsByRequest.set(download.requestId!, list);
+    }
+    return Promise.all(rows.map(async (row) => {
+      const state = await summaryConditions(db, row.request.cvthequeProfileId);
+      const list = downloadsByRequest.get(row.request.id) ?? [];
+      return {
+        id: row.request.id,
+        status: row.request.status as SummaryAccessStatus,
+        profileCode: row.profileCode,
+        candidateId: row.request.candidateId,
+        candidateName: row.candidateName,
+        organizationName: row.organizationName,
+        organizationCountry: row.organizationCountry,
+        requestedByName: row.request.requestedByName,
+        requestMessage: row.request.requestMessage,
+        reviewNote: row.request.reviewNote,
+        reviewedByName: row.request.reviewedByName,
+        reviewedAt: row.request.reviewedAt,
+        createdAt: row.request.createdAt,
+        updatedAt: row.request.updatedAt,
+        candidateNotifiedAt: row.request.candidateNotifiedAt,
+        flags: state?.flags ?? { cvthequeVisible: false, placementConsentGranted: false, pdfShareConsent: false, summaryApproved: false, hasValidatedPdf: false },
+        downloadCount: list.length,
+        downloads: list.slice(0, 10).map((download) => ({ id: download.id, accountName: download.accountName, locale: download.locale, createdAt: download.createdAt })),
+      };
+    }));
+  })),
+
+  adminReviewSummaryRequest: publicProcedure.input(z.object({ sessionToken: sessionSchema, id: z.number().int().positive(), decision: z.enum(["approve", "reject", "revoke"]), note: z.string().trim().max(1500).optional() })).mutation(({ input, ctx }) => guarded(async () => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    await ensureSummaryAccessTables(db);
+    const request = (await db.select().from(cvthequeSummaryRequests).where(eq(cvthequeSummaryRequests.id, input.id)).limit(1))[0];
+    if (!request) throw new TRPCError({ code: "NOT_FOUND", message: "Demande introuvable." });
+    const target: SummaryAccessStatus = input.decision === "approve" ? "approved" : input.decision === "reject" ? "rejected" : "revoked";
+    if (!canTransitionSummaryAccess(request.status as SummaryAccessStatus, target)) throw new TRPCError({ code: "CONFLICT", message: "Cette décision n’est pas possible depuis l’état actuel de la demande." });
+    if (input.decision !== "approve" && !input.note) throw new TRPCError({ code: "BAD_REQUEST", message: "Indiquez le motif : il est conservé dans l’historique (il n’est pas montré au recruteur)." });
+    if (input.decision === "approve") {
+      // La fiche synthèse identifie davantage que la CVthèque (prénom + initiale, portrait) : même exigence que la publication.
+      await requireStrongAdmin(admin);
+      const state = await summaryConditions(db, request.cvthequeProfileId);
+      const blocker = summaryDownloadBlocker({ requestStatus: "approved", ...(state?.flags ?? { cvthequeVisible: false, placementConsentGranted: false, pdfShareConsent: false, summaryApproved: false, hasValidatedPdf: false }) });
+      if (blocker) throw new TRPCError({ code: "PRECONDITION_FAILED", message: blocker });
+    }
+    await db.update(cvthequeSummaryRequests).set({ status: target, reviewNote: input.note ?? request.reviewNote, reviewedAt: new Date(), reviewedByAdminId: admin.id, reviewedByName: adminLabel(admin) }).where(eq(cvthequeSummaryRequests.id, request.id));
+    await recordPrivacyEvent(db, { actorType: "admin", actorId: admin.id, actorLabel: adminLabel(admin), organizationId: request.organizationId, action: `cvtheque.summary_${input.decision}`, resourceType: "cvtheque_profile", resourceId: request.cvthequeProfileId, details: input.note?.slice(0, 200), ip: ipOf(ctx) });
+    const message = target === "approved"
+      ? "3M a autorisé la remise d’une fiche synthèse demandée depuis la CVthèque. Vous pouvez la télécharger depuis la fiche du profil. Les coordonnées du candidat n’y figurent pas : contactez 3M pour la suite."
+      : target === "rejected" ? "3M n’a pas donné suite à une demande de fiche synthèse. Contactez 3M si vous souhaitez en parler." : "3M a retiré l’accès à une fiche synthèse.";
+    await notifyOrganization(db, { organizationId: request.organizationId, kind: `summary_${target}`, title: target === "approved" ? "Fiche synthèse autorisée" : target === "rejected" ? "Demande de fiche synthèse" : "Accès à une fiche synthèse retiré", message, relatedId: request.id });
+    return { status: target };
   })),
 });
