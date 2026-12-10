@@ -60,6 +60,7 @@ import { adminLabel } from "../services/partnerProfiles";
 import { recordPrivacyEvent } from "../services/privacyAudit";
 import { requireValidAdminSession } from "./adminAuth";
 import { candidateProcedure } from "./candidate";
+import { emailStudyTeam, relayStudyToCandidate } from "../services/studyApplicationRelay";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const WORLD_CODES = new Set(WORLD_COUNTRY_ROWS.map((row) => row[0]));
@@ -214,6 +215,23 @@ async function intakePrograms(db: Db, intakeIds: number[]): Promise<Map<number, 
   return new Map(rows.map((row) => [row.id, row.programId]));
 }
 
+/**
+ * Demandes d'admission envoyées SANS compte (évaluations « admission:<rentrée> ») qui appartiennent à ce compte : même
+ * adresse e-mail, et pas déjà rattachées à un autre compte (même règle que le rapprochement des évaluations).
+ */
+async function directRequestsOfCandidate(db: Db, candidate: { id: number; email: string }) {
+  const email = candidate.email.trim().toLowerCase();
+  const rows = await db.select({ id: evaluations.id, referenceCode: evaluations.referenceCode, campaign: evaluations.acquisitionCampaign, candidateId: evaluations.candidateId, createdAt: evaluations.createdAt })
+    .from(evaluations)
+    .where(and(sql`LOWER(${evaluations.email}) = ${email}`, like(evaluations.acquisitionCampaign, `${ADMISSION_CAMPAIGN_PREFIX}%`)))
+    .orderBy(desc(evaluations.createdAt))
+    .limit(50);
+  return rows
+    .filter((row) => row.candidateId === null || row.candidateId === candidate.id)
+    .map((row) => ({ ...row, intakeId: intakeIdFromAdmissionCampaign(row.campaign) }))
+    .filter((row): row is typeof row & { intakeId: number } => row.intakeId !== null);
+}
+
 /** Adresse e-mail de la fiche 360 (« online_<id> » = demande en ligne, « agency_<id> » = dossier agence). */
 async function emailOfCandidateReference(db: Db, reference: string): Promise<string | null> {
   const match = /^(online|agency)_(\d+)$/.exec(reference.trim());
@@ -276,6 +294,32 @@ export const studyCatalogRouter = router({
     });
   })),
 
+  /**
+   * Demandes d'admission envoyées SANS compte avec la même adresse e-mail et pas encore suivies comme candidatures.
+   * Le candidat qui crée son compte après sa demande la retrouve ici (avant, son espace ne montrait rien). Affichées seulement
+   * une fois l'adresse e-mail confirmée : la confirmation prouve que la demande est bien la sienne.
+   */
+  myAdmissionRequests: candidateProcedure.query(({ ctx }) => guarded(async () => {
+    const db = await requireDb();
+    const emailVerified = Boolean((ctx.candidate as { emailVerified?: unknown }).emailVerified);
+    const owned = await directRequestsOfCandidate(db, { id: ctx.candidate.id, email: ctx.candidate.email });
+    if (owned.length === 0) return { emailVerified, requests: [] };
+    if (!emailVerified) return { emailVerified, requests: [], hiddenCount: owned.length };
+    const tracked = await db.select({ intakeId: studyApplications.intakeId }).from(studyApplications).where(eq(studyApplications.candidateId, ctx.candidate.id));
+    const trackedIntakes = new Set(tracked.map((row) => row.intakeId));
+    const pending = owned.filter((row) => !trackedIntakes.has(row.intakeId));
+    const labels = await intakeLabels(db, Array.from(new Set(pending.map((row) => row.intakeId))));
+    return {
+      emailVerified,
+      requests: pending.map((row) => ({
+        evaluationId: row.id,
+        dossierCode: row.referenceCode ?? "",
+        target: labels.get(row.intakeId) ?? "Rentrée retirée du catalogue",
+        createdAt: iso(row.createdAt),
+      })),
+    };
+  })),
+
   applyToIntake: candidateProcedure.input(z.object({
     intakeId: z.number().int().positive(),
     consent: z.boolean().refine((value) => value === true, "Votre accord est nécessaire pour que l'agence prépare cette candidature."),
@@ -322,6 +366,11 @@ export const studyCatalogRouter = router({
     } catch {
       // Les notifications ne doivent jamais faire échouer la candidature elle-même.
     }
+    await emailStudyTeam({
+      title: "Nouvelle candidature études (compte)",
+      reference: `study_application:${applicationId}`,
+      lines: [`Candidat : ${ctx.candidate.fullName}`, `Rentrée : ${institution.name} · ${program.name} · ${intake.label}`, `Vœu n° ${Number(active) + 1}`],
+    });
     return { id: applicationId, rank: Number(active) + 1 };
   })),
 
@@ -429,6 +478,11 @@ export const studyCatalogRouter = router({
     } catch {
       // Service de notification indisponible : la demande est enregistrée.
     }
+    await emailStudyTeam({
+      title: "Demande d'admission sans compte",
+      reference: dossierCode,
+      lines: [`Candidat : ${input.fullName}`, `Rentrée : ${target} (${countryName})`, `Niveau : ${input.educationLevel}`],
+    });
     const emailSent = await sendEvaluationReceptionEmail({ to: email, fullName: input.fullName, referenceCode: dossierCode, destinationCountry: countryName }).catch(() => false);
     if (emailSent) await db.update(evaluations).set({ receiptSentAt: new Date() }).where(eq(evaluations.id, evaluationId));
     triggerBilanAuto(evaluationId);
@@ -714,10 +768,26 @@ export const studyCatalogRouter = router({
     const documents = await db.select({ evaluationId: clientDocuments.evaluationId, documentType: clientDocuments.documentType, documentName: clientDocuments.documentName, status: clientDocuments.verificationStatus }).from(clientDocuments).where(inArray(clientDocuments.evaluationId, rows.map((row) => row.id)));
     const programOfIntake = await intakePrograms(db, intakeIds);
     const requiredDocuments = await loadProgramDocuments(db, Array.from(programOfIntake.values()));
+    // Compte créé ensuite avec la même adresse : la demande peut devenir une candidature suivie (étapes + e-mails au candidat).
+    const emails = Array.from(new Set(rows.map((row) => row.email.trim().toLowerCase())));
+    const accounts = emails.length
+      ? await db.select({ id: candidates.id, email: candidates.email }).from(candidates).where(inArray(sql`LOWER(${candidates.email})`, emails))
+      : [];
+    const accountByEmail = new Map(accounts.map((account) => [account.email.trim().toLowerCase(), account.id]));
+    const accountIds = accounts.map((account) => account.id);
+    const tracked = accountIds.length && intakeIds.length
+      ? await db.select({ id: studyApplications.id, candidateId: studyApplications.candidateId, intakeId: studyApplications.intakeId, status: studyApplications.status }).from(studyApplications).where(and(inArray(studyApplications.candidateId, accountIds), inArray(studyApplications.intakeId, intakeIds)))
+      : [];
     await audit(db, admin, "study_direct_requests.viewed", "all", `${rows.length} demande(s) d'admission sans compte consultée(s)`);
     return rows.map((row) => {
       const intakeId = intakeIdFromAdmissionCampaign(row.campaign);
+      const accountCandidateId = accountByEmail.get(row.email.trim().toLowerCase()) ?? null;
+      const application = accountCandidateId && intakeId ? tracked.find((item) => item.candidateId === accountCandidateId && item.intakeId === intakeId) ?? null : null;
       return {
+        /** Compte candidat qui porte la même adresse e-mail (null : pas encore de compte). */
+        accountCandidateId,
+        /** Candidature suivie déjà ouverte pour cette rentrée (null : pas encore). */
+        trackedApplication: application ? { id: application.id, status: application.status, statusLabel: STUDY_STATUS_LABELS[application.status as StudyApplicationStatus] } : null,
         evaluationId: row.id,
         candidateRef: `evaluation_${row.id}`,
         dossierCode: row.referenceCode,
@@ -736,6 +806,48 @@ export const studyCatalogRouter = router({
         createdAt: iso(row.createdAt),
       };
     });
+  })),
+
+  /**
+   * Transforme une demande d'admission SANS compte en candidature suivie, une fois que la personne a créé son compte avec la
+   * même adresse e-mail. Elle retrouve alors l'étape de sa candidature dans son espace et reçoit un e-mail à chaque étape.
+   * L'accord donné dans la demande vaut accord de candidature (version enregistrée) ; la limite de trois vœux actifs s'applique.
+   */
+  adminConvertAdmissionRequest: publicProcedure.input(z.object({ sessionToken: session, evaluationId: z.number().int().positive() })).mutation(({ input }) => guarded(async () => {
+    const admin = await requireValidAdminSession(input.sessionToken);
+    const db = await requireDb();
+    const [request] = await db.select({ id: evaluations.id, email: evaluations.email, campaign: evaluations.acquisitionCampaign, candidateId: evaluations.candidateId, referenceCode: evaluations.referenceCode })
+      .from(evaluations).where(eq(evaluations.id, input.evaluationId)).limit(1);
+    const intakeId = intakeIdFromAdmissionCampaign(request?.campaign);
+    if (!request || !intakeId) throw new TRPCError({ code: "NOT_FOUND", message: "Demande d'admission introuvable." });
+    const [account] = await db.select({ id: candidates.id, fullName: candidates.fullName }).from(candidates).where(sql`LOWER(${candidates.email}) = ${request.email.trim().toLowerCase()}`).limit(1);
+    if (!account) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucun compte candidat avec cette adresse e-mail : invitez la personne à créer son espace avec la même adresse, puis recommencez." });
+    if (request.candidateId !== null && request.candidateId !== account.id) throw new TRPCError({ code: "CONFLICT", message: "Cette demande est déjà rattachée à un autre compte." });
+    const [intake] = await db.select().from(studyIntakes).where(eq(studyIntakes.id, intakeId)).limit(1);
+    if (!intake) throw new TRPCError({ code: "NOT_FOUND", message: "Cette rentrée a été supprimée du catalogue." });
+    const [existing] = await db.select({ id: studyApplications.id }).from(studyApplications).where(and(eq(studyApplications.candidateId, account.id), eq(studyApplications.intakeId, intakeId))).limit(1);
+    if (existing) return { applicationId: existing.id, alreadyTracked: true as const, candidateEmailed: false };
+    const [{ active = 0 } = { active: 0 }] = await db.select({ active: sql<number>`count(*)` }).from(studyApplications).where(and(eq(studyApplications.candidateId, account.id), notInArray(studyApplications.status, [...TERMINAL_STUDY_STATUSES])));
+    if (Number(active) >= MAX_ACTIVE_STUDY_APPLICATIONS) throw new TRPCError({ code: "PRECONDITION_FAILED", message: `Ce candidat a déjà ${MAX_ACTIVE_STUDY_APPLICATIONS} candidatures en cours : il doit en retirer une avant.` });
+    const created = await db.insert(studyApplications).values({
+      candidateId: account.id,
+      intakeId,
+      preferenceRank: Number(active) + 1,
+      consentTextVersion: ADMISSION_REQUEST_CONSENT_VERSION,
+      candidateNote: null,
+    });
+    const applicationId = Number((created as unknown as Array<{ insertId?: number }>)[0]?.insertId ?? 0);
+    await db.insert(studyApplicationEvents).values({ applicationId, actorType: "admin", actorId: admin.id, action: "converted_from_admission_request", note: `evaluation_${request.id}${request.referenceCode ? ` (${request.referenceCode})` : ""}` });
+    if (request.candidateId === null) await db.update(evaluations).set({ candidateId: account.id }).where(eq(evaluations.id, request.id));
+    const labels = await intakeLabels(db, [intakeId]);
+    const relay = await relayStudyToCandidate(db, {
+      candidateId: account.id,
+      title: "Votre demande d'admission est suivie dans votre espace",
+      body: `${labels.get(intakeId) ?? "Votre rentrée"} : votre demande envoyée sans compte est maintenant une candidature suivie. ${STUDY_STATUS_CLIENT_NEXT.submitted_to_agency}`,
+      reference: request.referenceCode,
+    });
+    await audit(db, admin, "study_catalog.admission_request_converted", applicationId, `evaluation_${request.id} -> candidature ${applicationId} (candidat ${account.id})`);
+    return { applicationId, alreadyTracked: false as const, candidateEmailed: relay.emailed };
   })),
 
   adminSetApplicationStatus: publicProcedure.input(z.object({
@@ -761,21 +873,20 @@ export const studyCatalogRouter = router({
       ...(changed ? { lastStatusAt: new Date() } : {}),
     }).where(eq(studyApplications.id, row.id));
     await db.insert(studyApplicationEvents).values({ applicationId: row.id, actorType: "admin", actorId: admin.id, action: changed ? `status:${input.status}` : "note", note: input.adminNote?.slice(0, 1000) ?? null });
+    let candidateEmailed = false;
     if (changed && input.notifyCandidate) {
-      try {
-        await db.insert(clientNotifications).values({
-          candidateId: row.candidateId,
-          type: "study_application",
-          title: `Candidature études : ${STUDY_STATUS_LABELS[input.status]}`,
-          body: STUDY_STATUS_CLIENT_NEXT[input.status],
-          actionUrl: "/mon-espace",
-          isRead: false,
-        });
-      } catch {
-        // La notification ne bloque pas le changement d'étape.
-      }
+      // Notification dans l'espace ET e-mail : la relance ne dépend plus d'une connexion du candidat.
+      const labels = await intakeLabels(db, [row.intakeId]);
+      const target = labels.get(row.intakeId);
+      const relay = await relayStudyToCandidate(db, {
+        candidateId: row.candidateId,
+        title: `Candidature études : ${STUDY_STATUS_LABELS[input.status]}`,
+        body: [target ? `${target}.` : "", STUDY_STATUS_CLIENT_NEXT[input.status]].filter(Boolean).join(" "),
+        reference: `Candidature études n° ${row.id}`,
+      });
+      candidateEmailed = relay.emailed;
     }
     await audit(db, admin, "study_catalog.application_status", row.id, `${row.status} -> ${input.status}`);
-    return { ok: true as const, changed };
+    return { ok: true as const, changed, candidateEmailed };
   })),
 });

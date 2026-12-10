@@ -86,12 +86,21 @@ function RequestRow({ sessionToken, row, onChanged }: { sessionToken: string; ro
 
 /** Demandes d'admission envoyées sans compte depuis la vitrine : fiches candidat ouvertes dans le tableau des évaluations. */
 export function AdminDirectAdmissionRequests({ sessionToken }: { sessionToken: string }) {
+  const utils = trpc.useUtils();
   const list = trpc.studyCatalog.adminDirectAdmissionRequests.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), retry: false });
   const rows = (list.data ?? []) as DirectRequests;
+  const convert = trpc.studyCatalog.adminConvertAdmissionRequest.useMutation({
+    onSuccess: (result) => {
+      toast.success(result.alreadyTracked ? "Cette demande était déjà suivie" : "Candidature suivie ouverte", { description: result.alreadyTracked ? undefined : result.candidateEmailed ? "Le candidat est prévenu dans son espace et par e-mail." : "Le candidat est prévenu dans son espace (e-mail non envoyé)." });
+      void utils.studyCatalog.adminDirectAdmissionRequests.invalidate();
+      void utils.studyCatalog.adminApplications.invalidate();
+    },
+    onError: (error) => toast.error("Conversion impossible", { description: error.message }),
+  });
   return (
     <div data-testid="admin-direct-admission-requests">
       <h3 className="text-base font-black text-slate-950">Demandes d'admission sans compte <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-900">{rows.length}</span></h3>
-      <p className="mt-1 text-xs text-slate-600">Chaque demande ouvre une fiche candidat (évaluation « études ») : vérifiez les pièces, puis invitez le candidat à créer son compte pour suivre sa candidature.</p>
+      <p className="mt-1 text-xs text-slate-600">Chaque demande ouvre une fiche candidat (évaluation « études ») : vérifiez les pièces, puis invitez le candidat à créer son compte avec la même adresse e-mail. Dès que le compte existe, « Ouvrir la candidature suivie » la fait entrer dans la file des candidatures : étapes visibles dans son espace et e-mail à chaque changement.</p>
       {list.error ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">{list.error.message}</p> : null}
       <ul className="mt-3 space-y-2">
         {rows.map((row) => (
@@ -104,6 +113,15 @@ export function AdminDirectAdmissionRequests({ sessionToken }: { sessionToken: s
               </div>
               <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-700">{row.documentTypes.length ? `Pièces : ${row.documentTypes.join(", ")}` : "Aucune pièce jointe"}</span>
               {row.missingRequired?.length ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-950" data-testid={`direct-request-missing-${row.evaluationId}`}>Pièces exigées manquantes : {row.missingRequired.join(", ")}</span> : null}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-testid={`direct-request-tracking-${row.evaluationId}`}>
+              {row.trackedApplication ? (
+                <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-900">Candidature suivie n° {row.trackedApplication.id} · {row.trackedApplication.statusLabel}</span>
+              ) : row.accountCandidateId ? (
+                <Button type="button" size="sm" variant="outline" disabled={convert.isPending} onClick={() => convert.mutate({ sessionToken, evaluationId: row.evaluationId })} data-testid={`direct-request-convert-${row.evaluationId}`}>Ouvrir la candidature suivie</Button>
+              ) : (
+                <span className="text-slate-600">Pas encore de compte avec cette adresse : invitez le candidat à créer son espace pour suivre sa candidature.</span>
+              )}
             </div>
           </li>
         ))}

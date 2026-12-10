@@ -65,6 +65,7 @@ import { ClientProgramPlan } from "@/components/ClientProgramPlan";
 import CandidateEvaluationStatus from "@/components/CandidateEvaluationStatus";
 import { SignableDocumentsPanel } from "@/components/SignableDocumentsPanel";
 import { ClientOpportunities } from "@/components/ClientOpportunities";
+import { CandidateStudyApplications } from "@/components/CandidateStudyApplications";
 import { ClientRemoteSupport } from "@/components/ClientRemoteSupport";
 import { ClientCaseHero } from "@/components/ClientCaseHero";
 import { ClientAgenda } from "@/components/ClientAgenda";
@@ -1298,6 +1299,7 @@ export default function EvaluationSpace() {
               <ClientTimeline enabled={isAuthenticated} />
               <ClientAccount enabled={isAuthenticated} />
               <SentBilanViewer enabled={isAuthenticated} />
+              <CandidateStudyApplications enabled={isAuthenticated} />
               <ClientOpportunities destination={primaryDestination} projectType={latestEvaluation?.projectType} visaType={latestEvaluation?.visaType ?? activeDossier?.visaType ?? activeAgencyDossier?.visaType} />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="p-5 border-violet-100 bg-white shadow-sm" data-testid="client-evaluation-status-card">
