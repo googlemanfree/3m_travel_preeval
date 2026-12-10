@@ -5,9 +5,11 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 
-import App from "./App";
+import App, { INITIAL_ROUTE_PRELOADS } from "./App";
 import { toast } from "sonner";
-import { CHUNK_RELOAD_FLAG_KEY, reloadAfterChunkFailure, clearChunkReloadAttempt, clearStaleClientCaches } from "./lib/lazyWithTimeout";
+import { CHUNK_RELOAD_FLAG_KEY, reloadAfterChunkFailure, clearChunkReloadAttempt, clearStaleClientCaches, preloadRouteForPath, prefetchRoutesWhenIdle } from "./lib/lazyWithTimeout";
+
+const INITIAL_ROUTE_PRELOAD_MAX_WAIT_MS = 12_000;
 import { startLogin } from "./const";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { translateApiErrorMessage } from "./lib/apiErrorTranslator";
@@ -294,20 +296,31 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-createRoot(document.getElementById("root")!).render(
-  <trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
-        <App />
-      </LanguageProvider>
-    </QueryClientProvider>
-  </trpc.Provider>
-);
+function renderApp() {
+  createRoot(document.getElementById("root")!).render(
+    <trpc.Provider client={trpcClient} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider>
+          <App />
+        </LanguageProvider>
+      </QueryClientProvider>
+    </trpc.Provider>
+  );
 
-// Signale que React a pris la main : le CSS peut alors masquer le pré-rendu SEO
-// sans laisser une page blanche pendant le téléchargement du bundle.
-requestAnimationFrame(() => {
-  clearChunkReloadAttempt();
-  document.documentElement.classList.add("app-ready");
-  document.documentElement.classList.remove("app-boot-slow");
-});
+  // Signale que React a pris la main : le CSS peut alors masquer le pré-rendu SEO
+  // sans laisser une page blanche pendant le téléchargement du bundle.
+  requestAnimationFrame(() => {
+    clearChunkReloadAttempt();
+    document.documentElement.classList.add("app-ready");
+    document.documentElement.classList.remove("app-boot-slow");
+  });
+
+  // Les autres pages publiques importantes sont téléchargées pendant les temps morts : un clic dans le menu ne dépend
+  // alors plus du réseau, comme lorsqu’elles faisaient partie du lot d’entrée.
+  prefetchRoutesWhenIdle(INITIAL_ROUTE_PRELOADS);
+}
+
+// La page de l’URL d’arrivée est téléchargée AVANT le premier rendu : l’indicateur de démarrage (puis le pré-rendu SEO si
+// c’est lent) reste affiché, et la page apparaît directement, sans écran « Chargement… » intermédiaire. Attente plafonnée :
+// au-delà, React démarre quand même et la page passe par la récupération habituelle des pages différées.
+void preloadRouteForPath(INITIAL_ROUTE_PRELOADS, window.location.pathname, INITIAL_ROUTE_PRELOAD_MAX_WAIT_MS).finally(renderApp);

@@ -20,7 +20,7 @@ describe("lazy page timeout recovery contracts", () => {
     const app = readProjectFile("client/src/App.tsx");
     const lazyImports = app.match(/lazyWithTimeout\(\(\) => import\(/g) ?? [];
 
-    expect(app).toContain('import { lazyWithTimeout } from "./lib/lazyWithTimeout";');
+    expect(app).toContain('import { lazyRoutePage, lazyWithTimeout } from "./lib/lazyWithTimeout";');
     // Les pages de service et les articles d’études sont chargés à la demande.
     // La fiche publique de procédure et le suivi critique Mon dossier restent
     // des exceptions volontaires : ils sont chargés directement afin de ne pas
@@ -32,7 +32,8 @@ describe("lazy page timeout recovery contracts", () => {
     // historique submit-review est désormais une redirection, non une page
     // chargée à la demande.
     expect(lazyImports.length).toBeGreaterThanOrEqual(90);
-    expect(app).toContain('import CountryDetailPage from "./pages/CountryDetailPage"');
+    // La fiche pays passe par lazyRoutePage : préchargée avant le premier rendu, sur le même délai et les mêmes tentatives.
+    expect(app).toContain('const CountryDetailPage = lazyRoutePage(() => import("./pages/CountryDetailPage"));');
     expect(app).not.toContain('const CountryDetailPage = lazyWithTimeout');
     for (const removedPage of ["Assurance", "SignUp", "Procedures", "ProceduresComplete", "ProceduresEnhanced", "AIEvaluation", "EvaluationRapideEnhanced", "ClientSpace", "AdminDossierManagement", "PrimaryEvaluationForm", "AdminEvaluationValidation", "ClientSpaceEnhanced", "EvisasPage", "EvisasEnhanced", "EvisasV3", "AdminPaymentValidation", "ClientDashboard", "Dashboard", "ClientSpaceEnhancedV2"]) {
       expect(app).not.toContain(`import(\"./pages/${removedPage}\")`);

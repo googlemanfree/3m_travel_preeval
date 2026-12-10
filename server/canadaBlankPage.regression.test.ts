@@ -18,9 +18,10 @@ describe("page /canada — anti page blanche", () => {
     expect(main).toContain('classList.add("app-ready")');
   });
 
-  it("charge la page Canada de façon synchrone dans App", () => {
+  it("précharge la page Canada avant le premier rendu (jamais d'écran de chargement à l'arrivée sur /canada)", () => {
     const app = read("client/src/App.tsx");
-    expect(app).toContain('import Canada from "./pages/Canada"');
+    expect(app).toContain('const Canada = lazyRoutePage(() => import("./pages/Canada"));');
+    expect(app).toContain('["/canada", Canada]');
     expect(app).not.toMatch(/const Canada = lazyWithTimeout\(\(\) => import\("\.\/pages\/Canada"\)\)/);
   });
 

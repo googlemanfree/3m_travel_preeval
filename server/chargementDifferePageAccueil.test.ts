@@ -22,8 +22,11 @@ describe("vitesse : sections du bas de la page d'accueil chargées après le pre
     expect(section).toMatch(/minHeight/);
   });
 
-  it("les pages publiques critiques restent chargées sans module différé", () => {
+  it("les pages publiques critiques restent préchargées avant le premier rendu (hors du lot d'entrée)", () => {
     const app = read("client/src/App.tsx");
-    for (const page of ["Flights", "Contact", "About", "VerifyEmailLink"]) expect(app).toContain(`import ${page} from "./pages/${page}";`);
+    for (const page of ["Flights", "Contact", "About", "VerifyEmailLink"]) {
+      expect(app).toContain(`const ${page} = lazyRoutePage(() => import("./pages/${page}"));`);
+      expect(app).toMatch(new RegExp(`\\["[^"]+", ${page}\\]`));
+    }
   });
 });
