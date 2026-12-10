@@ -25,7 +25,7 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({
       recruitment: { needList: invalidate, notificationList: invalidate, interviewList: invalidate, needGet: invalidate, candidateOpportunities: invalidate },
-      cvtheque: { search: invalidate, selectionList: invalidate, getProfile: invalidate },
+      cvtheque: { search: invalidate, selectionList: invalidate, getProfile: invalidate, summaryAccessList: invalidate },
     }),
     recruitment: {
       needCreate: { useMutation: () => ({ mutate: state.needCreate, isPending: false }) },
@@ -54,6 +54,9 @@ vi.mock("@/lib/trpc", () => ({
       getProfile: { useQuery: () => ({ data: undefined, error: null }) },
       selectionAdd: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
       selectionRemove: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      summaryAccessList: { useQuery: () => ({ data: [], error: null }) },
+      summaryRequest: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      summaryDownload: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
     },
   },
 }));

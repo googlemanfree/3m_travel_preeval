@@ -19,12 +19,15 @@ const state = vi.hoisted(() => ({
   facets: { data: { sectors: [{ value: "Santé", count: 4 }, { value: "BTP", count: 3 }] } as any },
   needs: { data: [{ id: 7, title: "Aide-soignant", country: "Luxembourg", status: "verified" }, { id: 8, title: "Ancien besoin", country: "Canada", status: "closed" }] as any[] },
   lastSearch: undefined as any,
+  summaryAccess: { data: [] as any[], error: null },
+  summaryRequest: vi.fn(),
+  summaryDownload: vi.fn(),
 }));
 
 vi.mock("@/hooks/useCandidateAuth", () => ({ getCandidateToken: () => "t".repeat(30) }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
-    useUtils: () => ({ cvtheque: { myState: { invalidate: vi.fn() }, search: { invalidate: vi.fn() }, selectionList: { invalidate: vi.fn() }, getProfile: { invalidate: vi.fn() } } }),
+    useUtils: () => ({ cvtheque: { myState: { invalidate: vi.fn() }, search: { invalidate: vi.fn() }, selectionList: { invalidate: vi.fn() }, getProfile: { invalidate: vi.fn() }, summaryAccessList: { invalidate: vi.fn() } } }),
     cvtheque: {
       myState: { useQuery: () => state.myState },
       saveDeclared: { useMutation: () => ({ mutate: state.save, isPending: false }) },
@@ -36,6 +39,9 @@ vi.mock("@/lib/trpc", () => ({
       getProfile: { useQuery: () => ({ data: undefined, error: null }) },
       selectionAdd: { useMutation: () => ({ mutate: state.add, isPending: false }) },
       selectionRemove: { useMutation: () => ({ mutate: state.remove, isPending: false }) },
+      summaryAccessList: { useQuery: () => state.summaryAccess },
+      summaryRequest: { useMutation: () => ({ mutate: state.summaryRequest, isPending: false }) },
+      summaryDownload: { useMutation: () => ({ mutate: state.summaryDownload, isPending: false }) },
       adminQueue: { useQuery: () => state.queue },
       adminReview: { useMutation: () => ({ mutate: state.review, isPending: false }) },
     },
@@ -57,6 +63,8 @@ beforeEach(() => {
   state.search = { data: undefined, error: null, isFetching: false };
   state.selection = { data: [], error: null, isLoading: false };
   state.queue = { data: [], error: null, isLoading: false, refetch: vi.fn() };
+  state.summaryAccess = { data: [], error: null };
+  state.summaryRequest.mockReset(); state.summaryDownload.mockReset();
 });
 afterEach(() => cleanup());
 
@@ -115,6 +123,29 @@ describe("CVthèque côté partenaire", () => {
     expect(element.textContent).not.toMatch(/nationalit|passeport|@|\+\d/i);
     expect(screen.getByTestId("partner-cvtheque").textContent).toMatch(/n’indique ni admissibilité à un visa, ni emploi garanti/);
     expect(screen.getByTestId("partner-cvtheque").textContent).not.toMatch(/visa garanti/i);
+  });
+
+  it("fiche synthèse : demande à 3M, attente, puis téléchargement FR/EN une fois autorisée", () => {
+    state.search.data = { total: 1, page: 1, pageSize: 12, items: [card()] };
+    const { rerender } = render(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="search" />);
+    fireEvent.submit(screen.getByTestId("cvtheque-q").closest("form") as HTMLFormElement);
+    expect(screen.queryByTestId("cvtheque-summary-download")).toBeNull();
+    fireEvent.click(screen.getByText("Demander la fiche synthèse (PDF)"));
+    expect(screen.getByTestId("cvtheque-summary-request").textContent).toMatch(/ne contient pas les coordonnées/);
+    fireEvent.change(screen.getByLabelText("Message à 3M"), { target: { value: "Aide-soudeur, Luxembourg" } });
+    fireEvent.click(screen.getByText("Envoyer la demande"));
+    expect(state.summaryRequest).toHaveBeenCalledWith({ sessionToken: "s".repeat(40), profileCode: "PRF-AB12CD34", message: "Aide-soudeur, Luxembourg" });
+
+    state.summaryAccess = { data: [{ profileCode: "PRF-AB12CD34", status: "pending" }], error: null };
+    rerender(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="search" />);
+    expect(screen.getByTestId("cvtheque-summary-pending").textContent).toMatch(/en attente de validation par 3M/);
+    expect(screen.queryByTestId("cvtheque-summary-download")).toBeNull();
+
+    state.summaryAccess = { data: [{ profileCode: "PRF-AB12CD34", status: "approved" }], error: null };
+    rerender(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="search" />);
+    expect(screen.getByTestId("cvtheque-summary-approved").textContent).toMatch(/enregistré et le candidat en est informé/);
+    fireEvent.click(screen.getByTestId("cvtheque-summary-download-en"));
+    expect(state.summaryDownload).toHaveBeenCalledWith({ sessionToken: "s".repeat(40), profileCode: "PRF-AB12CD34", locale: "en" });
   });
 
   it("le filtre de formation est facultatif et clairement présenté comme tel", () => {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookmarkCheck, BookmarkPlus, Search } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, Clock, Download, FileText, Search } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import {
@@ -16,6 +16,8 @@ import {
   type VerificationLevels,
   type WorkAuthorization,
 } from "@shared/cvtheque";
+import { SUMMARY_ACCESS_LABELS, canRequestSummaryAccess, type SummaryAccessStatus } from "@shared/cvthequeSummaryAccess";
+import { openSummaryPdfFile } from "@/lib/summaryPdfFile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
@@ -44,7 +46,49 @@ type Card = {
 
 const FIELD_LABEL: Record<(typeof VERIFICATION_FIELDS)[number], string> = { skills: "Compétences", experience: "Expérience", education: "Formation", languages: "Langues" };
 
-function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy }: { card: Card; onToggle: () => void; onOpen: () => void; onPropose: () => void; onInterview: () => void; busy: boolean }) {
+/**
+ * Fiche synthèse (PDF) : remise seulement après autorisation de 3M. Sans coordonnées du candidat : le contact passe par 3M.
+ * Chaque téléchargement est enregistré et le candidat en est informé.
+ */
+function SummaryAccess({ sessionToken, profileCode, status }: { sessionToken: string; profileCode: string; status: SummaryAccessStatus | null }) {
+  const utils = trpc.useUtils();
+  const [message, setMessage] = useState("");
+  const [asking, setAsking] = useState(false);
+  const request = trpc.cvtheque.summaryRequest.useMutation({
+    onSuccess: () => { toast.success("Demande envoyée à 3M", { description: "Vous serez prévenu dès que la fiche synthèse sera autorisée." }); setAsking(false); setMessage(""); void utils.cvtheque.summaryAccessList.invalidate(); },
+    onError: (error) => toast.error("Demande impossible", { description: error.message }),
+  });
+  const download = trpc.cvtheque.summaryDownload.useMutation({
+    onSuccess: (file) => openSummaryPdfFile(file),
+    onError: (error) => { toast.error("Téléchargement impossible", { description: error.message }); void utils.cvtheque.summaryAccessList.invalidate(); },
+  });
+  if (status === "approved") {
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2" data-testid="cvtheque-summary-approved">
+        <span className="text-xs font-semibold text-emerald-900">{SUMMARY_ACCESS_LABELS.approved.employer}</span>
+        <Button type="button" size="sm" variant="outline" className="bg-white" disabled={download.isPending} onClick={() => download.mutate({ sessionToken, profileCode, locale: "fr" })} data-testid="cvtheque-summary-download"><Download className="mr-1 h-4 w-4" aria-hidden="true" />Fiche synthèse (FR)</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={download.isPending} onClick={() => download.mutate({ sessionToken, profileCode, locale: "en" })} data-testid="cvtheque-summary-download-en"><Download className="mr-1 h-4 w-4" aria-hidden="true" />Candidate summary (EN)</Button>
+        <span className="w-full text-xs text-emerald-900">Sans coordonnées du candidat : contactez 3M pour toute suite. Ce téléchargement est enregistré et le candidat en est informé.</span>
+      </div>
+    );
+  }
+  if (status === "pending") return <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-slate-50 p-2 text-xs font-semibold text-slate-700" data-testid="cvtheque-summary-pending"><Clock className="h-4 w-4" aria-hidden="true" />{SUMMARY_ACCESS_LABELS.pending.employer}</p>;
+  return (
+    <div className="mt-3" data-testid="cvtheque-summary-request">
+      {status && <p className="mb-1 text-xs text-slate-600">{SUMMARY_ACCESS_LABELS[status].employer}</p>}
+      {canRequestSummaryAccess(status) && !asking && <Button type="button" size="sm" variant="outline" onClick={() => setAsking(true)}><FileText className="mr-1 h-4 w-4" aria-hidden="true" />Demander la fiche synthèse (PDF)</Button>}
+      {asking && (
+        <form className="space-y-2 rounded-lg border border-slate-200 p-2" onSubmit={(event) => { event.preventDefault(); request.mutate({ sessionToken, profileCode, message: message.trim() || undefined }); }}>
+          <p className="text-xs text-slate-700">3M examine chaque demande avant de remettre la fiche synthèse (parcours, pièces, langues). Elle ne contient pas les coordonnées du candidat.</p>
+          <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={1000} placeholder="Poste visé, pays, date de démarrage (facultatif)" aria-label="Message à 3M" className="min-h-16 w-full rounded-md border border-slate-300 p-2 text-sm" />
+          <div className="flex gap-2"><Button type="submit" size="sm" disabled={request.isPending}>Envoyer la demande</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAsking(false)}>Annuler</Button></div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy, sessionToken, summaryStatus }: { card: Card; onToggle: () => void; onOpen: () => void; onPropose: () => void; onInterview: () => void; busy: boolean; sessionToken: string; summaryStatus: SummaryAccessStatus | null }) {
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-4" data-testid="cvtheque-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -75,6 +119,7 @@ function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy }: {
         <Button type="button" size="sm" variant="outline" onClick={onPropose} data-testid="cvtheque-propose">Proposer un poste</Button>
         <Button type="button" size="sm" variant="outline" onClick={onInterview} data-testid="cvtheque-interview">Demander un entretien</Button>
       </div>
+      <SummaryAccess sessionToken={sessionToken} profileCode={card.profileCode} status={summaryStatus} />
     </li>
   );
 }
@@ -107,6 +152,8 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
   const needs = trpc.recruitment.needList.useQuery({ sessionToken }, { enabled: mode === "search", retry: false });
   const openNeeds = (needs.data ?? []).filter((need) => !["closed", "rejected"].includes(need.status));
   const selection = trpc.cvtheque.selectionList.useQuery({ sessionToken }, { enabled: mode === "selection", retry: false });
+  const summaryAccess = trpc.cvtheque.summaryAccessList.useQuery({ sessionToken }, { retry: false });
+  const summaryStatusByCode = new Map((summaryAccess.data ?? []).map((row) => [row.profileCode, row.status]));
   const detail = trpc.cvtheque.getProfile.useQuery({ sessionToken, profileCode: openCode ?? "" }, { enabled: Boolean(openCode), retry: false });
   const refresh = () => { void utils.cvtheque.search.invalidate(); void utils.cvtheque.selectionList.invalidate(); void utils.cvtheque.getProfile.invalidate(); };
   const add = trpc.cvtheque.selectionAdd.useMutation({ onSuccess: () => { toast.success("Ajouté à votre sélection"); refresh(); }, onError: (error) => toast.error("Sélection impossible", { description: error.message }) });
@@ -167,7 +214,7 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
       {action?.kind === "need" && <NeedForm sessionToken={sessionToken} profileCode={action.profileCode} onDone={() => setAction(null)} onCancel={() => setAction(null)} />}
       {action?.kind === "interview" && <InterviewForm sessionToken={sessionToken} profileCode={action.profileCode} onDone={() => setAction(null)} onCancel={() => setAction(null)} />}
       <ul className="grid gap-3 lg:grid-cols-2">
-        {(list ?? []).map((card) => <ProfileCard key={card.cvthequeProfileId} card={card} busy={busy} onToggle={() => toggle(card)} onOpen={() => setOpenCode(card.profileCode)} onPropose={() => setAction({ kind: "need", profileCode: card.profileCode })} onInterview={() => setAction({ kind: "interview", profileCode: card.profileCode })} />)}
+        {(list ?? []).map((card) => <ProfileCard key={card.cvthequeProfileId} card={card} busy={busy} sessionToken={sessionToken} summaryStatus={summaryStatusByCode.get(card.profileCode) ?? null} onToggle={() => toggle(card)} onOpen={() => setOpenCode(card.profileCode)} onPropose={() => setAction({ kind: "need", profileCode: card.profileCode })} onInterview={() => setAction({ kind: "interview", profileCode: card.profileCode })} />)}
       </ul>
       {mode === "selection" && !selection.isLoading && (list ?? []).length === 0 && !error && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Votre sélection est vide. Ajoutez des profils depuis la CVthèque.</p>}
       {mode === "search" && search.data && search.data.total > search.data.pageSize && (

@@ -81,6 +81,15 @@ export function CandidatePlacementSummaryCard() {
               ))}
             </ul>
           )}
+          {(data.downloads ?? []).length > 0 && (
+            <ul className="mt-2 space-y-2" data-testid="candidate-placement-downloads">
+              {(data.downloads ?? []).map((download) => (
+                <li key={download.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
+                  <Download className="h-4 w-4 text-indigo-700" aria-hidden="true" />Fiche synthèse téléchargée par {download.recipient} le {formatDate(download.downloadedAt)}, avec l’autorisation de 3M
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </CardContent>
     </Card>

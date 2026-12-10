@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Library } from "lucide-react";
+import { FileText, Library } from "lucide-react";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -19,10 +19,13 @@ import {
   type VerificationLevels,
   type WorkAuthorization,
 } from "@shared/cvtheque";
+import { SUMMARY_ACCESS_LABELS, SUMMARY_ACCESS_STATUSES, type SummaryAccessStatus } from "@shared/cvthequeSummaryAccess";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 type Row = inferRouterOutputs<AppRouter>["cvtheque"]["adminQueue"][number];
+type SummaryRequestRow = inferRouterOutputs<AppRouter>["cvtheque"]["adminSummaryRequests"][number];
+const formatDateTime = (value: Date | string | null) => (value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const FIELD_LABEL: Record<(typeof VERIFICATION_FIELDS)[number], string> = { skills: "Compétences", experience: "Expérience", education: "Formation", languages: "Langues" };
 
 function ReviewRow({ row, sessionToken, onDone }: { row: Row; sessionToken: string; onDone: () => void }) {
@@ -65,6 +68,61 @@ function ReviewRow({ row, sessionToken, onDone }: { row: Row; sessionToken: stri
         {row.visibilityState === "published" && <Button type="button" size="sm" variant="outline" className="border-rose-300 text-rose-900" disabled={review.isPending || !note.trim()} onClick={() => decide("unpublish")}>Retirer de la CVthèque</Button>}
       </div>
     </li>
+  );
+}
+
+function SummaryRequestRow({ row, sessionToken, onDone }: { row: SummaryRequestRow; sessionToken: string; onDone: () => void }) {
+  const [note, setNote] = useState("");
+  const review = trpc.cvtheque.adminReviewSummaryRequest.useMutation({
+    onSuccess: (result) => { toast.success(`Demande : ${SUMMARY_ACCESS_LABELS[result.status].fr}`); setNote(""); onDone(); },
+    onError: (error) => toast.error("Décision non enregistrée", { description: error.message }),
+  });
+  const ready = row.flags.cvthequeVisible && row.flags.pdfShareConsent && row.flags.summaryApproved && row.flags.hasValidatedPdf;
+  const decide = (decision: "approve" | "reject" | "revoke") => review.mutate({ sessionToken, id: row.id, decision, note: note.trim() || undefined });
+  const check = (ok: boolean, label: string) => <span className={ok ? "text-emerald-700" : "text-amber-800"}>{ok ? "✔" : "✘"} {label}</span>;
+  return (
+    <li className="rounded-xl border border-slate-200 p-4" data-testid="cvtheque-summary-request-row">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-bold text-slate-950">{row.organizationName}{row.organizationCountry ? ` (${row.organizationCountry})` : ""} <span className="text-sm font-normal text-slate-500">→ {row.candidateName} · {row.profileCode} · candidat #{row.candidateId}</span></p>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">{SUMMARY_ACCESS_LABELS[row.status].fr}</span>
+      </div>
+      <p className="mt-1 text-xs text-slate-600">Demandé par {row.requestedByName ?? "un recruteur"} le {formatDateTime(row.createdAt)}{row.reviewedAt ? ` · Décision ${formatDateTime(row.reviewedAt)} par ${row.reviewedByName ?? "3M"}` : ""}</p>
+      {row.requestMessage && <p className="mt-1 rounded-lg bg-slate-50 p-2 text-sm text-slate-800">« {row.requestMessage} »</p>}
+      <p className="mt-1 flex flex-wrap gap-3 text-xs font-semibold">{check(row.flags.cvthequeVisible, "Publié en CVthèque")}{check(row.flags.pdfShareConsent, "Accord du candidat pour la fiche PDF")}{check(row.flags.summaryApproved && row.flags.hasValidatedPdf, "Fiche synthèse validée")}</p>
+      {row.reviewNote && <p className="mt-1 text-xs text-slate-600">Motif enregistré : {row.reviewNote}</p>}
+      <div className="mt-2 text-xs text-slate-700" data-testid="cvtheque-summary-downloads">
+        <p className="font-semibold">Téléchargements : {row.downloadCount}{row.candidateNotifiedAt ? ` · candidat prévenu le ${formatDateTime(row.candidateNotifiedAt)}` : ""}</p>
+        {row.downloads.length > 0 && <ul className="mt-1 space-y-0.5">{row.downloads.map((download) => <li key={download.id}>{formatDateTime(download.createdAt)} — {download.accountName ?? "recruteur"} ({download.locale.toUpperCase()})</li>)}</ul>}
+      </div>
+      <Textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1500} placeholder="Motif interne (obligatoire pour refuser ou retirer ; jamais montré au recruteur)" aria-label="Motif de la décision" className="mt-3 min-h-14" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        {(row.status === "pending" || row.status === "rejected" || row.status === "revoked") && <Button type="button" size="sm" disabled={review.isPending || !ready} onClick={() => decide("approve")} className="bg-emerald-700 text-white hover:bg-emerald-800" data-testid="cvtheque-summary-approve">Autoriser le téléchargement</Button>}
+        {row.status === "pending" && <Button type="button" size="sm" variant="outline" className="border-rose-300 text-rose-900" disabled={review.isPending || !note.trim()} onClick={() => decide("reject")}>Refuser</Button>}
+        {row.status === "approved" && <Button type="button" size="sm" variant="outline" className="border-rose-300 text-rose-900" disabled={review.isPending || !note.trim()} onClick={() => decide("revoke")}>Retirer l’accès</Button>}
+      </div>
+    </li>
+  );
+}
+
+/** Demandes de fiche synthèse depuis la CVthèque : 3M autorise organisation par organisation, chaque téléchargement est tracé. */
+export function AdminCvthequeSummaryRequests({ sessionToken }: { sessionToken: string }) {
+  const query = trpc.cvtheque.adminSummaryRequests.useQuery({ sessionToken }, { enabled: Boolean(sessionToken), retry: false });
+  const [filter, setFilter] = useState<"all" | SummaryAccessStatus>("pending");
+  const rows = (query.data ?? []).filter((row) => filter === "all" || row.status === filter);
+  const count = (status: SummaryAccessStatus) => (query.data ?? []).filter((row) => row.status === status).length;
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="admin-cvtheque-summary-title" data-testid="admin-cvtheque-summary-requests">
+      <h2 id="admin-cvtheque-summary-title" className="flex items-center gap-2 text-lg font-black text-slate-950"><FileText className="h-5 w-5 text-sky-700" aria-hidden="true" />CVthèque — demandes de fiches synthèse</h2>
+      <p className="mt-1 text-sm text-slate-600">Un recruteur validé ne télécharge la fiche synthèse (FR ou EN, sans téléphone ni e-mail du candidat) qu’après votre autorisation. L’autorisation exige l’accord du candidat pour la fiche PDF et la double authentification de l’administrateur. Le candidat est prévenu au premier téléchargement de chaque organisation.</p>
+      {query.error && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">{query.error.message}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {SUMMARY_ACCESS_STATUSES.map((status) => <button key={status} type="button" onClick={() => setFilter(filter === status ? "all" : status)} aria-pressed={filter === status} className={`rounded-full border px-3 py-1 text-xs font-bold ${filter === status ? "border-sky-600 bg-sky-50 text-sky-950" : "border-slate-200 text-slate-700"}`}>{SUMMARY_ACCESS_LABELS[status].fr} · {count(status)}</button>)}
+      </div>
+      <ul className="mt-4 space-y-3">
+        {rows.map((row) => <SummaryRequestRow key={`${row.id}-${row.updatedAt}`} row={row} sessionToken={sessionToken} onDone={() => void query.refetch()} />)}
+        {!query.isLoading && rows.length === 0 && <li className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Aucune demande dans cet état.</li>}
+      </ul>
+    </section>
   );
 }
 

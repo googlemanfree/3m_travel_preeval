@@ -256,7 +256,7 @@ import { AdminFooterEngagement } from "@/components/AdminFooterEngagement";
 const AdminPlacementPipeline = lazyWithTimeout(() => import("@/components/AdminPlacementPipeline").then((module) => ({ default: module.AdminPlacementPipeline })));
 import { AdminPartnerModule } from "@/components/AdminPartnerModule";
 const AdminPartnership = lazyWithTimeout(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));
-import { AdminCvthequeReview } from "@/components/AdminCvthequeReview";
+import { AdminCvthequeReview, AdminCvthequeSummaryRequests } from "@/components/AdminCvthequeReview";
 const AdminRecruitmentInbox = lazyWithTimeout(() => import("@/components/AdminRecruitmentInbox").then((module) => ({ default: module.AdminRecruitmentInbox })));
 import { AdminEvaluationJourneyBoard } from "@/components/AdminEvaluationJourneyBoard";
 const AdminEvaluationFormEditor = lazyWithTimeout(() => import("@/components/AdminEvaluationFormEditor").then((module) => ({ default: module.AdminEvaluationFormEditor })));
@@ -3203,6 +3203,7 @@ export default function AdminDashboard() {
             <div id="admin-partnership"><AdminPartnership sessionToken={sessionToken} /></div>
             <div id="admin-partner-module"><AdminPartnerModule sessionToken={sessionToken} /></div>
             <div id="admin-cvtheque-review"><AdminCvthequeReview sessionToken={sessionToken} /></div>
+            <div id="admin-cvtheque-summary-requests"><AdminCvthequeSummaryRequests sessionToken={sessionToken} /></div>
             <div id="admin-recruitment-inbox"><AdminRecruitmentInbox sessionToken={sessionToken} /></div>
           </Suspense></TabsContent>
           <TabsContent value="evaluation-config" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
