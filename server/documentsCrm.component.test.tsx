@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 
 (globalThis as any).React = React;
 
-const calls = vi.hoisted(() => ({ decide: [] as any[], deposit: [] as any[], add: [] as any[], request: [] as any[], bulk: [] as any[] }));
+const calls = vi.hoisted(() => ({ decide: [] as any[], deposit: [] as any[], add: [] as any[], request: [] as any[], bulk: [] as any[], bankSet: [] as any[], bankItems: [] as any[] }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
@@ -14,6 +14,8 @@ vi.mock("@/lib/trpc", () => ({
       depositDocument: { useMutation: () => ({ mutate: (value: any) => calls.deposit.push(value), isPending: false }) },
       addRequirement: { useMutation: () => ({ mutate: (value: any) => calls.add.push(value), isPending: false }) },
       approveRequirementsBulk: { useMutation: () => ({ mutate: (value: any) => calls.bulk.push(value), isPending: false }) },
+      bankValidityList: { useQuery: () => ({ data: { items: calls.bankItems }, refetch: () => undefined }) },
+      bankValiditySet: { useMutation: () => ({ mutate: (value: any) => calls.bankSet.push(value), isPending: false }) },
     },
     admin: {
       requestCandidate360Document: { useMutation: () => ({ mutate: (value: any) => calls.request.push(value), isPending: false }) },
@@ -41,7 +43,7 @@ const documents = [
 ];
 
 afterEach(cleanup);
-beforeEach(() => { calls.decide.length = 0; calls.deposit.length = 0; calls.add.length = 0; calls.request.length = 0; calls.bulk.length = 0; });
+beforeEach(() => { calls.decide.length = 0; calls.deposit.length = 0; calls.add.length = 0; calls.request.length = 0; calls.bulk.length = 0; calls.bankSet.length = 0; calls.bankItems.length = 0; });
 
 describe("logique de la vue CRM", () => {
   it("les statuts sont lisibles en français et un statut inconnu vaut « à fournir »", () => {
@@ -258,5 +260,55 @@ describe("espace client : documents enregistrés par l'agence", () => {
     const { container } = render(<CaseDocumentsPanel documents={[]} onDownload={vi.fn()} />);
     expect(screen.getByText("Aucune pièce dans le coffre pour le moment")).toBeTruthy();
     expect(screen.getByText(/publication agence vers l’espace client/i)).toBeTruthy();
+  });
+});
+
+describe("vue CRM des pièces : validité des relevés bancaires", () => {
+  const bankRequirements: CrmRequirement[] = [
+    { id: 21, documentType: "Relevé bancaire", status: "received", adminComment: null },
+    { id: 22, documentType: "Justificatif de ressources", status: "approved", adminComment: null },
+    { id: 23, documentType: "Relevé de notes", status: "received", adminComment: null },
+  ];
+
+  it("valider un relevé demande la date « valable jusqu'au » et l'envoie avec la validation", async () => {
+    renderCrm({ requirements: bankRequirements, documents: [] });
+    fireEvent.click(within(row(21)).getByRole("button", { name: /Valider — Relevé bancaire/ }));
+    const dialog = await screen.findByTestId("bank-validity-dialog");
+    expect(calls.decide).toHaveLength(0);
+    fireEvent.click(within(dialog).getByTestId("bank-validity-save"));
+    expect(within(dialog).getByRole("alert").textContent).toMatch(/valable jusqu’au/);
+    fireEvent.change(within(dialog).getByLabelText("Valable jusqu’au"), { target: { value: "2027-01-31" } });
+    fireEvent.change(within(dialog).getByLabelText("Période couverte : du (facultatif)"), { target: { value: "2026-09-01" } });
+    fireEvent.change(within(dialog).getByLabelText("au"), { target: { value: "2026-11-30" } });
+    fireEvent.click(within(dialog).getByTestId("bank-validity-save"));
+    expect(calls.decide).toEqual([{ sessionToken: "tok", candidateId: "online-12", requirementId: 21, status: "approved", bankStatementValidity: { validUntil: "2027-01-31", periodStart: "2026-09-01", periodEnd: "2026-11-30" } }]);
+  });
+
+  it("« Valider sans date » reste possible ; un relevé de notes se valide directement", async () => {
+    renderCrm({ requirements: bankRequirements, documents: [] });
+    fireEvent.click(within(row(23)).getByRole("button", { name: /Valider — Relevé de notes/ }));
+    expect(calls.decide).toEqual([{ sessionToken: "tok", candidateId: "online-12", requirementId: 23, status: "approved" }]);
+    fireEvent.click(within(row(21)).getByRole("button", { name: /Valider — Relevé bancaire/ }));
+    fireEvent.click(within(await screen.findByTestId("bank-validity-dialog")).getByTestId("bank-validity-skip"));
+    expect(calls.decide[1]).toEqual({ sessionToken: "tok", candidateId: "online-12", requirementId: 21, status: "approved" });
+  });
+
+  it("un relevé déjà validé affiche sa date, ou « Date de validité à saisir » avec un lien pour la saisir", async () => {
+    renderCrm({ requirements: bankRequirements, documents: [] });
+    expect(within(row(22)).getByTestId("bank-validity-22").textContent).toContain("Date de validité à saisir");
+    expect(within(row(21)).queryByTestId("bank-validity-21")).toBeNull();
+    fireEvent.click(within(row(22)).getByRole("button", { name: "Saisir la date" }));
+    const dialog = await screen.findByTestId("bank-validity-dialog");
+    fireEvent.change(within(dialog).getByLabelText("Valable jusqu’au"), { target: { value: "2027-02-28" } });
+    fireEvent.click(within(dialog).getByTestId("bank-validity-save"));
+    expect(calls.bankSet).toEqual([{ sessionToken: "tok", candidateId: "online-12", requirementId: 22, validity: { validUntil: "2027-02-28", periodStart: null, periodEnd: null } }]);
+    expect(calls.decide).toHaveLength(0);
+  });
+
+  it("affiche l'étiquette calculée par le serveur quand la date existe", () => {
+    calls.bankItems.push({ requirementId: 22, validUntil: "2099-01-31", periodStart: null, periodEnd: null, enteredBy: "a@b.c", updatedAt: null, label: "Valable jusqu'au 31/01/2099" });
+    renderCrm({ requirements: bankRequirements, documents: [] });
+    expect(within(row(22)).getByTestId("bank-validity-22").textContent).toContain("Valable jusqu'au 31/01/2099");
+    expect(within(row(22)).getByRole("button", { name: "Modifier" })).toBeTruthy();
   });
 });
