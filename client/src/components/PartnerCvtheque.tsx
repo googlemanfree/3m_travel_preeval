@@ -5,6 +5,8 @@ import { trpc } from "@/lib/trpc";
 import {
   AVAILABILITY_LABELS,
   AVAILABILITY_VALUES,
+  CVTHEQUE_CONTRACT_TYPE_LABELS,
+  CVTHEQUE_CONTRACT_TYPES,
   EDUCATION_LABELS,
   EDUCATION_LEVELS,
   VERIFICATION_FIELDS,
@@ -12,6 +14,7 @@ import {
   WORK_AUTHORIZATION_LABELS,
   WORK_AUTHORIZATION_VALUES,
   type Availability,
+  type ContractType,
   type EducationLevel,
   type VerificationLevels,
   type WorkAuthorization,
@@ -37,6 +40,7 @@ type Card = {
   availability: string | null;
   destinations: string[];
   residenceCountry: string | null;
+  contractTypes?: string[];
   workAuthorization: string;
   verification: VerificationLevels;
   summary: string;
@@ -108,6 +112,7 @@ function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy, ses
         {card.availability && <div><dt className="inline font-semibold">Disponibilité : </dt><dd className="inline">{AVAILABILITY_LABELS[card.availability as Availability]?.fr ?? card.availability}</dd></div>}
         {card.residenceCountry && <div><dt className="inline font-semibold">Résidence actuelle : </dt><dd className="inline">{card.residenceCountry}</dd></div>}
         {card.destinations.length > 0 && <div><dt className="inline font-semibold">Destinations souhaitées : </dt><dd className="inline">{card.destinations.join(", ")}</dd></div>}
+        <div data-testid="cvtheque-card-contracts"><dt className="inline font-semibold">Contrats acceptés : </dt><dd className="inline">{card.contractTypes?.length ? card.contractTypes.map((type) => CVTHEQUE_CONTRACT_TYPE_LABELS[type as ContractType] ?? type).join(", ") : <span className="text-slate-500">non précisé</span>}</dd></div>
         {card.educationLevel && <div><dt className="inline font-semibold">Formation : </dt><dd className="inline">{EDUCATION_LABELS[card.educationLevel as EducationLevel]?.fr ?? card.educationLevel}</dd></div>}
         <div className="sm:col-span-2"><dt className="inline font-semibold">Autorisation de travail : </dt><dd className="inline">{WORK_AUTHORIZATION_LABELS[card.workAuthorization as WorkAuthorization]?.fr ?? card.workAuthorization} <span className="text-xs text-slate-500">(déclarée par le candidat, non vérifiée)</span></dd></div>
       </dl>
@@ -129,6 +134,8 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
   const utils = trpc.useUtils();
   const [filters, setFilters] = useState({ q: "", jobTitle: "", sector: "", experienceMin: "", availability: "" as "" | Availability, residenceCountry: "", destination: "", workAuthorization: "" as "" | WorkAuthorization });
   const [education, setEducation] = useState<EducationLevel[]>([]);
+  const [contracts, setContracts] = useState<ContractType[]>([]);
+  const [includeUnspecifiedContract, setIncludeUnspecifiedContract] = useState(true);
   const [applied, setApplied] = useState<typeof filters | null>(null);
   const [page, setPage] = useState(1);
   const [openCode, setOpenCode] = useState<string | null>(null);
@@ -145,6 +152,8 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
     destination: applied?.destination || undefined,
     workAuthorization: applied?.workAuthorization || undefined,
     educationLevels: education.length ? education : undefined,
+    contractTypes: contracts.length ? contracts : undefined,
+    includeUnspecifiedContract: contracts.length ? includeUnspecifiedContract : undefined,
     page,
   }, { enabled: mode === "search" && applied !== null, retry: false });
   const facets = trpc.cvtheque.searchFacets.useQuery({ sessionToken }, { enabled: mode === "search", retry: false });
@@ -201,6 +210,11 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
           <label className="text-sm font-semibold text-slate-800 md:col-span-2">Autorisation de travail déclarée
             <select value={filters.workAuthorization} onChange={(event) => set("workAuthorization", event.target.value as typeof filters.workAuthorization)} className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"><option value="">Toutes situations</option>{WORK_AUTHORIZATION_VALUES.map((value) => <option key={value} value={value}>{WORK_AUTHORIZATION_LABELS[value].fr}</option>)}</select>
           </label>
+          <fieldset className="md:col-span-3 rounded-lg border border-slate-200 p-3 text-sm" data-testid="cvtheque-contract-filter">
+            <legend className="px-1 font-semibold text-slate-800">Type de contrat proposé</legend>
+            <div className="flex flex-wrap gap-3">{CVTHEQUE_CONTRACT_TYPES.map((type) => <label key={type} className="flex items-center gap-1.5"><input type="checkbox" checked={contracts.includes(type)} onChange={(event) => setContracts((current) => event.target.checked ? [...current, type] : current.filter((item) => item !== type))} />{CVTHEQUE_CONTRACT_TYPE_LABELS[type]}</label>)}</div>
+            {contracts.length > 0 && <label className="mt-2 flex items-center gap-1.5 text-slate-700"><input type="checkbox" checked={includeUnspecifiedContract} onChange={(event) => setIncludeUnspecifiedContract(event.target.checked)} data-testid="cvtheque-contract-unspecified" />Inclure les profils qui n’ont pas encore précisé leur préférence</label>}
+          </fieldset>
           <details className="md:col-span-3 rounded-lg border border-slate-200 p-3 text-sm">
             <summary className="cursor-pointer font-semibold text-slate-800">Filtrer par niveau de formation (facultatif — le diplôme n’est jamais obligatoire)</summary>
             <div className="mt-2 flex flex-wrap gap-3">{EDUCATION_LEVELS.map((level) => <label key={level} className="flex items-center gap-1.5"><input type="checkbox" checked={education.includes(level)} onChange={(event) => setEducation((current) => event.target.checked ? [...current, level] : current.filter((item) => item !== level))} />{EDUCATION_LABELS[level].fr}</label>)}</div>

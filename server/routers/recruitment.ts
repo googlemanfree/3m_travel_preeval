@@ -33,6 +33,7 @@ import {
 } from "../../shared/recruitment";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { ensureCvthequeContractTypesColumn } from "../services/cvthequeSchemaGuard";
 import { requirePartnerPermission } from "../services/partnerPermissions";
 import { adminLabel } from "../services/partnerProfiles";
 import { countRecentEvents, recordPrivacyEvent } from "../services/privacyAudit";
@@ -52,6 +53,9 @@ async function requireDb(): Promise<Db> {
 
 async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
+    // Colonne additive de la migration 0100 : ajoutée au premier usage si la base ne l'a pas encore.
+    const db = await getDb();
+    if (db) await ensureCvthequeContractTypesColumn(db);
     return await work();
   } catch (error) {
     if (error instanceof TRPCError) throw error;

@@ -6,12 +6,15 @@ import { getCandidateToken } from "@/hooks/useCandidateAuth";
 import {
   AVAILABILITY_LABELS,
   AVAILABILITY_VALUES,
+  CVTHEQUE_CONTRACT_TYPE_LABELS,
+  CVTHEQUE_CONTRACT_TYPES,
   CVTHEQUE_STATE_LABELS,
   EDUCATION_LABELS,
   EDUCATION_LEVELS,
   WORK_AUTHORIZATION_LABELS,
   WORK_AUTHORIZATION_VALUES,
   type Availability,
+  type ContractType,
   type EducationLevel,
   type WorkAuthorization,
 } from "@shared/cvtheque";
@@ -31,9 +34,10 @@ type Draft = {
   destinations: string;
   residenceCountry: string;
   workAuthorization: WorkAuthorization;
+  contractTypes: ContractType[];
 };
 
-const emptyDraft: Draft = { jobTitle: "", skills: "", educationLevel: "", experienceYears: "", languages: "", availability: "", destinations: "", residenceCountry: "", workAuthorization: "not_specified" };
+const emptyDraft: Draft = { jobTitle: "", skills: "", educationLevel: "", experienceYears: "", languages: "", availability: "", destinations: "", residenceCountry: "", workAuthorization: "not_specified", contractTypes: [] };
 
 /**
  * Présence du candidat dans la CVthèque : il déclare des informations professionnelles, autorise EXPRESSÉMENT leur diffusion
@@ -60,6 +64,7 @@ export function CvthequePresenceCard() {
       destinations: entry.destinations,
       residenceCountry: entry.residenceCountry,
       workAuthorization: entry.workAuthorization as WorkAuthorization,
+      contractTypes: (entry.contractTypes ?? []) as ContractType[],
     });
   }, [entry?.visibilityState, entry?.jobTitle, entry?.skills]);
 
@@ -112,6 +117,7 @@ export function CvthequePresenceCard() {
                   destinations: draft.destinations || undefined,
                   residenceCountry: draft.residenceCountry || undefined,
                   workAuthorization: draft.workAuthorization,
+                  contractTypes: draft.contractTypes,
                 });
               }}
             >
@@ -146,6 +152,18 @@ export function CvthequePresenceCard() {
               <label className="text-sm font-semibold text-slate-800 md:col-span-2">Destinations souhaitées <span className="font-normal text-slate-500">(séparées par des virgules)</span>
                 <Input maxLength={400} value={draft.destinations} onChange={(event) => set("destinations", event.target.value)} className="mt-1" placeholder="Canada, Allemagne" />
               </label>
+              <fieldset className="text-sm md:col-span-2" data-testid="cvtheque-contract-types">
+                <legend className="font-semibold text-slate-800">Types de contrat acceptés <span className="font-normal text-slate-500">(plusieurs choix possibles)</span></legend>
+                <div className="mt-1 flex flex-wrap gap-3">
+                  {CVTHEQUE_CONTRACT_TYPES.map((type) => (
+                    <label key={type} className="flex items-center gap-1.5 text-slate-800">
+                      <input type="checkbox" checked={draft.contractTypes.includes(type)} onChange={(event) => set("contractTypes", event.target.checked ? [...draft.contractTypes, type] : draft.contractTypes.filter((item) => item !== type))} className="h-4 w-4" />
+                      {CVTHEQUE_CONTRACT_TYPE_LABELS[type]}
+                    </label>
+                  ))}
+                </div>
+                <span className="mt-1 block text-xs text-slate-500">Les recruteurs peuvent filtrer les profils par type de contrat. Sans choix, votre fiche indique « non précisé ».</span>
+              </fieldset>
               <label className="text-sm font-semibold text-slate-800 md:col-span-2">Votre situation d’autorisation de travail <span className="font-normal text-slate-500">(déclaration facultative)</span>
                 <select value={draft.workAuthorization} onChange={(event) => set("workAuthorization", event.target.value as WorkAuthorization)} className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm">
                   {WORK_AUTHORIZATION_VALUES.map((value) => <option key={value} value={value}>{WORK_AUTHORIZATION_LABELS[value].fr}</option>)}

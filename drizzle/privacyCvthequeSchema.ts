@@ -61,6 +61,8 @@ export const cvthequeProfiles = mysqlTable("cvtheque_profiles", {
   availability: varchar("availability", { length: 32 }),
   destinations: text("destinations"),
   residenceCountry: varchar("residence_country", { length: 120 }),
+  /** Types de contrat acceptés (liste JSON, vocabulaire de shared/jobOffers). Colonne ajoutée par 0100, ou automatiquement au premier usage. */
+  contractTypes: text("contract_types"),
   workAuthorization: mysqlEnum("work_authorization", ["none", "other_country", "application_in_progress", "not_specified"]).notNull().default("not_specified"),
   visibilityState: mysqlEnum("visibility_state", ["draft", "pending_review", "published", "withdrawn", "rejected"]).notNull().default("draft"),
   verificationLevels: text("verification_levels"),

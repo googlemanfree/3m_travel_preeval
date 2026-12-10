@@ -6,6 +6,8 @@
  * « emploi garanti » : la faisabilité administrative est un contrôle séparé, jamais présumé.
  */
 
+import { CONTRACT_TYPES, CONTRACT_TYPE_LABELS, type ContractType } from "./jobOffers";
+
 export const CVTHEQUE_CONSENT_KIND = "cvtheque_publication";
 /** Version du texte de consentement : à incrémenter à chaque modification validée par le conseil juridique. */
 export const CVTHEQUE_CONSENT_VERSION = "2026-10-20-provisoire";
@@ -58,6 +60,29 @@ export const AVAILABILITY_LABELS: Record<Availability, { fr: string; en: string 
   three_months: { fr: "Sous trois mois", en: "Within three months" },
   later: { fr: "Plus tard", en: "Later" },
 };
+
+/**
+ * Types de contrat acceptés par le candidat : même vocabulaire que les offres d'emploi (shared/jobOffers), pour qu'un
+ * besoin, une offre et une fiche parlent la même langue. Liste vide = préférence non déclarée (jamais « tous types »).
+ */
+export type { ContractType };
+export const CVTHEQUE_CONTRACT_TYPES = CONTRACT_TYPES;
+export const CVTHEQUE_CONTRACT_TYPE_LABELS = CONTRACT_TYPE_LABELS;
+
+/** Lit la colonne JSON `contract_types` : toute valeur inconnue ou illisible est ignorée. */
+export function parseContractTypes(raw: string | null | undefined): ContractType[] {
+  if (!raw) return [];
+  let values: unknown;
+  try { values = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(values)) return [];
+  return CONTRACT_TYPES.filter((type) => values.includes(type));
+}
+
+/** Normalise la saisie (ordre canonique, sans doublon) avant enregistrement. */
+export function normalizeContractTypes(input: readonly string[] | null | undefined): ContractType[] {
+  const wanted = new Set(input ?? []);
+  return CONTRACT_TYPES.filter((type) => wanted.has(type));
+}
 
 export const EDUCATION_LEVELS = ["none_required", "secondary", "vocational", "bachelor", "master", "doctorate"] as const;
 export type EducationLevel = (typeof EDUCATION_LEVELS)[number];

@@ -6,6 +6,8 @@ import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import {
   AVAILABILITY_LABELS,
+  CVTHEQUE_CONTRACT_TYPE_LABELS,
+  CVTHEQUE_CONTRACT_TYPES,
   CVTHEQUE_STATE_LABELS,
   CVTHEQUE_STATES,
   EDUCATION_LABELS,
@@ -14,6 +16,7 @@ import {
   VERIFICATION_LEVELS,
   WORK_AUTHORIZATION_LABELS,
   type Availability,
+  type ContractType,
   type CvthequeState,
   type EducationLevel,
   type VerificationLevels,
@@ -35,6 +38,13 @@ function ReviewRow({ row, sessionToken, onDone }: { row: Row; sessionToken: stri
     onSuccess: (result) => { toast.success(`Fiche : ${CVTHEQUE_STATE_LABELS[result.state].fr}`); onDone(); },
     onError: (error) => toast.error("Décision non enregistrée", { description: error.message }),
   });
+  const savedContracts: ContractType[] = row.contractTypes ?? [];
+  const [contracts, setContracts] = useState<ContractType[]>(savedContracts);
+  const contractsChanged = contracts.join(",") !== savedContracts.join(",");
+  const saveContracts = trpc.cvtheque.adminSetContractTypes.useMutation({
+    onSuccess: () => { toast.success("Types de contrat enregistrés"); onDone(); },
+    onError: (error) => toast.error("Types de contrat non enregistrés", { description: error.message }),
+  });
   const eligible = row.placementConsentGranted && row.summaryApproved;
   const decide = (decision: "publish" | "reject" | "request_changes" | "unpublish") => review.mutate({ sessionToken, id: row.id, decision, verification: decision === "publish" ? verification : undefined, note: note || undefined });
 
@@ -47,6 +57,13 @@ function ReviewRow({ row, sessionToken, onDone }: { row: Row; sessionToken: stri
       <p className="mt-1 text-sm text-slate-700"><strong>{row.jobTitle ?? "—"}</strong> · {row.experienceYears ?? "?"} an(s) · {row.skills.join(", ") || "aucune compétence"}</p>
       <p className="text-xs text-slate-600">Langues : {row.languages.join(", ") || "—"} · Disponibilité : {row.availability ? AVAILABILITY_LABELS[row.availability as Availability]?.fr : "—"} · Résidence : {row.residenceCountry ?? "—"} · Destinations : {row.destinations.join(", ") || "—"} · Formation : {row.educationLevel ? EDUCATION_LABELS[row.educationLevel as EducationLevel]?.fr : "non précisée"}</p>
       <p className="text-xs text-slate-600">Autorisation de travail : {WORK_AUTHORIZATION_LABELS[row.workAuthorization as WorkAuthorization]?.fr} (déclarée par le candidat)</p>
+      <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs" data-testid="cvtheque-admin-contracts">
+        <p className="font-semibold text-slate-800">Contrats acceptés : {savedContracts.length ? savedContracts.map((type) => CVTHEQUE_CONTRACT_TYPE_LABELS[type]).join(", ") : "non précisé"}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          {CVTHEQUE_CONTRACT_TYPES.map((type) => <label key={type} className="flex items-center gap-1 text-slate-700"><input type="checkbox" checked={contracts.includes(type)} onChange={(event) => setContracts((current) => CVTHEQUE_CONTRACT_TYPES.filter((item) => item === type ? event.target.checked : current.includes(item)))} />{CVTHEQUE_CONTRACT_TYPE_LABELS[type]}</label>)}
+          <Button type="button" size="sm" variant="outline" className="h-7 text-xs" disabled={!contractsChanged || saveContracts.isPending} onClick={() => saveContracts.mutate({ sessionToken, id: row.id, contractTypes: contracts })} data-testid="cvtheque-admin-contracts-save">{saveContracts.isPending ? "Enregistrement…" : "Enregistrer les contrats"}</Button>
+        </div>
+      </div>
       <p className={`mt-1 text-xs font-semibold ${eligible ? "text-emerald-700" : "text-amber-800"}`}>{row.placementConsentGranted ? "✔ Partage anonymisé autorisé" : "✘ Partage anonymisé non autorisé"} · {row.summaryApproved ? "✔ Résumé approuvé" : "✘ Résumé non approuvé"}</p>
       {(row.visibilityState === "pending_review" || row.visibilityState === "published") && (
         <div className="mt-3 grid gap-2 sm:grid-cols-4" aria-label="Niveau de vérification">

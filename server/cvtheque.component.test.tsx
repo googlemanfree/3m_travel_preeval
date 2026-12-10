@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   add: vi.fn(),
   remove: vi.fn(),
   review: vi.fn(),
+  setContracts: vi.fn(),
   facets: { data: { sectors: [{ value: "Santé", count: 4 }, { value: "BTP", count: 3 }] } as any },
   needs: { data: [{ id: 7, title: "Aide-soignant", country: "Luxembourg", status: "verified" }, { id: 8, title: "Ancien besoin", country: "Canada", status: "closed" }] as any[] },
   lastSearch: undefined as any,
@@ -44,6 +45,7 @@ vi.mock("@/lib/trpc", () => ({
       summaryDownload: { useMutation: () => ({ mutate: state.summaryDownload, isPending: false }) },
       adminQueue: { useQuery: () => state.queue },
       adminReview: { useMutation: () => ({ mutate: state.review, isPending: false }) },
+      adminSetContractTypes: { useMutation: () => ({ mutate: state.setContracts, isPending: false }) },
     },
     recruitment: { needList: { useQuery: () => state.needs } },
   },
@@ -58,7 +60,7 @@ import { PrivacyNotice } from "@/components/PrivacyNotice";
 const entry = (overrides: Record<string, unknown> = {}) => ({ visibilityState: "draft", jobTitle: "Soudeur", skills: "Soudure, lecture de plans", educationLevel: "", experienceYears: 5, languages: "Français", availability: "immediate", destinations: "Canada", residenceCountry: "Cameroun", workAuthorization: "none", reviewNote: null, publishedAt: null, nextReviewAt: null, ...overrides });
 
 beforeEach(() => {
-  state.request.mockReset(); state.withdraw.mockReset(); state.save.mockReset(); state.add.mockReset(); state.remove.mockReset(); state.review.mockReset();
+  state.request.mockReset(); state.withdraw.mockReset(); state.save.mockReset(); state.add.mockReset(); state.remove.mockReset(); state.review.mockReset(); state.setContracts.mockReset();
   state.myState = { data: { consentVersion: "v-test", eligibility: { hasProfile: true, placementConsentGranted: true, summaryApproved: true }, entry: entry() }, error: null };
   state.search = { data: undefined, error: null, isFetching: false };
   state.selection = { data: [], error: null, isLoading: false };
@@ -232,5 +234,49 @@ describe("information de confidentialité", () => {
     expect(text).toMatch(/Qui peut y accéder/);
     expect(text).toMatch(/Destinataires possibles/);
     expect(text).not.toMatch(/conforme/i);
+  });
+});
+
+describe("type de contrat accepté", () => {
+  it("le candidat coche les contrats qu'il accepte et les envoie avec sa fiche", () => {
+    state.myState.data.entry = entry({ contractTypes: ["cdd"] });
+    render(<CvthequePresenceCard />);
+    const group = screen.getByTestId("cvtheque-contract-types");
+    expect((screen.getByLabelText("CDD") as HTMLInputElement).checked).toBe(true);
+    expect(group.textContent).toContain("Saisonnier");
+    fireEvent.click(screen.getByLabelText("Saisonnier"));
+    fireEvent.submit(group.closest("form") as HTMLFormElement);
+    expect(state.save.mock.calls[0][0].contractTypes).toEqual(["cdd", "seasonal"]);
+  });
+
+  it("le recruteur filtre par contrat et peut exclure les profils sans préférence", () => {
+    render(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="search" />);
+    expect(screen.queryByTestId("cvtheque-contract-unspecified")).toBeNull();
+    fireEvent.click(screen.getByLabelText("CDI"));
+    fireEvent.click(screen.getByLabelText("Intérim"));
+    fireEvent.click(screen.getByTestId("cvtheque-contract-unspecified"));
+    fireEvent.submit(screen.getByTestId("cvtheque-q").closest("form") as HTMLFormElement);
+    expect(state.lastSearch).toMatchObject({ contractTypes: ["cdi", "interim"], includeUnspecifiedContract: false });
+  });
+
+  it("la carte recruteur affiche les contrats acceptés ou « non précisé »", () => {
+    state.selection.data = [{ ...card({ inSelection: true }), contractTypes: ["seasonal", "cdd"] }, { ...card({ inSelection: true, cvthequeProfileId: 99, profileCode: "PRF-XX11" }), contractTypes: [] }];
+    render(<PartnerCvtheque sessionToken={"s".repeat(40)} mode="selection" />);
+    const cells = screen.getAllByTestId("cvtheque-card-contracts").map((cell) => cell.textContent);
+    expect(cells[0]).toContain("Saisonnier, CDD");
+    expect(cells[1]).toContain("non précisé");
+  });
+
+  it("l'administrateur renseigne les contrats sans toucher à l'état de publication", () => {
+    state.queue.data = [{ id: 3, candidateId: 12, candidateName: "Awa Test", profileCode: "PRF-ZZ99", visibilityState: "pending_review", jobTitle: "Aide-soignante", skills: ["Soins"], educationLevel: null, experienceYears: 4, languages: [], availability: null, destinations: [], residenceCountry: null, workAuthorization: "not_specified", contractTypes: [], verification: { skills: "declared", experience: "declared", education: "declared", languages: "declared" }, reviewNote: null, publishedAt: null, nextReviewAt: null, placementConsentGranted: true, summaryApproved: true, updatedAt: "2026-10-20T00:00:00Z" }];
+    render(<AdminCvthequeReview sessionToken={"s".repeat(40)} />);
+    const box = screen.getByTestId("cvtheque-admin-contracts");
+    expect(box.textContent).toContain("non précisé");
+    const saveButton = screen.getByTestId("cvtheque-admin-contracts-save") as HTMLButtonElement;
+    expect(saveButton.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("CDI"));
+    fireEvent.click(saveButton);
+    expect(state.setContracts).toHaveBeenCalledWith({ sessionToken: "s".repeat(40), id: 3, contractTypes: ["cdi"] });
+    expect(state.review).not.toHaveBeenCalled();
   });
 });
