@@ -405,3 +405,35 @@ describe("espace candidat : dossier traité et notification de présentation", (
     expect(space).toContain("<CandidatePlacementSummaryCard />");
   });
 });
+
+describe("fiche de synthèse : contrôle des justificatifs", () => {
+  const draft = JSON.stringify({ destination: "Canada", procedure: "Travail", sector: "Logistique", experience: "6 ans", languages: "Français", profileSummary: "Gestionnaire logistique expérimentée, profil solide.", highlights: [] });
+  const mismatchingPassport = { id: 42, type: "passeport", name: "passeport.pdf", status: "verified", comment: null, extractedData: JSON.stringify({ kind: "passport_identity_v1", surname: "ETOA", givenNames: "PAUL", dateOfBirth: "1990-01-01", passportNumber: "AB1234567", expiryDate: "2031-01-01", plannedTravelDate: null, enteredBy: "agent", enteredAt: "2026-12-01T00:00:00Z" }) };
+
+  it("l'aperçu administrateur renvoie le rapport, sans coordonnée ni numéro de passeport", async () => {
+    seed();
+    state.rows.set(candidateFiles, [...(state.rows.get(candidateFiles) ?? []), mismatchingPassport]);
+    const result = await caller().adminGetCandidateSummary({ sessionToken: token, candidateId: 5 });
+    expect(result.coherence?.status).toBe("blocking");
+    expect(result.coherence?.items.some((item) => item.id === "identite-passeport-name")).toBe(true);
+    expect(JSON.stringify(result.coherence)).not.toMatch(/AB1234567|aicha@example\.com/);
+  });
+
+  it("incohérence bloquante : validation refusée sans motif, acceptée avec un motif tracé", async () => {
+    seed();
+    state.rows.set(candidateFiles, [...(state.rows.get(candidateFiles) ?? []), mismatchingPassport]);
+    await expect(caller().adminReviewCandidateSummary({ sessionToken: token, profileId: 3, action: "approve", draft })).rejects.toThrow(/Contrôle des justificatifs/);
+    expect(state.stored).toEqual([]);
+    const result = await caller().adminReviewCandidateSummary({ sessionToken: token, profileId: 3, action: "approve", draft, coherenceOverride: "Nom d'usage confirmé par acte de mariage vérifié en agence" });
+    expect(result).toMatchObject({ status: "approved", coherenceOverridden: true });
+    const update = state.updates.find((entry) => entry.table === placementCandidateProfiles)!.values;
+    expect(update.summaryReviewNote).toMatch(/alerte\(s\) bloquante\(s\) levée\(s\).*acte de mariage/);
+  });
+
+  it("transmission à un employeur : contrôle refait, refusée sans motif", async () => {
+    seed();
+    state.rows.set(candidateFiles, [...(state.rows.get(candidateFiles) ?? []), mismatchingPassport]);
+    state.rows.set(placementOrganizations, [{ id: 7, legalName: "Org", verificationStatus: "verified", country: "Luxembourg" }]);
+    await expect(caller().adminSubmitProfile({ sessionToken: token, profileId: 3, organizationId: 7 })).rejects.toThrow(/bloquante/);
+  });
+});

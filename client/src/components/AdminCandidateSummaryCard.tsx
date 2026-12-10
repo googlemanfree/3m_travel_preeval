@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { summaryMissingForRecipient, type SummaryRecipient } from "@shared/placementSummaryRecipients";
+import { COHERENCE_OVERRIDE_MIN_CHARS, type CoherenceReport } from "@shared/justificatifCoherence";
+import { JustificatifCoherencePanel } from "@/components/JustificatifCoherencePanel";
 
 type Props = {
   sessionToken: string;
@@ -80,6 +82,8 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
   );
   const [fields, setFields] = useState<Fields | null>(null);
   const [note, setNote] = useState("");
+  /** Motif de levée des incohérences bloquantes du contrôle des justificatifs (tracé dans la note de revue). */
+  const [coherenceOverride, setCoherenceOverride] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [cvNotice, setCvNotice] = useState<{ unverified: string[]; missing: string[] } | null>(null);
   const [cvFailure, setCvFailure] = useState<string | null>(null);
@@ -93,7 +97,7 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     onError: (error) => toast.error(error.message),
   });
   const review = trpc.placementPortal.adminReviewCandidateSummary.useMutation({
-    onSuccess: (result) => { toast.success(result.status === "approved" ? "Fiche validée et PDF généré." : "Fiche refusée avec motif enregistré."); setPreview(null); void query.refetch(); },
+    onSuccess: (result) => { toast.success(result.status === "approved" ? "Fiche validée et PDF généré." : "Fiche refusée avec motif enregistré."); setPreview(null); setCoherenceOverride(""); void query.refetch(); },
     onError: (error) => toast.error(error.message),
   });
   const previewMutation = trpc.placementPortal.adminPreviewCandidateSummary.useMutation({
@@ -192,6 +196,8 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
       setExporting(false);
     }
   };
+  const coherence = (data as { coherence?: CoherenceReport | null }).coherence ?? null;
+  const coherenceBlocked = Boolean(coherence && coherence.counts.blocking > 0 && coherenceOverride.trim().length < COHERENCE_OVERRIDE_MIN_CHARS);
   const portraitSource = (data as { portraitSource?: "passport_photo" | "dossier_photo" | "profile_photo" | null }).portraitSource ?? null;
   const passportAwaiting = Boolean((data as { passportPhotoAwaiting?: boolean }).passportPhotoAwaiting);
   const PORTRAIT_SOURCE_LABEL = { passport_photo: "photo type passeport déposée par le candidat", dossier_photo: "photo d’identité des pièces du dossier", profile_photo: "photo de profil validée" } as const;
@@ -221,6 +227,7 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
       <p><strong>Profil :</strong> {data.profileCode}</p>
     </div>
     <p className="mt-2 text-xs text-slate-700" data-testid="summary-portrait-status">{portraitMessage}</p>
+    <JustificatifCoherencePanel report={coherence} />
     {status === "needs_revalidation" && <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900" role="status">Le dossier ou l’accord photo a changé depuis la dernière validation : la fiche n’est plus diffusée tant qu’elle n’est pas revalidée.</p>}
 
     <div className="mt-4 rounded-lg border border-slate-200 bg-white p-2">
@@ -283,11 +290,19 @@ export default function AdminCandidateSummaryCard({ sessionToken, candidateId, d
     </div>
     <p className="mt-2 text-xs text-slate-600">Les coordonnées (e-mail, téléphone, numéros de pièces) sont masquées automatiquement. Le nom affiché est toujours « prénom + initiale » ; les pièces et leurs statuts viennent du dossier.</p>
 
+    {coherence && coherence.counts.blocking > 0 && (
+      <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3" data-testid="summary-coherence-override">
+        <Label htmlFor={id("coherence-override")} className="text-sm font-semibold text-rose-900">Motif de levée des incohérences bloquantes (obligatoire pour valider)</Label>
+        <Textarea id={id("coherence-override")} value={coherenceOverride} onChange={(event) => setCoherenceOverride(event.target.value)} maxLength={600} rows={2} className="mt-1 bg-white" placeholder="Ex. Nom d’usage confirmé par l’acte de mariage déposé ; passeport renouvelé, récépissé reçu…" />
+        <p className="mt-1 text-xs text-rose-900">Ne levez une alerte qu’après avoir vérifié la pièce. Le motif est enregistré dans la note de revue avec votre nom, et le contrôle est refait à chaque envoi à un employeur.</p>
+      </div>
+    )}
+    {coherence && coherence.counts.blocking === 0 && coherence.counts.warning > 0 && <p className="mt-3 text-xs text-amber-900" role="status" data-testid="summary-coherence-warning">{coherence.counts.warning} point(s) du contrôle des justificatifs restent à vérifier : vous pouvez valider, mais relisez-les avant tout envoi.</p>}
     <div className="mt-3"><Label htmlFor={id("note")} className="text-sm font-semibold text-slate-800">Note de revue</Label><Textarea id={id("note")} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1500} rows={2} className="mt-1 bg-white" placeholder="Motif de correction ou décision admin…" /></div>
     <div className="mt-3 flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching || busy}><RefreshCw className="mr-1 h-4 w-4" />Reconstruire les pièces</Button>
       <Button type="button" variant="outline" disabled={busy || !summaryOk} onClick={() => previewMutation.mutate({ sessionToken, candidateId, draft: draftJson, locale: pdfLocale })} data-testid="summary-refresh-preview">Mettre à jour l’aperçu</Button>
-      <Button type="button" className="bg-emerald-700 hover:bg-emerald-800" disabled={busy || !summaryOk || !data.pdfShareConsent} onClick={() => review.mutate({ sessionToken, profileId: data.profileId, action: "approve", draft: draftJson, note: note.trim() || undefined })} data-testid="summary-approve"><CheckCircle2 className="mr-1 h-4 w-4" />Valider et générer le PDF</Button>
+      <Button type="button" className="bg-emerald-700 hover:bg-emerald-800" disabled={busy || !summaryOk || !data.pdfShareConsent || coherenceBlocked} onClick={() => review.mutate({ sessionToken, profileId: data.profileId, action: "approve", draft: draftJson, note: note.trim() || undefined, coherenceOverride: coherence && coherence.counts.blocking > 0 ? coherenceOverride.trim() : undefined })} data-testid="summary-approve"><CheckCircle2 className="mr-1 h-4 w-4" />Valider et générer le PDF</Button>
       <Button type="button" variant="outline" className="border-rose-300 text-rose-800 hover:bg-rose-50" disabled={busy || !summaryOk} onClick={() => review.mutate({ sessionToken, profileId: data.profileId, action: "reject", draft: draftJson, note: note.trim() || undefined })}><XCircle className="mr-1 h-4 w-4" />Refuser</Button>
       {status === "approved" && <Button type="button" variant="outline" className="border-indigo-200 bg-white text-indigo-800 hover:bg-indigo-50" disabled={busy} onClick={() => void exportValidated()} data-testid="summary-export-validated"><Download className="mr-1 h-4 w-4" />{exporting ? "Préparation…" : pdfLocale === "en" ? "Télécharger le PDF validé (anglais)" : "Télécharger le PDF validé"}</Button>}
     </div>

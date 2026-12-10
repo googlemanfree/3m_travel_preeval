@@ -40,7 +40,9 @@ export function AdminPlacementPipeline({ sessionToken, onOpenCandidate }: Props)
   const [issuedAccess, setIssuedAccess] = useState<{ email: string; temporaryPassword: string } | null>(null);
   const [profile, setProfile] = useState({ candidateId: "", summary: "", targetDestination: "", targetProcedure: "", sector: "", yearsExperience: "", languagesSummary: "" });
   const [candidatePickerSearch, setCandidatePickerSearch] = useState("");
-  const [submission, setSubmission] = useState({ profileId: "", organizationId: "", adminNote: "" });
+  const [submission, setSubmission] = useState({ profileId: "", organizationId: "", adminNote: "", coherenceOverride: "" });
+  // Message du contrôle des justificatifs quand la transmission est refusée pour incohérence bloquante.
+  const [coherenceBlock, setCoherenceBlock] = useState<string | null>(null);
   const [reviewNotes, setReviewNotes] = useState<Record<number, string>>({});
   const [lockedActions, setLockedActions] = useState<Record<string, boolean>>({});
   const [postSelectionSearch, setPostSelectionSearch] = useState("");
@@ -75,10 +77,15 @@ export function AdminPlacementPipeline({ sessionToken, onOpenCandidate }: Props)
   const submissionMutation = trpc.placementPortal.adminSubmitProfile.useMutation({
     onSuccess: () => {
       toast.success("Profil soumis", { description: "La soumission est journalisée. Aucun candidat n’est notifié automatiquement." });
-      setSubmission({ profileId: "", organizationId: "", adminNote: "" });
+      setSubmission({ profileId: "", organizationId: "", adminNote: "", coherenceOverride: "" });
+      setCoherenceBlock(null);
       refresh();
     },
-    onError: (error) => { unlockAction("submission"); toast.error("Soumission impossible", { description: error.message }); },
+    onError: (error) => {
+      unlockAction("submission");
+      if (error.data?.code === "PRECONDITION_FAILED") setCoherenceBlock(error.message);
+      toast.error("Soumission impossible", { description: error.message });
+    },
   });
   const employerAccessMutation = trpc.placementPortal.adminCreateEmployerAccess.useMutation({
     onSuccess: (result) => {
@@ -542,7 +549,14 @@ export function AdminPlacementPipeline({ sessionToken, onOpenCandidate }: Props)
               <SelectContent>{verifiedOrganizations.map((row) => <SelectItem key={row.id} value={String(row.id)}>{row.legalName} · {row.country}</SelectItem>)}</SelectContent>
             </Select>
             <Textarea value={submission.adminNote} onChange={(event) => setSubmission({ ...submission, adminNote: event.target.value })} placeholder="Note interne facultative" maxLength={2000} />
-            <Button className="w-full bg-emerald-700 hover:bg-emerald-800" disabled={submissionMutation.isPending || lockedActions.submission || !submission.profileId || !submission.organizationId} onClick={() => { lockAction("submission"); submissionMutation.mutate({ sessionToken, profileId: Number(submission.profileId), organizationId: Number(submission.organizationId), adminNote: submission.adminNote || undefined }); }}>
+            {coherenceBlock && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900" role="alert" data-testid="submission-coherence-block">
+                <p className="font-semibold">{coherenceBlock}</p>
+                <p className="mt-1">Corrigez le dossier depuis la fiche 360 (bloc « Contrôle des justificatifs »), ou, après vérification, indiquez le motif de la levée :</p>
+                <Textarea className="mt-2 bg-white" value={submission.coherenceOverride} onChange={(event) => setSubmission({ ...submission, coherenceOverride: event.target.value })} placeholder="Ex. Nom d’usage confirmé par acte de mariage déposé le…" maxLength={600} data-testid="submission-coherence-override" />
+              </div>
+            )}
+            <Button className="w-full bg-emerald-700 hover:bg-emerald-800" disabled={submissionMutation.isPending || lockedActions.submission || !submission.profileId || !submission.organizationId} onClick={() => { lockAction("submission"); submissionMutation.mutate({ sessionToken, profileId: Number(submission.profileId), organizationId: Number(submission.organizationId), adminNote: submission.adminNote || undefined, coherenceOverride: submission.coherenceOverride.trim() || undefined }); }}>
               <ShieldCheck className="mr-2 h-4 w-4" />
               {lockedActions.submission ? "Soumission confirmée" : "Confirmer la soumission"}
             </Button>
