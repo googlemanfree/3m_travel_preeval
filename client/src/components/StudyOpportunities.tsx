@@ -12,6 +12,7 @@ import {
   type IntakeAvailability,
   type StudyLevel,
 } from "@shared/studyCatalog";
+import { PROGRAM_DOCUMENT_STATE_LABELS, type ProgramDocumentState, type ProgramDocumentView } from "@shared/studyProgramDocuments";
 import { trpc } from "@/lib/trpc";
 import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,26 @@ const AVAILABILITY_TONE: Record<IntakeAvailability, string> = {
   closed: "border-slate-300 bg-slate-100 text-slate-600",
 };
 
-type Pending = { intakeId: number; label: string };
+type Pending = { intakeId: number; label: string; documents?: ProgramDocumentView[] };
+
+/** Ce que le candidat voit de l'état de chaque pièce (« à vérifier manuellement » est une étape interne : « en cours »). */
+const CANDIDATE_STATE_LABEL: Record<ProgramDocumentState, string> = { ...PROGRAM_DOCUMENT_STATE_LABELS, missing: "À fournir", received: "Reçue", to_check: "En cours de vérification" };
+const CANDIDATE_STATE_TONE: Record<ProgramDocumentState, string> = {
+  verified: "text-emerald-800", received: "text-sky-800", to_check: "text-sky-800", rejected: "text-rose-800", missing: "text-amber-800",
+};
+
+/** Liste des pièces exigées par le programme, telle que 3M l'a saisie depuis les exigences de l'établissement. */
+export function ProgramDocumentsList({ documents, title = "Pièces exigées par l'établissement" }: { documents: ProgramDocumentView[]; title?: string }) {
+  if (documents.length === 0) return null;
+  return (
+    <div className="mt-2 rounded-md border border-indigo-100 bg-white p-2 text-xs" data-testid="program-required-documents">
+      <p className="font-bold text-slate-900">{title}</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
+        {documents.map((item) => <li key={`${item.kind}-${item.label}`}>{item.label}{item.required ? "" : " (facultative)"}{item.note ? <span className="text-slate-500"> — {item.note}</span> : null}</li>)}
+      </ul>
+    </div>
+  );
+}
 
 /** Un jeton candidat en mémoire : le visiteur est connecté, sa candidature passe par son espace (3 vœux). */
 const hasCandidateSession = () => {
@@ -102,6 +122,15 @@ export function StudyOpportunities(props: StudyOpportunitiesProps) {
                       <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-900">{item.statusLabel}</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600">{item.next}</p>
+                    {(item.documents ?? []).length > 0 ? (
+                      <div className="mt-2 rounded-md bg-slate-50 p-2 text-xs" data-testid={`study-application-documents-${item.id}`}>
+                        <p className="font-bold text-slate-900">Pièces exigées pour ce programme</p>
+                        <ul className="mt-1 space-y-0.5">
+                          {item.documents.map((doc) => <li key={`${doc.kind}-${doc.label}`} className="flex flex-wrap justify-between gap-2"><span className="text-slate-700">{doc.label}{doc.required ? "" : " (facultative)"}</span><span className={`font-semibold ${CANDIDATE_STATE_TONE[doc.state]}`}>{CANDIDATE_STATE_LABEL[doc.state]}</span></li>)}
+                        </ul>
+                        {item.documents.some((doc) => doc.required && (doc.state === "missing" || doc.state === "rejected")) ? <p className="mt-1 text-amber-900">Déposez les pièces « À fournir » dans <a className="font-bold underline" href="/mon-espace?section=documents">Mes documents</a>, ou envoyez-les à votre conseiller sur WhatsApp.</p> : null}
+                      </div>
+                    ) : null}
                     {item.canWithdraw ? <Button type="button" variant="ghost" size="sm" className="mt-1 h-auto px-0 text-xs text-rose-700" onClick={() => withdraw.mutate({ applicationId: item.id })} disabled={withdraw.isPending}>Retirer cette candidature</Button> : null}
                   </li>
                 ))}
@@ -130,6 +159,7 @@ export function StudyOpportunities(props: StudyOpportunitiesProps) {
                         <p className="text-xs text-slate-600">{[STUDY_LEVEL_LABELS[program.level as StudyLevel], program.field, program.teachingLanguage ? `cours en ${program.teachingLanguage}` : null, program.durationMonths ? `${program.durationMonths} mois` : null, STUDY_MODE_LABELS[program.mode as "on_site" | "hybrid"]].filter(Boolean).join(" · ")}</p>
                         {program.admissionNote ? <p className="mt-1 text-xs text-slate-700">Admission : {program.admissionNote}</p> : null}
                         {program.languageNote ? <p className="text-xs text-slate-700">Langue : {program.languageNote}</p> : null}
+                        <ProgramDocumentsList documents={program.requiredDocuments ?? []} />
                         {program.fees.length > 0 ? (
                           <ul className="mt-2 space-y-0.5 text-xs text-slate-800" aria-label="Scolarité">
                             {program.fees.map((fee) => <li key={fee.id}>Scolarité {fee.studentCategory === "international" ? "internationale" : "locale"} : {fee.label}{fee.applicationFee ? ` · frais de dossier ${Number(fee.applicationFee).toLocaleString("fr-FR")}` : ""}{fee.extraNote ? ` · ${fee.extraNote}` : ""}</li>)}
@@ -148,7 +178,7 @@ export function StudyOpportunities(props: StudyOpportunitiesProps) {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <span className={`rounded-full border px-2 py-0.5 font-bold ${AVAILABILITY_TONE[intake.availability as IntakeAvailability]}`}>{INTAKE_AVAILABILITY_LABELS[intake.availability as IntakeAvailability]}</span>
-                                  <Button type="button" size="sm" disabled={disabled} onClick={() => choose({ intakeId: intake.id, label: `${school.name} · ${program.name} · ${intake.label}` })} data-testid={`study-apply-${intake.id}`}>{already ? "Déjà demandée" : showcase ? "Demander l'admission" : "Postuler via l'agence"}</Button>
+                                  <Button type="button" size="sm" disabled={disabled} onClick={() => choose({ intakeId: intake.id, label: `${school.name} · ${program.name} · ${intake.label}`, documents: program.requiredDocuments ?? [] })} data-testid={`study-apply-${intake.id}`}>{already ? "Déjà demandée" : showcase ? "Demander l'admission" : "Postuler via l'agence"}</Button>
                                 </div>
                               </li>
                             );
@@ -171,6 +201,7 @@ export function StudyOpportunities(props: StudyOpportunitiesProps) {
             <DialogTitle>Postuler via l'agence</DialogTitle>
             <DialogDescription>{pending?.label}</DialogDescription>
           </DialogHeader>
+          <ProgramDocumentsList documents={pending?.documents ?? []} title="Pièces à préparer pour ce programme" />
           <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800" htmlFor="study-consent">
             <input id="study-consent" type="checkbox" className="mt-1 h-4 w-4" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             <span>{STUDY_CONSENT_TEXT}</span>
