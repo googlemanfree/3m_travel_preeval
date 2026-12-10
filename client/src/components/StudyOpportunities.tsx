@@ -17,6 +17,7 @@ import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AdmissionRequestDialog } from "@/components/AdmissionRequestDialog";
 
 const dateLabel = (value: string | null | undefined) => (value ? new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null);
 const AVAILABILITY_TONE: Record<IntakeAvailability, string> = {
@@ -28,15 +29,37 @@ const AVAILABILITY_TONE: Record<IntakeAvailability, string> = {
 
 type Pending = { intakeId: number; label: string };
 
+/** Un jeton candidat en mémoire : le visiteur est connecté, sa candidature passe par son espace (3 vœux). */
+const hasCandidateSession = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean(window.localStorage.getItem("3m_candidate_token") ?? window.sessionStorage.getItem("3m_candidate_token"));
+  } catch {
+    return false;
+  }
+};
+
+type StudyOpportunitiesProps =
+  | { countryCode: string; countryName: string; showcase?: false }
+  /** Vitrine publique : établissements partenaires validés par 3M, tous pays ; demande d'admission avec ou sans compte. */
+  | { showcase: true; countryCode?: undefined; countryName?: undefined };
+
 /**
  * Études : écoles, programmes, dates de rentrée et scolarités du pays choisi, et candidature via l'agence (3 vœux au plus).
  * Le candidat ne dépose pas lui-même : l'agence contrôle les pièces avant l'envoi à l'établissement.
  */
-export function StudyOpportunities({ countryCode, countryName }: { countryCode: string; countryName: string }) {
+export function StudyOpportunities(props: StudyOpportunitiesProps) {
+  const showcase = props.showcase === true;
+  const countryCode = props.countryCode ?? "";
+  const countryName = props.countryName ?? "";
   const utils = trpc.useUtils();
-  const schools = trpc.studyCatalog.schools.useQuery({ countryCode }, { staleTime: 5 * 60 * 1000, retry: false });
-  const mine = trpc.studyCatalog.myApplications.useQuery(undefined, { retry: false });
+  const [signedIn] = useState(() => !showcase || hasCandidateSession());
+  const bycountry = trpc.studyCatalog.schools.useQuery({ countryCode }, { enabled: !showcase, staleTime: 5 * 60 * 1000, retry: false });
+  const partners = trpc.studyCatalog.partnerShowcase.useQuery(undefined, { enabled: showcase, staleTime: 5 * 60 * 1000, retry: false });
+  const schools = showcase ? partners : bycountry;
+  const mine = trpc.studyCatalog.myApplications.useQuery(undefined, { enabled: signedIn, retry: false });
   const [pending, setPending] = useState<Pending | null>(null);
+  const [directPending, setDirectPending] = useState<Pending | null>(null);
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
 
@@ -44,7 +67,7 @@ export function StudyOpportunities({ countryCode, countryName }: { countryCode: 
   const apply = trpc.studyCatalog.applyToIntake.useMutation({
     onSuccess: () => {
       toast.success("Candidature envoyée à votre conseiller");
-      trackEvent("study_application_submitted", { country: countryName });
+      trackEvent("study_application_submitted", { country: countryName || "vitrine", method: showcase ? "showcase_account" : "space" });
       setPending(null); setConsent(false); setNote("");
       refresh();
     },
@@ -56,15 +79,17 @@ export function StudyOpportunities({ countryCode, countryName }: { countryCode: 
   const appliedIntakeLabels = new Set(applications.filter((item) => item.status !== "withdrawn").map((item) => `${item.institutionName}|${item.programName}|${item.intakeLabel}`));
   const activeCount = applications.filter((item) => item.status !== "withdrawn" && item.status !== "rejected").length;
   const list = schools.data ?? [];
+  /** Connecté : candidature dans l'espace. Visiteur : demande d'admission sans compte (fiche candidat ouverte chez 3M). */
+  const choose = (next: Pending) => (signedIn && !mine.error ? setPending(next) : setDirectPending(next));
 
   return (
     <Card className="border border-indigo-200 bg-white p-5 shadow-sm" role="region" aria-labelledby="study-opportunities-title" data-testid="study-opportunities">
       <div className="flex items-start gap-3">
         <span className="rounded-xl bg-indigo-100 p-3 text-indigo-800"><GraduationCap className="h-5 w-5" aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-800">Études · {countryName}</p>
-          <h3 id="study-opportunities-title" className="mt-1 text-lg font-black text-slate-950">Écoles, rentrées et scolarités</h3>
-          <p className="mt-1 text-sm text-slate-600">Choisissez jusqu'à {MAX_ACTIVE_STUDY_APPLICATIONS} vœux. Votre conseiller vérifie vos pièces puis dépose la candidature auprès de l'établissement.</p>
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-800">{showcase ? "Établissements partenaires validés par 3M" : `Études · ${countryName}`}</p>
+          <h3 id="study-opportunities-title" className="mt-1 text-lg font-black text-slate-950">{showcase ? "Programmes et rentrées ouverts" : "Écoles, rentrées et scolarités"}</h3>
+          <p className="mt-1 text-sm text-slate-600">{showcase ? "Choisissez une rentrée et envoyez votre demande, avec ou sans compte. Un conseiller 3M vérifie vos pièces puis dépose le dossier auprès de l'établissement." : `Choisissez jusqu'à ${MAX_ACTIVE_STUDY_APPLICATIONS} vœux. Votre conseiller vérifie vos pièces puis dépose la candidature auprès de l'établissement.`}</p>
 
           {applications.length > 0 ? (
             <section className="mt-4" aria-label="Mes candidatures études" data-testid="study-my-applications">
@@ -86,7 +111,7 @@ export function StudyOpportunities({ countryCode, countryName }: { countryCode: 
 
           {schools.isLoading ? <p className="mt-4 text-sm text-slate-600" role="status">Chargement des écoles…</p> : null}
           {!schools.isLoading && list.length === 0 ? (
-            <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700" data-testid="study-opportunities-empty">Aucune école n'est encore publiée pour {countryName}. Votre conseiller peut vous proposer des établissements adaptés à votre profil.</p>
+            <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700" data-testid="study-opportunities-empty">{showcase ? "Les établissements partenaires seront présentés ici dès que chaque collaboration aura été confirmée par écrit et leurs programmes vérifiés. En attendant, faites évaluer votre projet d'études : un conseiller vous oriente vers des établissements adaptés à votre profil." : `Aucune école n'est encore publiée pour ${countryName}. Votre conseiller peut vous proposer des établissements adaptés à votre profil.`}</p>
           ) : null}
 
           <ul className="mt-4 space-y-3">
@@ -95,7 +120,7 @@ export function StudyOpportunities({ countryCode, countryName }: { countryCode: 
                 <details className="rounded-xl border border-slate-200 p-4" data-testid={`study-school-${school.id}`}>
                   <summary className="cursor-pointer list-none">
                     <span className="block text-base font-black text-slate-950">{school.name}</span>
-                    <span className="block text-xs text-slate-600">{[school.city, INSTITUTION_TYPE_LABELS[school.institutionType as InstitutionType], school.publicPrivate === "public" ? "Public" : school.publicPrivate === "private" ? "Privé" : null, school.agencyRelation === "partner" ? "Partenaire de l'agence" : null].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-xs text-slate-600">{[showcase ? school.countryName : null, school.city, INSTITUTION_TYPE_LABELS[school.institutionType as InstitutionType], school.publicPrivate === "public" ? "Public" : school.publicPrivate === "private" ? "Privé" : null, school.agencyRelation === "partner" ? "Partenaire de l'agence" : null].filter(Boolean).join(" · ")}</span>
                   </summary>
                   {school.accreditationNote ? <p className="mt-2 text-xs text-slate-600">{school.accreditationNote}</p> : null}
                   <div className="mt-3 space-y-3">
@@ -123,7 +148,7 @@ export function StudyOpportunities({ countryCode, countryName }: { countryCode: 
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <span className={`rounded-full border px-2 py-0.5 font-bold ${AVAILABILITY_TONE[intake.availability as IntakeAvailability]}`}>{INTAKE_AVAILABILITY_LABELS[intake.availability as IntakeAvailability]}</span>
-                                  <Button type="button" size="sm" disabled={disabled} onClick={() => setPending({ intakeId: intake.id, label: `${school.name} · ${program.name} · ${intake.label}` })} data-testid={`study-apply-${intake.id}`}>{already ? "Déjà demandée" : "Postuler via l'agence"}</Button>
+                                  <Button type="button" size="sm" disabled={disabled} onClick={() => choose({ intakeId: intake.id, label: `${school.name} · ${program.name} · ${intake.label}` })} data-testid={`study-apply-${intake.id}`}>{already ? "Déjà demandée" : showcase ? "Demander l'admission" : "Postuler via l'agence"}</Button>
                                 </div>
                               </li>
                             );
@@ -159,6 +184,7 @@ export function StudyOpportunities({ countryCode, countryName }: { countryCode: 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AdmissionRequestDialog target={directPending} onClose={() => setDirectPending(null)} />
     </Card>
   );
 }

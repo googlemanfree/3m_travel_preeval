@@ -100,6 +100,7 @@ import { evaluationJourneysRouter } from "./routers/evaluationJourneys";
 import { evaluationFormsRouter } from "./routers/evaluationForms";
 import { countryCatalogRouter } from "./routers/countryCatalog";
 import { studyCatalogRouter } from "./routers/studyCatalog";
+import { universityPartnershipRouter } from "./routers/universityPartnership";
 import { stayProgramsRouter } from "./routers/stayPrograms";
 import { activationSafetyRouter } from "./routers/activationSafety";
 import { remoteSupportRouter } from "./routers/remoteSupport";
@@ -268,6 +269,7 @@ export const appRouter = router({
   evaluationForms: evaluationFormsRouter,
   countryCatalog: countryCatalogRouter,
   studyCatalog: studyCatalogRouter,
+  universityPartnership: universityPartnershipRouter,
   stayPrograms: stayProgramsRouter,
   activationSafety: activationSafetyRouter,
   remoteSupport: remoteSupportRouter,

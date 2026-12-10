@@ -25,8 +25,11 @@ vi.mock("@/lib/trpc", () => ({
       requestStay: { useMutation: () => ({ mutate: () => undefined, isPending: false }) },
       cancelRequest: { useMutation: () => ({ mutate: () => undefined, isPending: false }) },
     },
+    evaluation: { uploadSupportingDocument: { useMutation: () => ({ mutateAsync: () => undefined, isPending: false }) } },
     studyCatalog: {
       schools: { useQuery: () => ({ data: [], isLoading: false }) },
+      partnerShowcase: { useQuery: () => ({ data: [], isLoading: false }) },
+      requestAdmissionDirect: { useMutation: () => ({ mutateAsync: () => undefined, isPending: false }) },
       myApplications: { useQuery: () => ({ data: [] }) },
       applyToIntake: { useMutation: () => ({ mutate: () => undefined, isPending: false }) },
       withdraw: { useMutation: () => ({ mutate: () => undefined, isPending: false }) },

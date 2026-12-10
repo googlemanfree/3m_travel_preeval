@@ -44,6 +44,7 @@ import DossierJournalPanel from "@/components/DossierJournalPanel";
 import { AdminPaymentLedgerPanel } from "@/components/AdminPaymentLedgerPanel";
 import { AdminDuplicateFilesNotice } from "@/components/AdminDocumentInsights";
 import AdminCandidateSummaryCard from "@/components/AdminCandidateSummaryCard";
+import AdminCandidateStudyApplications from "@/components/AdminCandidateStudyApplications";
 import AdminCandidateCockpitStrip, { type CockpitTreatTarget } from "@/components/AdminCandidateCockpitStrip";
 import AdminClientSpacePreview from "@/components/AdminClientSpacePreview";
 import AdminEmployerSelectionPanel from "@/components/AdminEmployerSelectionPanel";
@@ -1464,6 +1465,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               procedureHint={visaTypeDraft || candidate.projectType}
             />
           </div>
+          <AdminCandidateStudyApplications sessionToken={sessionToken} candidateId={summaryCandidateId} />
           <section className="grid gap-4 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)] lg:p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2"><Badge className="border-blue-200 bg-white text-blue-800">Contexte de la demande</Badge>{data.evaluationContext?.projectType && <Badge variant="secondary">{data.evaluationContext.projectType}</Badge>}</div>

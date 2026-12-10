@@ -27,9 +27,10 @@ import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminDirectAdmissionRequests, AdminUniversityPartnerships } from "@/components/AdminUniversityPartnerships";
 
 type Tree = inferRouterOutputs<AppRouter>["studyCatalog"]["adminTree"];
-type Applications = inferRouterOutputs<AppRouter>["studyCatalog"]["adminApplications"];
+export type Applications = inferRouterOutputs<AppRouter>["studyCatalog"]["adminApplications"];
 const STATUS_LABELS: Record<StudyCatalogStatus, string> = { draft: "Brouillon", needs_review: "À confirmer", published: "Publié", retired: "Retiré" };
 const STATUS_CLASS: Record<StudyCatalogStatus, string> = { draft: "border-slate-300 bg-slate-100 text-slate-700", needs_review: "border-amber-300 bg-amber-50 text-amber-900", published: "border-emerald-300 bg-emerald-50 text-emerald-900", retired: "border-rose-200 bg-rose-50 text-rose-800" };
 const selectClass = "mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm";
@@ -60,6 +61,8 @@ export function AdminStudyCatalog({ sessionToken }: { sessionToken: string }) {
   const error = tree.error?.message || applications.error?.message;
 
   return (
+    <>
+    <AdminUniversityPartnerships sessionToken={sessionToken} />
     <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="admin-study-catalog-title" data-testid="admin-study-catalog">
       <div>
         <h2 id="admin-study-catalog-title" className="flex items-center gap-2 text-lg font-black text-slate-950"><GraduationCap className="h-5 w-5 text-indigo-700" aria-hidden="true" />Écoles, rentrées et candidatures études</h2>
@@ -68,6 +71,7 @@ export function AdminStudyCatalog({ sessionToken }: { sessionToken: string }) {
       </div>
 
       <ApplicationsQueue sessionToken={sessionToken} rows={queue} onChanged={refresh} />
+      <AdminDirectAdmissionRequests sessionToken={sessionToken} />
 
       <div>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -86,6 +90,7 @@ export function AdminStudyCatalog({ sessionToken }: { sessionToken: string }) {
         </ul>
       </div>
     </section>
+    </>
   );
 }
 
@@ -107,7 +112,7 @@ function ApplicationsQueue({ sessionToken, rows, onChanged }: { sessionToken: st
   );
 }
 
-function ApplicationRow({ sessionToken, row, onChanged }: { sessionToken: string; row: Applications[number]; onChanged: () => void }) {
+export function ApplicationRow({ sessionToken, row, onChanged }: { sessionToken: string; row: Applications[number]; onChanged: () => void }) {
   const [status, setStatus] = useState<StudyApplicationStatus>(row.status as StudyApplicationStatus);
   const [adminNote, setAdminNote] = useState(row.adminNote ?? "");
   const [reference, setReference] = useState(row.institutionReference ?? "");
