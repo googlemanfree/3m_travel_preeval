@@ -109,6 +109,17 @@ export default function EnHome() {
         <p className="mt-4 text-center text-xs text-slate-500">Most pathway pages are currently written in French; the procedures below have English versions.</p>
       </section>
 
+      <section aria-label="For employers and placement agencies" className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8" data-testid="en-home-partners">
+        <a href="/en/partners" className="premium-surface card-lift flex flex-col gap-3 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            <span className="block text-xs font-black uppercase tracking-[0.16em] text-amber-700">Employers, recruitment firms and placement agencies</span>
+            <span className="mt-1 block text-lg font-black text-slate-900">Recruit verified African talent through a 3M partnership</span>
+            <span className="mt-1 block text-sm leading-6 text-slate-600">CVs checked against supporting documents, approved summary sheets in English, anonymised profiles, free access — 3M is paid on placement.</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-blue-700">Become a partner <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+        </a>
+      </section>
+
       <section aria-label="How it works" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8" data-testid="en-home-steps">
         <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">How it works: eight steps, one path</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">From the first contact to follow-up after filing, every step is logged. You know what to prepare, what you pay to third parties, and what remains the authorities’ responsibility.</p>

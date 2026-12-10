@@ -229,6 +229,7 @@ export const INITIAL_ROUTE_PRELOADS = [
   ["/about", About],
   ["/contact", Contact],
   ["/partenaires", PartnersHub],
+  ["/en/partners", PartnersHub],
   ["/how-it-works", HowItWorks],
   ["/canada", Canada],
   ["/schengen", Schengen],
@@ -489,6 +490,7 @@ function Router() {
       <Route path={"/pre-evaluation"} component={PreEvaluation} />
       <Route path={"/recruter-des-talents-africains"} component={HireAfricanTalentFr} />
       <Route path={"/en/hire-african-talent"} component={HireAfricanTalentEn} />
+      <Route path={"/en/partners"} component={PartnersHub} />
       <Route path={"/partenaires-verifies"} component={VerifiedPartners} />
       <Route path={"/verifier-document"} component={VerifierDocument} />
       <Route path={"/guides"} component={GuidesHub} />

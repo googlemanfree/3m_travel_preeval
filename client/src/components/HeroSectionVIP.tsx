@@ -1,3 +1,4 @@
+import { CORRIDOR_ROUTES } from "@shared/talentCorridor";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext";
 import { ChevronDown } from "lucide-react";
@@ -246,6 +247,24 @@ export default function HeroSectionVIP({
             </a>
           </Button>
         </motion.div>
+
+        {/* Deuxième entrée nette : employeurs, cabinets et agences de placement (parcours partenaires). */}
+        <motion.p
+          initial="hidden"
+          animate="visible"
+          variants={fadeIn}
+          custom={3.2}
+          className="mt-4 flex justify-center"
+          data-testid="hero-partner-entry"
+        >
+          <a
+            href={CORRIDOR_ROUTES.partnersHub}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-200/70 bg-[#071b3d]/55 px-4 py-2 text-xs font-bold text-amber-100 backdrop-blur-sm transition-colors hover:bg-[#071b3d]/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:text-sm"
+          >
+            {t("Employeur ou agence de placement ? Devenir partenaire", "Employer or placement agency? Become a partner")}
+            <span aria-hidden="true">→</span>
+          </a>
+        </motion.p>
 
         <motion.p
           initial="hidden"

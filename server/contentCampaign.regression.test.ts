@@ -9,6 +9,7 @@ import * as campaignTranslation from "../client/src/data/contentCampaignTranslat
 import { GUIDES, getGuide } from "../client/src/data/guidesData";
 import * as campaignEn from "../client/src/data/contentCampaignEn";
 import * as campaignPages from "../client/src/data/contentCampaignPages";
+import { PARTNERS_PROCESS } from "../client/src/data/partnersJourney";
 import { evisasDatabaseComplete } from "../client/src/data/evisasDatabaseComplete";
 import { CAMPAIGN_PRERENDER, composePublicPrerender, getIndexablePublicPaths, PUBLIC_PAGES } from "./publicPrerender";
 
@@ -420,6 +421,8 @@ describe("campagne de contenu : le texte des pages enrichies est lisible sans Ja
       "/traduction/order": campaignTranslation.TRANSLATION_FAQ[0].question,
       "/schengen": campaignPages.SCHENGEN_FAQ[0].question,
       "/about": campaignPages.ABOUT_FAQ[0].question,
+      "/partenaires": PARTNERS_PROCESS.fr.steps[2].text,
+      "/en/partners": PARTNERS_PROCESS.en.steps[2].text,
     };
     expect(Object.keys(CAMPAIGN_PRERENDER).sort()).toEqual(Object.keys(expectations).sort());
     for (const [path, text] of Object.entries(expectations)) {
