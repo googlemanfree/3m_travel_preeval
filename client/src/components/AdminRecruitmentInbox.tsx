@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Inbox } from "lucide-react";
+import { Inbox, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -22,6 +22,7 @@ import {
   type SupportState,
   type TriState,
 } from "@shared/recruitment";
+import { AVAILABILITY_LABELS, type Availability } from "@shared/cvtheque";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,11 +31,41 @@ type InterviewItem = inferRouterOutputs<AppRouter>["recruitment"]["adminInbox"][
 const selectClass = "h-9 rounded-md border border-slate-300 bg-white px-2 text-sm";
 const when = (value: unknown) => (value ? new Date(value as string | number | Date).toLocaleDateString("fr-FR") : "");
 
+type SuggestionData = inferRouterOutputs<AppRouter>["recruitment"]["adminNeedSuggestions"];
+
+/** Mise en relation automatique : profils publiés classés par correspondance. 3M décide, le score n'est qu'une aide au tri. */
+function SuggestedProfiles({ data, error, loading, adding, onAdd }: { data?: SuggestionData; error?: string; loading?: boolean; adding: boolean; onAdd: (cvthequeProfileId: number) => void }) {
+  return (
+    <div className="mt-3 rounded-lg border border-indigo-200 bg-white p-2" data-testid="admin-need-suggestions">
+      <p className="flex items-center gap-1.5 font-black text-slate-950"><Sparkles className="h-4 w-4 text-indigo-700" aria-hidden="true" />Profils suggérés{data?.open ? ` (${data.items.length})` : ""}</p>
+      <p className="text-xs text-slate-600">Classement automatique sur le métier, les compétences, l’expérience, les langues, la destination et la disponibilité déclarés. Une aide au tri : vérifiez chaque profil avant de le soumettre au candidat.</p>
+      {error && <p className="mt-1 text-xs text-amber-950" role="status">{error}</p>}
+      {loading && <p className="mt-1 text-xs text-slate-600">Recherche des profils…</p>}
+      {data && !data.open && <p className="mt-1 text-xs text-slate-600">Besoin clos ou non retenu : pas de suggestion.</p>}
+      {data?.open && data.items.length === 0 && <p className="mt-1 text-xs text-slate-600">Aucun profil publié ne correspond assez pour l’instant.</p>}
+      <ul className="mt-1 space-y-1.5">
+        {data?.items.map((item) => (
+          <li key={item.cvthequeProfileId} className="rounded-md bg-slate-50 p-2" data-testid="admin-need-suggestion">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-slate-950">{item.candidateName ?? "—"} <span className="text-xs font-normal text-slate-500">· {item.profileCode} · {item.jobTitle ?? "—"}{item.experienceYears !== null ? ` · ${item.experienceYears} an(s)` : ""}{item.availability ? ` · ${AVAILABILITY_LABELS[item.availability as Availability]?.fr ?? item.availability}` : ""}</span></p>
+              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-900">Correspondance {item.score} %</span>
+            </div>
+            {item.reasons.length > 0 && <p className="text-xs text-emerald-900">{item.reasons.join(" · ")}</p>}
+            {item.warnings.length > 0 && <p className="text-xs text-amber-900">À vérifier : {item.warnings.join(" · ")}</p>}
+            <Button type="button" size="sm" variant="outline" className="mt-1" disabled={adding} onClick={() => onAdd(item.cvthequeProfileId)}>Ajouter au besoin</Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function NeedPanel({ sessionToken, id, onChanged }: { sessionToken: string; id: number; onChanged: () => void }) {
   const detail = trpc.recruitment.adminNeedGet.useQuery({ sessionToken, id }, { retry: false });
   const [note, setNote] = useState("");
   const [addId, setAddId] = useState("");
-  const done = () => { void detail.refetch(); onChanged(); };
+  const suggestions = trpc.recruitment.adminNeedSuggestions.useQuery({ sessionToken, needId: id }, { retry: false });
+  const done = () => { void detail.refetch(); void suggestions.refetch(); onChanged(); };
   const review = trpc.recruitment.adminNeedReview.useMutation({ onSuccess: () => { toast.success("Besoin mis à jour"); done(); }, onError: (e) => toast.error(e.message) });
   const update = trpc.recruitment.adminNeedCandidateUpdate.useMutation({ onSuccess: () => { toast.success("Suivi mis à jour"); done(); }, onError: (e) => toast.error(e.message) });
   const add = trpc.recruitment.adminAddCandidateToNeed.useMutation({ onSuccess: () => { toast.success("Profil ajouté au besoin"); setAddId(""); done(); }, onError: (e) => toast.error(e.message) });
@@ -66,6 +97,7 @@ function NeedPanel({ sessionToken, id, onChanged }: { sessionToken: string; id: 
             </li>
           ))}
         </ul>
+        <SuggestedProfiles data={suggestions.data} error={suggestions.error?.message} loading={suggestions.isLoading} adding={add.isPending} onAdd={(cvthequeProfileId) => add.mutate({ sessionToken, needId: id, cvthequeProfileId })} />
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (addId) add.mutate({ sessionToken, needId: id, cvthequeProfileId: Number(addId) }); }}>
           <Input type="number" min={1} value={addId} onChange={(e) => setAddId(e.target.value)} placeholder="N° de fiche CVthèque" aria-label="Numéro de fiche CVthèque à ajouter" className="max-w-52" />
           <Button type="submit" size="sm" variant="outline" disabled={add.isPending || !addId}>Ajouter un profil publié</Button>
