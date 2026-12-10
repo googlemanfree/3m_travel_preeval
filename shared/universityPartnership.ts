@@ -185,3 +185,18 @@ export const ADMISSION_CORRIDOR_STEPS: ReadonlyArray<{ fr: string; en: string }>
   { fr: "3M dépose le dossier complet auprès de l'établissement et suit sa réponse", en: "3M submits the complete file to the institution and follows up on its answer" },
   { fr: "Vous suivez chaque étape dans votre espace, jusqu'au visa études", en: "You follow every step in your space, up to the study visa" },
 ];
+
+/** Adresses de la page « Universités partenaires » : française (candidats) et anglaise (établissements du monde entier). */
+export const UNIVERSITY_PAGE_PATHS = { fr: "/universites-partenaires", en: "/en/partner-universities" } as const;
+
+/** Titre et description de la page, partagés par la page elle-même et le rendu serveur (moteurs de recherche, aperçus). */
+export const UNIVERSITY_PAGE_SEO = {
+  fr: {
+    title: "Universités partenaires et admission | 3M TRAVEL AGENCY",
+    description: "Admission accompagnée dans une université partenaire : pièces vérifiées par 3M, dossier déposé, suivi jusqu'au visa. Universités : devenez partenaire.",
+  },
+  en: {
+    title: "University partners: recruit in Central Africa | 3M TRAVEL AGENCY",
+    description: "Universities worldwide: receive complete, document-checked applications from non-EU candidates in Cameroon and Central Africa. Become a 3M partner.",
+  },
+} as const;

@@ -109,9 +109,9 @@ describe("catalogue études : serveur, migration et confidentialité", () => {
 
   it("toute gestion exige une session d'administration et est journalisée", () => {
     const adminProcedures = router.match(/\n  admin[A-Za-z]+:/g) ?? [];
-    expect(adminProcedures.length).toBe(11); // + fiche 360, demandes d'admission sans compte et pièces exigées par programme (fiche 360)
+    expect(adminProcedures.length).toBe(12); // + fiche 360, demandes d'admission sans compte, pièces exigées par programme (fiche 360) et conversion d'une demande sans compte en candidature suivie
     expect((router.match(/requireValidAdminSession\(input\.sessionToken\)/g) ?? []).length).toBe(adminProcedures.length);
-    expect((router.match(/await audit\(db, admin,/g) ?? []).length).toBe(8); // établissement, programme, pièces exigées du programme, rentrée, scolarité, suppression, étape d'une candidature, consultation des demandes sans compte
+    expect((router.match(/await audit\(db, admin,/g) ?? []).length).toBe(9); // établissement, programme, pièces exigées du programme, rentrée, scolarité, suppression, étape d'une candidature, consultation des demandes sans compte, conversion en candidature suivie
     expect(router).toContain("refuseIfBlocked(institutionPublishBlockers(");
     expect(router).toContain("refuseIfBlocked(feePublishBlockers(");
     expect(router).toContain("refuseIfBlocked(intakePublishBlockers(");

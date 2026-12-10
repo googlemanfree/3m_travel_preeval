@@ -71,7 +71,7 @@ export function ClientOpportunities({ destination, projectType, visaType }: { de
       </div>
     </Card>
     {kind === "travail" && countryCode ? <JobOpportunities countryCode={countryCode} countryName={name} /> : null}
-    {kind === "etudes" && countryCode ? <StudyOpportunities countryCode={countryCode} countryName={name} /> : null}
+    {kind === "etudes" && countryCode ? <StudyOpportunities countryCode={countryCode} countryName={name} showMyApplications={false} /> : null}
     {kind === "tourisme" && countryCode ? <StayOpportunities countryCode={countryCode} countryName={name} /> : null}
     </>
   );

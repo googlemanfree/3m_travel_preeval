@@ -17,6 +17,8 @@ import {
   UNIVERSITY_INSTITUTION_KIND_LABELS,
   UNIVERSITY_INTERESTS,
   UNIVERSITY_INTEREST_LABELS,
+  UNIVERSITY_PAGE_PATHS,
+  UNIVERSITY_PAGE_SEO,
   UNIVERSITY_PARTNERSHIP_FORM_ANCHOR,
   UNIVERSITY_PRIVACY_CONSENT_TEXT,
   type UniversityInstitutionKind,
@@ -24,8 +26,6 @@ import {
 } from "@shared/universityPartnership";
 import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
 
-const TITLE = "Universités partenaires et admission | 3M TRAVEL AGENCY";
-const DESCRIPTION = "Admission accompagnée dans une université partenaire : pièces vérifiées par 3M, dossier déposé, suivi jusqu'au visa. Universités : devenez partenaire.";
 const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-200";
 
 /**
@@ -36,7 +36,8 @@ const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-slate-30
 export default function UniversityPartners() {
   const { t, language } = useLanguage();
   const en = language === "en";
-  useEffect(() => { setPageSeo({ title: TITLE, description: DESCRIPTION }); }, []);
+  // Page anglaise dédiée (/en/partner-universities) pour les établissements du monde entier ; titres partagés avec le rendu serveur.
+  useEffect(() => { setPageSeo({ title: UNIVERSITY_PAGE_SEO[en ? "en" : "fr"].title, description: UNIVERSITY_PAGE_SEO[en ? "en" : "fr"].description }); }, [en]);
 
   const institutionPromises = en
     ? [
@@ -123,6 +124,7 @@ export default function UniversityPartners() {
               <li key={step} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-800"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-700 text-xs font-black text-white" aria-hidden="true">{index + 1}</span><span>{step}</span></li>
             ))}
           </ol>
+          <p className="mt-6 text-sm text-slate-700" data-testid="university-language-switch">{en ? <a className="font-bold text-indigo-800 underline" href={UNIVERSITY_PAGE_PATHS.fr} hrefLang="fr">Version française de cette page</a> : <a className="font-bold text-indigo-800 underline" href={UNIVERSITY_PAGE_PATHS.en} hrefLang="en">English version for institutions</a>}</p>
           <p className="mt-4 text-sm text-slate-700">{t("Une demande ne fait pas d'un établissement un partenaire : votre nom n'apparaît qu'après accord écrit et vérification de vos programmes. Les décisions d'admission restent les vôtres.", "A request does not make an institution a partner: your name only appears after written agreement and verification of your programmes. Admission decisions remain yours.")}</p>
         </ServiceSection>
       </div>

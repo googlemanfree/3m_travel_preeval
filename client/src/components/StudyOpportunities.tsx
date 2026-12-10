@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { GraduationCap } from "lucide-react";
 import { toast } from "sonner";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "../../../server/routers";
 import {
   INSTITUTION_TYPE_LABELS,
   INTAKE_AVAILABILITY_LABELS,
@@ -49,6 +51,39 @@ export function ProgramDocumentsList({ documents, title = "Pièces exigées par 
   );
 }
 
+type MyStudyApplication = inferRouterOutputs<AppRouter>["studyCatalog"]["myApplications"][number];
+
+/** « Mes candidatures » : étape, prochaine action et pièces exigées de chaque candidature études (vœux suivis par 3M). */
+export function MyStudyApplicationsList({ applications, onWithdraw, withdrawing }: { applications: MyStudyApplication[]; onWithdraw: (applicationId: number) => void; withdrawing: boolean }) {
+  const activeCount = applications.filter((item) => item.status !== "withdrawn" && item.status !== "rejected").length;
+  return (
+    <section className="mt-4" aria-label="Mes candidatures études" data-testid="study-my-applications">
+      <h4 className="text-sm font-black text-slate-950">Mes candidatures ({activeCount}/{MAX_ACTIVE_STUDY_APPLICATIONS} en cours)</h4>
+      <ul className="mt-2 space-y-2">
+        {applications.map((item) => (
+          <li key={item.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0"><p className="font-semibold text-slate-900">Vœu {item.rank} · {item.institutionName}</p><p className="text-xs text-slate-600">{item.programName} · {item.intakeLabel}</p></div>
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-900">{item.statusLabel}</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">{item.next}</p>
+            {(item.documents ?? []).length > 0 ? (
+              <div className="mt-2 rounded-md bg-slate-50 p-2 text-xs" data-testid={`study-application-documents-${item.id}`}>
+                <p className="font-bold text-slate-900">Pièces exigées pour ce programme</p>
+                <ul className="mt-1 space-y-0.5">
+                  {item.documents.map((doc) => <li key={`${doc.kind}-${doc.label}`} className="flex flex-wrap justify-between gap-2"><span className="text-slate-700">{doc.label}{doc.required ? "" : " (facultative)"}</span><span className={`font-semibold ${CANDIDATE_STATE_TONE[doc.state]}`}>{CANDIDATE_STATE_LABEL[doc.state]}</span></li>)}
+                </ul>
+                {item.documents.some((doc) => doc.required && (doc.state === "missing" || doc.state === "rejected")) ? <p className="mt-1 text-amber-900">Déposez les pièces « À fournir » dans <a className="font-bold underline" href="/mon-espace?section=documents">Mes documents</a>, ou envoyez-les à votre conseiller sur WhatsApp.</p> : null}
+              </div>
+            ) : null}
+            {item.canWithdraw ? <Button type="button" variant="ghost" size="sm" className="mt-1 h-auto px-0 text-xs text-rose-700" onClick={() => onWithdraw(item.id)} disabled={withdrawing}>Retirer cette candidature</Button> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Un jeton candidat en mémoire : le visiteur est connecté, sa candidature passe par son espace (3 vœux). */
 const hasCandidateSession = () => {
   if (typeof window === "undefined") return false;
@@ -59,10 +94,14 @@ const hasCandidateSession = () => {
   }
 };
 
-type StudyOpportunitiesProps =
+type StudyOpportunitiesProps = (
   | { countryCode: string; countryName: string; showcase?: false }
   /** Vitrine publique : établissements partenaires validés par 3M, tous pays ; demande d'admission avec ou sans compte. */
-  | { showcase: true; countryCode?: undefined; countryName?: undefined };
+  | { showcase: true; countryCode?: undefined; countryName?: undefined }
+) & {
+  /** false : la liste « Mes candidatures » est affichée ailleurs (carte dédiée de l'espace candidat). */
+  showMyApplications?: boolean;
+};
 
 /**
  * Études : écoles, programmes, dates de rentrée et scolarités du pays choisi, et candidature via l'agence (3 vœux au plus).
@@ -111,31 +150,8 @@ export function StudyOpportunities(props: StudyOpportunitiesProps) {
           <h3 id="study-opportunities-title" className="mt-1 text-lg font-black text-slate-950">{showcase ? "Programmes et rentrées ouverts" : "Écoles, rentrées et scolarités"}</h3>
           <p className="mt-1 text-sm text-slate-600">{showcase ? "Choisissez une rentrée et envoyez votre demande, avec ou sans compte. Un conseiller 3M vérifie vos pièces puis dépose le dossier auprès de l'établissement." : `Choisissez jusqu'à ${MAX_ACTIVE_STUDY_APPLICATIONS} vœux. Votre conseiller vérifie vos pièces puis dépose la candidature auprès de l'établissement.`}</p>
 
-          {applications.length > 0 ? (
-            <section className="mt-4" aria-label="Mes candidatures études" data-testid="study-my-applications">
-              <h4 className="text-sm font-black text-slate-950">Mes candidatures ({activeCount}/{MAX_ACTIVE_STUDY_APPLICATIONS} en cours)</h4>
-              <ul className="mt-2 space-y-2">
-                {applications.map((item) => (
-                  <li key={item.id} className="rounded-lg border border-slate-200 p-3 text-sm">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0"><p className="font-semibold text-slate-900">Vœu {item.rank} · {item.institutionName}</p><p className="text-xs text-slate-600">{item.programName} · {item.intakeLabel}</p></div>
-                      <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-900">{item.statusLabel}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-600">{item.next}</p>
-                    {(item.documents ?? []).length > 0 ? (
-                      <div className="mt-2 rounded-md bg-slate-50 p-2 text-xs" data-testid={`study-application-documents-${item.id}`}>
-                        <p className="font-bold text-slate-900">Pièces exigées pour ce programme</p>
-                        <ul className="mt-1 space-y-0.5">
-                          {item.documents.map((doc) => <li key={`${doc.kind}-${doc.label}`} className="flex flex-wrap justify-between gap-2"><span className="text-slate-700">{doc.label}{doc.required ? "" : " (facultative)"}</span><span className={`font-semibold ${CANDIDATE_STATE_TONE[doc.state]}`}>{CANDIDATE_STATE_LABEL[doc.state]}</span></li>)}
-                        </ul>
-                        {item.documents.some((doc) => doc.required && (doc.state === "missing" || doc.state === "rejected")) ? <p className="mt-1 text-amber-900">Déposez les pièces « À fournir » dans <a className="font-bold underline" href="/mon-espace?section=documents">Mes documents</a>, ou envoyez-les à votre conseiller sur WhatsApp.</p> : null}
-                      </div>
-                    ) : null}
-                    {item.canWithdraw ? <Button type="button" variant="ghost" size="sm" className="mt-1 h-auto px-0 text-xs text-rose-700" onClick={() => withdraw.mutate({ applicationId: item.id })} disabled={withdraw.isPending}>Retirer cette candidature</Button> : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {applications.length > 0 && props.showMyApplications !== false ? (
+            <MyStudyApplicationsList applications={applications} onWithdraw={(applicationId) => withdraw.mutate({ applicationId })} withdrawing={withdraw.isPending} />
           ) : null}
 
           {schools.isLoading ? <p className="mt-4 text-sm text-slate-600" role="status">Chargement des écoles…</p> : null}

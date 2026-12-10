@@ -17,6 +17,7 @@ const ENGLISH_TO_FRENCH_PATHS: Record<string, string> = {
   "/en/verify-an-agency": "/verifier-une-agence",
   "/en/hire-african-talent": "/recruter-des-talents-africains",
   "/en/partners": "/partenaires",
+  "/en/partner-universities": "/universites-partenaires",
 };
 
 /** Page française correspondante (repli : l'annuaire des procédures pour une procédure, sinon l'accueil). */

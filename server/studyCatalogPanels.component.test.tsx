@@ -13,11 +13,13 @@ const state = vi.hoisted(() => ({
   apply: vi.fn(),
   withdraw: vi.fn(),
   setStatus: vi.fn(),
+  direct: [] as any[],
+  convert: vi.fn(),
 }));
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
-    useUtils: () => ({ studyCatalog: { myApplications: { invalidate: vi.fn() }, adminTree: { invalidate: vi.fn() }, adminApplications: { invalidate: vi.fn() } }, universityPartnership: { adminList: { invalidate: vi.fn() } } }),
+    useUtils: () => ({ studyCatalog: { myApplications: { invalidate: vi.fn() }, adminTree: { invalidate: vi.fn() }, adminApplications: { invalidate: vi.fn() }, adminDirectAdmissionRequests: { invalidate: vi.fn() } }, universityPartnership: { adminList: { invalidate: vi.fn() } } }),
     evaluation: { uploadSupportingDocument: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) } },
     universityPartnership: {
       adminList: { useQuery: () => ({ data: [], isLoading: false }) },
@@ -28,7 +30,8 @@ vi.mock("@/lib/trpc", () => ({
       schools: { useQuery: () => state.schools },
       partnerShowcase: { useQuery: () => ({ data: [], isLoading: false }) },
       requestAdmissionDirect: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
-      adminDirectAdmissionRequests: { useQuery: () => ({ data: [], isLoading: false }) },
+      adminDirectAdmissionRequests: { useQuery: () => ({ data: state.direct, isLoading: false }) },
+      adminConvertAdmissionRequest: { useMutation: () => ({ mutate: state.convert, isPending: false }) },
       myApplications: { useQuery: () => state.mine },
       applyToIntake: { useMutation: () => ({ mutate: state.apply, isPending: false }) },
       withdraw: { useMutation: () => ({ mutate: state.withdraw, isPending: false }) },
@@ -131,6 +134,21 @@ describe("études côté administration : file des candidatures et catalogue", (
     expect(block.textContent).toMatch(/Automne 2027/);
     expect(block.textContent).toMatch(/source : Grille tarifaire de l'établissement/);
     expect(block.textContent).toMatch(/12\s500 EUR/);
+  });
+
+  it("demande sans compte : propose d'ouvrir la candidature suivie seulement quand un compte existe avec la même adresse", () => {
+    const base = { candidateRef: "evaluation_1", dossierCode: "3M-X", email: "a@exemple.org", phone: "+237600000000", educationLevel: "Licence", city: null, status: "pending", target: "Université exemple · Master · Automne 2027", documentTypes: [], missingRequired: [], createdAt: null };
+    state.direct = [
+      { ...base, evaluationId: 1, fullName: "Sans Compte", accountCandidateId: null, trackedApplication: null },
+      { ...base, evaluationId: 2, fullName: "Avec Compte", accountCandidateId: 9, trackedApplication: null },
+      { ...base, evaluationId: 3, fullName: "Déjà Suivi", accountCandidateId: 10, trackedApplication: { id: 44, status: "agency_review", statusLabel: "Pièces en vérification" } },
+    ];
+    render(<AdminStudyCatalog sessionToken={"t".repeat(30)} />);
+    expect(screen.getByTestId("direct-request-tracking-1").textContent).toMatch(/Pas encore de compte/);
+    expect(screen.getByTestId("direct-request-tracking-3").textContent).toMatch(/Candidature suivie n° 44 · Pièces en vérification/);
+    fireEvent.click(screen.getByTestId("direct-request-convert-2"));
+    expect(state.convert).toHaveBeenCalledWith({ sessionToken: "t".repeat(30), evaluationId: 2 });
+    state.direct = [];
   });
 
   it("relaie le message du serveur quand la migration 0088 n'est pas appliquée", () => {

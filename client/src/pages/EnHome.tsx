@@ -118,6 +118,14 @@ export default function EnHome() {
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-blue-700">Become a partner <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
         </a>
+        <a href="/en/partner-universities" className="premium-surface card-lift mt-4 flex flex-col gap-3 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="en-home-universities">
+          <span>
+            <span className="block text-xs font-black uppercase tracking-[0.16em] text-indigo-700">Universities, schools and institutes</span>
+            <span className="mt-1 block text-lg font-black text-slate-900">Recruit non-EU students from Central Africa with complete, checked files</span>
+            <span className="mt-1 block text-sm leading-6 text-slate-600">Documents verified before submission, required documents listed per programme, at most three active applications per candidate, follow-up up to the study visa.</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-blue-700">Partner with 3M <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+        </a>
       </section>
 
       <section aria-label="How it works" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8" data-testid="en-home-steps">

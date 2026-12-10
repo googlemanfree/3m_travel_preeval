@@ -501,6 +501,7 @@ function Router() {
       <Route path={"/offres-emploi/:slug"} component={JobOfferDetailPage} />
       {/* Corridor d'admission : vitrine des universités partenaires validées et demande de partenariat des établissements. */}
       <Route path={"/universites-partenaires"} component={UniversityPartners} />
+      <Route path={"/en/partner-universities"} component={UniversityPartners} />
       <Route path={"/blog"} component={Blog} />
       <Route path={"/blog/etudes/:slug"} component={StudyDestinationArticle} />
       <Route path={"/evisas"} component={EvisasAdvanced} />
