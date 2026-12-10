@@ -28,6 +28,11 @@ import { EVALUATION_CTA_HINT } from '@/components/PublicEvaluationCTA';
 import { proofFilterForProcedure } from '@/data/destinationGallery';
 import { setPageSeo } from '@/lib/pageSeo';
 import { resolvePublishedGuideSummary } from '@shared/publishedGuideSummaries';
+import { mergedFormationSlugForProcedure, procedurePagePath } from '@shared/procedurePageRedirects';
+import { getDestination20 } from '@/data/destinations20';
+import { DESTINATION_OFFICIAL_SOURCES } from '@/data/destinationOfficialSources';
+import { getFormationFaqItems } from '@/data/formationFaq';
+import { FormationTravailHighlights } from '@/components/FormationTravailHighlights';
 
 import { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
@@ -184,12 +189,16 @@ export default function CountryDetailPage() {
     ? [
         ...PUBLIC_DESTINATION_DETAILS
           .filter((detail) => siblingKey(detail.procedure.name) === siblingKey(country.name) && detail.procedure.id !== country.id)
-          .map((detail) => ({ href: `/procedures/${detail.procedure.id}`, label: `${siblingTypeLabel[detail.procedure.visaType] ?? detail.procedure.visaType} — ${detail.procedure.name}` })),
+          .map((detail) => ({ href: procedurePagePath(detail.procedure.id), label: `${siblingTypeLabel[detail.procedure.visaType] ?? detail.procedure.visaType} — ${detail.procedure.name}` })),
         ...evisasDatabaseComplete
           .filter((entry) => siblingKey(entry.country) === siblingKey(country.name))
           .map((entry) => ({ href: `/evisa/${entry.id}`, label: `e-Visa — ${entry.country}` })),
       ]
     : [];
+  // Ancienne fiche « formation & travail » fusionnée dans cette fiche travail (/procedures/france → /procedures/france-travail).
+  const mergedFormationSlug = locale === 'fr' ? mergedFormationSlugForProcedure(country.id) : undefined;
+  const formationDestination = mergedFormationSlug ? getDestination20(mergedFormationSlug) : undefined;
+  const formationFaqItems = formationDestination ? getFormationFaqItems(formationDestination, DESTINATION_OFFICIAL_SOURCES[formationDestination.slug] ?? []) : [];
   const displayCost = verifiedFee?.costLabel ?? country.cost;
   const displayDelay = verifiedFee?.delayLabel ?? country.processingTime;
 
@@ -601,6 +610,8 @@ export default function CountryDetailPage() {
               </div>
             </Card>
 
+            {formationDestination ? <FormationTravailHighlights destination={formationDestination} /> : null}
+
             {/* Parcours complet : étapes, pièces, coûts, délais, erreurs, après-décision, rôle de 3M */}
             <ProcedureBlueprint
               countryName={country.name}
@@ -618,7 +629,7 @@ export default function CountryDetailPage() {
                 <HelpCircle className="w-6 h-6 text-blue-700" /> {L.faqTitle}
               </h2>
               <Accordion type="single" collapsible className="mt-2">
-                {getProcedureFaqItems(country, locale).map((item, idx) => (
+                {[...getProcedureFaqItems(country, locale), ...formationFaqItems].map((item, idx) => (
                   <AccordionItem key={idx} value={`faq-${idx}`}>
                     <AccordionTrigger className="text-left font-semibold text-slate-900">{item.question}</AccordionTrigger>
                     <AccordionContent className="text-slate-600 leading-relaxed">{item.answer}</AccordionContent>

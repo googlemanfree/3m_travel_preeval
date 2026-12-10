@@ -336,7 +336,7 @@ export default function ProcedureResourceGuide() {
               </p>
             </div>
             <a
-              href="/procedures/luxembourg-travail"
+              href="/procedures/luxembourg"
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
               Fiche Luxembourg travail <ExternalLink className="h-3.5 w-3.5" />

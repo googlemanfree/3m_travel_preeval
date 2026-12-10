@@ -145,8 +145,8 @@ export default function VisaEtudes() {
           { slug: "france", flag: "🇫🇷", label: "France", href: "/etudes" },
           { slug: "allemagne", flag: "🇩🇪", label: "Allemagne", href: "/procedures/allemagne-formation" },
           { slug: "belgique", flag: "🇧🇪", label: "Belgique", href: "/procedures/belgique" },
-          { slug: "royaume-uni", flag: "🇬🇧", label: "Royaume-Uni", href: "/procedures/royaume-uni" },
-          { slug: "irlande", flag: "🇮🇪", label: "Irlande", href: "/procedures/irlande" },
+          { slug: "royaume-uni", flag: "🇬🇧", label: "Royaume-Uni", href: "/procedures/royaume-uni-etudes" },
+          { slug: "irlande", flag: "🇮🇪", label: "Irlande", href: "/procedures/irlande-travail" },
         ]}
         className="border-b border-slate-200/60 bg-white/50"
       />

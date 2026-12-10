@@ -18,7 +18,8 @@ const routedSlugs = Array.from(app.matchAll(/<DestinationFormationPage slug="([a
 
 describe("pages de destination : sources officielles", () => {
   it("chaque destination servie par la page générique a au moins une source officielle", () => {
-    expect(routedSlugs.length).toBeGreaterThanOrEqual(15);
+    // 13 fiches ont été fusionnées dans leur fiche travail (shared/procedurePageRedirects.ts) : il en reste 5.
+    expect(routedSlugs.length).toBeGreaterThanOrEqual(5);
     for (const slug of routedSlugs) {
       expect(DESTINATIONS_20.some((destination) => destination.slug === slug), slug).toBe(true);
       expect(DESTINATION_OFFICIAL_SOURCES[slug]?.length, slug).toBeGreaterThanOrEqual(1);

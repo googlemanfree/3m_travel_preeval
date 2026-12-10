@@ -5,13 +5,15 @@ import {
   getPublicDestinationDetail,
   getPublicDestinationPath,
 } from '../client/src/lib/publicDestinationCatalog';
+import { procedurePagePath } from '../shared/procedurePageRedirects';
 
 describe('catalogue public des procédures', () => {
   it('expose une route canonique et une date de mise à jour pour chaque destination', () => {
     expect(PUBLIC_DESTINATION_PAGE_COUNT).toBeGreaterThanOrEqual(107);
 
     for (const detail of PUBLIC_DESTINATION_DETAILS) {
-      expect(getPublicDestinationPath(detail.procedure.id)).toBe(`/procedures/${detail.procedure.id}`);
+      // Fiche regroupée (luxembourg-travail) : la route publique est la page conservée.
+      expect(getPublicDestinationPath(detail.procedure.id)).toBe(procedurePagePath(detail.procedure.id));
       expect(getPublicDestinationDetail(detail.procedure.name)?.lastUpdatedAt).toBeTruthy();
     }
   });

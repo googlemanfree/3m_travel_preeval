@@ -27,6 +27,7 @@ import { PRERENDER_SNAPSHOTS } from "./prerenderSnapshots.generated";
 import { getCataloguedDestinationImage } from "../client/src/data/premiumVisuals";
 import { getDestination20 } from "../client/src/data/destinations20";
 import { getFormationFaqItems } from "../client/src/data/formationFaq";
+import { mergedFormationSlugForProcedure, procedurePagePath, REDIRECTED_PROCEDURE_IDS } from "../shared/procedurePageRedirects";
 import { DESTINATION_OFFICIAL_SOURCES } from "../client/src/data/destinationOfficialSources";
 import { getServiceVisual } from "../client/src/data/premiumVisuals";
 import {
@@ -259,7 +260,8 @@ if (EN_COMMERCIAL_PAGES_VALIDATED) {
 for (const detail of PUBLIC_DESTINATION_DETAILS) {
   const englishContent = getEnglishContentByFrId(detail.procedure.id);
   if (!englishContent) continue;
-  const frPath = `/procedures/${detail.procedure.id}`;
+  // Fiche regroupée (luxembourg-travail → /procedures/luxembourg) : la version anglaise pointe vers la page conservée.
+  const frPath = procedurePagePath(detail.procedure.id);
   const enPath = `/en/procedures/${englishContent.enSlug}`;
   HREFLANG_PAIRS[frPath] = enPath;
   HREFLANG_PAIRS[enPath] = frPath;
@@ -286,15 +288,13 @@ const GUIDE_PAGES: Record<string, PublicMeta> = {
 };
 
 /**
- * Fiches « formation & travail qualifié » (DestinationFormationPage dans
- * client/src/App.tsx). Sans entrée dédiée, le pré-rendu leur donnait le titre et
- * la description de la fiche travail générique (/procedures/france =
- * « Visa France — Travail », comme /procedures/france-travail) : Google voyait
- * deux pages identiques. Titre et description reprennent ceux de la page affichée.
+ * Fiches « formation & travail qualifié » encore servies par DestinationFormationPage
+ * (client/src/App.tsx) : uniquement les destinations sans fiche procédure travail.
+ * Les autres ont été fusionnées dans /procedures/<pays>-travail et redirigent en 301
+ * (shared/procedurePageRedirects.ts). Titre et description reprennent ceux de la page affichée.
  */
 export const FORMATION_PAGE_SLUGS = [
-  "pays-bas", "belgique", "france", "royaume-uni", "irlande", "portugal", "espagne", "italie", "pologne",
-  "malte", "norvege", "australie", "nouvelle-zelande", "emirats", "qatar", "arabie-saoudite", "coree-du-sud", "japon",
+  "belgique", "emirats", "arabie-saoudite", "coree-du-sud", "japon",
 ] as const;
 
 const FORMATION_PAGES: Record<string, PublicMeta> = Object.fromEntries(
@@ -781,7 +781,10 @@ export function getIndexablePublicPaths() {
   const staticPaths = Object.entries(PUBLIC_PAGES)
     .filter(([, meta]) => !meta.noindex)
     .map(([path]) => path);
-  const destinationPaths = PUBLIC_DESTINATION_DETAILS.map((detail) => `/procedures/${detail.procedure.id}`);
+  // Une fiche regroupée sur une autre adresse (redirection 301) n'entre pas dans le plan du site.
+  const destinationPaths = PUBLIC_DESTINATION_DETAILS
+    .filter((detail) => !REDIRECTED_PROCEDURE_IDS.includes(detail.procedure.id))
+    .map((detail) => `/procedures/${detail.procedure.id}`);
   const englishProcedurePaths = PUBLIC_DESTINATION_DETAILS
     .map((detail) => getEnglishContentByFrId(detail.procedure.id))
     .filter((entry): entry is ProcedureEnglishContent => Boolean(entry))
@@ -860,18 +863,24 @@ export function composePublicPrerender(template: string, url: string) {
     noindex: privatePath || unknown,
   };
   // Une variante courte de fiche procédure (/procedures/france) se déclare
-  // toujours comme copie de l’identifiant officiel (/procedures/france-travail).
+  // toujours comme copie de l’identifiant officiel (/procedures/france-travail),
+  // ou de la page conservée quand la fiche a été regroupée (luxembourg-travail → luxembourg).
   // Une offre dont le titre a changé garde sa référence : l'ancienne adresse se déclare copie de l'adresse actuelle.
   const canonicalPath = jobOfferPage
     ? jobOfferPage.path
     : !isEnPath && procedureDetail && /^\/(?:procedures|destinations)\//.test(path)
-      ? `/procedures/${procedureDetail.procedure.id}`
+      ? procedurePagePath(procedureDetail.procedure.id)
       : path;
   const canonical = `${ORIGIN}${canonicalPath}`;
   // Fiches « formation & travail » : FAQ issue des données publiées (même source que la page affichée).
   const formationSlug = path.match(/^\/procedures\/([^/]+)$/)?.[1];
   const formationDestination = formationSlug && (FORMATION_PAGE_SLUGS as readonly string[]).includes(formationSlug) ? getDestination20(formationSlug) : undefined;
   const formationFaq = formationDestination ? getFormationFaqItems(formationDestination, DESTINATION_OFFICIAL_SOURCES[formationDestination.slug] ?? []) : undefined;
+  // Fiche travail qui a absorbé l’ancienne fiche formation (/procedures/france → /procedures/france-travail) :
+  // elle publie aussi son contenu propre et sa FAQ, comme la page affichée (FormationTravailHighlights).
+  const mergedFormationSlug = !isEnPath && procedureDetail ? mergedFormationSlugForProcedure(procedureDetail.procedure.id) : undefined;
+  const mergedFormationDestination = mergedFormationSlug ? getDestination20(mergedFormationSlug) : undefined;
+  const mergedFormationFaq = mergedFormationDestination ? getFormationFaqItems(mergedFormationDestination, DESTINATION_OFFICIAL_SOURCES[mergedFormationDestination.slug] ?? []) : [];
   // Le chemin vient de l’URL demandée : le JSON-LD l’échappe déjà, pas les attributs HTML.
   const canonicalAttr = esc(canonical);
   const isAboutPage = path === "/about";
@@ -1069,7 +1078,7 @@ export function composePublicPrerender(template: string, url: string) {
         ] }
       : procedurePage && procedureDetail && faqProcedureInput
         ? { "@context": "https://schema.org", "@graph": [
-            { "@type": "FAQPage", mainEntity: getProcedureFaqItems(faqProcedureInput, isEnPath ? "en" : "fr").map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) },
+            { "@type": "FAQPage", mainEntity: [...getProcedureFaqItems(faqProcedureInput, isEnPath ? "en" : "fr"), ...mergedFormationFaq].map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) },
             LOCAL_BUSINESS_STRUCTURED_DATA,
             breadcrumb,
           ] }
@@ -1150,8 +1159,12 @@ export function composePublicPrerender(template: string, url: string) {
       ? `<p><a href="${esc(consular.officialPortalUrl)}" target="_blank" rel="noopener noreferrer">${esc(consular.officialPortalLabel || "Consulter le portail institutionnel")}</a></p>`
       : `<p>Le portail institutionnel associé est en cours de vérification. Ne transmettez aucun paiement ou document à un tiers sans contrôle préalable.</p>`;
     const institutionalSection = institutionalSource ? `<h2>Repères institutionnels</h2>${institutionalSource.preparationPoints.length ? `<ul>${institutionalSource.preparationPoints.map((point) => `<li>${esc(point)}</li>`).join("")}</ul>` : ""}<p>${esc(institutionalSource.caveat)}</p><p><a href="${esc(institutionalSource.officialUrl)}" target="_blank" rel="noopener noreferrer">${esc(institutionalSource.sourceTitle)}</a> · Dernière vérification de la source : ${esc(institutionalSource.consultedOn)}.</p>` : "";
-    const faqSection = `<section aria-labelledby="seo-procedure-faq"><h2 id="seo-procedure-faq">Questions fréquentes</h2><dl>${getProcedureFaqItems(procedure).map((item) => `<div><dt>${esc(item.question)}</dt><dd>${esc(item.answer)}</dd></div>`).join("")}</dl></section>`;
-    return `<section aria-label="Détails de la procédure"><h2>Procédure ${esc(procedure.name)} — préparer votre dossier</h2><p>${esc(procedure.detailedDescription)}</p><h2>Étapes de préparation</h2><ol>${steps}</ol><h2>Documents à préparer</h2><ul>${documents}</ul>${institutionalSection}<h2>Guides et sources associés</h2>${guides || primaryGuide ? `<ul>${primaryGuide}${guides}</ul>` : "<p>Le guide détaillé est en cours de consolidation ; consultez le portail institutionnel lorsqu’il est vérifié.</p>"}${officialPortal}${faqSection}<p>Identification légale : ${LEGAL}</p><p>Les exigences applicables, les délais et les décisions relèvent des autorités et partenaires compétents ; ils sont à confirmer avant toute démarche.</p><p><a href="/?project=${projectQuery}&amp;destination=${encodeURIComponent(procedure.id)}#evaluation-multi">Commencer l’évaluation protégée</a> · <a href="/procedures">Retourner à l’annuaire</a> · <a href="/contact">Contacter 3M TRAVEL AGENCY</a></p></section>`;
+    const formation = mergedFormationDestination;
+    const formationSection = formation
+      ? `<section aria-label="Formation et travail qualifié"><h2>Formation et travail qualifié — ${esc(formation.name)}</h2><p>${esc(formation.dispositif)}</p><ul><li><strong>Secteurs porteurs :</strong> ${esc(formation.secteurs.join(", "))}</li><li><strong>Visa / dispositif :</strong> ${esc(formation.visa)}</li>${formation.langue ? `<li><strong>Langue :</strong> ${esc(formation.langue)}</li>` : ""}</ul>${formation.etapesCles ? `<h3>Étapes clés</h3><p>${esc(formation.etapesCles)}</p>` : ""}${formation.pointFort ? `<p><strong>Point fort — </strong>${esc(formation.pointFort)}</p>` : ""}${formation.pointVigilance ? `<p><strong>Point de vigilance — </strong>${esc(formation.pointVigilance)}</p>` : ""}</section>`
+      : "";
+    const faqSection = `<section aria-labelledby="seo-procedure-faq"><h2 id="seo-procedure-faq">Questions fréquentes</h2><dl>${[...getProcedureFaqItems(procedure), ...mergedFormationFaq].map((item) => `<div><dt>${esc(item.question)}</dt><dd>${esc(item.answer)}</dd></div>`).join("")}</dl></section>`;
+    return `<section aria-label="Détails de la procédure"><h2>Procédure ${esc(procedure.name)} — préparer votre dossier</h2><p>${esc(procedure.detailedDescription)}</p><h2>Étapes de préparation</h2><ol>${steps}</ol><h2>Documents à préparer</h2><ul>${documents}</ul>${formationSection}${institutionalSection}<h2>Guides et sources associés</h2>${guides || primaryGuide ? `<ul>${primaryGuide}${guides}</ul>` : "<p>Le guide détaillé est en cours de consolidation ; consultez le portail institutionnel lorsqu’il est vérifié.</p>"}${officialPortal}${faqSection}<p>Identification légale : ${LEGAL}</p><p>Les exigences applicables, les délais et les décisions relèvent des autorités et partenaires compétents ; ils sont à confirmer avant toute démarche.</p><p><a href="/?project=${projectQuery}&amp;destination=${encodeURIComponent(procedure.id)}#evaluation-multi">Commencer l’évaluation protégée</a> · <a href="/procedures">Retourner à l’annuaire</a> · <a href="/contact">Contacter 3M TRAVEL AGENCY</a></p></section>`;
   })() : "";
   const procedureFaqFallback = path === "/procedures" ? `<section aria-labelledby="seo-procedures-faq"><h2 id="seo-procedures-faq">Questions fréquentes</h2><dl>${PUBLIC_FAQ_ITEMS.map((item) => `<div><dt>${esc(item.question)}</dt><dd>${esc(item.answer)}</dd></div>`).join("")}</dl></section><p>Identification légale : ${LEGAL}</p>` : "";
   const routeContent = routeSpecificPrerender(path);

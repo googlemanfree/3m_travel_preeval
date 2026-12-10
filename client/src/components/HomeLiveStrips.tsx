@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { procedures107Complete } from "@/data/procedures107Complete";
 import { PROOF_CATEGORY_LABELS, PROOF_PHOTOS } from "@/data/proofPhotos";
 import { LiveMarquee, type MarqueeItem } from "@/components/LiveMarquee";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 /** Parcours les plus demandés, placés en tête du bandeau (mêmes liens que la grille « parcours les plus demandés »). */
 const PRIORITY_PROCEDURES = [
@@ -35,7 +36,7 @@ export function buildProcedureStrip(limit = PROCEDURE_STRIP_LIMIT): ProcedureStr
   };
   PRIORITY_PROCEDURES.forEach((entry) => push({ ...entry, kind: { ...entry.kind } }));
   for (const country of procedures107Complete) {
-    push({ href: `/procedures/${country.id}`, flag: country.flag, name: country.name, kind: { ...KIND_LABELS[country.visaType] } });
+    push({ href: procedurePagePath(country.id), flag: country.flag, name: country.name, kind: { ...KIND_LABELS[country.visaType] } });
   }
   return entries;
 }

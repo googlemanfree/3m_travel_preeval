@@ -14,6 +14,7 @@ import {
 } from '@/data/corridorComparisonPacks';
 import { setPageSeo } from '@/lib/pageSeo';
 import { toast } from 'sonner';
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 export default function CountryComparisonPage() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
@@ -477,7 +478,7 @@ export default function CountryComparisonPage() {
 
                     {/* Actions */}
                     <div className="space-y-2 pt-5 mt-5 border-t border-slate-100">
-                      <a href={`/procedures/${country.id}`} className="block">
+                      <a href={procedurePagePath(country.id)} className="block">
                         <Button variant="outline" className="w-full border-blue-600 text-blue-700 hover:bg-blue-50 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
                           <ExternalLink className="w-3.5 h-3.5" /> Voir la page complète
                         </Button>

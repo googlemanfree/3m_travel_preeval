@@ -349,25 +349,26 @@ function Router() {
       <Route path="/procedures/canada">{() => <Redirect to="/canada" />}</Route>
       <Route path="/procedures/schengen">{() => <Redirect to="/schengen" />}</Route>
       <Route path={"/procedures/luxembourg"} component={ProcedureLuxembourg} />
+      <Route path="/procedures/luxembourg-travail">{() => <Redirect to="/procedures/luxembourg" />}</Route>
       <Route path={"/procedures/allemagne-formation"} component={ProcedureAllemagneFormation} />
       <Route path={"/procedures/autriche-formation"} component={ProcedureAutricheSuisseFormation} />
       <Route path={"/procedures/suisse-formation"} component={ProcedureAutricheSuisseFormation} />
       <Route path="/destinations" component={DestinationsHub} />
-      <Route path="/procedures/pays-bas">{() => <DestinationFormationPage slug="pays-bas" />}</Route>
+      <Route path="/procedures/pays-bas">{() => <Redirect to="/procedures/pays-bas-travail" />}</Route>
       <Route path="/procedures/belgique">{() => <DestinationFormationPage slug="belgique" />}</Route>
-      <Route path="/procedures/france">{() => <DestinationFormationPage slug="france" />}</Route>
-      <Route path="/procedures/royaume-uni">{() => <DestinationFormationPage slug="royaume-uni" />}</Route>
-      <Route path="/procedures/irlande">{() => <DestinationFormationPage slug="irlande" />}</Route>
-      <Route path="/procedures/portugal">{() => <DestinationFormationPage slug="portugal" />}</Route>
-      <Route path="/procedures/espagne">{() => <DestinationFormationPage slug="espagne" />}</Route>
-      <Route path="/procedures/italie">{() => <DestinationFormationPage slug="italie" />}</Route>
-      <Route path="/procedures/pologne">{() => <DestinationFormationPage slug="pologne" />}</Route>
-      <Route path="/procedures/malte">{() => <DestinationFormationPage slug="malte" />}</Route>
-      <Route path="/procedures/norvege">{() => <DestinationFormationPage slug="norvege" />}</Route>
-      <Route path="/procedures/australie">{() => <DestinationFormationPage slug="australie" />}</Route>
-      <Route path="/procedures/nouvelle-zelande">{() => <DestinationFormationPage slug="nouvelle-zelande" />}</Route>
+      <Route path="/procedures/france">{() => <Redirect to="/procedures/france-travail" />}</Route>
+      <Route path="/procedures/royaume-uni">{() => <Redirect to="/procedures/royaume-uni-travail" />}</Route>
+      <Route path="/procedures/irlande">{() => <Redirect to="/procedures/irlande-travail" />}</Route>
+      <Route path="/procedures/portugal">{() => <Redirect to="/procedures/portugal-travail" />}</Route>
+      <Route path="/procedures/espagne">{() => <Redirect to="/procedures/espagne-travail" />}</Route>
+      <Route path="/procedures/italie">{() => <Redirect to="/procedures/italie-travail" />}</Route>
+      <Route path="/procedures/pologne">{() => <Redirect to="/procedures/pologne-travail" />}</Route>
+      <Route path="/procedures/malte">{() => <Redirect to="/procedures/malte-travail" />}</Route>
+      <Route path="/procedures/norvege">{() => <Redirect to="/procedures/norvege-travail" />}</Route>
+      <Route path="/procedures/australie">{() => <Redirect to="/procedures/australie-travail" />}</Route>
+      <Route path="/procedures/nouvelle-zelande">{() => <Redirect to="/procedures/nouvelle-zelande-travail" />}</Route>
       <Route path="/procedures/emirats">{() => <DestinationFormationPage slug="emirats" />}</Route>
-      <Route path="/procedures/qatar">{() => <DestinationFormationPage slug="qatar" />}</Route>
+      <Route path="/procedures/qatar">{() => <Redirect to="/procedures/qatar-travail" />}</Route>
       <Route path="/procedures/arabie-saoudite">{() => <DestinationFormationPage slug="arabie-saoudite" />}</Route>
       <Route path="/procedures/coree-du-sud">{() => <DestinationFormationPage slug="coree-du-sud" />}</Route>
       <Route path="/procedures/japon">{() => <DestinationFormationPage slug="japon" />}</Route>

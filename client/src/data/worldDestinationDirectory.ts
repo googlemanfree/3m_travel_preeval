@@ -10,6 +10,7 @@ import {
 } from "@shared/candidateDestinationOptions";
 import { getPublicDestinationDetail } from "@/lib/publicDestinationCatalog";
 import { normalizeDestinationSlug } from "@/data/premiumVisuals";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 
 export const WORLD_DESTINATION_REGION_ORDER = DESTINATION_REGIONS;
 
@@ -25,7 +26,7 @@ function resolveHref(option: CandidateDestinationOption): { href: string; hasPro
   }
   const detail = getPublicDestinationDetail(option.name);
   if (detail) {
-    return { href: `/procedures/${detail.procedure.id}`, hasProcedurePage: true };
+    return { href: procedurePagePath(detail.procedure.id), hasProcedurePage: true };
   }
   if (option.hasGuide) {
     return {

@@ -22,6 +22,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { adminContent: { publicUpdates: { useQuery
 import HomeLiveStrips, { PROCEDURE_STRIP_LIMIT, buildProcedureStrip, buildProofStrip } from "@/components/HomeLiveStrips";
 import { LiveMarquee, marqueeDuration } from "@/components/LiveMarquee";
 import { procedures107Complete } from "@/data/procedures107Complete";
+import { procedurePagePath } from "../shared/procedurePageRedirects";
 
 const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
@@ -96,7 +97,8 @@ describe("contenu des trois bandeaux", () => {
     expect(strip.length).toBe(PROCEDURE_STRIP_LIMIT);
     expect(strip[0].href).toBe("/procedures/canada-travail");
     expect(new Set(strip.map((entry) => entry.href)).size).toBe(strip.length);
-    const catalogueIds = new Set(procedures107Complete.map((country) => `/procedures/${country.id}`));
+    // Une fiche regroupée (luxembourg-travail) pointe directement vers la page conservée.
+    const catalogueIds = new Set(procedures107Complete.map((country) => procedurePagePath(country.id)));
     const priority = new Set(["/procedures/canada-travail", "/procedures/canada-etudes", "/procedures/france-etudes", "/procedures/allemagne-travail"]);
     for (const entry of strip) expect(priority.has(entry.href) || catalogueIds.has(entry.href), entry.href).toBe(true);
   });

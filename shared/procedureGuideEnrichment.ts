@@ -6,6 +6,7 @@
 import { procedures107Complete } from "../client/src/data/procedures107Complete";
 import { OFFICIAL_SOURCE_CATALOG } from "./officialSourceCatalog";
 import { getAllResources, type PdfResource } from "./pdfResources";
+import { procedurePagePath } from "./procedurePageRedirects";
 
 const fold = (value: string | null | undefined) =>
   (value || "")
@@ -58,12 +59,12 @@ function findProcedureForResource(resource: PdfResource): { id: string; path: st
           : null;
   if (!kind) {
     const any = procedures107Complete.find((item) => fold(item.name) === country);
-    return any ? { id: any.id, path: `/procedures/${any.id}` } : null;
+    return any ? { id: any.id, path: procedurePagePath(any.id) } : null;
   }
   const match = procedures107Complete.find(
     (item) => fold(item.name) === country && item.visaType === kind,
   );
-  return match ? { id: match.id, path: `/procedures/${match.id}` } : null;
+  return match ? { id: match.id, path: procedurePagePath(match.id) } : null;
 }
 
 function officialRecordForCountry(country: string) {
