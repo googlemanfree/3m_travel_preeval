@@ -1,3 +1,4 @@
+import type { MessageTemplateScope } from "@shared/messageTemplateScopes";
 import { useEffect, useRef, useState } from "react";
 import { Bold, BookOpenText, Eraser, Eye, Heading3, Italic, Link2, List, ListOrdered, Sparkles, Table2, Underline } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ type Props = {
   maxCharacters?: number;
   className?: string;
   sessionToken?: string;
-  templateScope?: "candidate_message" | "evaluation_message" | "general";
+  templateScope?: MessageTemplateScope;
   /** Valeurs du dossier ouvert : remplacent {{nom_complet}}, {{pieces_manquantes}}… à l'insertion d'un modèle. */
   variables?: MessageVariables;
 };

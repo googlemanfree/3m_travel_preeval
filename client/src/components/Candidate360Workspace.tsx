@@ -10,7 +10,7 @@ import AdminAgencyEvaluationsPanel from "@/components/AdminAgencyEvaluationsPane
 import { scrollBehavior } from "@/lib/motion";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  Bell, Briefcase, CalendarClock, CheckCircle2, ClipboardCheck, CreditCard, ExternalLink, Eye, FileCheck2, FileText,
+  Bell, Briefcase, Building2, CalendarClock, CheckCircle2, ClipboardCheck, CreditCard, ExternalLink, Eye, FileCheck2, FileText,
   FolderKanban, History, ImagePlus, KeyRound, Mail, MessageSquare, Plus, Printer, Save, Send, ShieldAlert, UserCheck, Loader2,
   ArrowRight, CircleAlert, Gauge, LockKeyhole, RefreshCw, Sparkles, TimerReset, Trash2, UserRoundCheck, Zap, Download, FileSpreadsheet, X,
 } from "lucide-react";
@@ -41,6 +41,7 @@ import DocumentTranslationsPanel from "@/components/DocumentTranslationsPanel";
 import { DocumentExplorer } from "@/components/DocumentExplorer";
 import AdminPassportIdentityCard from "@/components/AdminPassportIdentityCard";
 import DossierJournalPanel from "@/components/DossierJournalPanel";
+import PartnerMessageDialog from "@/components/PartnerMessageDialog";
 import { AdminPaymentLedgerPanel } from "@/components/AdminPaymentLedgerPanel";
 import { AdminDuplicateFilesNotice } from "@/components/AdminDocumentInsights";
 import AdminCandidateSummaryCard from "@/components/AdminCandidateSummaryCard";
@@ -260,6 +261,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
   const [customChecklistDocuments, setCustomChecklistDocuments] = useState("");
   const [outboundMessage, setOutboundMessage] = useState("");
   const [quickMessageOpen, setQuickMessageOpen] = useState(false);
+  const [partnerMessageOpen, setPartnerMessageOpen] = useState(false);
   const [quickMessageText, setQuickMessageText] = useState("");
   const [quickMessageEvisaId, setQuickMessageEvisaId] = useState("");
   const [quickMessageEvisaSnapshots, setQuickMessageEvisaSnapshots] = useState<EvisaMessageSnapshot[]>([]);
@@ -955,8 +957,13 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
           <Button className="bg-blue-700 hover:bg-blue-800 text-white shadow" onClick={() => setQuickMessageOpen(true)}>
             <Mail className="mr-2 h-4 w-4" /> Message & Notification instantanée
           </Button>
+          <Button variant="outline" className="border-blue-300 bg-white text-blue-900" onClick={() => setPartnerMessageOpen(true)} data-testid="open-partner-message">
+            <Building2 className="mr-2 h-4 w-4" /> Réponse employeur / université
+          </Button>
         </div>
       </div>
+
+      <PartnerMessageDialog open={partnerMessageOpen} onOpenChange={setPartnerMessageOpen} sessionToken={sessionToken} variables={messageVariables} />
 
       <Dialog open={quickMessageOpen} onOpenChange={setQuickMessageOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

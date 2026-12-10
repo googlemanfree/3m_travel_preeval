@@ -1,3 +1,4 @@
+import type { MessageTemplateScope } from "../../shared/messageTemplateScopes";
 import { invokeLLM, listLLMModels } from "../_core/llm";
 import { richTextToPlainText, sanitizeRichTextHtml } from "./richText";
 
@@ -8,7 +9,7 @@ function contentFrom(result: Awaited<ReturnType<typeof invokeLLM>>) {
   return typeof value === "string" ? value : value?.filter((part) => part.type === "text").map((part) => part.text).join("\n") || "";
 }
 
-export async function improveAdministrativeRichText(content: string, purpose: "candidate_message" | "evaluation_message" | "general"): Promise<RichTextImprovement> {
+export async function improveAdministrativeRichText(content: string, purpose: MessageTemplateScope): Promise<RichTextImprovement> {
   const currentHtml = sanitizeRichTextHtml(content);
   const currentText = richTextToPlainText(currentHtml);
   if (currentText.length < 3) throw new Error("Le texte à améliorer est trop court.");

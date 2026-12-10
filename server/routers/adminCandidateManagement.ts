@@ -2606,6 +2606,17 @@ export const adminCandidateManagementRouter = router({
     return { groups: groups.slice(0, 100), total: groups.length };
   }),
 
+  /** Score de complétude (pièces de la checklist pays + procédure déjà déposées) des dossiers de la page affichée. Lecture seule. */
+  listCompleteness: publicProcedure
+    .input(z.object({ refs: z.array(z.string().max(40)).max(100) }))
+    .query(async ({ input, ctx }) => {
+      await requireAdminSessionFromCookie(ctx.req.headers.cookie);
+      const db = await getDb();
+      if (!db) return {};
+      const { loadDossierCompleteness } = await import("../services/dossierCompletenessLoader");
+      return loadDossierCompleteness(db, input.refs);
+    }),
+
   /** Dernières relances WhatsApp des candidats affichés (journal partagé entre conseillers). */
   relanceLog: publicProcedure
     .input(z.object({ refs: z.array(z.string().max(40)).max(200) }))
@@ -2619,7 +2630,14 @@ export const adminCandidateManagementRouter = router({
 
   /** Note qu'une relance WhatsApp a été ouverte pour ce candidat (le message lui-même n'est pas conservé). */
   logRelance: publicProcedure
-    .input(z.object({ refs: z.array(z.string().max(40)).min(1).max(100), action: z.enum([...NEXT_ACTION_KEYS, "access_unused"]) }))
+    .input(z.object({
+      refs: z.array(z.string().max(40)).min(1).max(100),
+      action: z.enum([...NEXT_ACTION_KEYS, "access_unused", "missing_documents", "university_pending"]),
+      /** Canal de la relance : WhatsApp (lien ouvert par le conseiller) ou e-mail (envoyé par le serveur). */
+      channel: z.enum(["whatsapp", "email"]).default("whatsapp"),
+      /** Dossier dont le journal d'activité doit montrer la relance (ex. « account_7 » pour une candidature études « study_5 »). */
+      journalRef: z.string().regex(/^(online|agency|account)_\d{1,10}$/).optional(),
+    }))
     .mutation(async ({ input, ctx }) => {
       const admin = await requireAdminSessionFromCookie(ctx.req.headers.cookie);
       const db = await getDb();
@@ -2627,9 +2645,11 @@ export const adminCandidateManagementRouter = router({
       const { recordRelance, isValidCandidateRef } = await import("../services/candidateRelanceLog");
       const refs = Array.from(new Set(input.refs.filter(isValidCandidateRef)));
       const at = new Date().toISOString();
-      for (const ref of refs) await recordRelance(db, ref, { at, action: input.action, by: admin.email });
+      for (const ref of refs) await recordRelance(db, ref, { at, action: input.action, by: admin.email, channel: input.channel });
       const { recordAdminAuditFromContext } = await import("../services/adminAudit");
-      await recordAdminAuditFromContext(ctx as any, { adminAccountId: admin.id ?? null, adminEmail: admin.email, action: "candidate_whatsapp_relance", category: "access", resourceType: "candidate", resourceId: refs.length === 1 ? refs[0] : null, details: { count: refs.length, nextAction: input.action } } as any);
+      const auditAction = input.action === "university_pending" ? "university_followup_relance" : input.channel === "email" ? "candidate_email_relance" : "candidate_whatsapp_relance";
+      const resourceId = input.journalRef ?? (refs.length === 1 && !refs[0].startsWith("study_") ? refs[0] : null);
+      await recordAdminAuditFromContext(ctx as any, { adminAccountId: admin.id ?? null, adminEmail: admin.email, action: auditAction, category: "access", resourceType: "candidate", resourceId, details: { count: refs.length, nextAction: input.action, channel: input.channel } } as any);
       return { success: true, at, count: refs.length };
     }),
 

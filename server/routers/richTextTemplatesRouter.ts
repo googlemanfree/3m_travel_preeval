@@ -8,8 +8,10 @@ import { improveAdministrativeRichText } from "../services/richTextAssistant";
 import { richTextToPlainText, sanitizeRichTextHtml } from "../services/richText";
 import { requireValidAdminSession } from "./adminAuth";
 import { SHARED_BILINGUAL_TEMPLATES } from "../services/bilingualCommunicationTemplates";
+import { MESSAGE_TEMPLATE_SCOPES } from "../../shared/messageTemplateScopes";
+import { ensureTemplateScopes } from "../services/templateScopeGuard";
 
-const scopeSchema = z.enum(["candidate_message", "evaluation_message", "general"]);
+const scopeSchema = z.enum(MESSAGE_TEMPLATE_SCOPES);
 const languageSchema = z.enum(["fr", "en"]);
 
 const unsafeEvaluationTemplatePatterns = [
@@ -60,6 +62,7 @@ export const richTextTemplatesRouter = router({
     await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new Error("Base de données indisponible.");
+    await ensureTemplateScopes(db);
     const filters = [input.scope ? eq(adminTextTemplates.scope, input.scope) : undefined, input.language ? eq(adminTextTemplates.language, input.language) : undefined].filter(Boolean) as any[];
     const where = filters.length ? (filters.length === 1 ? filters[0] : and(...filters)) : undefined;
     return db.select().from(adminTextTemplates).where(where).orderBy(desc(adminTextTemplates.updatedAt)).limit(80);
@@ -69,6 +72,7 @@ export const richTextTemplatesRouter = router({
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new Error("Base de données indisponible.");
+    await ensureTemplateScopes(db);
     const contentHtml = sanitizeRichTextHtml(input.contentHtml);
     const contentText = richTextToPlainText(contentHtml);
     if (contentText.length < 3) throw new Error("Le modèle ne contient aucun texte exploitable.");
@@ -83,6 +87,7 @@ export const richTextTemplatesRouter = router({
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new Error("Base de données indisponible.");
+    await ensureTemplateScopes(db);
     const existing = (await db.select().from(adminTextTemplates).where(eq(adminTextTemplates.id, input.id)).limit(1))[0];
     if (!existing) throw new Error("Modèle introuvable.");
     const contentHtml = sanitizeRichTextHtml(input.contentHtml);
@@ -98,6 +103,7 @@ export const richTextTemplatesRouter = router({
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new Error("Base de données indisponible.");
+    await ensureTemplateScopes(db);
     const existing = await db.select({ name: adminTextTemplates.name, scope: adminTextTemplates.scope, language: adminTextTemplates.language }).from(adminTextTemplates).limit(500);
     const existingKeys = new Set(existing.map((template) => `${template.scope}:${template.language}:${template.name}`));
     const missing = SHARED_BILINGUAL_TEMPLATES.filter((template) => !existingKeys.has(`${template.scope}:${template.language}:${template.name}`));
@@ -112,6 +118,7 @@ export const richTextTemplatesRouter = router({
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new Error("Base de données indisponible.");
+    await ensureTemplateScopes(db);
     const existing = (await db.select().from(adminTextTemplates).where(eq(adminTextTemplates.id, input.id)).limit(1))[0];
     if (!existing) throw new Error("Modèle introuvable.");
     await db.delete(adminTextTemplates).where(eq(adminTextTemplates.id, existing.id));
