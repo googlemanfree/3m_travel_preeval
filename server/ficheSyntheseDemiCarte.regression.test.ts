@@ -90,6 +90,8 @@ describe("fiche de synthèse : demi-carte photo et rubriques par destinataire", 
     for (const id of ["summary-recipient", "summary-objective", "summary-recipient-missing"]) expect(card).toContain(`data-testid="${id}"`);
     expect(card).toContain("recipient: fields.recipient,");
     expect(card).toContain("summaryMissingForRecipient({");
-    expect(card).toContain("disabled={busy || !summaryOk || !data.pdfShareConsent}");
+    // La complétude par destinataire ne bloque jamais ; seul le contrôle des justificatifs (incohérence bloquante sans motif) peut bloquer.
+    expect(card).toContain("disabled={busy || !summaryOk || !data.pdfShareConsent || coherenceBlocked}");
+    expect(card).not.toMatch(/disabled=\{[^}]*missingForRecipient/);
   });
 });

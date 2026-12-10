@@ -52,6 +52,8 @@ import { listCandidateTranslationsForSummary } from "../services/documentTransla
 import { withTranslationMentions } from "../../shared/documentTranslation";
 import { summaryDownloads } from "../../drizzle/cvthequeSummaryAccessSchema";
 import { ensureSummaryAccessTables, recordSummaryDownload } from "../services/cvthequeSummaryAccessStore";
+import { loadCoherenceReport } from "../services/justificatifCoherenceStore";
+import { COHERENCE_OVERRIDE_MIN_CHARS, coherenceBlockingMessage, type CoherenceReport } from "../../shared/justificatifCoherence";
 
 const employerSessionHours = 24;
 export const hashToken = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -170,7 +172,28 @@ async function loadSummarySources(db: SummaryDb, candidateId: number) {
   const photoConsent = consent?.status === "granted" && Boolean(consent.photoShareConsent);
   const { portrait, photoId, portraitSource } = await loadSharedPortrait(db, candidate, photoConsent);
   const sourceFingerprint = fingerprintPlacementSources({ draft: base, fullName: candidate.fullName || "", photoConsent, photoId });
-  return { profile, candidate, consent, base, photoConsent, portrait, photoId, portraitSource, sourceFingerprint };
+  return { profile, candidate, consent, base, photoConsent, portrait, photoId, portraitSource, sourceFingerprint, evaluation: latestEvaluation };
+}
+
+/**
+ * Contrôle « informations déclarées ↔ justificatifs déposés » (règles déterministes, admin uniquement).
+ * Une panne du contrôle n'empêche jamais d'ouvrir la fiche : le rapport est alors absent (null).
+ */
+async function coherenceFor(db: SummaryDb, sources: { candidate: typeof candidates.$inferSelect; evaluation: typeof evaluations.$inferSelect | null }, draft: Pick<PlacementSummaryDraft, "experiences" | "education" | "experience" | "languages">): Promise<CoherenceReport | null> {
+  try {
+    return await loadCoherenceReport(db, { candidate: sources.candidate, evaluation: sources.evaluation, draft });
+  } catch (error) {
+    logger.warn("[placementSummary] contrôle des justificatifs indisponible", { candidateId: sources.candidate.id, error: error instanceof Error ? error.message : String(error) });
+    return null;
+  }
+}
+
+/** Alerte bloquante sans motif de levée suffisant : la validation ou la transmission est refusée. */
+function assertCoherenceOrOverride(report: CoherenceReport | null, override: string | undefined) {
+  if (!report || report.counts.blocking === 0) return null;
+  const reason = (override ?? "").trim();
+  if (reason.length < COHERENCE_OVERRIDE_MIN_CHARS) throw new TRPCError({ code: "PRECONDITION_FAILED", message: coherenceBlockingMessage(report) });
+  return `Contrôle des justificatifs : ${report.counts.blocking} alerte(s) bloquante(s) levée(s) après vérification — ${reason}`;
 }
 
 const summaryLocaleInput = z.enum(SUMMARY_LOCALES).optional();
@@ -472,8 +495,10 @@ export const placementPortalRouter = router({
     }
     const preview = buildPlacementSummaryPdf(draft, { portrait, reference: profile.profileCode, locale: input.locale });
     const submissionCount = (await db.select({ id: placementProfileSubmissions.id }).from(placementProfileSubmissions).where(eq(placementProfileSubmissions.profileId, profile.id))).length;
+    const coherence = await coherenceFor(db, sources, draft);
     return {
       profileId: profile.id,
+      coherence,
       status,
       draft,
       previewPdfDataUrl: `data:application/pdf;base64,${preview.toString("base64")}`,
@@ -489,7 +514,7 @@ export const placementPortalRouter = router({
     };
   }),
 
-  adminReviewCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), profileId: z.number().int().positive(), action: z.enum(["approve", "reject"]), draft: z.string().trim().min(50).max(16000), note: z.string().trim().max(1500).optional() })).mutation(async ({ input }) => {
+  adminReviewCandidateSummary: publicProcedure.input(z.object({ sessionToken: z.string().min(20), profileId: z.number().int().positive(), action: z.enum(["approve", "reject"]), draft: z.string().trim().min(50).max(16000), note: z.string().trim().max(1500).optional(), coherenceOverride: z.string().trim().max(600).optional() })).mutation(async ({ input }) => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
@@ -504,12 +529,15 @@ export const placementPortalRouter = router({
     }
     const serialized = JSON.stringify(draft);
     if (input.action === "approve") {
+      // Incohérence bloquante (identité, passeport expiré, CV d'une autre personne…) : pas de validation sans motif de levée.
+      const overrideNote = assertCoherenceOrOverride(await coherenceFor(db, sources, draft), input.coherenceOverride);
+      const reviewNote = [input.note, overrideNote].filter(Boolean).join("\n").slice(0, 2000) || null;
       // Le PDF diffusé est figé à la validation : portrait inclus seulement avec l'accord photo du candidat à cet instant.
       const pdf = buildPlacementSummaryPdf(draft, { portrait: sources.portrait, reference: profile.profileCode });
       const stored = await storagePut(`placement-summaries/${profile.profileCode}.pdf`, pdf, "application/pdf");
-      await db.update(placementCandidateProfiles).set({ summaryDraft: serialized, summaryFingerprint: sources.sourceFingerprint, summaryStatus: "approved", summaryPdfKey: stored.key, summaryReviewNote: input.note || null, summaryValidatedAt: new Date(), summaryValidatedByAdminId: admin.id, summaryUpdatedAt: new Date() }).where(eq(placementCandidateProfiles.id, profile.id));
+      await db.update(placementCandidateProfiles).set({ summaryDraft: serialized, summaryFingerprint: sources.sourceFingerprint, summaryStatus: "approved", summaryPdfKey: stored.key, summaryReviewNote: reviewNote, summaryValidatedAt: new Date(), summaryValidatedByAdminId: admin.id, summaryUpdatedAt: new Date() }).where(eq(placementCandidateProfiles.id, profile.id));
       logger.info("[placementSummary] fiche validée", { profileId: profile.id, admin: admin.email, portraitIncluded: sources.portrait !== null });
-      return { status: "approved" as const, pdfUrl: stored.url, portraitIncluded: sources.portrait !== null };
+      return { status: "approved" as const, pdfUrl: stored.url, portraitIncluded: sources.portrait !== null, coherenceOverridden: Boolean(overrideNote) };
     }
     await db.update(placementCandidateProfiles).set({ summaryDraft: serialized, summaryFingerprint: sources.sourceFingerprint, summaryStatus: "rejected", summaryReviewNote: input.note || null, summaryValidatedAt: null, summaryValidatedByAdminId: null, summaryUpdatedAt: new Date() }).where(eq(placementCandidateProfiles.id, profile.id));
     return { status: "rejected" as const, pdfUrl: null, portraitIncluded: false };
@@ -938,7 +966,7 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
     return { profileId: profile.id, profileCode: profile.profileCode, created: true as const };
   }),
 
-  adminSubmitProfile: publicProcedure.input(z.object({ sessionToken: z.string().min(20), profileId: z.number().int().positive(), organizationId: z.number().int().positive(), adminNote: z.string().trim().max(1000).optional() })).mutation(async ({ input }) => {
+  adminSubmitProfile: publicProcedure.input(z.object({ sessionToken: z.string().min(20), profileId: z.number().int().positive(), organizationId: z.number().int().positive(), adminNote: z.string().trim().max(1000).optional(), coherenceOverride: z.string().trim().max(600).optional() })).mutation(async ({ input }) => {
     const admin = await requireValidAdminSession(input.sessionToken);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base indisponible." });
@@ -949,9 +977,20 @@ ${input.sectors || input.targetMarkets ? `<p>${[input.sectors, input.targetMarke
     if (!profile[0] || !organization[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Profil ou organisation vérifiée introuvable." });
     const consent = (await db.select().from(candidatePlacementConsents).where(eq(candidatePlacementConsents.candidateId, profile[0].candidateId)).limit(1))[0];
     if (consent?.status !== "granted") throw new TRPCError({ code: "FORBIDDEN", message: "Le consentement du candidat n’est plus actif." });
-    const result = await db.insert(placementProfileSubmissions).values({ profileId: profile[0].id, organizationId: organization[0].id, submittedByAdminId: admin.id, adminNote: input.adminNote ?? null });
+    // Contrôle des justificatifs refait au moment de l'envoi : une pièce a pu expirer ou être refusée depuis la validation de la fiche.
+    let overrideNote: string | null = null;
+    try {
+      const sources = await loadSummarySources(db, profile[0].candidateId);
+      let draft: PlacementSummaryDraft = sources.base;
+      try { if (profile[0].summaryDraft) draft = { ...sources.base, ...(JSON.parse(profile[0].summaryDraft) as PlacementSummaryDraft) }; } catch { /* brouillon illisible : base du dossier */ }
+      overrideNote = assertCoherenceOrOverride(await coherenceFor(db, sources, draft), input.coherenceOverride);
+    } catch (error) {
+      if (error instanceof TRPCError && error.code === "PRECONDITION_FAILED") throw error;
+      logger.warn("[placementSummary] contrôle des justificatifs non exécuté avant transmission", { profileId: profile[0].id, error: error instanceof Error ? error.message : String(error) });
+    }
+    const result = await db.insert(placementProfileSubmissions).values({ profileId: profile[0].id, organizationId: organization[0].id, submittedByAdminId: admin.id, adminNote: [input.adminNote, overrideNote].filter(Boolean).join("\n").slice(0, 1000) || null });
     const submissionId = Number((result as any)[0]?.insertId ?? 0);
-    await db.insert(placementSubmissionEvents).values({ submissionId, actorType: "admin", actorId: admin.id, action: "profile_submitted", note: "Profil anonymisé transmis à une organisation vérifiée." });
+    await db.insert(placementSubmissionEvents).values({ submissionId, actorType: "admin", actorId: admin.id, action: "profile_submitted", note: overrideNote ? `Profil anonymisé transmis à une organisation vérifiée. ${overrideNote}`.slice(0, 1000) : "Profil anonymisé transmis à une organisation vérifiée." });
     // Le candidat est prévenu à chaque présentation (espace + e-mail). Un échec d'envoi ne bloque jamais la soumission.
     const candidateNotified = await notifyCandidateOfSubmission(db, { candidateId: profile[0].candidateId, profileCode: profile[0].profileCode, organization: organization[0] });
     return { submissionId, candidateNotified };
