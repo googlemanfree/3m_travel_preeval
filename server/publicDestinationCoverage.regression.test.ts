@@ -76,9 +76,12 @@ describe("couverture publique des 107 fiches de procédure", () => {
     }
   });
 
-  it("charge directement la fiche pays publique plutôt que de la laisser dépendre d’un module différé", () => {
+  it("précharge la fiche pays publique avant le premier rendu plutôt que d’afficher un écran de chargement", () => {
     const app = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
-    expect(app).toContain('import CountryDetailPage from "./pages/CountryDetailPage"');
+    expect(app).toContain('const CountryDetailPage = lazyRoutePage(() => import("./pages/CountryDetailPage"));');
+    for (const pattern of ["/destinations/:countryId", "/procedures/:countryId", "/en/destinations/:countryId", "/en/procedures/:countryId"]) {
+      expect(app).toContain(`["${pattern}", CountryDetailPage]`);
+    }
     expect(app).not.toContain('const CountryDetailPage = lazyWithTimeout');
   });
 

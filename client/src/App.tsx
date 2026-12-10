@@ -1,6 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import React from "react";
-import { lazyWithTimeout } from "./lib/lazyWithTimeout";
+import { lazyRoutePage, lazyWithTimeout } from "./lib/lazyWithTimeout";
 import { TooltipProvider } from "@/components/ui/tooltip";
 const NotFound = lazyWithTimeout(() => import("./pages/NotFound"));
 import { Route, Switch, Redirect, useLocation } from "wouter";
@@ -18,12 +18,12 @@ import { installContactTracking } from "./lib/contactTracking";
 import SessionLoader from "./components/SessionLoader";
 import Home from "./pages/Home";
 const EnHome = lazyWithTimeout(() => import("./pages/EnHome"));
-import CountryDetailPage from "./pages/CountryDetailPage";
-import Flights from "./pages/Flights";
-import Register from "./pages/Register";
+const CountryDetailPage = lazyRoutePage(() => import("./pages/CountryDetailPage"));
+const Flights = lazyRoutePage(() => import("./pages/Flights"));
+const Register = lazyRoutePage(() => import("./pages/Register"));
 const Login = lazyWithTimeout(() => import("./pages/Login"));
 const VerifyEmail = lazyWithTimeout(() => import("./pages/VerifyEmail"));
-import VerifyEmailLink from "./pages/VerifyEmailLink";
+const VerifyEmailLink = lazyRoutePage(() => import("./pages/VerifyEmailLink"));
 const VerifyEmailSent = lazyWithTimeout(() => import("./pages/VerifyEmailSent"));
 const ConfirmEmailChange = lazyWithTimeout(() => import("./pages/ConfirmEmailChange"));
 const AccessRecoveryRequest = lazyWithTimeout(() => import("./pages/AccessRecoveryRequest"));
@@ -34,7 +34,7 @@ const CandidateChangePassword = lazyWithTimeout(() => import("./pages/CandidateC
 const OpenDossier = lazyWithTimeout(() => import("./pages/OpenDossier"));
 const PaymentSuccess = lazyWithTimeout(() => import("./pages/PaymentSuccess"));
 const PaymentFailed = lazyWithTimeout(() => import("./pages/PaymentFailed"));
-import VerifyApplicationEmail from "./pages/VerifyApplicationEmail";
+const VerifyApplicationEmail = lazyRoutePage(() => import("./pages/VerifyApplicationEmail"));
 const AdminConsultationRequests = lazyWithTimeout(() => import("./pages/AdminConsultationRequests"));
 const AdminsList = lazyWithTimeout(() => import("./pages/AdminsList"));
 const SuperAdminDashboard = lazyWithTimeout(() => import("./pages/SuperAdminDashboard"));
@@ -47,21 +47,21 @@ const AdminAgencyDossiers = lazyWithTimeout(() => import("./pages/AdminAgencyDos
 const AdminDossierVerification = lazyWithTimeout(() => import("./pages/AdminDossierVerification"));
 const AdminUsersManagement = lazyWithTimeout(() => import("./pages/AdminUsersManagement"));
 const AdminAddDossier = lazyWithTimeout(() => import("./pages/AdminAddDossier"));
-import { AdminDocumentVerification } from "./pages/AdminDocumentVerification";
+const AdminDocumentVerification = lazyWithTimeout(() => import("./pages/AdminDocumentVerification").then((module) => ({ default: module.AdminDocumentVerification })));
 const AdminProcedures = lazyWithTimeout(() => import("./pages/AdminProcedures"));
 const AdminDestinationMedia = lazyWithTimeout(() => import("./pages/AdminDestinationMedia"));
 const AdminMediaLibrary = lazyWithTimeout(() => import("./pages/AdminMediaLibrary"));
 const AdminUserDetails = lazyWithTimeout(() => import("./pages/AdminUserDetails"));
-import VisaEtudes from "./pages/VisaEtudes";
-import VisaTravail from "./pages/VisaTravail";
-// Canada est chargé de façon synchrone : page publique critique — un chunk lazy
-// manquant (cache SW / déploiement) laissait /canada en écran blanc.
-import Canada from "./pages/Canada";
+const VisaEtudes = lazyRoutePage(() => import("./pages/VisaEtudes"));
+const VisaTravail = lazyRoutePage(() => import("./pages/VisaTravail"));
+// Canada : page publique critique — un chunk lazy manquant (cache SW / déploiement) laissait autrefois /canada en
+// écran blanc. Elle est désormais préchargée avant le premier rendu (voir INITIAL_ROUTE_PRELOADS et lazyRoutePage).
+const Canada = lazyRoutePage(() => import("./pages/Canada"));
 const CanadaCrsPage = lazyWithTimeout(() => import("./pages/CanadaCrsPage"));
-import Schengen from "./pages/Schengen";
-import Formation from "./pages/Formation";
-import AfriqueCentrale from "./pages/AfriqueCentrale";
-import CniPasseport from "./pages/CniPasseport";
+const Schengen = lazyRoutePage(() => import("./pages/Schengen"));
+const Formation = lazyRoutePage(() => import("./pages/Formation"));
+const AfriqueCentrale = lazyRoutePage(() => import("./pages/AfriqueCentrale"));
+const CniPasseport = lazyRoutePage(() => import("./pages/CniPasseport"));
 // Pages de contenu chargées à la demande : hors du lot d'entrée, et leur <html lang> n'est plus écrasé par LanguageProvider au montage.
 const Faq = lazyWithTimeout(() => import("./pages/Faq"));
 const VerifierAgence = lazyWithTimeout(() => import("./pages/VerifierAgence"));
@@ -80,14 +80,14 @@ const EnProcedures = lazyWithTimeout(() => import("./pages/EnProcedures"));
 const GuidePage = lazyWithTimeout(() => import("./pages/GuidePage"));
 const JobOffersPublic = lazyWithTimeout(() => import("./pages/JobOffersPublic"));
 const JobOfferDetailPage = lazyWithTimeout(() => import("./pages/JobOffersPublic").then((module) => ({ default: module.JobOfferDetailPage })));
-import Services from "./pages/Services";
+const Services = lazyRoutePage(() => import("./pages/Services"));
 const Paiement = lazyWithTimeout(() => import("./pages/Paiement"));
 const SuiviVol = lazyWithTimeout(() => import("./pages/SuiviVol"));
 const ProcedureLuxembourg = lazyWithTimeout(() => import("./pages/ProcedureLuxembourg"));
 const ProcedureAllemagneFormation = lazyWithTimeout(() => import("./pages/ProcedureAllemagneFormation"));
 const ProcedureAutricheSuisseFormation = lazyWithTimeout(() => import("./pages/ProcedureAutricheSuisseFormation"));
 const DestinationFormationPage = lazyWithTimeout(() => import("./pages/DestinationFormationPage"));
-import DestinationsHub from "./pages/DestinationsHub";
+const DestinationsHub = lazyRoutePage(() => import("./pages/DestinationsHub"));
 const EvisaRequestForm = lazyWithTimeout(() => import("./pages/EvisaRequestForm"));
 const EvaluationResult = lazyWithTimeout(() => import("./pages/EvaluationResult"));
 const Ressources = lazyWithTimeout(() => import("./pages/Ressources"));
@@ -102,10 +102,10 @@ const ProcedureResourceGuide = lazyWithTimeout(() => import("./pages/ProcedureRe
 const Fiches = lazyWithTimeout(() => import("./pages/Fiches"));
 const TranslationOrder = lazyWithTimeout(() => import("./pages/TranslationOrder"));
 const AssuranceInscription = lazyWithTimeout(() => import("./pages/AssuranceInscription"));
-import Evisa from "./pages/Evisa";
+const Evisa = lazyRoutePage(() => import("./pages/Evisa"));
 const EvisaDemande = lazyWithTimeout(() => import("./pages/EvisaDemande"));
-import About from "./pages/About";
-import Contact from "./pages/Contact";
+const About = lazyRoutePage(() => import("./pages/About"));
+const Contact = lazyRoutePage(() => import("./pages/Contact"));
 const PolitiqueConfidentialite = lazyWithTimeout(() => import("./pages/PolitiqueConfidentialite"));
 const DossierConfirmation = lazyWithTimeout(() => import("./pages/DossierConfirmation"));
 const ConditionsUtilisation = lazyWithTimeout(() => import("./pages/ConditionsUtilisation"));
@@ -119,20 +119,20 @@ const PlacementPartnerPortal = lazyWithTimeout(() => import("./pages/PlacementPa
 const Partnership = lazyWithTimeout(() => import("./pages/Partnership"));
 const PartnershipSignature = lazyWithTimeout(() => import("./pages/PartnershipSignature"));
 const PartnershipSpace = lazyWithTimeout(() => import("./pages/PartnershipSpace"));
-import PartnersHub from "./pages/PartnersHub";
+const PartnersHub = lazyRoutePage(() => import("./pages/PartnersHub"));
 const AdminEvaluation = lazyWithTimeout(() => import("./pages/AdminEvaluation"));
 const AdminLogin = lazyWithTimeout(() => import("./pages/AdminLogin"));
 const AdminChangePasswordRequired = lazyWithTimeout(() => import("./pages/AdminChangePasswordRequired"));
 const AdminEvaluations = lazyWithTimeout(() => import("./pages/AdminEvaluations"));
-import Tourism from "./pages/Tourism";
+const Tourism = lazyRoutePage(() => import("./pages/Tourism"));
 // Le dock est un composant global affiché sur les pages publiques. Un import
 // dynamique de ce module provoquait parfois un échec de chunk sur les aperçus
 // déjà ouverts après une mise à jour ; l’import statique garde le dock fiable
 // tout en conservant son montage différé après le premier paint ci-dessous.
 import { FloatingToolsDock } from "./components/FloatingToolsDock";
-import ConfirmEmail from "./pages/ConfirmEmail";
+const ConfirmEmail = lazyRoutePage(() => import("./pages/ConfirmEmail"));
 const SubmitDocuments = lazyWithTimeout(() => import("./pages/SubmitDocuments"));
-import HowItWorks from "./pages/HowItWorks";
+const HowItWorks = lazyRoutePage(() => import("./pages/HowItWorks"));
 const EvisaDetailPage = lazyWithTimeout(() => import("./pages/EvisaDetailPage"));
 const DocumentCompliancePage = lazyWithTimeout(() => import("./pages/DocumentCompliancePage"));
 const PaymentErrorPage = lazyWithTimeout(() => import("./pages/PaymentErrorPage"));
@@ -140,7 +140,9 @@ const ConsultationBooking = lazyWithTimeout(() => import("./pages/ConsultationBo
 const DossierTracking = lazyWithTimeout(() => import("./pages/DossierTracking"));
 const MultiServiceCart = lazyWithTimeout(() => import("./pages/MultiServiceCart"));
 const FlightBookingCheckout = lazyWithTimeout(() => import("./pages/FlightBookingCheckout"));
-// Public critical pages are intentionally synchronous: their SEO prerender remains visible until React takes over, and a stale/missing route chunk cannot blank the first visit.
+// Pages publiques critiques : hors du lot d’entrée, mais préchargées avant le premier rendu React quand on arrive
+// directement dessus (le pré-rendu SEO et l’indicateur de démarrage restent affichés pendant ce temps), et préchargées
+// pendant les temps morts sinon. Voir INITIAL_ROUTE_PRELOADS ci-dessous et lazyRoutePage.
 import { MultiServiceCartProvider } from "./contexts/MultiServiceCartContext";
 import { OfficeContactProvider } from "./contexts/OfficeContactContext";
 import { FloatingWidgetsPreferencesProvider, useFloatingWidgetsPreferences } from "./contexts/FloatingWidgetsPreferencesContext";
@@ -185,7 +187,7 @@ import ApiConnectionFallback from "./components/ApiConnectionFallback";
 const FlightFavorites = lazyWithTimeout(() => import("./pages/FlightFavorites"));
 const AdminAIEvaluationDashboard = lazyWithTimeout(() => import("./pages/AdminAIEvaluationDashboard"));
 const Admin = lazyWithTimeout(() => import("./pages/Admin"));
-import ProceduresAdvanced from "./pages/ProceduresAdvanced";
+const ProceduresAdvanced = lazyRoutePage(() => import("./pages/ProceduresAdvanced"));
 const CountryComparisonPage = lazyWithTimeout(() => import("./pages/CountryComparisonPage"));
 const EvisasAdvanced = lazyWithTimeout(() => import("./pages/EvisasAdvanced"));
 const Evaluation = lazyWithTimeout(() => import("./pages/Evaluation"));
@@ -210,6 +212,40 @@ function EvaluationEntry() {
   const search = typeof window === "undefined" ? "" : window.location.search;
   return <Redirect to={`/${search}#evaluation-multi`} />;
 }
+
+/**
+ * Pages publiques préchargées : celle de l’URL d’arrivée avant le premier rendu (main.tsx), les autres quand le navigateur
+ * est inactif. Une route absente de cette liste fonctionne quand même : elle affiche simplement « Chargement… » le temps
+ * de télécharger sa page, comme les autres pages différées.
+ */
+export const INITIAL_ROUTE_PRELOADS = [
+  ["/register", Register],
+  ["/signup", Register],
+  ["/confirm-email", ConfirmEmail],
+  ["/verify-email-link", VerifyEmailLink],
+  ["/verify-application-email", VerifyApplicationEmail],
+  ["/flights", Flights],
+  ["/evisa", Evisa],
+  ["/about", About],
+  ["/contact", Contact],
+  ["/partenaires", PartnersHub],
+  ["/how-it-works", HowItWorks],
+  ["/canada", Canada],
+  ["/schengen", Schengen],
+  ["/etudes", VisaEtudes],
+  ["/travail", VisaTravail],
+  ["/formation", Formation],
+  ["/afrique-centrale", AfriqueCentrale],
+  ["/cni-passeport", CniPasseport],
+  ["/services", Services],
+  ["/procedures", ProceduresAdvanced],
+  ["/destinations", DestinationsHub],
+  ["/destinations/:countryId", CountryDetailPage],
+  ["/procedures/:countryId", CountryDetailPage],
+  ["/en/destinations/:countryId", CountryDetailPage],
+  ["/en/procedures/:countryId", CountryDetailPage],
+  ["/tourisme", Tourism],
+] as const;
 
 function Router() {
   // Gérer l'inactivité et la déconnexion automatique

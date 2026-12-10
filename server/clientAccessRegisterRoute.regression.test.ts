@@ -15,8 +15,10 @@ describe("accès client et inscription publique", () => {
   });
 
 
-  it("charge l’inscription directement plutôt que par un module susceptible d’expirer", () => {
-    expect(appSource).toContain('import Register from "./pages/Register";');
+  it("précharge l’inscription avant le premier rendu plutôt que d’attendre un module au moment du clic", () => {
+    expect(appSource).toContain('const Register = lazyRoutePage(() => import("./pages/Register"));');
+    expect(appSource).toContain('["/register", Register]');
+    expect(appSource).toContain('["/signup", Register]');
     expect(appSource).not.toContain('const Register = lazyWithTimeout');
     expect(appSource).toContain('<Route path={"/register"} component={Register} />');
     expect(appSource).toContain('<Route path={"/signup"} component={Register} />');

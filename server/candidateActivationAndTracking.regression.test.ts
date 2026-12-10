@@ -15,11 +15,14 @@ describe("activation et suivi candidat", () => {
     expect(result.html).toContain('content="noindex,follow"');
   });
 
-  it("charge les pages d’activation critiques sans module différé", () => {
+  it("précharge les pages d’activation critiques avant le premier rendu (lien reçu par e-mail)", () => {
     const app = read("client/src/App.tsx");
-    expect(app).toContain('import VerifyEmailLink from "./pages/VerifyEmailLink";');
-    expect(app).toContain('import ConfirmEmail from "./pages/ConfirmEmail";');
-    expect(app).toContain('import VerifyApplicationEmail from "./pages/VerifyApplicationEmail";');
+    expect(app).toContain('const VerifyEmailLink = lazyRoutePage(() => import("./pages/VerifyEmailLink"));');
+    expect(app).toContain('const ConfirmEmail = lazyRoutePage(() => import("./pages/ConfirmEmail"));');
+    expect(app).toContain('const VerifyApplicationEmail = lazyRoutePage(() => import("./pages/VerifyApplicationEmail"));');
+    expect(app).toContain('["/verify-email-link", VerifyEmailLink]');
+    expect(app).toContain('["/confirm-email", ConfirmEmail]');
+    expect(app).toContain('["/verify-application-email", VerifyApplicationEmail]');
     expect(app).not.toContain('const VerifyEmailLink = lazyWithTimeout');
   });
 
