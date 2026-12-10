@@ -16,6 +16,7 @@ import {
   sendWhatsAppMessage,
 } from "../whatsappService";
 import { toE164WhatsApp } from "../../shared/whatsappPhone";
+import { buildPassportRenewalWhatsApp, type PassportRenewalStatus } from "../../shared/passportRenewalReminder";
 
 export type WhatsAppNotifyResult = {
   attempted: boolean;
@@ -201,4 +202,15 @@ export async function notifyDocumentReminderWhatsApp(input: {
       firstLabel: input.firstLabel,
     }),
   );
+}
+
+/** Rappel « passeport à renouveler » (date d'expiration saisie par un agent). Envoi au mieux, jamais bloquant. */
+export async function notifyPassportRenewalWhatsApp(input: {
+  phone?: string | null;
+  candidateName: string;
+  status: PassportRenewalStatus;
+  expiryDate: string;
+}): Promise<WhatsAppNotifyResult> {
+  const clientSpaceUrl = process.env.SITE_URL ? `${process.env.SITE_URL.replace(/\/$/, "")}/mon-espace` : "https://www.3mtravelagency.com/mon-espace";
+  return safeSend(input.phone, buildPassportRenewalWhatsApp({ candidateName: input.candidateName, status: input.status, expiryDate: input.expiryDate, clientSpaceUrl }));
 }

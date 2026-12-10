@@ -53,6 +53,8 @@ export type NextStepInput = {
    * Sinon « Tout est à jour » peut coexister avec la bannière ambre du profil.
    */
   passportPhotoRequired?: boolean;
+  /** Passeport expiré ou de validité trop courte, d'après la date saisie par l'équipe (phrase prête à afficher). */
+  passportRenewal?: { status: "expired" | "too_short"; message: string } | null;
   /** Notifications durables non lues (boîte /mon-espace). */
   unreadNotifications?: number;
   /** Messages conseiller non lus. */
@@ -103,6 +105,19 @@ export function computeNextStep(input: NextStepInput): NextStep {
       description: "Fond uni clair, visage de face. Cette photo remplace votre photo de profil pour les employeurs et agences de placement.",
       actionLabel: "Déposer ma photo",
       action: { kind: "section", section: "profile" },
+    };
+  }
+
+  if (input.passportRenewal?.message) {
+    const expired = input.passportRenewal.status === "expired";
+    return {
+      id: "passport-renewal",
+      tone: "action",
+      eyebrow: expired ? "Passeport expiré" : "Passeport à renouveler",
+      title: expired ? "Renouvelez votre passeport" : "Pensez à renouveler votre passeport",
+      description: `${input.passportRenewal.message} Déposez le nouveau passeport dans vos documents dès que vous l’avez.`,
+      actionLabel: "Déposer mon nouveau passeport",
+      action: { kind: "section", section: "documents" },
     };
   }
 
