@@ -207,7 +207,7 @@ async function activateReferral(db: Db, row: PartnershipApplicationRow): Promise
   return { ambassadorId: created.id, referralCode };
 }
 
-function dataUrlToPng(dataUrl: string | undefined): Buffer | null {
+export function dataUrlToPng(dataUrl: string | undefined): Buffer | null {
   if (!dataUrl) return null;
   const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl.trim());
   if (!match) return null;

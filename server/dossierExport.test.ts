@@ -101,7 +101,8 @@ describe("export des pièces d'un dossier", () => {
     expect(result?.skipped).toEqual([{ fileName: "cv.pdf", reason: "pièce rejetée (non incluse par défaut)" }]);
     expect(result?.fileName).toBe("Dossier_3M-2026-0012_pieces.zip");
     const files = readZip(result!.zip);
-    expect(files.map((item) => item.name)).toEqual(["LISEZ-MOI.txt", "Passeport_validee_passeport.pdf", "Diplome_a_verifier_diplome.pdf"]);
+    expect(files.map((item) => item.name)).toEqual(["LISEZ-MOI.txt", "FICHE_DOSSIER.pdf", "Passeport_validee_passeport.pdf", "Diplome_a_verifier_diplome.pdf"]);
+    expect(files[1].data.subarray(0, 5).toString()).toBe("%PDF-");
     expect(files.every((item) => item.crcOk)).toBe(true);
     const readme = files[0].data.toString("utf8");
     expect(readme).toContain("Aïcha Nkolo");
@@ -129,6 +130,39 @@ describe("export des pièces d'un dossier", () => {
   it("candidat inconnu : null", async () => {
     state.rows.set(candidates, []);
     expect(await buildDossierExport({ candidateId: 99 }, { fetcher: async () => ok("x") })).toBeNull();
+  });
+
+  it("archive complète : pièces des dossiers rattachés en sous-dossiers, relevés de paiement et fiche d'archive, listés dans LISEZ-MOI", async () => {
+    state.rows.set(candidateFiles, [file(1, "passeport", "passeport.pdf", "verified")]);
+    const sheets: any[] = [];
+    const result = await buildDossierExport({ candidateId: 5, generatedBy: "agent@3mtravelagency.com" }, {
+      resolveUrl: async (value) => `https://storage.test/${value}`,
+      fetcher: async () => ok("x"),
+      extras: async (candidate) => ({
+        sheetSections: [{ title: "Identité et compte", rows: [["Nom complet", candidate.fullName]] }, { title: "Paiements", lines: ["3M-2026-0012 — Total versé : 100 000 XAF sur 150 000 XAF"] }],
+        extraFiles: [{ folder: "Dossier_3M-2026-0012", fileName: "Protocole-accord-01-signe-3M-2026-0012.pdf", location: "https://storage.test/p.pdf", label: "protocole signé", status: "validé", at: new Date("2026-10-11T00:00:00Z") }],
+        generated: [{ name: "Paiements/Releve-paiements-3M-2026-0012.pdf", data: Buffer.from("%PDF-releve") }],
+      }),
+      sheetPdf: async (sheet) => { sheets.push(sheet); return Buffer.from("%PDF-fiche"); },
+    });
+    expect(result?.included).toBe(2);
+    expect(result?.generated).toBe(2);
+    const files = readZip(result!.zip);
+    expect(files.map((item) => item.name)).toEqual(["LISEZ-MOI.txt", "FICHE_DOSSIER.pdf", "Passeport_validee_passeport.pdf", "Dossier_3M-2026-0012/Protocole-accord-01-signe-3M-2026-0012.pdf", "Paiements/Releve-paiements-3M-2026-0012.pdf"]);
+    const readme = files[0].data.toString("utf8");
+    expect(readme).toContain("Documents des dossiers rattachés (1)");
+    expect(readme).toContain("protocole signé");
+    expect(readme).toContain("Paiements/Releve-paiements-3M-2026-0012.pdf");
+    expect(sheets[0].generatedBy).toBe("agent@3mtravelagency.com");
+    expect(sheets[0].sections.map((section: any) => section.title)).toEqual(["Identité et compte", "Paiements", "Inventaire de l'archive"]);
+  });
+
+  it("si les compléments échouent, l'export des pièces aboutit quand même (fiche minimale)", async () => {
+    state.rows.set(candidateFiles, [file(1, "passeport", "passeport.pdf", "verified")]);
+    const sheets: any[] = [];
+    const result = await buildDossierExport({ candidateId: 5 }, { resolveUrl: async (value) => `https://storage.test/${value}`, fetcher: async () => ok("x"), extras: async () => { throw new Error("base lente"); }, sheetPdf: async (sheet) => { sheets.push(sheet); return Buffer.from("%PDF"); } });
+    expect(result?.included).toBe(1);
+    expect(sheets[0].sections[0].title).toBe("Identité et compte");
   });
 
   it("exportEntryName : catégorie lisible, statut, nom d'origine assaini", () => {

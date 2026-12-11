@@ -6,7 +6,7 @@ import { readTariffs, saveTariffs } from "../services/openingFeeTariffs";
 import { TARIFF_KINDS, validateTariffs } from "../../shared/openingFeeTariff";
 import { loadPaymentReconciliation } from "../services/paymentReconciliation";
 import { loadDossierTimeline } from "../services/dossierTimeline";
-import { addPayment, generateEntryReceiptA5Html, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setRefundPolicy, setTargetTotal, voidPayment } from "../services/paymentLedger";
+import { addPayment, generateEntryReceiptA5Html, generateEntryReceiptPdf, loadLedgerState, sendBalanceReminder, sendComplementReceipt, setBalanceDueDate, setRefundPolicy, setTargetTotal, voidPayment } from "../services/paymentLedger";
 import type { PaymentReference } from "../services/paymentPackage";
 import { generateRefundSlipA5Html, readCancellations } from "../services/paymentCancellations";
 import { parseAdminCandidateReference, requireAdminTreatmentSession } from "./adminCandidateManagement";
@@ -69,6 +69,10 @@ export const adminPaymentLedgerRouter = router({
       paymentConfirmed: dossier.paymentConfirmed,
       summary: { ...summary, activeEntries: undefined },
       entries: ledger.entries,
+      /** Échéance du solde et relances automatiques (J-3, J, J+7, J+14), avec l'historique des rappels envoyés. */
+      dueDate: ledger.dueDate ?? null,
+      autoReminders: ledger.autoReminders !== false,
+      remindersSent: (ledger.remindersSent ?? []).slice(-10),
       /** Annulations et remboursements du dossier (reçus annulés, motifs, reçus de remboursement). */
       cancellations: (await readCancellations(db, reference)),
     };
@@ -147,6 +151,11 @@ export const adminPaymentLedgerRouter = router({
     const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
     const summary = await voidPayment(db, reference, input.entryId, input.reason, actor, input.refund ?? null);
     return { summary: { ...summary, activeEntries: undefined } };
+  }),
+
+  setDueDate: publicProcedure.input(base.extend({ dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), autoReminders: z.boolean() })).mutation(async ({ input, ctx }) => {
+    const { db, reference, actor } = await context(input, ctx.req.headers.cookie);
+    return setBalanceDueDate(db, reference, { dueDate: input.dueDate, autoReminders: input.autoReminders }, actor);
   }),
 
   sendBalanceReminder: publicProcedure.input(base).mutation(async ({ input, ctx }) => {

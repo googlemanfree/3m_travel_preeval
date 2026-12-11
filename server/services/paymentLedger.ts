@@ -38,6 +38,7 @@ import { entryReceiptKey } from "../../shared/receiptNumber";
 import { assignReceiptNumber, findReceiptNumber } from "./receiptNumbers";
 import { cancellationError, type RefundInput } from "../../shared/paymentCancellation";
 import { recordCancellation } from "./paymentCancellations";
+import { balanceDueSentence, balanceReminderStepLabel, balanceReminderSubject, doualaToday, dueDateError, formatDueDate, type BalanceReminderRecord, type BalanceReminderStep } from "../../shared/balanceDue";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -47,7 +48,9 @@ export async function readLedger(db: Db, reference: PaymentReference): Promise<L
   try {
     const raw = await readDraftSetting(db, ledgerKey(reference));
     const parsed = raw ? (JSON.parse(raw) as Ledger) : null;
-    return parsed && Array.isArray(parsed.entries) ? { targetTotal: parsed.targetTotal ?? null, entries: parsed.entries, updatedAt: parsed.updatedAt } : { ...EMPTY_LEDGER, entries: [] };
+    return parsed && Array.isArray(parsed.entries)
+      ? { targetTotal: parsed.targetTotal ?? null, entries: parsed.entries, updatedAt: parsed.updatedAt, dueDate: parsed.dueDate ?? null, autoReminders: parsed.autoReminders !== false, remindersSent: Array.isArray(parsed.remindersSent) ? parsed.remindersSent : [] }
+      : { ...EMPTY_LEDGER, entries: [] };
   } catch {
     return { ...EMPTY_LEDGER, entries: [] };
   }
@@ -261,26 +264,50 @@ export async function voidPayment(db: Db, reference: PaymentReference, entryId: 
   return (await loadLedgerState(db, reference)).summary;
 }
 
-/** Rappel de solde au candidat (e-mail + message dans son espace). Refusé si rien n'est dû. */
-export async function sendBalanceReminder(db: Db, reference: PaymentReference, actor: string): Promise<{ sent: boolean; balance: number }> {
-  const { dossier, summary } = await loadLedgerState(db, reference);
+/** Échéance du solde et relances automatiques : fixées par un agent, jamais déduites. Changer la date relance un nouveau cycle d'étapes. */
+export async function setBalanceDueDate(db: Db, reference: PaymentReference, input: { dueDate: string | null; autoReminders: boolean }, actor: string, now: Date = new Date()): Promise<{ dueDate: string | null; autoReminders: boolean }> {
+  const { dossier, ledger } = await loadLedgerState(db, reference);
+  const error = dueDateError(input.dueDate, doualaToday(now));
+  if (error && input.dueDate !== (ledger.dueDate ?? null)) throw new TRPCError({ code: "BAD_REQUEST", message: error });
+  await saveLedger(db, reference, { ...ledger, dueDate: input.dueDate, autoReminders: input.autoReminders });
+  await db.insert(paymentAuditLogs).values({
+    adminName: actor, adminEmail: actor, action: "ledger_due_date_set", paymentId: reference.id, candidateEmail: dossier.email, amount: "0",
+    details: `Dossier ${dossier.dossierNumber} : échéance du solde ${input.dueDate ? formatDueDate(input.dueDate) : "retirée"} ; relances automatiques ${input.autoReminders ? "actives" : "coupées"}.`,
+  });
+  return { dueDate: input.dueDate, autoReminders: input.autoReminders };
+}
+
+const escHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Contenu du rappel de solde (manuel ou automatique). Pur : testable sans envoi. */
+export function buildBalanceReminderEmail(input: { fullName: string; dossierNumber: string; summary: LedgerSummary; dueDate: string | null; step: BalanceReminderStep | "manual"; today: string }): { subject: string; html: string; sentence: string } {
+  const sentence = ledgerSentence(input.summary);
+  const due = balanceDueSentence({ dueDate: input.dueDate, balance: input.summary.balance, today: input.today });
+  const late = input.step === "j+7" || input.step === "j+14";
+  const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:22px;color:#172554"><p>Bonjour <strong>${escHtml(input.fullName)}</strong>,</p><p>Point sur le règlement des frais d'ouverture de votre dossier <strong>${escHtml(input.dossierNumber)}</strong> :</p><p style="padding:12px;background:#fffbeb;border-left:4px solid #d97706">${escHtml(sentence)}${due ? `<br>${escHtml(due)}` : ""}</p>${late ? "<p>Si vous avez déjà réglé ce solde, merci de nous transmettre la preuve de paiement : nous mettrons votre dossier à jour. En cas de difficulté, parlons-en : votre conseiller peut convenir d'un nouvel échéancier avec vous.</p>" : ""}<p>Le solde se règle selon les modalités convenues avec votre conseiller. Répondez à ce message ou écrivez-nous sur WhatsApp au +237 6 98 10 48 32 pour convenir du règlement. Un reçu complémentaire vous est remis à chaque versement, et vos reçus restent disponibles dans votre espace client (« Mes reçus »).</p><p style="font-size:12px;color:#64748b">3M TRAVEL AGENCY — Yaoundé, Cameroun</p></div>`;
+  return { subject: balanceReminderSubject(input.step, input.dossierNumber), html, sentence: due ? `${sentence} ${due}` : sentence };
+}
+
+/** Rappel de solde au candidat (e-mail + message dans son espace). Refusé si rien n'est dû. Automatique : `step` = étape J-3/J/J+7/J+14. */
+export async function sendBalanceReminder(db: Db, reference: PaymentReference, actor: string, options: { step?: BalanceReminderStep; now?: Date } = {}): Promise<{ sent: boolean; balance: number }> {
+  const now = options.now ?? new Date();
+  const { dossier, ledger, summary } = await loadLedgerState(db, reference);
   if (summary.status !== "advance" || summary.balance <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucun solde n'est dû sur ce dossier." });
   if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
-  const sentence = ledgerSentence(summary);
-  const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  await sendEmail({
-    to: dossier.email,
-    subject: `Solde de vos frais d'ouverture — Dossier ${dossier.dossierNumber}`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:22px;color:#172554"><p>Bonjour <strong>${esc(dossier.fullName)}</strong>,</p><p>Point sur le règlement des frais d'ouverture de votre dossier <strong>${esc(dossier.dossierNumber)}</strong> :</p><p style="padding:12px;background:#fffbeb;border-left:4px solid #d97706">${esc(sentence)}</p><p>Le solde se règle selon les modalités convenues avec votre conseiller. Répondez à ce message ou écrivez-nous sur WhatsApp au +237 6 98 10 48 32 pour convenir du règlement. Un reçu complémentaire vous est remis à chaque versement.</p><p style="font-size:12px;color:#64748b">3M TRAVEL AGENCY — Yaoundé, Cameroun</p></div>`,
-  });
+  const step = options.step ?? "manual";
+  const message = buildBalanceReminderEmail({ fullName: dossier.fullName, dossierNumber: dossier.dossierNumber, summary, dueDate: ledger.dueDate ?? null, step, today: doualaToday(now) });
+  await sendEmail({ to: dossier.email, subject: message.subject, html: message.html });
+  // L'étape est notée dès l'envoi : une erreur plus loin ne provoque jamais un second e-mail identique.
+  const record: BalanceReminderRecord = { step, at: now.toISOString(), dueDate: ledger.dueDate ?? null, by: actor };
+  await saveLedger(db, reference, { ...ledger, remindersSent: [...(ledger.remindersSent ?? []), record].slice(-40) });
   if (dossier.candidateId) {
     await db.insert(clientNotifications).values({
-      candidateId: dossier.candidateId, type: "payment_reminder", title: "Solde de vos frais d'ouverture", body: sentence, actionUrl: "/mon-espace?section=dossier",
+      candidateId: dossier.candidateId, type: "payment_reminder", title: "Solde de vos frais d'ouverture", body: message.sentence, actionUrl: "/mon-espace?section=dossier",
     }).catch(() => undefined);
   }
   await db.insert(paymentAuditLogs).values({
-    adminName: actor, adminEmail: actor, action: "ledger_balance_reminder", paymentId: reference.id, candidateEmail: dossier.email,
-    amount: `${summary.balance} ${summary.currency}`, details: `Dossier ${dossier.dossierNumber} : rappel de solde envoyé. ${sentence}`,
+    adminName: actor, adminEmail: actor, action: step === "manual" ? "ledger_balance_reminder" : "ledger_balance_reminder_auto", paymentId: reference.id, candidateEmail: dossier.email,
+    amount: `${summary.balance} ${summary.currency}`, details: `Dossier ${dossier.dossierNumber} : ${step === "manual" ? "rappel de solde envoyé" : `relance automatique (${balanceReminderStepLabel(step)})`}. ${message.sentence}`,
   });
   return { sent: true, balance: summary.balance };
 }

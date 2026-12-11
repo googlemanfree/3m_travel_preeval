@@ -12,7 +12,9 @@ import type { getDb } from "../db";
 import { buildPaymentReceiptPdf } from "../utils/paymentReceipt";
 import { applyReceiptDraft, readReceiptDraft } from "./documentDrafts";
 import { tryIssueVerificationCode } from "./documentVerification";
-import { generateEntryReceiptPdf, readLedger } from "./paymentLedger";
+import { generateEntryReceiptPdf, loadLedgerState, readLedger } from "./paymentLedger";
+import { ledgerSentence } from "../../shared/paymentLedger";
+import { balanceDueSentence, doualaToday } from "../../shared/balanceDue";
 import { loadDossier } from "./paymentPackage";
 import { generatePaymentStatementPdf } from "./paymentStatement";
 import { assignReceiptNumber, findReceiptNumbers } from "./receiptNumbers";
@@ -21,7 +23,9 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type ClientIdentity = { id: number; email: string };
 
 export type ClientReceiptItem = { id: string; kind: "opening" | "other"; label: string; amount: number; currency: string; at: string; receiptNumber: string | null; /** Mention « Remboursable : OUI/NON », seulement si elle a été précisée par l'équipe ; sinon null (rien n'est affiché). */ refundMention: string | null };
-export type ClientReceiptDossier = { id: string; dossierNumber: string; destination: string | null; receipts: ClientReceiptItem[] };
+/** Solde restant des frais d'ouverture (avance), avec la phrase d'échéance si un agent l'a fixée ; null si rien n'est dû. */
+export type ClientBalance = { amount: number; currency: string; sentence: string; dueSentence: string | null; dueDate: string | null };
+export type ClientReceiptDossier = { id: string; dossierNumber: string; destination: string | null; receipts: ClientReceiptItem[]; balance?: ClientBalance | null };
 
 const dossierId = (ref: ReceiptRef) => `${ref.source}:${ref.id}`;
 
@@ -72,7 +76,17 @@ export async function listClientReceipts(db: Db, client: ClientIdentity): Promis
     }
     if (receipts.length === 0) continue;
     receipts.sort((a, b) => (a.at < b.at ? 1 : -1));
-    result.push({ id: dossierId(ref), dossierNumber: dossier.dossierNumber, destination: dossier.destination, receipts });
+    let balance: ClientBalance | null = null;
+    try {
+      const state = await loadLedgerState(db, ref);
+      if (state.summary.status === "advance" && state.summary.balance > 0) {
+        const due = balanceDueSentence({ dueDate: state.ledger.dueDate, balance: state.summary.balance, today: doualaToday() });
+        balance = { amount: state.summary.balance, currency: state.summary.currency, sentence: ledgerSentence(state.summary), dueSentence: due || null, dueDate: due ? state.ledger.dueDate ?? null : null };
+      }
+    } catch {
+      balance = null;
+    }
+    result.push({ id: dossierId(ref), dossierNumber: dossier.dossierNumber, destination: dossier.destination, receipts, balance });
   }
   return result;
 }

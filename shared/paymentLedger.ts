@@ -29,6 +29,8 @@ export function refundMention(entry: { refundPolicy?: RefundPolicy | null; refun
   return `${policy === "refundable" ? "Remboursable : OUI" : "Remboursable : NON"}${note ? ` (${note})` : ""}.`;
 }
 
+import type { BalanceReminderRecord } from "./balanceDue";
+
 export type LedgerEntry = {
   id: string;
   /** Numéro de reçu séquentiel (REC-2026-0001), attribué à l'enregistrement ; absent des versements antérieurs (numérotés à leur premier reçu). */
@@ -68,6 +70,12 @@ export type Ledger = {
   targetTotal: number | null;
   entries: LedgerEntry[];
   updatedAt?: string;
+  /** Échéance du solde (AAAA-MM-JJ), fixée par un agent ; absente : aucune relance automatique. Voir shared/balanceDue. */
+  dueDate?: string | null;
+  /** Relances automatiques du solde (J-3, J, J+7, J+14) ; false = coupées par l'agent. Absent = actives dès qu'une échéance est fixée. */
+  autoReminders?: boolean;
+  /** Rappels de solde envoyés (automatiques et manuels), pour ne jamais renvoyer une même étape. */
+  remindersSent?: BalanceReminderRecord[];
 };
 
 export const EMPTY_LEDGER: Ledger = { targetTotal: null, entries: [] };
