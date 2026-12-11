@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, BadgeCheck, Newspaper } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
-import { procedures107Complete } from "@/data/procedures107Complete";
+import { HOME_CATALOGUE_INDEX } from "@/data/homeCatalogueIndex.generated";
 import { PROOF_CATEGORY_LABELS, PROOF_PHOTOS } from "@/data/proofPhotos";
 import { LiveMarquee, type MarqueeItem } from "@/components/LiveMarquee";
 import { procedurePagePath } from "@shared/procedurePageRedirects";
@@ -35,7 +35,7 @@ export function buildProcedureStrip(limit = PROCEDURE_STRIP_LIMIT): ProcedureStr
     entries.push(entry);
   };
   PRIORITY_PROCEDURES.forEach((entry) => push({ ...entry, kind: { ...entry.kind } }));
-  for (const country of procedures107Complete) {
+  for (const country of HOME_CATALOGUE_INDEX.procedures) {
     push({ href: procedurePagePath(country.id), flag: country.flag, name: country.name, kind: { ...KIND_LABELS[country.visaType] } });
   }
   return entries;

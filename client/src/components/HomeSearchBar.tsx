@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Search } from "lucide-react";
 import { useLocation } from "wouter";
-import { procedures107Complete } from "@/data/procedures107Complete";
+import type { CountryProcedureComplete } from "@/data/procedures107Complete";
 import { Input } from "@/components/ui/input";
 import { procedurePagePath } from "@shared/procedurePageRedirects";
 
@@ -18,17 +18,28 @@ const VISA_LABEL: Record<string, string> = {
   visiteur: "Visiteur",
 };
 
+/** Catalogue complet (~90 Ko) chargé à la première interaction seulement : jamais dans le premier chargement de l'accueil. */
+let catalogPromise: Promise<CountryProcedureComplete[]> | null = null;
+export const loadSearchCatalog = () => (catalogPromise ??= import("@/data/procedures107Complete").then((module) => module.procedures107Complete).catch((error) => { catalogPromise = null; throw error; }));
+
 /**
  * Barre de recherche d’accueil : pays / visa / procédure → fiche ou guide PDF.
  */
 export default function HomeSearchBar() {
   const [query, setQuery] = useState("");
+  const [catalog, setCatalog] = useState<CountryProcedureComplete[] | null>(null);
+  const requested = useRef(false);
   const [, navigate] = useLocation();
   const q = fold(query);
+  const ensureCatalog = () => {
+    if (requested.current) return;
+    requested.current = true;
+    loadSearchCatalog().then(setCatalog).catch(() => { requested.current = false; });
+  };
 
   const results = useMemo(() => {
-    if (q.length < 2) return [];
-    return procedures107Complete
+    if (q.length < 2 || !catalog) return [];
+    return catalog
       .filter((item) => {
         const haystack = fold(
           `${item.name} ${item.visaType} ${item.region} ${item.description} ${item.highlights.join(" ")}`,
@@ -36,7 +47,7 @@ export default function HomeSearchBar() {
         return haystack.includes(q) || q.split(/\s+/).every((token) => haystack.includes(token));
       })
       .slice(0, 8);
-  }, [q]);
+  }, [q, catalog]);
 
   const goGuide = () => {
     const path = query.trim()
@@ -83,7 +94,9 @@ export default function HomeSearchBar() {
             <Input
               id="home-search-input"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onFocus={ensureCatalog}
+              onPointerDown={ensureCatalog}
+              onChange={(event) => { ensureCatalog(); setQuery(event.target.value); }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -111,7 +124,9 @@ export default function HomeSearchBar() {
               aria-label="Résultats de recherche"
               data-testid="home-search-results"
             >
-              {results.length === 0 ? (
+              {!catalog ? (
+                <li className="px-4 py-3 text-sm text-slate-600" role="status">Recherche en cours…</li>
+              ) : results.length === 0 ? (
                 <li className="px-4 py-3 text-sm text-slate-600">
                   Aucune fiche exacte —{" "}
                   <button type="button" onClick={goGuide} className="font-semibold text-blue-800 underline underline-offset-2">

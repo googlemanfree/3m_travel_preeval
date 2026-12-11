@@ -1,7 +1,10 @@
 import MobileFold from "@/components/MobileFold";
 import { motion } from "framer-motion";
 import { Briefcase, Car, GraduationCap, Hotel, IdCard, Plane, ShieldCheck, Sparkles, Stamp, Users2, Globe2 } from "lucide-react";
-import { PUBLIC_CATALOGUE_STATS } from "@/lib/publicDestinationCatalog";
+// Index léger généré (mêmes compteurs que le catalogue complet, vérifiés par test) : l'accueil n'embarque pas les fiches.
+import { HOME_CATALOGUE_INDEX } from "@/data/homeCatalogueIndex.generated";
+/** Copie exacte de PUBLIC_CATALOGUE_STATS (égalité verrouillée par server/homeCatalogueIndex.test.ts). */
+const PUBLIC_CATALOGUE_STATS = HOME_CATALOGUE_INDEX.stats;
 import { formatCatalogueComposition, formatCatalogueFichesLabel } from "@shared/procedureCatalogStats";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";

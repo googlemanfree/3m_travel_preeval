@@ -153,7 +153,8 @@ import { OfficeContactProvider } from "./contexts/OfficeContactContext";
 import { FloatingWidgetsPreferencesProvider, useFloatingWidgetsPreferences } from "./contexts/FloatingWidgetsPreferencesContext";
 import { HighContrastProvider } from "./contexts/HighContrastContext";
 
-import AdminGuard from "./components/AdminGuard";
+// Garde d'administration (cloche, double authentification) chargée avec les pages admin : jamais dans le premier chargement public.
+const AdminGuard = lazyRoutePage(() => import("./components/AdminGuard"));
 const Tarifs = lazyWithTimeout(() => import("./pages/Tarifs"));
 const Avis = lazyWithTimeout(() => import("./pages/Avis"));
 const OfficialSources = lazyWithTimeout(() => import("./pages/OfficialSources"));

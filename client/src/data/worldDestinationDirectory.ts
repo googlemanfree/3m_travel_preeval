@@ -8,7 +8,8 @@ import {
   DESTINATION_REGIONS,
   type CandidateDestinationOption,
 } from "@shared/candidateDestinationOptions";
-import { getPublicDestinationDetail } from "@/lib/publicDestinationCatalog";
+// Fiches existantes lues dans l'index léger généré (vérifié par test contre le catalogue complet).
+import { HOME_CATALOGUE_INDEX } from "@/data/homeCatalogueIndex.generated";
 import { normalizeDestinationSlug } from "@/data/premiumVisuals";
 import { procedurePagePath } from "@shared/procedurePageRedirects";
 
@@ -24,9 +25,9 @@ function resolveHref(option: CandidateDestinationOption): { href: string; hasPro
   if (option.code === "CA") {
     return { href: "/canada", hasProcedurePage: true };
   }
-  const detail = getPublicDestinationDetail(option.name);
-  if (detail) {
-    return { href: procedurePagePath(detail.procedure.id), hasProcedurePage: true };
+  const procedureId = HOME_CATALOGUE_INDEX.destinationProcedureIds[option.name];
+  if (procedureId) {
+    return { href: procedurePagePath(procedureId), hasProcedurePage: true };
   }
   if (option.hasGuide) {
     return {
