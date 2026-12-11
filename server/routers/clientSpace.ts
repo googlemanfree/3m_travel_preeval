@@ -13,6 +13,8 @@ import { loadCandidateProcedures } from "../services/candidateProcedure";
 import { procedureStageLabel } from "../../shared/procedureStages";
 import { formatMoney } from "../../shared/paymentLedger";
 import { candidateProcedure } from "./candidate";
+import { parsePassportIdentity, passportExpiryStatus } from "../../shared/passportIdentity";
+import { isRenewalStatus, passportRenewalSentence } from "../../shared/passportRenewalReminder";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -173,6 +175,26 @@ export const clientSpaceRouter = router({
     const { fileName, pdf } = await clientStatementPdf(db, { id: ctx.candidate.id, email: ctx.candidate.email }, input.dossier);
     return { fileName, pdfBase64: pdf.toString("base64") };
   }),
+
+  /**
+   * Validité du passeport telle que l'équipe l'a saisie (dernier passeport déposé, non refusé). Seuls les cas « expiré »
+   * et « validité trop courte » sont renvoyés : le candidat voit alors « Renouvelez votre passeport » comme prochaine action.
+   * Aucune date lue automatiquement dans le scan.
+   */
+  myPassportValidity: candidateProcedure.query(async ({ ctx }) => safe(async () => {
+    const db = await requireDb();
+    const [latest] = await db
+      .select({ extractedData: candidateFiles.extractedData })
+      .from(candidateFiles)
+      .where(and(eq(candidateFiles.candidateId, ctx.candidate.id), eq(candidateFiles.fileType, "passeport"), inArray(candidateFiles.status, ["uploaded", "verified"])))
+      .orderBy(desc(candidateFiles.uploadedAt))
+      .limit(1);
+    const identity = parsePassportIdentity(latest?.extractedData);
+    if (!identity) return null;
+    const expiry = passportExpiryStatus(identity.expiryDate, new Date(), identity.plannedTravelDate);
+    if (!isRenewalStatus(expiry.status)) return null;
+    return { status: expiry.status, expiryDate: identity.expiryDate, message: passportRenewalSentence(expiry.status, identity.expiryDate) };
+  }, null)),
 
   replyTime: candidateProcedure.query(async () => {
     const db = await requireDb();

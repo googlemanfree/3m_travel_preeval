@@ -33,7 +33,7 @@ export default function AdminWeeklyReport({ sessionToken }: { sessionToken: stri
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-lg font-bold text-slate-950"><Mail className="h-5 w-5 text-blue-700" />Rapport du lundi</h3>
-          <p className="text-sm text-slate-600">Chaque lundi matin, un résumé de la semaine part par e-mail : inscriptions par canal, où l’on perd du monde, dossiers bloqués, e-mails en échec.{last ? ` Dernier envoi : ${new Date(last).toLocaleDateString("fr-FR")}.` : ""}</p>
+          <p className="text-sm text-slate-600">Chaque lundi matin, un résumé de la semaine part par e-mail : inscriptions par canal, où l’on perd du monde, dossiers en cours, relances, blocages (pièces, passeports, relevés bancaires), e-mails en échec.{last ? ` Dernier envoi : ${new Date(last).toLocaleDateString("fr-FR")}.` : ""}</p>
         </div>
         <Button type="button" variant="outline" size="sm" disabled={test.isPending} onClick={() => test.mutate({ sessionToken })}><Send className="mr-1 h-4 w-4" />M’envoyer ce rapport maintenant</Button>
       </div>
@@ -45,6 +45,7 @@ export default function AdminWeeklyReport({ sessionToken }: { sessionToken: stri
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />Envoyer automatiquement chaque lundi matin</label>
           <Button type="button" disabled={save.isPending || (enabled && parsed.length === 0)} onClick={() => save.mutate({ sessionToken, enabled, emails: parsed })}>Enregistrer</Button>
+          {query.data?.settings.isDefault ? <p className="text-xs text-slate-600" data-testid="weekly-report-default">Réglage par défaut : le rapport part à l’adresse de l’équipe. Modifiez les destinataires puis enregistrez pour en choisir d’autres.</p> : null}
           {enabled && parsed.length === 0 ? <p className="text-xs text-amber-800">Ajoutez au moins une adresse pour activer l’envoi.</p> : null}
         </div>
         <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800" aria-label="Aperçu du rapport">{query.isLoading ? "Chargement…" : query.error ? query.error.message : query.data?.preview}</pre>

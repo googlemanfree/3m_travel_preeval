@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "94e3981d-ced0-46d3-9bc3-27086ca1ca27",
+  "id": "1b54746b-1ab5-49b4-907f-a4a5c4bcba8d",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "admin_accounts": {
@@ -12759,7 +12759,7 @@
         },
         "scope": {
           "name": "scope",
-          "type": "enum('candidate_message','evaluation_message','general')",
+          "type": "enum('candidate_message','evaluation_message','general','employer_message','university_message')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -12857,7 +12857,7 @@
         },
         "scope": {
           "name": "scope",
-          "type": "enum('candidate_message','evaluation_message','general')",
+          "type": "enum('candidate_message','evaluation_message','general','employer_message','university_message')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,

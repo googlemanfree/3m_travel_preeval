@@ -164,6 +164,17 @@ export const ADMISSION_REQUEST_CONSENT_TEXT =
   "J'autorise 3M TRAVEL AGENCY à étudier mon profil pour cette demande d'admission, à me recontacter et, avec mon accord, à préparer ma candidature auprès de l'établissement. Aucune admission n'est garantie : la décision appartient à l'établissement.";
 
 export const STUDY_EDUCATION_LEVELS = ["Baccalauréat / fin du secondaire", "BTS / DUT / Bac+2", "Licence / Bachelor (Bac+3)", "Master (Bac+5)", "Doctorat", "Autre"] as const;
+/** Libellés anglais des niveaux : la valeur enregistrée reste la valeur française (même lecture côté équipe). */
+export const STUDY_EDUCATION_LEVEL_LABELS_EN: Record<(typeof STUDY_EDUCATION_LEVELS)[number], string> = {
+  "Baccalauréat / fin du secondaire": "Secondary school leaving certificate",
+  "BTS / DUT / Bac+2": "Two-year higher diploma (BTS / DUT)",
+  "Licence / Bachelor (Bac+3)": "Bachelor's degree (3 years)",
+  "Master (Bac+5)": "Master's degree (5 years)",
+  "Doctorat": "PhD",
+  "Autre": "Other",
+};
+export const ADMISSION_REQUEST_CONSENT_TEXT_EN =
+  "I authorise 3M TRAVEL AGENCY to review my profile for this admission request, to contact me and, with my agreement, to prepare my application to the institution. No admission is guaranteed: the decision belongs to the institution.";
 
 /**
  * Pièces généralement demandées pour une admission (repère général, affiché sur la page publique).

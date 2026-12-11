@@ -8,9 +8,10 @@ import type { getDb } from "../db";
 import { writeDraftSetting } from "./documentDrafts";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
-export type RelanceEntry = { at: string; action: string; by: string };
+export type RelanceEntry = { at: string; action: string; by: string; channel?: "whatsapp" | "email" };
 const keyOf = (ref: string) => `relance:${ref}`;
-export const isValidCandidateRef = (ref: string) => /^(online|agency|account|evaluation)_\d{1,10}$/.test(ref);
+/** Références de dossier, plus « study_<id> » pour une candidature études (relance de l'établissement). */
+export const isValidCandidateRef = (ref: string) => /^(online|agency|account|evaluation|study)_\d{1,10}$/.test(ref);
 
 export async function readRelanceLog(db: Db, refs: string[]): Promise<Record<string, RelanceEntry>> {
   const valid = Array.from(new Set(refs.filter(isValidCandidateRef))).slice(0, 200);
@@ -20,7 +21,7 @@ export async function readRelanceLog(db: Db, refs: string[]): Promise<Record<str
   for (const row of rows) {
     try {
       const value = JSON.parse(row.settingValue ?? "") as Partial<RelanceEntry>;
-      if (value.at) result[row.settingKey.slice("relance:".length)] = { at: value.at, action: value.action ?? "", by: value.by ?? "" };
+      if (value.at) result[row.settingKey.slice("relance:".length)] = { at: value.at, action: value.action ?? "", by: value.by ?? "", ...(value.channel === "email" || value.channel === "whatsapp" ? { channel: value.channel } : {}) };
     } catch { /* entrée illisible : ignorée */ }
   }
   return result;

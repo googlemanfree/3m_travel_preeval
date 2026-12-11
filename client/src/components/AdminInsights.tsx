@@ -9,12 +9,14 @@ import { formatXaf } from "@shared/openingFee";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdminTrackingDashboard } from "./AdminTrackingDashboard";
+import { AdminCorridorStats } from "./AdminCorridorStats";
 
 type Out = inferRouterOutputs<AppRouter>["adminInsights"];
-type Section = "tracking" | "today" | "proofs" | "funnel" | "quality" | "delays" | "matching";
+type Section = "tracking" | "corridors" | "today" | "proofs" | "funnel" | "quality" | "delays" | "matching";
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: "tracking", label: "Tableau de bord de suivi" },
+  { id: "corridors", label: "Pays et corridors" },
   { id: "today", label: "Ma journée" },
   { id: "proofs", label: "Preuves à valider" },
   { id: "funnel", label: "Entonnoir et rapport" },
@@ -234,6 +236,7 @@ export function AdminInsights({ sessionToken, onOpenCandidate }: { sessionToken:
         {SECTIONS.map((item) => <Button key={item.id} type="button" size="sm" role="tab" aria-selected={section === item.id} variant={section === item.id ? "default" : "outline"} onClick={() => setSection(item.id)} data-testid={`insights-tab-${item.id}`}>{item.label}</Button>)}
       </div>
       {section === "tracking" && <AdminTrackingDashboard sessionToken={sessionToken} onOpenCandidate={onOpenCandidate} />}
+      {section === "corridors" && <AdminCorridorStats sessionToken={sessionToken} />}
       {section === "today" && <TodayPanel sessionToken={sessionToken} />}
       {section === "proofs" && <ProofsPanel sessionToken={sessionToken} />}
       {section === "funnel" && <FunnelPanel sessionToken={sessionToken} />}

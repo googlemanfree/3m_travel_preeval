@@ -101,11 +101,15 @@ import { evaluationFormsRouter } from "./routers/evaluationForms";
 import { countryCatalogRouter } from "./routers/countryCatalog";
 import { studyCatalogRouter } from "./routers/studyCatalog";
 import { universityPartnershipRouter } from "./routers/universityPartnership";
+import { trustProofsRouter } from "./routers/trustProofs";
 import { stayProgramsRouter } from "./routers/stayPrograms";
 import { activationSafetyRouter } from "./routers/activationSafety";
 import { remoteSupportRouter } from "./routers/remoteSupport";
 import { adminInsightsRouter } from "./routers/adminInsights";
 import { adminTrackingRouter } from "./routers/adminTracking";
+import { adminCorridorStatsRouter } from "./routers/adminCorridorStats";
+import { partnerDashboardRouter } from "./routers/partnerDashboard";
+import { followUpAlertsRouter } from "./routers/followUpAlerts";
 import { adminOpsRouter } from "./routers/adminOps";
 import { adminContentRouter } from "./routers/adminContent";
 import { clientSpaceRouter } from "./routers/clientSpace";
@@ -270,11 +274,15 @@ export const appRouter = router({
   countryCatalog: countryCatalogRouter,
   studyCatalog: studyCatalogRouter,
   universityPartnership: universityPartnershipRouter,
+  trustProofs: trustProofsRouter,
   stayPrograms: stayProgramsRouter,
   activationSafety: activationSafetyRouter,
   remoteSupport: remoteSupportRouter,
   adminInsights: adminInsightsRouter,
   adminTracking: adminTrackingRouter,
+  adminCorridorStats: adminCorridorStatsRouter,
+  partnerDashboard: partnerDashboardRouter,
+  followUpAlerts: followUpAlertsRouter,
   adminOps: adminOpsRouter,
   adminContent: adminContentRouter,
   clientSpace: clientSpaceRouter,

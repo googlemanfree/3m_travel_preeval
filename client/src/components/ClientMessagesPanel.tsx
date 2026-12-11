@@ -9,6 +9,8 @@ import { MESSAGE_STATUS_LABELS, candidateMessageStatus, replyTimeSentence } from
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
+import { messagesForThread } from "@shared/messageDossierThreads";
+import { procedureLabelForDossier } from "@shared/clientMultiDossier";
 
 const PASSPORT_PHOTO_MESSAGE = /photo de profil type passeport/i;
 
@@ -19,6 +21,8 @@ export default function ClientMessagesPanel() {
   const passportPhotoDone = Boolean(profileQuery.data) && !(profileQuery.data as { passportPhotoRequired?: boolean } | undefined)?.passportPhotoRequired;
   const [content, setContent] = useState("");
   const [search, setSearch] = useState("");
+  /** Fil affiché : null = tous les messages ; sinon le numéro du dossier choisi (messages généraux inclus). */
+  const [thread, setThread] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const utils = trpc.useUtils();
 
@@ -30,6 +34,12 @@ export default function ClientMessagesPanel() {
     staleTime: 20_000,
     retry: 1,
   });
+  const dossiersQuery = trpc.candidate.messageDossiers.useQuery(undefined, { enabled: isAuthenticated && Boolean(candidate), staleTime: 5 * 60 * 1000, retry: false, refetchOnWindowFocus: false });
+  // Le choix du dossier n'apparaît qu'à partir de deux dossiers : avec un seul, tout message le concerne déjà.
+  const dossierOptions = (dossiersQuery.data ?? []).map((item) => ({ ref: item.ref, label: `${procedureLabelForDossier({ visaType: item.visaType, destination: item.destination, dossierNumber: item.ref })} · ${item.ref}` }));
+  const showThreads = dossierOptions.length >= 2;
+  const activeThread = showThreads && thread && dossierOptions.some((option) => option.ref === thread) ? thread : null;
+  const dossierLabel = (ref: string | null | undefined) => (ref ? dossierOptions.find((option) => option.ref === ref)?.label ?? ref : null);
   const replyQuery = trpc.clientSpace.replyTime.useQuery(undefined, { enabled: isAuthenticated && Boolean(candidate), staleTime: 10 * 60 * 1000, retry: false, refetchOnWindowFocus: false });
   const unreadQuery = trpc.candidate.unreadCount.useQuery(undefined, {
     enabled: isAuthenticated && Boolean(candidate),
@@ -59,12 +69,13 @@ export default function ClientMessagesPanel() {
     event.preventDefault();
     const trimmed = content.trim();
     if (!trimmed || sendMutation.isPending) return;
-    sendMutation.mutate({ content: trimmed });
+    sendMutation.mutate({ content: trimmed, dossierRef: activeThread });
   };
 
   const allMessages = messagesQuery.data ?? [];
+  const threadMessages = showThreads ? messagesForThread(allMessages, activeThread) : allMessages;
   const needle = search.trim().toLowerCase();
-  const messages = needle ? allMessages.filter((message) => `${message.content} ${message.attachmentName ?? ""}`.toLowerCase().includes(needle)) : allMessages;
+  const messages = needle ? threadMessages.filter((message) => `${message.content} ${message.attachmentName ?? ""}`.toLowerCase().includes(needle)) : threadMessages;
 
   return (
     <Card className="premium-surface border-blue-100/80 p-5 sm:p-6" aria-labelledby="client-messages-title">
@@ -85,6 +96,23 @@ export default function ClientMessagesPanel() {
           </span>
         )}
       </div>
+
+      {showThreads && (
+        <div className="mt-4" role="group" aria-label="Dossier concerné" data-testid="messages-dossier-threads">
+          <p className="text-xs font-bold text-slate-700">Dossier concerné</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[{ ref: null as string | null, label: "Tous mes messages" }, ...dossierOptions].map((option) => {
+              const selected = activeThread === option.ref;
+              return (
+                <button key={option.ref ?? "all"} type="button" aria-pressed={selected} onClick={() => setThread(option.ref)} className={`min-h-10 rounded-full border px-3 text-xs font-bold transition ${selected ? "border-blue-800 bg-blue-800 text-white" : "border-slate-300 bg-white text-slate-800 hover:border-blue-400"}`}>
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-slate-600">{activeThread ? `Votre prochain message sera rattaché au dossier ${activeThread}. Les messages généraux restent affichés.` : "Choisissez un dossier pour que votre message arrive directement dans ce dossier. Sinon, il est envoyé comme message général."}</p>
+        </div>
+      )}
 
       {allMessages.length > 4 && (
         <div className="relative mt-4">
@@ -117,6 +145,7 @@ export default function ClientMessagesPanel() {
                   </span>
                 )}
                 <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm ${isCandidate ? "rounded-br-md bg-blue-800 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
+                  {showThreads && !activeThread && message.dossierRef ? <p className={`mb-1 text-[11px] font-bold ${isCandidate ? "text-blue-100" : "text-blue-800"}`} data-testid="message-dossier-tag">{dossierLabel(message.dossierRef)}</p> : null}
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
                   {!isCandidate && PASSPORT_PHOTO_MESSAGE.test(message.content) && (
                     passportPhotoDone
