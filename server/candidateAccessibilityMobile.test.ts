@@ -10,7 +10,7 @@ describe("accessibilité et mobilité des parcours candidats", () => {
     expect(register).toContain('autoComplete="name"');
     expect(register).toContain('autoComplete="email"');
     expect(register).toContain('autoComplete="new-password"');
-    expect(register).toContain('className="h-12 w-full bg-gradient-to-r');
+    expect(register).toContain('className="h-12 w-full bg-[#0a2b5c]');
     expect(register).toContain('className="touch-target absolute right-1');
   });
 

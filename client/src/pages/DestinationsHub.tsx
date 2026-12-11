@@ -223,7 +223,7 @@ export default function DestinationsHub() {
           </div>
         </section>
 
-        <section className="mt-12 overflow-hidden rounded-3xl border border-blue-900/20 bg-gradient-to-br from-[#061a36] via-[#0a3264] to-[#165dff] p-6 text-center text-white shadow-xl sm:p-10">
+        <section className="mt-12 overflow-hidden rounded-3xl border border-blue-900/20 bg-3m-chart p-6 text-center text-white shadow-xl sm:p-10">
           <h2 className="text-2xl font-black">Vous ne savez pas quelle destination choisir ?</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
             Démarrez votre évaluation gratuite : nous comparons votre profil aux destinations réellement accompagnées pour vous orienter vers la plus réaliste — sans promesse d’admission ni de visa.

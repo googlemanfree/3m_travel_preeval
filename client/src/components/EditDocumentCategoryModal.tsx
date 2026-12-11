@@ -53,7 +53,7 @@ export function EditDocumentCategoryModal({
             className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-2xl z-50 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
           >
             {/* Header */}
-            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 flex items-center justify-between border-b border-blue-700">
+            <div className="sticky top-0 bg-[#0a2b5c] px-6 py-4 flex items-center justify-between border-b border-blue-700">
               <div>
                 <h2 className="text-xl font-bold text-white">Modifier la catégorie</h2>
                 <p className="text-blue-100 text-sm mt-1 truncate">{fileName}</p>

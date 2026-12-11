@@ -30,7 +30,7 @@ describe("lisibilité premium site-wide", () => {
     const flights = read("client/src/pages/Flights.tsx");
     expect(hero).toContain("text-white drop-shadow-");
     expect(hero).toContain('data-testid="hero-logo"');
-    expect(hero).toContain("from-orange-400");
+    expect(hero).toContain("bg-orange-700");
     expect(hero).not.toContain("text-transparent");
     expect(flights).toContain("premium-copy-on-dark");
   });

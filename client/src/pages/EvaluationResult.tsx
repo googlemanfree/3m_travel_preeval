@@ -306,7 +306,7 @@ export default function EvaluationResult() {
             {/* Barre de progression */}
             <div className="mt-4 w-full bg-gray-200 rounded-full h-2">
               <div
-                className="bg-gradient-to-r from-blue-600 to-purple-600 h-2 rounded-full transition-all duration-300"
+                className="bg-[#0a2b5c] h-2 rounded-full transition-all duration-300"
                 style={{ width: `${completionPercentage}%` }}
               />
             </div>

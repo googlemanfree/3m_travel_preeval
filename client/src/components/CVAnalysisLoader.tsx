@@ -65,7 +65,7 @@ export default function CVAnalysisLoader({ isLoading, progress = 0 }: CVAnalysis
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-            className="w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full flex items-center justify-center"
+            className="w-16 h-16 bg-[#0a2b5c] rounded-full flex items-center justify-center"
           >
             <motion.div
               animate={{ scale: [1, 1.2, 1] }}
@@ -84,7 +84,7 @@ export default function CVAnalysisLoader({ isLoading, progress = 0 }: CVAnalysis
               initial={{ width: '0%' }}
               animate={{ width: `${Math.min(progress, 95)}%` }}
               transition={{ duration: 0.5 }}
-              className="h-full bg-gradient-to-r from-blue-600 to-indigo-600"
+              className="h-full bg-[#0a2b5c]"
             />
           </div>
           <p className="text-sm text-gray-600 mt-2 text-center">

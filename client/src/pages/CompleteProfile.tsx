@@ -175,7 +175,7 @@ export default function CompleteProfile() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-4 bg-3m-chart">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -401,7 +401,7 @@ export default function CompleteProfile() {
               <Button
                 onClick={handleComplete}
                 disabled={(!avatarFile && !formData.avatarUrl) || isLoading}
-                className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                className="flex-1 bg-[#0a2b5c] hover:bg-[#061a36] text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
               >
                 {isLoading ? (
                   <>

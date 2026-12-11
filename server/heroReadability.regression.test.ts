@@ -42,7 +42,9 @@ describe("hero : lisibilité et hiérarchie", () => {
     const cta = hero.indexOf('href="/#evaluation-multi"');
     expect(cta).toBeGreaterThan(hero.indexOf('data-testid="hero-tagline"'));
     expect(cta).toBeLessThan(hero.indexOf("cta.advisor"));
-    expect(hero.slice(cta, cta + 900)).toContain("from-orange-400");
+    // Orange plein et foncé : texte blanc lisible (contraste ≥ 4,5:1), sans dégradé.
+    expect(hero.slice(cta, cta + 900)).toContain("bg-orange-700");
+    expect(hero.slice(cta, cta + 900)).not.toContain("bg-gradient-to-r");
     expect(hero).toContain("cta.evaluate");
     expect(hero).not.toContain("ÉVALUER MON PROJET — GRATUIT");
     expect(hero).not.toContain("PARLER À UN CONSEILLER");
@@ -58,18 +60,22 @@ describe("hero : lisibilité et hiérarchie", () => {
 
   it("anime l’apparition en fondu, renforce le survol des CTA et propose un indicateur de défilement", () => {
     expect(hero).toContain("const fadeIn");
-    expect(hero).toContain("scale: prefersReducedMotion ? 1 : 0.98");
-    expect(hero).toContain("duration: 0.34");
-    expect(hero).toContain("delay: 0.06 + i * 0.08");
+    expect(hero).not.toContain("scale: prefersReducedMotion");
+    expect(hero).toContain("duration: 0.3,");
+    expect(hero).toContain("delay: 0.04 + i * 0.05");
     expect(hero).toContain("prefersReducedMotion");
     expect(hero).toContain('data-testid="hero-title"');
-    expect(hero).toContain("hover:-translate-y-0.5 hover:scale-[1.03]");
-    expect(hero).toContain("group-hover/cta:translate-x-full");
-    expect(hero).toContain("group-hover:scale-[1.04] group-hover:rotate-1");
-    expect(hero).toContain("duration-200 ease-out");
+    // Boutons sobres : léger relèvement au survol, ni zoom, ni reflet qui balaie, ni logo qui pivote.
+    expect(hero).toContain("hover:-translate-y-px");
+    expect(hero).not.toContain("hover:scale-[1.03]");
+    expect(hero).not.toContain("group-hover/cta:translate-x-full");
+    expect(hero).not.toContain("group-hover:rotate-1");
+    expect(hero).toContain("duration-150 ease-out");
     expect(hero).toContain('data-testid="hero-scroll-cue"');
     expect(hero).toContain('href="#home-talent-corridor"');
-    expect(hero).toContain("animate-bounce motion-reduce:animate-none");
+    // Indice de défilement : deux relances puis immobile (classe CSS, jamais de rebond en boucle).
+    expect(hero).toContain("scroll-cue-nudge");
+    expect(hero).not.toContain("animate-bounce");
     expect(hero).not.toContain("repeat: Infinity");
   });
 

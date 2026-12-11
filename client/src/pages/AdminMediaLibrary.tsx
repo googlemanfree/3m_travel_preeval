@@ -125,7 +125,7 @@ export default function AdminMediaLibrary() {
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-blue-600/20">
+                <Button className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-semibold shadow-lg shadow-blue-600/20">
                   <Upload className="w-4 h-4 mr-2" /> Importer un Média
                 </Button>
               </DialogTrigger>

@@ -16,7 +16,7 @@ export default function ConditionsUtilisation() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <section className="bg-gradient-to-r from-blue-600 to-indigo-600 py-12 text-white">
+      <section className="bg-[#0a2b5c] py-12 text-white">
         <div className="container mx-auto px-4">
           <h1 className="mb-2 text-4xl font-bold">Conditions d’utilisation</h1>
           <p className="text-blue-100">Dernière mise à jour : 14 octobre 2026</p>

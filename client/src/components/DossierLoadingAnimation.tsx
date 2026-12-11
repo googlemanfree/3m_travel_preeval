@@ -126,7 +126,7 @@ export function DossierLoadingAnimation({
         {/* Barre de progression */}
         {isLoading && (
           <div className="w-full bg-gray-200 rounded-full h-1 overflow-hidden mb-6">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full rounded-full animate-pulse" style={{
+            <div className="bg-[#0a2b5c] h-full rounded-full animate-pulse" style={{
               width: animationPhase === 'scanning' ? '33%' : '66%',
               transition: 'width 0.3s ease-in-out'
             }} />

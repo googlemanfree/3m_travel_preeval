@@ -429,7 +429,7 @@ export default function CandidateGuideDocument({
         {isLuxembourgGuide ? (
           <section
             aria-labelledby="guide-evaluation-cta-title"
-            className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#061a36] via-[#0a3264] to-[#0e5b9f] p-6 text-white shadow-lg sm:p-8"
+            className="overflow-hidden rounded-2xl bg-3m-chart p-6 text-white shadow-lg sm:p-8"
             data-testid="guide-evaluation-cta-section"
           >
             <div className="max-w-2xl">

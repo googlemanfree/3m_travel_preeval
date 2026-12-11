@@ -181,7 +181,7 @@ export const SmartFlightAssistant = () => {
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
             onClick={() => setIsOpen(true)}
-            className="touch-target relative bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white p-3 md:p-4 rounded-full shadow-2xl flex items-center justify-center border-2 border-white/25 cursor-pointer group"
+            className="touch-target relative bg-[#0a2b5c] text-white p-3 md:p-4 rounded-full shadow-2xl flex items-center justify-center border-2 border-white/25 cursor-pointer group"
             aria-label="Assistant virtuel de vol"
             data-assistant-opener="flight"
           >
@@ -209,7 +209,7 @@ export const SmartFlightAssistant = () => {
             className="focus:outline-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl w-[min(360px,calc(100vw-1.5rem))] max-w-full overflow-hidden flex flex-col h-[min(500px,calc(100dvh-6rem))] min-h-[360px]"
           >
             {/* En-tête du chat */}
-            <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white p-4 flex items-center justify-between">
+            <div className="bg-[#0a2b5c] text-white p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center border border-white/30">
                   <Bot className="w-5 h-5 text-white" />

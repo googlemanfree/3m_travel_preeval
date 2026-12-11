@@ -170,17 +170,9 @@ describe("câblage et styles", () => {
     expect(block).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\[data-sr="hidden"\]/);
     expect(block).toContain("html.motion-disabled [data-sr]");
     expect(block).toContain("@media print");
-    // Aucune règle ne masque un élément sans l'attribut posé par le script.
-    // Seule exception : le halo de survol (pseudo-élément ::after purement décoratif, sans texte), mesuré à part.
-    const haloStart = block.indexOf("Halo doré qui suit le curseur");
-    const haloEnd = block.indexOf("html.high-contrast .premium-surface::after");
-    expect(haloStart).toBeGreaterThan(0);
-    expect(haloEnd).toBeGreaterThan(haloStart);
-    const halo = block.slice(haloStart, haloEnd);
-    expect(halo.match(/opacity:\s*0;/g)?.length).toBe(1);
-    expect(halo).toMatch(/::after \{[^}]*opacity:\s*0;/);
-    const rest = block.slice(0, haloStart) + block.slice(haloEnd);
-    expect(rest.match(/opacity:\s*0;/g)?.length).toBe(1);
+    // Aucune règle ne masque un élément sans l'attribut posé par le script (le halo au curseur a été retiré en décembre 2026).
+    expect(block).not.toContain("Halo doré qui suit le curseur");
+    expect(block.match(/opacity:\s*0;/g)?.length).toBe(1);
   });
 
   it("le titre de page glisse sans jamais passer par l'opacité (le LCP n'est pas retardé)", () => {

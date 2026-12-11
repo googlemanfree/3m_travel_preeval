@@ -148,7 +148,7 @@ export function AISummary({ candidate }: AISummaryProps) {
     >
       {/* Header avec IA Badge */}
       <div className="flex items-center gap-2 mb-4">
-        <div className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-1 rounded-full text-sm font-semibold">
+        <div className="flex items-center gap-2 bg-[#0a2b5c] text-white px-3 py-1 rounded-full text-sm font-semibold">
           <Sparkles className="w-4 h-4" />
           Résumé généré par IA
         </div>
