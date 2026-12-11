@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ListChecks, Wand2 } from "lucide-react";
-import { DOMAINS, diffForms, type FormChange, type ProgramDef, type ProjectKind, type ResolvedForm } from "@shared/dynamicForm";
+import { DOMAINS, diffForms, documentsHintIntro, type FormChange, type ProgramDef, type ProjectKind, type ResolvedForm } from "@shared/dynamicForm";
 import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const KIND_CHOICES: Array<{ kind: ProjectKind; label: string; hint: string }> = [
   { kind: "travail", label: "Travailler", hint: "Emploi, recherche d’emploi, formation en entreprise, activité à créer" },
@@ -23,8 +24,16 @@ type Props = {
   onDomain: (domainId: string) => void;
 };
 
-function describeChange(change: FormChange): string | null {
+function describeChange(change: FormChange, english = false): string | null {
   if (!change.addedFields && !change.removedFields && !change.addedSections.length && !change.removedSections.length) return null;
+  if (english) {
+    // Les titres de sections sont traduits à l'affichage, pas dans cette phrase composée : l'annonce anglaise donne seulement les nombres.
+    const changes: string[] = [];
+    if (change.addedFields) changes.push(`${change.addedFields} question(s) added`);
+    if (change.removedFields) changes.push(`${change.removedFields} question(s) removed`);
+    if (!changes.length) changes.push("sections updated");
+    return `Form adapted to your choice: ${changes.join(", ")}.`;
+  }
   const parts: string[] = [];
   if (change.addedFields) parts.push(`${change.addedFields} question(s) ajoutée(s)`);
   if (change.removedFields) parts.push(`${change.removedFields} question(s) retirée(s)`);
@@ -37,11 +46,12 @@ function describeChange(change: FormChange): string | null {
  * sections en dessous ; le résultat est annoncé (région « status ») pour les lecteurs d'écran.
  */
 export function DynamicProjectChoice({ form, projectKind, programId, domainId, onKind, onProgram, onDomain, showKind = true }: Props) {
+  const { language } = useLanguage();
   const previous = useRef<ResolvedForm | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const signature = `${form.program.id}|${form.domain?.id ?? ""}|${form.countryCode ?? form.countryName ?? ""}`;
   useEffect(() => {
-    const message = previous.current ? describeChange(diffForms(previous.current, form)) : null;
+    const message = previous.current ? describeChange(diffForms(previous.current, form), language === "en") : null;
     if (message) setAnnouncement(message);
     previous.current = form;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +127,7 @@ export function DynamicDocumentsHint({ form }: { form: ResolvedForm }) {
   return (
     <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4" aria-labelledby="dyn-documents-title" data-testid="dynamic-documents">
       <h2 id="dyn-documents-title" className="flex items-center gap-2 text-base font-bold text-amber-950"><ListChecks className="h-4 w-4" aria-hidden="true" />Pièces à préparer pour ce parcours</h2>
-      <p className="mt-1 text-xs leading-5 text-amber-950">Repères généraux, adaptés à votre visa ou programme{form.domain ? ` et à votre domaine (${form.domain.label})` : ""}. La liste définitive est confirmée par un conseiller à partir de la source officielle du pays.</p>
+      <p className="mt-1 text-xs leading-5 text-amber-950">{documentsHintIntro(form.domain?.label ?? null)}</p>
       <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-amber-950">{form.documents.map((line) => <li key={line}>{line}</li>)}</ul>
     </section>
   );
