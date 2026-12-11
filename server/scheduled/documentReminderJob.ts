@@ -17,6 +17,8 @@ import { runFlightFollowUps, type FlightFollowUpOutcome } from "./flightFollowUp
 import { runFlightPriceAlerts, type AlertRunSummary } from "./flightPriceAlerts";
 import { runReviewInviteEmails, type ReviewInviteOutcome } from "./reviewInviteEmails";
 import { runPassportRenewalReminders, type PassportRenewalOutcome } from "./passportRenewalReminders";
+import { runBankStatementExpiryReminders, type BankStatementRunSummary } from "./bankStatementExpiryReminders";
+import { runWeeklyReport } from "../services/weeklyReport";
 import { fetchCheapestForAlert } from "../routers/flights";
 import { REMINDER_SUBJECT_PREFIX, buildDocumentReminderEmail, planReminder, reminderOptOutKey, signReminderStopToken, verifyReminderStopToken } from "../services/documentReminders";
 import { notifyDocumentReminderWhatsApp } from "../services/clientWhatsAppNotify";
@@ -171,7 +173,21 @@ export async function handleDocumentReminderJob(req: Request, res: Response): Pr
     } catch (error) {
       console.error("[PassportRenewal] job failed", error);
     }
-    res.json({ passportRenewals: { sent: passportRenewals.filter((outcome) => outcome.sent).length, planned: dryRun ? passportRenewals.length : undefined, whatsappSent: passportRenewals.filter((outcome) => outcome.whatsappSent).length, failed: passportRenewals.filter((outcome) => outcome.error).length, outcomes: passportRenewals.map((outcome) => ({ status: outcome.status, stage: outcome.stage, sent: outcome.sent })) }, alerts, reviewInvites: { sent: reviewInvites.filter((outcome) => outcome.sent).length, planned: dryRun ? reviewInvites.length : undefined, outcomes: reviewInvites.map((outcome) => ({ reason: outcome.reason, sent: outcome.sent })) }, flights: { sent: flights.filter((outcome) => outcome.sent).length, planned: dryRun ? flights.length : undefined, failed: flights.filter((outcome) => outcome.error).length, outcomes: flights.map((outcome) => ({ kind: outcome.kind, stage: outcome.stage, sent: outcome.sent })) }, dryRun, sent: outcomes.filter((outcome) => outcome.sent).length, whatsappSent: outcomes.filter((outcome) => outcome.whatsappSent).length, planned: dryRun ? outcomes.length : undefined, failed: outcomes.filter((outcome) => outcome.error).length, outcomes: outcomes.map((outcome) => ({ stage: outcome.stage, missing: outcome.missing, replace: outcome.replace, sent: outcome.sent, whatsappSent: Boolean(outcome.whatsappSent) })) });
+    // Relevés bancaires dont la date de validité (saisie à la validation) approche ou est passée : candidat + équipe, une fois par étape.
+    let bankStatements: BankStatementRunSummary = { outcomes: [], teamEmailSent: false, planned: 0 };
+    try {
+      bankStatements = await runBankStatementExpiryReminders(db, { dryRun });
+    } catch (error) {
+      console.error("[BankStatementValidity] job failed", error);
+    }
+    // Rapport hebdomadaire de l'équipe (dossiers, relances, blocages) : le lundi, une seule fois par semaine. Un échec ne masque rien d'autre.
+    let weeklyReport: { sent: number; skipped: string | null } = { sent: 0, skipped: null };
+    try {
+      weeklyReport = await runWeeklyReport(db, new Date(), { wholeMonday: true, dryRun });
+    } catch (error) {
+      console.error("[rapport-hebdo] job failed", error);
+    }
+    res.json({ weeklyReport, bankStatements: { candidatesNotified: bankStatements.outcomes.filter((outcome) => outcome.candidateNotified).length, emailsSent: bankStatements.outcomes.filter((outcome) => outcome.emailSent).length, teamAlerted: bankStatements.outcomes.filter((outcome) => outcome.teamAlerted).length, teamEmailSent: bankStatements.teamEmailSent, planned: dryRun ? bankStatements.planned : undefined, failed: bankStatements.outcomes.filter((outcome) => outcome.error).length, outcomes: bankStatements.outcomes.map((outcome) => ({ stage: outcome.stage, candidateNotified: outcome.candidateNotified, teamAlerted: outcome.teamAlerted })) }, passportRenewals: { sent: passportRenewals.filter((outcome) => outcome.sent).length, planned: dryRun ? passportRenewals.length : undefined, whatsappSent: passportRenewals.filter((outcome) => outcome.whatsappSent).length, failed: passportRenewals.filter((outcome) => outcome.error).length, outcomes: passportRenewals.map((outcome) => ({ status: outcome.status, stage: outcome.stage, sent: outcome.sent })) }, alerts, reviewInvites: { sent: reviewInvites.filter((outcome) => outcome.sent).length, planned: dryRun ? reviewInvites.length : undefined, outcomes: reviewInvites.map((outcome) => ({ reason: outcome.reason, sent: outcome.sent })) }, flights: { sent: flights.filter((outcome) => outcome.sent).length, planned: dryRun ? flights.length : undefined, failed: flights.filter((outcome) => outcome.error).length, outcomes: flights.map((outcome) => ({ kind: outcome.kind, stage: outcome.stage, sent: outcome.sent })) }, dryRun, sent: outcomes.filter((outcome) => outcome.sent).length, whatsappSent: outcomes.filter((outcome) => outcome.whatsappSent).length, planned: dryRun ? outcomes.length : undefined, failed: outcomes.filter((outcome) => outcome.error).length, outcomes: outcomes.map((outcome) => ({ stage: outcome.stage, missing: outcome.missing, replace: outcome.replace, sent: outcome.sent, whatsappSent: Boolean(outcome.whatsappSent) })) });
   } catch (error) {
     console.error("[DocumentReminders] job failed", error);
     res.status(500).json({ error: "Reminder job failed" });
