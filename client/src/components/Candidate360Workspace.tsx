@@ -714,7 +714,14 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
     onSuccess: async (result, variables) => {
       unlockAction("message");
       const viaWhatsApp = Boolean(variables && typeof variables === "object" && variables.channel === "whatsapp");
-      toast.success(selectedClarification ? "Réponse de clarification envoyée" : viaWhatsApp ? "Réponse consignée" : "Message enregistré", { description: viaWhatsApp ? "Le message est consigné dans l’espace candidat et l’historique (envoi par WhatsApp, sans e-mail)." : result.emailSent ? "Le candidat a été notifié dans son espace et par e-mail." : "Le message est visible dans l’espace candidat. L’e-mail n’a pas pu être envoyé." });
+      const withDocument = result.attachmentSent ? " Le document joint est téléchargeable." : "";
+      if (!result.deliveredToClientSpace) {
+        // Dossier sans compte candidat : rien n'arrive dans un espace client, le conseiller doit le savoir.
+        if (result.emailSent) toast.warning("Envoyé par e-mail uniquement", { description: `Ce dossier n’a pas de compte candidat : le message n’apparaît dans aucun espace client.${withDocument}` });
+        else toast.error("Message non remis au candidat", { description: viaWhatsApp ? "Ce dossier n’a pas de compte candidat : envoyez le message vous-même par WhatsApp. Il reste consigné dans l’historique." : "Aucun compte candidat et l’e-mail n’a pas pu partir. Le message reste consigné dans l’historique : réessayez ou contactez le candidat." });
+      } else {
+        toast.success(selectedClarification ? "Réponse de clarification envoyée" : viaWhatsApp ? "Réponse consignée" : "Message enregistré", { description: (viaWhatsApp ? "Le message est consigné dans l’espace candidat et l’historique (envoi par WhatsApp, sans e-mail)." : result.emailSent ? "Le candidat a été notifié dans son espace et par e-mail." : "Le message est visible dans l’espace candidat. L’e-mail n’a pas pu être envoyé.") + withDocument });
+      }
       setOutboundMessage("");
       setSelectedClarification(null);
       await refresh();
@@ -1039,13 +1046,21 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
             )}
             <div>
               <Label>Pièce jointe (facultatif)</Label>
+              <p className="mt-1 text-xs text-slate-600">PDF, JPEG ou PNG, 15 Mo maximum. Le candidat la télécharge depuis sa messagerie et la reçoit aussi par e-mail.</p>
+              {data && !(data as { clientAccountId?: number | null }).clientAccountId && (
+                <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" role="alert" data-testid="quick-message-no-account">
+                  Ce dossier n’a pas encore de compte candidat : le message et le document partiront uniquement par e-mail, rien n’apparaîtra dans un espace client. Avec le canal WhatsApp, rien n’est envoyé automatiquement.
+                </p>
+              )}
               <div className="mt-1 flex items-center gap-2">
                 <input
                   type="file"
                   id="admin-quick-attachment-file"
                   className="hidden"
+                  accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = "";
                     if (!file) return;
                     if (file.size > 15 * 1024 * 1024) {
                       toast.error("Fichier trop volumineux (max 15 Mo)");
@@ -1054,15 +1069,17 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
                     setUploadingAttachment(true);
                     try {
                       const formData = new FormData();
+                      formData.append("sessionToken", sessionToken);
                       formData.append("file", file);
-                      const res = await fetch("/api/upload", { method: "POST", body: formData });
-                      const data = await res.json();
-                      if (data.url) {
+                      // Route admin dédiée (« /api/upload » n'existait pas : le dépôt échouait toujours).
+                      const res = await fetch("/api/admin/candidate-message-attachment", { method: "POST", body: formData, credentials: "include" });
+                      const data = await res.json().catch(() => ({ error: `Erreur serveur (${res.status})` }));
+                      if (res.ok && data.url) {
                         setQuickAttachment({
-                          name: file.name,
+                          name: data.name || file.name,
                           url: data.url,
-                          size: file.size,
-                          type: file.type,
+                          size: data.size ?? file.size,
+                          type: data.mimeType || file.type,
                         });
                         toast.success("Pièce jointe ajoutée avec succès");
                       } else {

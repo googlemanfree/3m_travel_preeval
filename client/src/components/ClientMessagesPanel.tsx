@@ -1,6 +1,6 @@
 import { scrollBehavior } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Search, Send, UserRound, Headphones, Loader2 } from "lucide-react";
+import { MessageCircle, Search, Send, UserRound, Headphones, Loader2, Paperclip, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,14 @@ import { trpc } from "@/lib/trpc";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { messagesForThread } from "@shared/messageDossierThreads";
 import { procedureLabelForDossier } from "@shared/clientMultiDossier";
+import { downloadHrefFor, isOpenableStoredUrl } from "@shared/storedFileUrl";
+
+/** Taille lisible d’une pièce jointe (« 1,2 Mo »). */
+function attachmentSizeLabel(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
+}
 
 const PASSPORT_PHOTO_MESSAGE = /photo de profil type passeport/i;
 
@@ -147,6 +155,21 @@ export default function ClientMessagesPanel() {
                 <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm ${isCandidate ? "rounded-br-md bg-blue-800 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
                   {showThreads && !activeThread && message.dossierRef ? <p className={`mb-1 text-[11px] font-bold ${isCandidate ? "text-blue-100" : "text-blue-800"}`} data-testid="message-dossier-tag">{dossierLabel(message.dossierRef)}</p> : null}
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                  {message.attachmentUrl && isOpenableStoredUrl(message.attachmentUrl) ? (
+                    <a
+                      href={downloadHrefFor(message.attachmentUrl, message.attachmentName)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${isCandidate ? "border-blue-300 bg-blue-900/40 text-white" : "border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100"}`}
+                      data-testid="message-attachment"
+                    >
+                      <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{message.attachmentName || "Document joint"}</span>
+                      {attachmentSizeLabel(message.attachmentSizeBytes) ? <span className="shrink-0 font-normal">{attachmentSizeLabel(message.attachmentSizeBytes)}</span> : null}
+                      <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="sr-only">Télécharger</span>
+                    </a>
+                  ) : null}
                   {!isCandidate && PASSPORT_PHOTO_MESSAGE.test(message.content) && (
                     passportPhotoDone
                       ? <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900" data-testid="passport-photo-message-done">✔ Traité : votre photo type passeport a bien été reçue. Rien à faire.</p>

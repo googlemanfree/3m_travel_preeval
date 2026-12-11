@@ -17,6 +17,8 @@ import { checkNoProofReason, checkPaymentReference, referenceKey } from "../../s
 import { declaredProjectWarnings } from "../../shared/declaredConsistency";
 import { applications, agencyDossiers, agencyDossierDocuments, agencyDossierHistory, agencySettings, clientDocuments, candidateFiles, candidateMessages, candidates, evaluationValidationCases, evaluations, paymentAuditLogs, paymentReceiptApprovals } from "../../drizzle/schema";
 import { caseActivityLogs, caseStatusHistory, cases, clientNotifications } from "../../drizzle/caseTrackingSchema";
+import { publishAgencyDocumentsToCase } from "../services/publishAgencyDocumentsToCase";
+import { notifyCandidateBellByEmail, paymentReceiptSentBell, protocolSentBell } from "../services/candidateDocumentBell";
 import { getDb } from "../db";
 import { requireAdminSessionFromCookie, requireSuperAdminSession, requireValidAdminSession } from "./adminAuth";
 import { sendClientNotificationEmail, sendDossierConfirmationEmail } from "../emailService";
@@ -3483,7 +3485,9 @@ export const adminCandidateManagementRouter = router({
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Le reçu PDF n’a pas pu être envoyé. Vérifiez le service e-mail et réessayez." });
       }
       await db.insert(paymentAuditLogs).values({ adminName: admin.email || "Administrateur", adminEmail: admin.email || "", action: input.deliveryMode === "resend" ? "receipt_resent" : "receipt_sent", paymentId: reference.id, candidateEmail: email, amount: `${amount} ${currency}`, details: `${input.deliveryMode === "resend" ? "Reçu PDF renvoyé" : "Reçu PDF envoyé"} pour ${dossierNumber}.` });
-      return { success: true, dossierNumber, email, deliveryMode: input.deliveryMode };
+      // Cloche de l'espace candidat : le reçu partait seulement par e-mail.
+      const bellSent = await notifyCandidateBellByEmail(db, { email, bell: paymentReceiptSentBell(dossierNumber, input.deliveryMode === "resend") });
+      return { success: true, dossierNumber, email, deliveryMode: input.deliveryMode, bellSent };
     }),
 
   sendAgreementProtocol: publicProcedure
@@ -3611,7 +3615,15 @@ export const adminCandidateManagementRouter = router({
       const stored = await storagePut(storageKey, Buffer.from(html, "utf8"), "text/html; charset=utf-8");
       if (agencyDossierId) {
         await db.insert(agencyDossierDocuments).values({ dossierId: agencyDossierId, documentType: "protocole_accord", documentName: `Protocole d’accord — ${dossierNumber}.html`, documentUrl: stored.url, fileSize: Buffer.byteLength(html), source: "admin_upload", uploadedBy: admin.email, verificationStatus: "verified", verificationComment: `Protocole ${AGREEMENT_PROTOCOL_VERSION} préparé et validé par l’administrateur avant diffusion.`, });
-        await db.insert(agencyDossierDocuments).values({ dossierId: agencyDossierId, documentType: "protocole_accord", documentName: `Protocole d’accord — ${dossierNumber}.pdf`, documentUrl: protocolPdf.url, fileSize: protocolPdf.bytes.length, source: "admin_upload", uploadedBy: admin.email, verificationStatus: "verified", verificationComment: `PDF du Protocole ${AGREEMENT_PROTOCOL_VERSION} déposé après validation du paiement.`, });
+        const [protocolPdfRow] = await db.insert(agencyDossierDocuments).values({ dossierId: agencyDossierId, documentType: "protocole_accord", documentName: `Protocole d’accord — ${dossierNumber}.pdf`, documentUrl: protocolPdf.url, fileSize: protocolPdf.bytes.length, source: "admin_upload", uploadedBy: admin.email, verificationStatus: "verified", verificationComment: `PDF du Protocole ${AGREEMENT_PROTOCOL_VERSION} déposé après validation du paiement.`, }).$returningId();
+        // Dossier agence : le PDF restait dans la fiche admin ; il est publié dans l'onglet Documents du candidat (sans créer de dossier opérationnel).
+        if (protocolPdfRow?.id) {
+          try {
+            await publishAgencyDocumentsToCase(db, { agencyDossierId, actorEmail: admin.email, documentIds: [protocolPdfRow.id], notify: false, createCaseIfMissing: false });
+          } catch (publishError) {
+            console.warn("[Agreement] Publication du PDF dans l’espace client :", publishError instanceof Error ? publishError.message : publishError);
+          }
+        }
       } else if (applicationId) {
         await db.insert(clientDocuments).values({ evaluationId: applicationId, candidateEmail: email, documentType: "other", documentName: `Protocole d’accord — ${dossierNumber}.html`, documentUrl: stored.url, fileSize: Buffer.byteLength(html), source: "manual_admin", uploadedByAdmin: admin.email, receivedByAdmin: true, status: "verified", verificationStatus: "approved", verifiedByAdmin: admin.email, verifiedAt: new Date(), adminNotes: `Protocole éditable (${AGREEMENT_PROTOCOL_VERSION}) préparé par l’administrateur et déposé après paiement confirmé.`, });
         await db.insert(clientDocuments).values({ evaluationId: applicationId, candidateEmail: email, documentType: "other", documentName: `Protocole d’accord — ${dossierNumber}.pdf`, documentUrl: protocolPdf.url, fileSize: protocolPdf.bytes.length, source: "manual_admin", uploadedByAdmin: admin.email, receivedByAdmin: true, status: "verified", verificationStatus: "approved", verifiedByAdmin: admin.email, verifiedAt: new Date(), adminNotes: `PDF du Protocole ${AGREEMENT_PROTOCOL_VERSION} déposé après validation du paiement.`, });
@@ -3627,7 +3639,9 @@ export const adminCandidateManagementRouter = router({
         console.error("[Agreement] Email delivery failed", error);
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Le protocole a été déposé dans l’espace client, mais l’e-mail n’a pas pu être envoyé. Relancez l’envoi après vérification SMTP." });
       }
-      return { success: true, emailSent: true, documentUrl: stored.url, dossierNumber, preparedBy: admin.email };
+      // Cloche de l'espace candidat : le protocole partait seulement par e-mail.
+      const bellSent = await notifyCandidateBellByEmail(db, { email, bell: protocolSentBell(dossierNumber) });
+      return { success: true, emailSent: true, bellSent, documentUrl: stored.url, dossierNumber, preparedBy: admin.email };
     }),
 
   /**
