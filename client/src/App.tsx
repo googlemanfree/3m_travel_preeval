@@ -80,6 +80,8 @@ const EnProcedures = lazyWithTimeout(() => import("./pages/EnProcedures"));
 const GuidePage = lazyWithTimeout(() => import("./pages/GuidePage"));
 const JobOffersPublic = lazyWithTimeout(() => import("./pages/JobOffersPublic"));
 const UniversityPartners = lazyWithTimeout(() => import("./pages/UniversityPartners"));
+const TrustProof = lazyWithTimeout(() => import("./pages/TrustProof"));
+const EnFreeAssessment = lazyWithTimeout(() => import("./pages/EnFreeAssessment"));
 const JobOfferDetailPage = lazyWithTimeout(() => import("./pages/JobOffersPublic").then((module) => ({ default: module.JobOfferDetailPage })));
 const Services = lazyRoutePage(() => import("./pages/Services"));
 const Paiement = lazyWithTimeout(() => import("./pages/Paiement"));
@@ -262,6 +264,8 @@ function Router() {
       <Route path={"/en/pricing"} component={EnPricing} />
       <Route path={"/en/contact"} component={EnContact} />
       <Route path={"/en/procedures"} component={EnProcedures} />
+      {/* Évaluation gratuite en anglais : même formulaire que l'accueil, interface anglaise. */}
+      <Route path={"/en/free-assessment"} component={EnFreeAssessment} />
       <Route path={"/register"} component={Register} />
       <Route path={"/signup"} component={Register} />
       <Route path={"/confirm-email"} component={ConfirmEmail} />
@@ -502,6 +506,9 @@ function Router() {
       {/* Corridor d'admission : vitrine des universités partenaires validées et demande de partenariat des établissements. */}
       <Route path={"/universites-partenaires"} component={UniversityPartners} />
       <Route path={"/en/partner-universities"} component={UniversityPartners} />
+      {/* Preuves et confiance : identité vérifiable, méthode, résultats et partenaires publiés seulement avec accord écrit. */}
+      <Route path={"/preuves-et-confiance"} component={TrustProof} />
+      <Route path={"/en/proof-and-trust"} component={TrustProof} />
       <Route path={"/blog"} component={Blog} />
       <Route path={"/blog/etudes/:slug"} component={StudyDestinationArticle} />
       <Route path={"/evisas"} component={EvisasAdvanced} />
