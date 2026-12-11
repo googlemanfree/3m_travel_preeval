@@ -74,6 +74,7 @@ import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAcce
 import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
 import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
 import FollowUpAlertsPanel from "@/components/FollowUpAlertsPanel";
+import DailyWorkboardPanel from "@/components/DailyWorkboardPanel";
 import { CompletenessBadge, useListCompleteness } from "@/components/DossierCompletenessBadge";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 import { PROCEDURE_KINDS, countryKeyOf, procedureKindOfVisa, procedureKindShortLabel, type ProcedureFilter } from "@shared/dossierClassification";
@@ -937,6 +938,8 @@ export default function CandidatesManager() {
         </div>
 
         <AdminPortraitReviewPanel candidates={candidates} />
+
+        <DailyWorkboardPanel />
 
         <FollowUpAlertsPanel />
 

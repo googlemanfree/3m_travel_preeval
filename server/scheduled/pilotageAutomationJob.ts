@@ -20,11 +20,13 @@ export async function handlePilotageAutomationJob(req: Request, res: Response): 
     const planned =
       summary.activation.planned
       + summary.relances.planned
-      + summary.advance.planned;
+      + summary.advance.planned
+      + summary.assignment.planned;
     const sent =
       summary.activation.activated
       + summary.relances.sent
-      + summary.advance.advanced;
+      + summary.advance.advanced
+      + summary.assignment.assigned;
     const failed = summary.activation.skipped.length + summary.relances.skipped;
     res.status(200).json({
       ok: true,

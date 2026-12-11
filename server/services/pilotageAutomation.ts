@@ -3,6 +3,8 @@
  * 1) activation COMPTE→3M des prêts
  * 2) relances dynamiques (stalled + ready_to_activate en attente)
  * 3) auto-avance Kanban sûre PUBLISHED→DOCUMENTS
+ * 4) affectation automatique des dossiers sans responsable (seulement si la direction l'a activée dans « Tableau du jour » ;
+ *    jamais de réaffectation d'un dossier déjà confié)
  */
 
 import type { getDb } from "../db";
@@ -25,6 +27,7 @@ export type PilotageAutomationSummary = {
   };
   advance: Awaited<ReturnType<typeof runSafeKanbanAdvance>>;
   evalCleanup: { processed: number; purged: number; skippedUnpaid: number };
+  assignment: { enabled: boolean; planned: number; assigned: number; skipped: number; unmatched: number };
 };
 
 function stageForPilotageCategory(category: string): string {
@@ -77,6 +80,18 @@ export async function runPilotageAutomation(
     }
   }
 
+  let assignment = { enabled: false, planned: 0, assigned: 0, skipped: 0, unmatched: 0 };
+  try {
+    const { getAutoAssignmentSetting } = await import("./advisorAssignmentStore");
+    if ((await getAutoAssignmentSetting(db)).autoEnabled) {
+      const { runAutoAssignment } = await import("./autoAssignmentRunner");
+      const result = await runAutoAssignment(db, { actorEmail: "system:affectation-auto", dryRun, origin: "daily" });
+      assignment = { enabled: true, planned: result.plan.proposals.length, assigned: result.assigned.length, skipped: result.skipped.length, unmatched: result.plan.unmatched.length };
+    }
+  } catch (error) {
+    console.warn("[pilotageAutomation] affectation automatique non effectuée", error);
+  }
+
   return {
     dryRun,
     activation,
@@ -88,5 +103,6 @@ export async function runPilotageAutomation(
     },
     advance,
     evalCleanup,
+    assignment,
   };
 }
