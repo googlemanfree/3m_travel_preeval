@@ -7,6 +7,8 @@
  *   node scripts/post-publish-check.mjs https://autre-site    # une autre adresse (instance de test)
  *   node scripts/post-publish-check.mjs --expect-hash 4d8fa4e8d430c886   # exige cette empreinte de code
  */
+import { readFileSync } from "node:fs";
+
 const args = process.argv.slice(2);
 const hashIndex = args.indexOf("--expect-hash");
 const expectedHash = hashIndex >= 0 ? args[hashIndex + 1] : "";
@@ -83,7 +85,11 @@ try {
   if (new Set(locs).size !== locs.length) problems.push("adresses en double");
   if (lastmods.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d))) problems.push("date lastmod mal formée");
   if (lastmods.length > 12) problems.push(`${lastmods.length} dates : les dates ne doivent exister que pour les pages datées`);
-  if (locs.some((u) => /\/en\/(pricing|contact|procedures)$/.test(u))) problems.push("page anglaise en relecture présente dans le plan");
+  // Pages anglaises tarifs / contact / procédures : dans le plan seulement si la direction les a validées (interrupteur du dépôt).
+  const enValidated = /EN_COMMERCIAL_PAGES_VALIDATED\s*=\s*true/.test(readFileSync(new URL("../shared/enCommercialPages.ts", import.meta.url), "utf8"));
+  const enCommercialInSitemap = locs.filter((u) => /\/en\/(pricing|contact|procedures)$/.test(u)).length;
+  if (!enValidated && enCommercialInSitemap > 0) problems.push("page anglaise en relecture présente dans le plan");
+  if (enValidated && enCommercialInSitemap !== 3) problems.push(`pages anglaises validées : ${enCommercialInSitemap}/3 présentes dans le plan`);
   line(problems.length === 0, "Plan du site", problems.join(" ; ") || `${locs.length} adresses, ${lastmods.length} date(s) de modification`);
 } catch (error) { line(false, "Plan du site", String(error)); }
 

@@ -557,6 +557,16 @@
   color: #0f172a !important;
 }
 
+/* Pastilles pleines (fond clair 300/400, texte foncé 900) : le thème sombre éclaircit les textes 700-900, ce qui les rendait illisibles sur ces fonds. */
+.dark :is(.bg-emerald-300, .bg-emerald-400, .bg-green-300, .bg-green-400, .bg-teal-300, .bg-teal-400):is(.text-emerald-900, .text-green-900, .text-teal-800, .text-teal-900),
+.dark :is(.bg-emerald-300, .bg-emerald-400, .bg-green-300, .bg-green-400, .bg-teal-300, .bg-teal-400) :is(.text-emerald-900, .text-green-900, .text-teal-800, .text-teal-900) {
+  color: #022c22 !important;
+}
+.dark :is(.bg-amber-300, .bg-amber-400, .bg-yellow-300, .bg-yellow-400, .bg-orange-300, .bg-orange-400):is(.text-amber-900, .text-yellow-900, .text-orange-900),
+.dark :is(.bg-amber-300, .bg-amber-400, .bg-yellow-300, .bg-yellow-400, .bg-orange-300, .bg-orange-400) :is(.text-amber-900, .text-yellow-900, .text-orange-900) {
+  color: #451a03 !important;
+}
+
 /* Variantes translucides des fonds clairs et bleus marine « en dur » posés sur ces fonds. */
 .dark :is(.bg-white\/70, [class*="bg-slate-50/"], [class*="bg-gray-50/"], [class*="bg-slate-100/"]) {
   background-color: rgba(24, 48, 79, 0.72) !important;
