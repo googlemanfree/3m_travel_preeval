@@ -4,6 +4,7 @@
  */
 
 import { isJunkMessage, JUNK_MESSAGE_ERROR } from "../../shared/messageQuality";
+import { inheritDossierForAdvisorReply } from "../services/candidateMessageDossiers";
 import { ADMIN_AUTO_VALIDATION_NOTE, ADMIN_DEPOSIT_COMMENT, ADMIN_RECEIPT_COMMENT } from "../../shared/adminDeposit";
 import { resolveProcedureKind } from "../../shared/procedureKind";
 import { isActivatedStatus } from "../../shared/candidateStatus";
@@ -6661,6 +6662,8 @@ export const adminRouter = router({
           isRead: false,
         });
         advisorMessageId = Number((advisorMessageResult as any)[0]?.insertId || 0) || null;
+        // Messagerie par dossier : la réponse reprend le dossier du dernier message du candidat (au mieux).
+        await inheritDossierForAdvisorReply(db, { candidateId: candidateRecord.id, messageId: advisorMessageId });
       }
       if (clarification) {
         await db.update(documentClarificationRequests).set({

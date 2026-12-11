@@ -1,4 +1,5 @@
 ﻿import { isJunkMessage, JUNK_MESSAGE_ERROR } from "../../shared/messageQuality";
+import { inheritDossierForAdvisorReply } from "../services/candidateMessageDossiers";
 import { publicProcedure, router } from "../_core/trpc";
 import { DEFAULT_OPENING_FEE_XAF, proposedOpeningFee } from "../../shared/openingFee";
 import { PRE_DOSSIER_STATUSES, isActivatedStatus } from "../../shared/candidateStatus";
@@ -3032,13 +3033,15 @@ export const adminCandidateManagementRouter = router({
           })
         : false;
       const notificationId = Number((notificationResult as any)[0]?.insertId || 0);
-      await db.insert(candidateMessages).values({
+      const replyResult = await db.insert(candidateMessages).values({
         candidateId,
         notificationId: notificationId || null,
         senderRole: "advisor",
         content: messageBody,
         isRead: false,
       });
+      // Messagerie par dossier : la réponse reprend le dossier du dernier message du candidat (au mieux).
+      await inheritDossierForAdvisorReply(db, { candidateId, messageId: Number((replyResult as any)?.[0]?.insertId || 0) });
       if (emailSent && notificationId > 0) {
         await db.update(clientNotifications).set({ emailSentAt: new Date() }).where(eq(clientNotifications.id, notificationId));
       }

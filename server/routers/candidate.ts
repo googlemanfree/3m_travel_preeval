@@ -3,6 +3,8 @@
  * Gère l'inscription, la connexion, le profil, le dossier, les documents et la messagerie.
  */
 import { loadHiddenMessageIds } from "../services/hiddenMessages";
+import { candidateMessageDossierOptions, loadCandidateMessageDossiers, tagCandidateMessage } from "../services/candidateMessageDossiers";
+import { normalizeDossierRef } from "../../shared/messageDossierThreads";
 import { isJunkMessage } from "../../shared/messageQuality";
 import { deliverCountryFormsForCandidateSafely } from "../services/candidateCountryForms";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
@@ -1593,13 +1595,24 @@ export const candidateRouter = router({
       }
     }));
 
-    return messagesWithSignedAttachments;
+    // Dossier concerné par chaque message (messagerie par dossier) ; null = message général.
+    const dossierTags = await loadCandidateMessageDossiers(db, ctx.candidate.id);
+    return messagesWithSignedAttachments.map((message) => ({ ...message, dossierRef: dossierTags.get(message.id) ?? null }));
+  }),
+
+  /** Dossiers que le candidat peut choisir comme sujet d'un message (aucun si un seul dossier : le sélecteur reste masqué). */
+  messageDossiers: candidateProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    return candidateMessageDossierOptions(db, { id: ctx.candidate.id, email: ctx.candidate.email });
   }),
 
   // ── Messagerie : envoyer un message ───────────────────────────────────────
   sendMessage: candidateProcedure
     .input(z.object({
       content: z.string().max(2000),
+      /** Dossier concerné (numéro affiché dans l'espace) ; absent = message général. */
+      dossierRef: z.string().trim().max(64).nullish(),
       attachment: z.object({
         dataUrl: z.string().max(8_000_000),
         fileName: z.string().min(1).max(255),
@@ -1643,7 +1656,15 @@ export const candidateRouter = router({
         };
       }
 
-      await db.insert(candidateMessages).values({
+      // Un candidat ne rattache un message qu'à l'un de SES dossiers.
+      const requestedRef = normalizeDossierRef(input.dossierRef);
+      if (input.dossierRef && !requestedRef) throw new TRPCError({ code: "BAD_REQUEST", message: "Dossier inconnu." });
+      if (requestedRef) {
+        const options = await candidateMessageDossierOptions(db, { id: ctx.candidate.id, email: ctx.candidate.email });
+        if (!options.some((option) => option.ref === requestedRef)) throw new TRPCError({ code: "BAD_REQUEST", message: "Ce dossier n’est pas rattaché à votre compte." });
+      }
+
+      const insertResult = await db.insert(candidateMessages).values({
         candidateId: ctx.candidate.id,
         senderRole: "candidate",
         content: input.content.trim() || "Pièce jointe envoyée.",
@@ -1653,12 +1674,19 @@ export const candidateRouter = router({
         attachmentSizeBytes: attachment?.sizeBytes,
         isRead: false,
       });
+      if (requestedRef) {
+        try {
+          await tagCandidateMessage(db, { messageId: Number((insertResult as any)?.[0]?.insertId || 0), candidateId: ctx.candidate.id, dossierRef: requestedRef });
+        } catch (error) {
+          console.warn("[CandidateMessages] dossier tag skipped", { candidateId: ctx.candidate.id, error });
+        }
+      }
 
       // La cloche de l'administration signale le message (avant : invisible tant que la messagerie du dossier n'était pas ouverte).
       // + e-mail à la boîte de l'équipe (un par fenêtre de 10 minutes et par client) ; ne fait jamais échouer l'envoi.
-      await alertStaffOfCandidateMessage({ candidateId: ctx.candidate.id, fullName: ctx.candidate.fullName, content: input.content, hasAttachment: Boolean(attachment) });
+      await alertStaffOfCandidateMessage({ candidateId: ctx.candidate.id, fullName: ctx.candidate.fullName, content: requestedRef ? `[Dossier ${requestedRef}] ${input.content}` : input.content, hasAttachment: Boolean(attachment) });
 
-      return { success: true, attachment };
+      return { success: true, attachment, dossierRef: requestedRef };
     }),
 
   // ── Nombre de messages non lus ────────────────────────────────────────────
