@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { BuildMarkerError, normalizeSha, resolveBuildCommit } from "./build-marker-resolve.mjs";
+import { BuildMarkerError, commitFromPlatform, normalizeSha, resolveBuildCommit } from "./build-marker-resolve.mjs";
 import { computeSourceHash } from "./source-hash.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -21,11 +21,30 @@ function commitFromGit() {
   }
 }
 
+// WebDev construit parfois une copie sans .git et sans variable de commit.
+// Le checkpoint peut alors fournir explicitement le SHA de la source dans ce
+// petit manifeste, sans utiliser une variable persistante ou un identifiant de
+// checkpoint comme faux commit. Git et les variables de plateforme restent
+// prioritaires lorsqu'ils sont disponibles.
+function commitFromManifest() {
+  const manifest = resolve(root, "deployment-commit.txt");
+  try {
+    return existsSync(manifest) ? readFileSync(manifest, "utf8").trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const strict = process.env.BUILD_STRICT_MARKER === "1";
 
 let resolved;
 try {
-  resolved = resolveBuildCommit({ env: process.env, gitCommit: commitFromGit(), strict });
+  const gitCommit = commitFromGit();
+  const platformCommit = commitFromPlatform(process.env);
+  // Le manifeste n'est consulté qu'en dernier recours : une variable de
+  // plateforme fiable doit pouvoir primer sur lui sans être comparée à une
+  // valeur de secours qui n'est pas utilisée.
+  resolved = resolveBuildCommit({ env: process.env, gitCommit: gitCommit ?? (platformCommit ? undefined : commitFromManifest()), strict });
 } catch (error) {
   if (error instanceof BuildMarkerError) {
     console.error(`[build-marker] ${error.message}`);

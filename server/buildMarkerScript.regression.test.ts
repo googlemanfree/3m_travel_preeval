@@ -12,7 +12,7 @@ const SHA_B = "bbbbbbbb2222222222222222222222222222bbbb";
 const temps: string[] = [];
 
 /** Dossier de projet minimal avec les vrais scripts, sans git par défaut. */
-function project(options: { staleMarker?: string; git?: boolean } = {}) {
+function project(options: { staleMarker?: string; git?: boolean; deploymentCommit?: string } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "marker-"));
   temps.push(dir);
   mkdirSync(join(dir, "scripts"), { recursive: true });
@@ -20,6 +20,7 @@ function project(options: { staleMarker?: string; git?: boolean } = {}) {
   for (const file of ["prepare-build-marker.mjs", "build-marker-resolve.mjs", "source-hash.mjs"]) copyFileSync(join(root, "scripts", file), join(dir, "scripts", file));
   writeFileSync(join(dir, "package.json"), '{"type":"module"}');
   if (options.staleMarker) writeFileSync(join(dir, "client/public/build-commit.json"), JSON.stringify({ commit: options.staleMarker, generatedAt: "2026-01-01T00:00:00.000Z" }));
+  if (options.deploymentCommit) writeFileSync(join(dir, "deployment-commit.txt"), `${options.deploymentCommit}\n`);
   let headShort = "";
   if (options.git) {
     const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
@@ -100,6 +101,21 @@ describe("script prepare-build-marker.mjs (exécution réelle)", () => {
     const result = run(dir);
     expect(result.status).toBe(0);
     expect(result.marker).toBe(headShort);
+  });
+
+  it("utilise le manifeste du commit source quand WebDev retire Git", () => {
+    const { dir } = project({ deploymentCommit: SHA_A });
+    const result = run(dir);
+    expect(result.status).toBe(0);
+    expect(result.marker).toBe("aaaaaaaa");
+    expect(result.out).toContain("Commit préparé : aaaaaaaa");
+  });
+
+  it("la plateforme reste prioritaire sur le manifeste versionné", () => {
+    const { dir } = project({ deploymentCommit: SHA_B });
+    const result = run(dir, { GIT_COMMIT: SHA_A });
+    expect(result.status).toBe(0);
+    expect(result.marker).toBe("aaaaaaaa");
   });
 
   it("ni Git ni SHA : le build strict échoue explicitement et n'écrit rien", () => {
