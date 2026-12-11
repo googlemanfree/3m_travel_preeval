@@ -80,6 +80,7 @@ const EnProcedures = lazyWithTimeout(() => import("./pages/EnProcedures"));
 const GuidePage = lazyWithTimeout(() => import("./pages/GuidePage"));
 const JobOffersPublic = lazyWithTimeout(() => import("./pages/JobOffersPublic"));
 const UniversityPartners = lazyWithTimeout(() => import("./pages/UniversityPartners"));
+const UniversityPartnerSpace = lazyWithTimeout(() => import("./pages/UniversityPartnerSpace"));
 const TrustProof = lazyWithTimeout(() => import("./pages/TrustProof"));
 const EnFreeAssessment = lazyWithTimeout(() => import("./pages/EnFreeAssessment"));
 const JobOfferDetailPage = lazyWithTimeout(() => import("./pages/JobOffersPublic").then((module) => ({ default: module.JobOfferDetailPage })));
@@ -504,6 +505,7 @@ function Router() {
       <Route path={"/offres-emploi"} component={JobOffersPublic} />
       <Route path={"/offres-emploi/:slug"} component={JobOfferDetailPage} />
       {/* Corridor d'admission : vitrine des universités partenaires validées et demande de partenariat des établissements. */}
+      <Route path={"/universites-partenaires/suivi"} component={UniversityPartnerSpace} />
       <Route path={"/universites-partenaires"} component={UniversityPartners} />
       <Route path={"/en/partner-universities"} component={UniversityPartners} />
       {/* Preuves et confiance : identité vérifiable, méthode, résultats et partenaires publiés seulement avec accord écrit. */}
