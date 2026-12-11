@@ -4,6 +4,7 @@
  */
 
 import { isJunkMessage, JUNK_MESSAGE_ERROR } from "../../shared/messageQuality";
+import { inheritDossierForAdvisorReply } from "../services/candidateMessageDossiers";
 import { ADMIN_AUTO_VALIDATION_NOTE, ADMIN_DEPOSIT_COMMENT, ADMIN_RECEIPT_COMMENT } from "../../shared/adminDeposit";
 import { resolveProcedureKind } from "../../shared/procedureKind";
 import { isActivatedStatus } from "../../shared/candidateStatus";
@@ -3976,12 +3977,15 @@ export const adminRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB non disponible" });
       const [file] = await db
-        .select({ id: candidateFiles.id, candidateId: candidateFiles.candidateId })
+        .select({ id: candidateFiles.id, candidateId: candidateFiles.candidateId, fileName: candidateFiles.fileName, fileType: candidateFiles.fileType })
         .from(candidateFiles)
         .where(eq(candidateFiles.id, input.fileId))
         .limit(1);
       if (!file) throw new TRPCError({ code: "NOT_FOUND", message: "Document candidat introuvable" });
       await db.update(candidateFiles).set({ status: "verified", rejectionReason: input.comment?.trim() || null }).where(eq(candidateFiles.id, input.fileId));
+      // Journal d'activité du dossier : qui a validé quelle pièce, quand (nom de la pièce seulement, jamais son contenu).
+      const { recordAdminAudit: auditFileDecision } = await import("../services/adminAudit");
+      await auditFileDecision({ adminAccountId: admin.id ?? null, adminEmail: admin.email ?? "administrateur", action: "candidate_file_approved", category: "mutation", resourceType: "candidate", resourceId: `account_${file.candidateId}`, details: { note: `${file.fileType} — ${file.fileName}`.slice(0, 200) } });
       try {
         await publishCandidateFilesToCase(db, {
           candidateId: file.candidateId,
@@ -4008,6 +4012,10 @@ export const adminRouter = router({
       const [file] = await db.select({ id: candidateFiles.id, candidateId: candidateFiles.candidateId, fileName: candidateFiles.fileName, candidateEmail: candidates.email }).from(candidateFiles).leftJoin(candidates, eq(candidateFiles.candidateId, candidates.id)).where(eq(candidateFiles.id, input.fileId)).limit(1);
       if (!file) throw new TRPCError({ code: "NOT_FOUND", message: "Document candidat introuvable" });
       await db.update(candidateFiles).set({ status: "rejected", rejectionReason: input.comment.trim() }).where(eq(candidateFiles.id, input.fileId));
+      if (file.candidateId) {
+        const { recordAdminAudit: auditFileDecision } = await import("../services/adminAudit");
+        await auditFileDecision({ adminAccountId: admin.id ?? null, adminEmail: admin.email ?? "administrateur", action: "candidate_file_rejected", category: "mutation", resourceType: "candidate", resourceId: `account_${file.candidateId}`, details: { reason: `${file.fileName} : ${input.comment.trim()}`.slice(0, 300) } });
+      }
       if (file.candidateId) {
         try {
           await publishCandidateFilesToCase(db, {
@@ -6654,6 +6662,8 @@ export const adminRouter = router({
           isRead: false,
         });
         advisorMessageId = Number((advisorMessageResult as any)[0]?.insertId || 0) || null;
+        // Messagerie par dossier : la réponse reprend le dossier du dernier message du candidat (au mieux).
+        await inheritDossierForAdvisorReply(db, { candidateId: candidateRecord.id, messageId: advisorMessageId });
       }
       if (clarification) {
         await db.update(documentClarificationRequests).set({

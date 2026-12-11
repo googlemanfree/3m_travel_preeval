@@ -1854,7 +1854,7 @@ CREATE TABLE `admin_text_template_audit_events` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`templateId` int NOT NULL,
 	`templateName` varchar(120) NOT NULL,
-	`scope` enum('candidate_message','evaluation_message','general') NOT NULL,
+	`scope` enum('candidate_message','evaluation_message','general','employer_message','university_message') NOT NULL,
 	`language` enum('fr','en') NOT NULL,
 	`action` enum('created','updated','deleted') NOT NULL,
 	`actorAdminId` int NOT NULL,
@@ -1867,7 +1867,7 @@ CREATE TABLE `admin_text_template_audit_events` (
 CREATE TABLE `admin_text_templates` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`name` varchar(120) NOT NULL,
-	`scope` enum('candidate_message','evaluation_message','general') NOT NULL DEFAULT 'general',
+	`scope` enum('candidate_message','evaluation_message','general','employer_message','university_message') NOT NULL DEFAULT 'general',
 	`language` enum('fr','en') NOT NULL DEFAULT 'fr',
 	`contentHtml` text NOT NULL,
 	`contentText` text NOT NULL,

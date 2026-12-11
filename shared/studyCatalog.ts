@@ -18,6 +18,15 @@ export const INSTITUTION_TYPE_LABELS: Record<InstitutionType, string> = {
   vocational: "Formation professionnelle",
   other: "Autre établissement",
 };
+/** Libellés anglais (page /en/partner-universities) : mêmes clés que les libellés français. */
+export const INSTITUTION_TYPE_LABELS_EN: Record<InstitutionType, string> = {
+  university: "University",
+  college: "College / institute",
+  business_school: "Business school",
+  language_school: "Language school",
+  vocational: "Vocational training",
+  other: "Other institution",
+};
 
 export const STUDY_LEVELS = ["language", "certificate", "diploma", "bachelor", "master", "phd", "vocational"] as const;
 export type StudyLevel = (typeof STUDY_LEVELS)[number];
@@ -30,16 +39,28 @@ export const STUDY_LEVEL_LABELS: Record<StudyLevel, string> = {
   phd: "Doctorat",
   vocational: "Formation professionnelle",
 };
+export const STUDY_LEVEL_LABELS_EN: Record<StudyLevel, string> = {
+  language: "Language course",
+  certificate: "Certificate",
+  diploma: "Diploma",
+  bachelor: "Bachelor's degree",
+  master: "Master's degree",
+  phd: "PhD",
+  vocational: "Vocational training",
+};
 
 export const STUDY_MODES = ["on_site", "hybrid"] as const;
 export const STUDY_MODE_LABELS: Record<(typeof STUDY_MODES)[number], string> = { on_site: "Sur place", hybrid: "Hybride" };
+export const STUDY_MODE_LABELS_EN: Record<(typeof STUDY_MODES)[number], string> = { on_site: "On campus", hybrid: "Hybrid" };
 
 export const INTAKE_AVAILABILITIES = ["open", "closing_soon", "closed", "waitlist"] as const;
 export type IntakeAvailability = (typeof INTAKE_AVAILABILITIES)[number];
 export const INTAKE_AVAILABILITY_LABELS: Record<IntakeAvailability, string> = { open: "Ouverte", closing_soon: "Bientôt close", closed: "Close", waitlist: "Liste d'attente" };
+export const INTAKE_AVAILABILITY_LABELS_EN: Record<IntakeAvailability, string> = { open: "Open", closing_soon: "Closing soon", closed: "Closed", waitlist: "Waiting list" };
 
 export const TUITION_PERIODS = ["year", "semester", "total"] as const;
 export const TUITION_PERIOD_LABELS: Record<(typeof TUITION_PERIODS)[number], string> = { year: "par an", semester: "par semestre", total: "pour tout le programme" };
+export const TUITION_PERIOD_LABELS_EN: Record<(typeof TUITION_PERIODS)[number], string> = { year: "per year", semester: "per semester", total: "for the whole programme" };
 export const STUDENT_CATEGORIES = ["international", "local"] as const;
 
 export const STUDY_APPLICATION_STATUSES = [
@@ -95,6 +116,8 @@ export const MAX_ACTIVE_STUDY_APPLICATIONS = 3;
 export const STUDY_CONSENT_VERSION = "2026-10";
 export const STUDY_CONSENT_TEXT =
   "J'autorise 3M TRAVEL AGENCY à utiliser les informations et pièces de mon dossier pour préparer cette candidature et la déposer auprès de l'établissement choisi. Aucune admission n'est garantie : la décision appartient à l'établissement.";
+export const STUDY_CONSENT_TEXT_EN =
+  "I authorise 3M TRAVEL AGENCY to use the information and documents in my file to prepare this application and submit it to the chosen institution. No admission is guaranteed: the decision belongs to the institution.";
 
 /** Un administrateur peut faire avancer ou corriger une candidature, mais ne rouvre pas une candidature retirée ou non retenue sans la recréer. */
 export function isStudyStatusChangeAllowed(from: StudyApplicationStatus, to: StudyApplicationStatus): boolean {
@@ -128,10 +151,11 @@ export type TuitionFeeLike = {
 };
 
 /** « 12 500 EUR par an · année 2026-2027 · indicatif » (jamais un montant sans année ni devise). */
-export function tuitionLabel(fee: TuitionFeeLike, now: Date = new Date()): string {
+export function tuitionLabel(fee: TuitionFeeLike, now: Date = new Date(), locale: "fr" | "en" = "fr"): string {
   const amount = Number(fee.amount);
-  const formatted = Number.isFinite(amount) ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(amount) : String(fee.amount);
+  const formatted = Number.isFinite(amount) ? new Intl.NumberFormat(locale === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 2 }).format(amount) : String(fee.amount);
   const stale = tuitionFreshness(fee.checkedAt, now) !== "fresh";
+  if (locale === "en") return `${formatted} ${fee.currency} ${TUITION_PERIOD_LABELS_EN[fee.period]} · academic year ${fee.academicYear} · indicative${stale ? " (to be reconfirmed)" : ""}`;
   return `${formatted} ${fee.currency} ${TUITION_PERIOD_LABELS[fee.period]} · année ${fee.academicYear} · indicatif${stale ? " (à reconfirmer)" : ""}`;
 }
 

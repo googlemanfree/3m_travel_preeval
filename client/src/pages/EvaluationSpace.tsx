@@ -47,7 +47,7 @@ import { ProfileCompletionBar } from "@/components/ProfileCompletionBar";
 import CandidateAvatar from "@/components/CandidateAvatar";
 import DossierProgressTimeline from "@/components/DossierProgressTimeline";
 import AgencyDocumentsPanel, { type AgencyDocumentView } from "@/components/AgencyDocumentsPanel";
-import { clientStatusLabel, describeDossierProgress } from "@shared/dossierProgress";
+import { clientStatusLabel, describeDossierProgress, dossierJourneyStepLabels } from "@shared/dossierProgress";
 import ClientPhaseGauge from "@/components/ClientPhaseGauge";
 import { accountReference, isUnspecifiedDestination } from "@shared/caseReference";
 import { CandidateSynthesisCard } from "@/components/CandidateSynthesisCard";
@@ -180,6 +180,8 @@ export default function EvaluationSpace() {
   // Évaluation à validation administrateur : avis d’attente, demandes de complément puis rapport PUBLIÉ (jamais de brouillon).
   const structuredEvaluationQuery = trpc.evaluationValidation.myEvaluation.useQuery(undefined, { enabled: isAuthenticated, ...clientSpacePolling(), retry: 1 });
   const structuredEvaluation = structuredEvaluationQuery.data;
+  // Passeport expiré ou trop court (date saisie par l'équipe) : devient la prochaine action affichée.
+  const passportValidityQuery = trpc.clientSpace.myPassportValidity.useQuery(undefined, { enabled: isAuthenticated, ...clientSpacePolling(), retry: false });
   // Les hooks doivent rester inconditionnels : la section dossier réutilise ce résultat sans remonter d’erreur de rendu.
   const evisaEmail = dashboardData?.candidate?.email ?? "";
   const { data: evisaReqs } = trpc.evisa.getMyEvisaRequests.useQuery(
@@ -745,6 +747,7 @@ export default function EvaluationSpace() {
     paymentHref,
     agreementSignatureRequired: agreementAfterPaymentRequired,
     passportPhotoRequired,
+    passportRenewal: passportValidityQuery.data ?? null,
     clarificationUpload: clarificationReadyToUpload
       ? { documentLabel: String(clarificationReadyToUpload.documentLabel) }
       : null,
@@ -1017,7 +1020,15 @@ export default function EvaluationSpace() {
         <div id="candidate-space-content" className="mt-6" role="tabpanel" tabIndex={-1}>
           {activeTab === "overview" && (
             <div className="space-y-6">
-              <NextStepCard step={nextStep} onAct={actOnNextStep} />
+              <NextStepCard
+                step={nextStep}
+                onAct={actOnNextStep}
+                progress={evaluationRequired ? null : {
+                  ...journeyProgress,
+                  stepLabels: dossierJourneyStepLabels({ programId: journeyProgramId, domainId: journeyDomainId, destination: primaryDestination, visaType: journeyVisaType, procedureLabel: journeyProcedureLabel }),
+                  checklist: { received: checklistReceived, total: checklistSummary.total },
+                }}
+              />
               <ClientCaseHero enabled={isAuthenticated} />
               <ProcedureToConfirmNotice destination={primaryDestination} procedure={journeyVisaType || journeyProcedureLabel} whatsappHref={advisorWhatsAppUrl} onEvaluation={() => setLocation("/evaluation?source=client-space")} />
               {evaluationRequired && (

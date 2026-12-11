@@ -104,7 +104,7 @@ function refuseIfBlocked(blockers: string[]) {
 }
 
 /** Écoles publiées avec leurs programmes, rentrées et scolarités publiés : jamais de site d'établissement ni de provenance des montants. */
-async function publishedSchoolsView(db: Db, institutions: Array<typeof studyInstitutions.$inferSelect>) {
+async function publishedSchoolsView(db: Db, institutions: Array<typeof studyInstitutions.$inferSelect>, locale: "fr" | "en" = "fr") {
   if (institutions.length === 0) return [];
   const programs = await db.select().from(studyPrograms).where(and(inArray(studyPrograms.institutionId, institutions.map((row) => row.id)), eq(studyPrograms.status, "published"))).orderBy(asc(studyPrograms.name));
   const programIds = programs.map((row) => row.id);
@@ -137,7 +137,7 @@ async function publishedSchoolsView(db: Db, institutions: Array<typeof studyInst
       admissionNote: program.admissionNote,
       languageNote: program.languageNote,
       /** Pièces exigées saisies par 3M pour ce programme (vide si aucune liste n'a été saisie). */
-      requiredDocuments: programDocumentsView(requiredDocuments.get(program.id) ?? []),
+      requiredDocuments: programDocumentsView(requiredDocuments.get(program.id) ?? [], locale),
       intakes: intakes.filter((intake) => intake.programId === program.id).map((intake) => ({
         id: intake.id,
         label: intake.label,
@@ -150,7 +150,7 @@ async function publishedSchoolsView(db: Db, institutions: Array<typeof studyInst
       fees: fees.filter((fee) => fee.programId === program.id).map((fee) => ({
         id: fee.id,
         studentCategory: fee.studentCategory,
-        label: tuitionLabel(fee, now),
+        label: tuitionLabel(fee, now, locale),
         applicationFee: fee.applicationFee,
         extraNote: fee.extraNote,
         stale: tuitionFreshness(fee.checkedAt, now) !== "fresh",
@@ -255,10 +255,11 @@ export const studyCatalogRouter = router({
   })),
 
   /** Vitrine publique : établissements publiés ET marqués partenaires par l'administration, tous pays confondus. */
-  partnerShowcase: publicProcedure.query(() => guarded(async () => {
+  partnerShowcase: publicProcedure.input(z.object({ locale: z.enum(["fr", "en"]).optional() }).optional()).query(({ input }) => guarded(async () => {
     const db = await requireDb();
     const institutions = await db.select().from(studyInstitutions).where(and(eq(studyInstitutions.status, "published"), eq(studyInstitutions.agencyRelation, "partner"))).orderBy(asc(studyInstitutions.countryCode), asc(studyInstitutions.name)).limit(200);
-    return publishedSchoolsView(db, institutions);
+    // Page anglaise : intitulés des pièces exigées et scolarités en anglais (les textes saisis par 3M restent tels quels).
+    return publishedSchoolsView(db, institutions, input?.locale ?? "fr");
   })),
 
   myApplications: candidateProcedure.query(({ ctx }) => guarded(async () => {

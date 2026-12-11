@@ -86,6 +86,12 @@ export function describeDossierProgress(input: DossierProgressInput): DossierPro
   };
 }
 
+/** Intitulés des étapes du parcours (mêmes étapes que « Étape N sur M ») : pour la barre segmentée de l'espace client. */
+export function dossierJourneyStepLabels(input: Pick<DossierProgressInput, "destination" | "visaType" | "procedureLabel" | "programId" | "domainId">): string[] {
+  const journey = getEnrichedCandidateJourney(input.destination, input.visaType, input.procedureLabel ?? input.visaType, input.programId, input.domainId);
+  return journey.steps.map((step) => step.label);
+}
+
 /** Texte brut pour les notifications de l'espace client et les messages : même formulation que l'e-mail. */
 export function progressText(progress: DossierProgress): string {
   if (progress.refused || progress.stepNumber === null) return `Statut : ${progress.statusLabel}`;
