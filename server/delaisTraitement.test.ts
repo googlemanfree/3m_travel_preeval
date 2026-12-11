@@ -47,7 +47,7 @@ describe("responsable et délais · câblage", () => {
     const router = read("server/routers/adminCandidateManagement.ts");
     expect(router).toContain('assignee: z.string().trim().toLowerCase().max(320).default("all")');
     expect(router).toContain('rawInput.assignee === "mine"');
-    expect(router).toContain('"retard"]).default("createdAt")');
+    expect(router).toContain('"retard", "pays"]).default("createdAt")');
     expect(read("server/routers/adminSavedViews.ts")).toContain('"retard"');
   });
   it("l'écran propose le filtre « Mes dossiers / Sans responsable », l'assignation par lot (avec confirmation) et la pastille de retard", () => {

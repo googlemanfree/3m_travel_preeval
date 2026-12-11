@@ -3,6 +3,7 @@ import { isTestRecord, NEXT_ACTION_KEYS, type AcquisitionChannel, type NextActio
 import { NOT_ARCHIVED_EVALUATION_SQL } from "./evaluationArchive";
 import { PAID_APPLICATION_STATUSES } from "../../shared/evaluationReference";
 import type { AgeFilter, IdleFilter } from "../../shared/adminListAge";
+import { buildDossierClassification, compareCountryThenProcedure, visaLabelsOfKind, type DossierClassification, type ProcedureFilter } from "../../shared/dossierClassification";
 import { DOSSIER_STAGE_IDS, DOSSIER_STATUS_STAGE, dossierStageOf, dossierStatusLabel, isDossierStage, type DossierStage } from "../../shared/dossierStages";
 
 /**
@@ -34,9 +35,15 @@ export type ListFilter = {
   /** Ancienneté (jours depuis la création) et durée sans changement d'étape : mêmes règles que shared/adminListAge. */
   age?: AgeFilter;
   idle?: IdleFilter;
+  /** Type de procédure (résidence permanente, travail, études, visiteur…), lu dans le libellé libre : voir shared/dossierClassification. */
+  procedure?: ProcedureFilter;
+  /** Libellés (minuscules) retenus pour le type de procédure : calculé par queryCandidateList, jamais fourni par l'appelant. */
+  procedureVisas?: string[];
+  /** Joindre le classement par pays et procédure (effectifs, sans le choix de pays ni de procédure). */
+  withClassification?: boolean;
   /** Instant de référence des filtres d'ancienneté (tests) ; par défaut maintenant. */
   now?: Date;
-  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
+  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard" | "pays"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
 };
 
 export type ListedCandidate = {
@@ -64,6 +71,8 @@ export type ListResult = {
   /** Effectifs par prochaine action : recherche et filtres actifs appliqués, SAUF le choix de l'action elle-même. */
   actionCounts: Record<NextActionKey, number>;
   tabCounts: { all: number; cvToProcess: number; cvReceived: number; evaluated: number; notEvaluated: number; evalCv: number; evalCvToProcess: number };
+  /** Classement par pays puis type de procédure (seulement si withClassification). */
+  classification?: DossierClassification;
   total: number; page: number; pageSize: number; totalPages: number;
 };
 
@@ -227,6 +236,7 @@ function scopeConditions(source: Source, filter: ListFilter): SQL[] {
   if (filter.paymentStatus !== "all") conditions.push(sql`${def.payment} = ${filter.paymentStatus}`);
   if (filter.scoreBand !== "all") conditions.push(sql`${def.band} = ${filter.scoreBand}`);
   if (filter.destination !== "all") conditions.push(sql`LOWER(${def.destination}) = ${filter.destination.toLowerCase()}`);
+  if (filter.procedureVisas) conditions.push(filter.procedureVisas.length ? sql`LOWER(${def.visa}) IN (${inList(filter.procedureVisas)})` : sql`1 = 0`);
   if (filter.portraitStatus !== "all") conditions.push(sql`COALESCE(avx.st, 'missing') = ${filter.portraitStatus}`);
   const hasCv = sql`(${def.ownCv} OR cvx.em IS NOT NULL)`;
   const evaluated = evaluatedExpression(def);
@@ -268,6 +278,8 @@ function orderBy(source: Source, filter: ListFilter): SQL {
     const todo = sql`(${def.ownCv} OR cvx.em IS NOT NULL) AND NOT ${evaluatedExpression(def)}`;
     return sql` ORDER BY CASE WHEN ${todo} THEN 0 ELSE 1 END ASC, CASE WHEN ${todo} THEN ${def.createdAt} END ASC, ${def.createdAt} DESC, ${def.id} DESC`;
   }
+  // Pays puis procédure : regroupe les dossiers d'un même pays, puis d'un même libellé de procédure ; les plus récents d'abord dans chaque groupe.
+  if (filter.sortBy === "pays") return sql` ORDER BY LOWER(${def.destination}) ASC, LOWER(${def.visa}) ASC, ${def.createdAt} DESC, ${def.id} DESC`;
   const direction = sql.raw(filter.sortDirection === "asc" ? "ASC" : "DESC");
   // un score constant (dossiers agence, comptes) ne se trie pas : « ORDER BY 0 » serait lu comme un numéro de colonne
   if (filter.sortBy === "score" && source !== "web") return sql` ORDER BY ${def.createdAt} DESC, ${def.id} DESC`;
@@ -306,6 +318,24 @@ async function actionCountsFor(db: Db, source: Source, filter: ListFilter, optio
   return rowsOf(await db.execute(query)).map((row) => ({ action: String(row.act), n: Number(row.n) }));
 }
 
+/** Effectifs par (pays, libellé de procédure), sans le choix de pays ni de procédure : le classement ne bouge pas quand on en choisit un. */
+async function classificationFor(db: Db, source: Source, filter: ListFilter, options: Options) {
+  const def = definition(source);
+  const neutral: ListFilter = { ...filter, destination: "all", procedure: "all", procedureVisas: undefined };
+  const conditions = scopeConditions(source, neutral);
+  const stage = stageCondition(source, filter.status);
+  if (stage) conditions.push(stage);
+  const where = sql.join(conditions, sql` AND `);
+  const query = sql`SELECT MIN(${def.destination}) AS dest, MIN(${def.visa}) AS visa, COUNT(*) AS n FROM ${def.table} s${joins(options, neutral.portraitStatus !== "all")} WHERE ${where} GROUP BY LOWER(${def.destination}), LOWER(${def.visa})`;
+  return rowsOf(await db.execute(query)).map((row) => ({ destination: String(row.dest ?? ""), visa: String(row.visa ?? ""), count: Number(row.n) }));
+}
+
+/** Tous les libellés de procédure connus d'une source (pour traduire le type de procédure en liste de libellés). */
+async function visaLabelsFor(db: Db, source: Source): Promise<string[]> {
+  const def = definition(source);
+  return rowsOf(await db.execute(sql`SELECT DISTINCT LOWER(${def.visa}) AS v FROM ${def.table} s`)).map((row) => String(row.v ?? ""));
+}
+
 async function pageRows(db: Db, source: Source, filter: ListFilter, options: Options, limit: number) {
   const def = definition(source);
   const needPortrait = filter.portraitStatus !== "all";
@@ -319,13 +349,18 @@ async function pageRows(db: Db, source: Source, filter: ListFilter, options: Opt
 
 let publishedTableMissingUntil = 0;
 
-export async function queryCandidateList(db: Db, filter: ListFilter): Promise<ListResult> {
+export async function queryCandidateList(db: Db, requested: ListFilter): Promise<ListResult> {
+  const sources: Source[] = ["web", "agence", "compte", "evaluation"];
+  let filter: ListFilter = { ...requested, procedureVisas: undefined };
+  if (requested.procedure && requested.procedure !== "all") {
+    const labels = (await Promise.all(sources.map((source) => visaLabelsFor(db, source)))).flat();
+    filter = { ...filter, procedureVisas: visaLabelsOfKind(labels, requested.procedure) };
+  }
   const run = async (options: Options): Promise<ListResult> => {
-    const sources: Source[] = ["web", "agence", "compte", "evaluation"];
     // Compteurs et lignes de la page demandée partent ensemble (un seul aller-retour) ; si la page demandée dépasse la dernière, on relit la bonne.
     const fetchWindow = (page: number) => Promise.all(sources.map(async (source) => (await pageRows(db, source, filter, options, page * filter.pageSize)).map((row) => ({ source, row }))));
     const speculative = filter.page <= 20; // une page très lointaine n'est pas lue avant de savoir qu'elle existe
-    const [groups, firstTry, tabs, actionGroups] = await Promise.all([Promise.all(sources.map((source) => counts(db, source, filter, options))), speculative ? fetchWindow(filter.page) : Promise.resolve(null), Promise.all(sources.map((source) => tabCountsFor(db, source, filter, options))), Promise.all(sources.map((source) => actionCountsFor(db, source, filter, options)))]);
+    const [groups, firstTry, tabs, actionGroups, classificationRows] = await Promise.all([Promise.all(sources.map((source) => counts(db, source, filter, options))), speculative ? fetchWindow(filter.page) : Promise.resolve(null), Promise.all(sources.map((source) => tabCountsFor(db, source, filter, options))), Promise.all(sources.map((source) => actionCountsFor(db, source, filter, options))), filter.withClassification ? Promise.all(sources.map((source) => classificationFor(db, source, filter, options))) : Promise.resolve(null)]);
     const stageCounts = Object.fromEntries(DOSSIER_STAGE_IDS.map((stage) => [stage, 0])) as Record<DossierStage, number>;
     let scopeTotal = 0, paid = 0, cvReceived = 0, cvToProcess = 0, evaluatedTotal = 0, total = 0;
     const matches = (status: string | null) => filter.status === "all" || (isDossierStage(filter.status) ? dossierStageOf(status) === filter.status : (status ?? "") === filter.status);
@@ -350,6 +385,10 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
         const decided = new Set([...statusesOfStage("approuve"), ...statusesOfStage("refuse")]);
         const later = (item: typeof a) => (item.source === "compte" || decided.has(String(item.row.st ?? "")) ? 1 : 0);
         return later(a) - later(b) || new Date(a.row.lastmovement as string).getTime() - new Date(b.row.lastmovement as string).getTime() || Number(a.row.id) - Number(b.row.id);
+      }
+      if (filter.sortBy === "pays") {
+        return compareCountryThenProcedure({ destination: String(a.row.destination), visa: String(a.row.visa) }, { destination: String(b.row.destination), visa: String(b.row.visa) })
+          || new Date(b.row.createdAt as string).getTime() - new Date(a.row.createdAt as string).getTime();
       }
       if (filter.sortBy === "priorite") {
         const todoA = Number(a.row.todo) > 0, todoB = Number(b.row.todo) > 0;
@@ -399,7 +438,7 @@ export async function queryCandidateList(db: Db, filter: ListFilter): Promise<Li
     });
     const actionCounts = Object.fromEntries(NEXT_ACTION_KEYS.map((key) => [key, 0])) as Record<NextActionKey, number>;
     for (const rows of actionGroups) for (const row of rows) if (row.action in actionCounts) actionCounts[row.action as NextActionKey] += row.n;
-    return { candidates, stats: { scopeTotal, stageCounts, paidCount: paid, withoutDossierCount, evaluationOnlyCount, cvToProcessCount: cvToProcess, cvReceivedCount: cvReceived, evaluatedCount: evaluatedTotal, notEvaluatedCount: scopeTotal - evaluatedTotal }, actionCounts, tabCounts: { all: tabs.reduce((sum, t) => sum + t.n, 0), cvToProcess: tabs.reduce((sum, t) => sum + t.todo, 0), cvReceived: tabs.reduce((sum, t) => sum + t.cv, 0), evaluated: tabs.reduce((sum, t) => sum + t.ev, 0), notEvaluated: tabs.reduce((sum, t) => sum + t.n - t.ev, 0), evalCv: tabs.reduce((sum, t) => sum + t.evcv, 0), evalCvToProcess: tabs.reduce((sum, t) => sum + t.evcvtodo, 0) }, total, page, pageSize: filter.pageSize, totalPages };
+    return { candidates, stats: { scopeTotal, stageCounts, paidCount: paid, withoutDossierCount, evaluationOnlyCount, cvToProcessCount: cvToProcess, cvReceivedCount: cvReceived, evaluatedCount: evaluatedTotal, notEvaluatedCount: scopeTotal - evaluatedTotal }, actionCounts, tabCounts: { all: tabs.reduce((sum, t) => sum + t.n, 0), cvToProcess: tabs.reduce((sum, t) => sum + t.todo, 0), cvReceived: tabs.reduce((sum, t) => sum + t.cv, 0), evaluated: tabs.reduce((sum, t) => sum + t.ev, 0), notEvaluated: tabs.reduce((sum, t) => sum + t.n - t.ev, 0), evalCv: tabs.reduce((sum, t) => sum + t.evcv, 0), evalCvToProcess: tabs.reduce((sum, t) => sum + t.evcvtodo, 0) }, ...(classificationRows ? { classification: buildDossierClassification(classificationRows.flat()) } : {}), total, page, pageSize: filter.pageSize, totalPages };
   };
 
   // La table du parcours de validation peut manquer sur une base non migrée : la liste continue de fonctionner sans « bilan publié ».

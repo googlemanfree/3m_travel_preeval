@@ -1,4 +1,5 @@
 import { isAgeFilter, isIdleFilter, type AgeFilter, type IdleFilter } from "@shared/adminListAge";
+import { isProcedureFilter, type ProcedureFilter } from "@shared/dossierClassification";
 import { CHANNEL_LABELS, NEXT_ACTION_KEYS, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 
 export const CANDIDATE_PAGE_SIZES = [10, 25, 50, 100] as const;
@@ -10,7 +11,7 @@ export type CandidateListUrlState = {
   paymentFilter: string;
   scoreFilter: string;
   destinationFilter: string;
-  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard";
+  sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard" | "pays";
   page: number;
   pageSize: CandidatePageSize;
   /** Filtre CV (onglets de classement rapide) : conservé dans l'adresse, donc dans le lien copié et les vues favorites. */
@@ -23,6 +24,8 @@ export type CandidateListUrlState = {
   assigneeFilter?: string;
   channelFilter?: "tous" | AcquisitionChannel;
   actionFilter?: "all" | NextActionKey;
+  /** Type de procédure (résidence permanente, travail, études, visiteur…). */
+  procedureFilter?: ProcedureFilter;
 };
 
 const CHANNELS = Object.keys(CHANNEL_LABELS) as AcquisitionChannel[];
@@ -49,7 +52,7 @@ export function parseCandidateListUrl(search: string): CandidateListUrlState {
     paymentFilter: readText(params, "payment", "tous"),
     scoreFilter: readText(params, "score", "tous"),
     destinationFilter: readText(params, "destination", "tous"),
-    sortBy: rawSort === "fullName" || rawSort === "score" || rawSort === "createdAt" || rawSort === "priorite" || rawSort === "soumission" || rawSort === "retard" ? rawSort : "priorite",
+    sortBy: rawSort === "fullName" || rawSort === "score" || rawSort === "createdAt" || rawSort === "priorite" || rawSort === "soumission" || rawSort === "retard" || rawSort === "pays" ? rawSort : "priorite",
     page: readPositiveInt(params.get("page"), 1),
     pageSize,
     cvFilter: CANDIDATE_CV_FILTERS.includes(params.get("cv") as CandidateCvFilter) ? params.get("cv") as CandidateCvFilter : "all",
@@ -59,6 +62,7 @@ export function parseCandidateListUrl(search: string): CandidateListUrlState {
     assigneeFilter: /^(all|mine|none|[^\s@]{1,160}@[^\s@]{1,160})$/i.test(params.get("assignee") ?? "") ? String(params.get("assignee")).toLowerCase() : "all",
     channelFilter: CHANNELS.includes(params.get("channel") as AcquisitionChannel) ? params.get("channel") as AcquisitionChannel : "tous",
     actionFilter: (NEXT_ACTION_KEYS as readonly string[]).includes(params.get("action") ?? "") ? params.get("action") as NextActionKey : "all",
+    procedureFilter: isProcedureFilter(params.get("procedure")) ? params.get("procedure") as ProcedureFilter : "all",
   };
 }
 
@@ -79,6 +83,7 @@ export function serializeCandidateListUrl(state: CandidateListUrlState): string 
   if (state.assigneeFilter && state.assigneeFilter !== "all") params.set("assignee", state.assigneeFilter);
   if (state.channelFilter && state.channelFilter !== "tous") params.set("channel", state.channelFilter);
   if (state.actionFilter && state.actionFilter !== "all") params.set("action", state.actionFilter);
+  if (state.procedureFilter && state.procedureFilter !== "all") params.set("procedure", state.procedureFilter);
   const query = params.toString();
   return query ? `?${query}` : "";
 }

@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { AGE_FILTERS, IDLE_FILTERS } from "../../shared/adminListAge";
 import { NEXT_ACTION_KEYS } from "../../shared/candidateListMeta";
+import { PROCEDURE_KINDS } from "../../shared/dossierClassification";
 import { adminSavedViews } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { publicProcedure, router } from "../_core/trpc";
@@ -14,7 +15,7 @@ const savedViewStateSchema = z.object({
   paymentFilter: z.string().max(50).default("tous"),
   scoreFilter: z.string().max(50).default("tous"),
   destinationFilter: z.string().max(100).default("tous"),
-  sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard"]).default("priorite"),
+  sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard", "pays"]).default("priorite"),
   page: z.number().int().min(1).default(1),
   pageSize: z.union([z.literal(10), z.literal(25), z.literal(50), z.literal(100)]).default(25),
   cvFilter: z.enum(["all", "a_traiter", "recu", "sans", "eval_cv"]).default("all"),
@@ -25,6 +26,8 @@ const savedViewStateSchema = z.object({
   assigneeFilter: z.string().trim().toLowerCase().max(320).default("all"),
   channelFilter: z.enum(["tous", "facebook", "whatsapp", "direct", "other"]).default("tous"),
   actionFilter: z.enum(["all", ...NEXT_ACTION_KEYS]).default("all"),
+  /** Type de procédure (ajouté après coup : les vues déjà enregistrées reprennent « toutes »). */
+  procedureFilter: z.enum(["all", ...PROCEDURE_KINDS]).default("all"),
 });
 
 export const adminSavedViewsRouter = router({
