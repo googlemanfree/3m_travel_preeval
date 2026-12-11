@@ -160,3 +160,41 @@ describe("emploi côté administration", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/migration 0089/);
   });
 });
+
+describe("questions propres à l'offre", () => {
+  const questions = [
+    { id: "q1", label: "Avez-vous un permis de conduire B valide ?", type: "yes_no", required: true, help: null, options: [] },
+    { id: "q2", label: "Disponibilité pour le travail de nuit", type: "single_choice", required: false, help: "Équipes en rotation", options: ["Oui, toutes les semaines", "Parfois", "Non"] },
+  ];
+
+  it("candidat : les questions obligatoires bloquent l'envoi, puis les réponses partent avec la candidature", () => {
+    state.offers = { data: [{ ...offer, questions }], isLoading: false };
+    render(<JobOpportunities countryCode="CA" countryName="Canada" />);
+    fireEvent.click(screen.getByTestId("job-apply-1"));
+    expect(screen.getByTestId("job-offer-question-fields").textContent).toMatch(/Questions de l'employeur/);
+    expect(screen.getByTestId("job-offer-question-fields").textContent).toMatch(/Équipes en rotation/);
+    fireEvent.click(screen.getByLabelText(/J'autorise 3M TRAVEL AGENCY à présenter un profil minimal/));
+    const confirm = screen.getByTestId("job-apply-confirm") as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Oui"));
+    fireEvent.click(screen.getByLabelText("Parfois"));
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    expect(state.apply).toHaveBeenCalledWith({ offerId: 1, consent: true, note: null, answers: { q1: "Oui", q2: "Parfois" } });
+  });
+
+  it("administration : l'éditeur signale une question discriminatoire et la liste montre les réponses", () => {
+    state.adminOffers = { data: [{ id: 9, reference: "OFF-2026-0009", organizationId: null, employerName: "Entreprise exemple", hideEmployerName: false, title: "Soudeur industriel", countryCode: "CA", city: null, contractType: "cdi", visaSponsorship: "employer_sponsors", description: "Atelier de fabrication métallique, travail en équipe, lecture de plans, consignes de sécurité, formation interne à l'arrivée.", requirements: null, languagesJson: [], diplomasJson: [], status: "draft", moderationNote: null, applicationsCount: 0, directApplicationsCount: 0, questions: [{ ...questions[0], expected: "Oui" }, { id: "q2", label: "Quel âge avez-vous ?", type: "number", required: false, help: null, options: [], expected: null }] }], error: null };
+    render(<AdminJobOffers sessionToken="token" />);
+    fireEvent.click(screen.getByRole("tab", { name: /^Offres/ }));
+    expect(screen.getByTestId("admin-job-offer-9").textContent).toMatch(/2 question\(s\) aux candidats/);
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    expect(screen.getByTestId("job-offer-question-issues").textContent).toMatch(/Question 2 : une question ne peut pas porter sur l'âge/);
+    expect(screen.getByTestId("job-offer-questions-editor").textContent).toMatch(/jamais montrée au candidat/);
+
+    state.adminApplications = { data: [{ id: 3, candidateId: 4, candidateName: "Candidat exemple", candidateEmail: null, candidatePhone: null, offerId: 9, offerReference: "OFF-2026-0009", offerTitle: "Soudeur industriel", status: "submitted", disclosureLevel: 1, precheck: [], profile: {}, coverNote: null, rejectionCode: null, adminNote: null, answers: [{ questionId: "q1", label: "Avez-vous un permis de conduire B valide ?", type: "yes_no", value: "Non", matchesExpected: false }] }], error: null };
+    fireEvent.click(screen.getByRole("tab", { name: /espace candidat/ }));
+    expect(screen.getByTestId("job-offer-answers").textContent).toMatch(/permis de conduire B valide \?Non/);
+    expect(screen.getByTestId("job-offer-answers").textContent).toMatch(/Différente de la réponse attendue/);
+  });
+});

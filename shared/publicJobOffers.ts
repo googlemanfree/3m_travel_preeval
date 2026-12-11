@@ -7,6 +7,7 @@
  */
 import { CONTRACT_TYPE_LABELS, SALARY_PERIOD_LABELS, VISA_SPONSORSHIP_LABELS, type ContractType, type VisaSponsorship } from "./jobOffers";
 import { WORLD_COUNTRY_ROWS } from "./worldCountries";
+import { type PublicJobOfferQuestion } from "./jobOfferQuestions";
 
 export const PUBLIC_JOB_OFFERS_PATH = "/offres-emploi";
 /** Repère de l'offre dans la fiche candidat (evaluations.acquisitionCampaign) : relie la candidature à l'offre sans migration. */
@@ -43,6 +44,8 @@ export type PublicJobOffer = {
   description: string;
   requirements: string | null;
   publishedAt: string | null;
+  /** Questions propres à l'offre (sans la réponse attendue, réservée à l'agence). */
+  questions: PublicJobOfferQuestion[];
 };
 
 type OfferRow = {
@@ -118,7 +121,7 @@ export function formatSalary(salary: PublicJobOffer["salary"]): string | null {
   return `${range} ${salary.currency} ${SALARY_PERIOD_LABELS[salary.period]}`;
 }
 
-export function toPublicJobOffer(offer: OfferRow): PublicJobOffer {
+export function toPublicJobOffer(offer: OfferRow, questions: PublicJobOfferQuestion[] = []): PublicJobOffer {
   const min = toNumber(offer.salaryMin);
   const salary = offer.salaryVisible && min && offer.salaryCurrency && offer.salaryPeriod
     ? { min, max: toNumber(offer.salaryMax), currency: offer.salaryCurrency, period: offer.salaryPeriod as "hour" | "month" | "year" }
@@ -154,6 +157,7 @@ export function toPublicJobOffer(offer: OfferRow): PublicJobOffer {
     description: offer.description,
     requirements: offer.requirements,
     publishedAt: iso(offer.publishedAt),
+    questions: questions.map(({ id, label, type, required, help, options }) => ({ id, label, type, required, help, options })),
   };
 }
 

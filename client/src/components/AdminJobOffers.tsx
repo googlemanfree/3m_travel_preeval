@@ -26,6 +26,7 @@ import {
 import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
 import { jobOfferPath } from "@shared/publicJobOffers";
 import { openAndEvaluateUrl } from "@/lib/openAndEvaluate";
+import { JobOfferAnswersList, JobOfferQuestionsEditor, draftsToPayload, questionsToDrafts, type QuestionDraft } from "@/components/JobOfferQuestions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,6 +106,7 @@ function DirectApplicationsView({ rows, loading, error }: { rows: DirectApplicat
                   <p className="text-xs text-slate-600">{row.offerReference} · {row.offerTitle}</p>
                   <p className="text-xs text-slate-600">{[row.currentJobTitle, row.yearsOfExperience ? `${row.yearsOfExperience} an(s)` : null, row.city].filter(Boolean).join(" · ")}</p>
                   <p className="text-xs text-slate-500">{[row.email, row.phone].filter(Boolean).join(" · ")}{row.createdAt ? ` · reçue le ${new Date(row.createdAt).toLocaleDateString("fr-FR")}` : ""}{row.source && row.source !== "direct" ? ` · via ${row.source}` : ""}</p>
+                  <JobOfferAnswersList answers={row.answers} />
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${row.cvReceived ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>{row.cvReceived ? "CV reçu" : "CV à demander"}</span>
@@ -150,6 +152,7 @@ function ApplicationRow({ sessionToken, row, onChanged }: { sessionToken: string
       {row.precheck.length > 0 ? <p className="mt-1 text-xs text-slate-600">Pré-contrôle : {row.precheck.map((item) => `${item.label} (${item.state === "met" ? "atteint" : item.state === "partial" ? "partiel" : "à préciser"})`).join(" · ")}</p> : null}
       {profile.length > 0 ? <p className="mt-1 text-xs text-slate-600">Profil minimal présenté : {profile.map(([key, value]) => `${key} : ${value}`).join(" · ")}</p> : null}
       {row.coverNote ? <p className="mt-1 text-xs italic text-slate-600">Candidat : « {row.coverNote} »</p> : null}
+      <JobOfferAnswersList answers={row.answers} />
       <div className="mt-2 grid gap-2 sm:grid-cols-4">
         <Field label="Étape"><select className={selectClass} value={status} onChange={(event) => setStatus(event.target.value as JobApplicationStatus)}>{JOB_APPLICATION_STATUSES.map((item) => <option key={item} value={item}>{JOB_STATUS_LABELS[item]}</option>)}</select></Field>
         {status === "rejected" ? <Field label="Motif du refus"><select className={selectClass} value={rejection} onChange={(event) => setRejection(event.target.value)}><option value="">Choisir…</option>{REJECTION_CODES.map((item) => <option key={item} value={item}>{REJECTION_LABELS[item]}</option>)}</select></Field> : <Field label="Niveau de divulgation (1 à 4)"><select className={selectClass} value={level} onChange={(event) => setLevel(event.target.value)}>{[1, 2, 3, 4].map((item) => <option key={item} value={item}>{item}</option>)}</select></Field>}
@@ -185,7 +188,7 @@ function OfferRow({ sessionToken, offer, onChanged }: { sessionToken: string; of
   return (
     <li className="rounded-xl border border-slate-200 p-4" data-testid={`admin-job-offer-${offer.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0"><p className="text-base font-black text-slate-950">{offer.title} <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${OFFER_TONE[offer.status as JobOfferStatus]}`}>{JOB_OFFER_STATUS_LABELS[offer.status as JobOfferStatus]}</span></p><p className="text-xs text-slate-600">{offer.reference} · {[offer.employerName, offer.city, offer.countryCode, label].filter(Boolean).join(" · ")} · {offer.directApplicationsCount} candidature(s) directe(s) · {offer.applicationsCount} depuis l'espace candidat</p>{offer.status === "published" ? <a href={jobOfferPath({ reference: String(offer.reference ?? ""), title: String(offer.title ?? ""), countryCode: String(offer.countryCode ?? ""), city: offer.city ?? null })} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-teal-800 underline">Page publique (lien à partager)</a> : null}</div>
+        <div className="min-w-0"><p className="text-base font-black text-slate-950">{offer.title} <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${OFFER_TONE[offer.status as JobOfferStatus]}`}>{JOB_OFFER_STATUS_LABELS[offer.status as JobOfferStatus]}</span></p><p className="text-xs text-slate-600">{offer.reference} · {[offer.employerName, offer.city, offer.countryCode, label].filter(Boolean).join(" · ")} · {offer.directApplicationsCount} candidature(s) directe(s) · {offer.applicationsCount} depuis l'espace candidat{offer.questions?.length ? ` · ${offer.questions.length} question(s) aux candidats` : ""}</p>{offer.status === "published" ? <a href={jobOfferPath({ reference: String(offer.reference ?? ""), title: String(offer.title ?? ""), countryCode: String(offer.countryCode ?? ""), city: offer.city ?? null })} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-teal-800 underline">Page publique (lien à partager)</a> : null}</div>
         <Button type="button" size="sm" variant="outline" onClick={() => setEditing(!editing)}>Modifier</Button>
       </div>
       {flags.contact.length > 0 || flags.money.length > 0 ? (
@@ -220,6 +223,7 @@ function OfferForm({ sessionToken, initial, onSaved }: { sessionToken: string; i
     experienceMinYears: initial?.experienceMinYears !== null && initial?.experienceMinYears !== undefined ? String(initial.experienceMinYears) : "", startDate: initial?.startDate ?? "", startFlexible: initial?.startFlexible ?? true, positionsCount: String(initial?.positionsCount ?? 1), applicationDeadline: initial?.applicationDeadline ?? "",
     description: initial?.description ?? "", requirements: initial?.requirements ?? "",
   });
+  const [questions, setQuestions] = useState<QuestionDraft[]>(() => questionsToDrafts(initial?.questions));
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const save = trpc.jobOffers.adminSaveOffer.useMutation({ onSuccess: () => { toast.success("Offre enregistrée"); onSaved(); }, onError: (error) => toast.error("Offre refusée", { description: error.message }) });
   const number = (value: string) => (value.trim() === "" ? null : Number(value.replace(",", ".")));
@@ -249,10 +253,12 @@ function OfferForm({ sessionToken, initial, onSaved }: { sessionToken: string; i
       <Field label="Description du poste (sans coordonnées ni demande d'argent)" wide><Textarea className="mt-1" rows={5} maxLength={8000} value={form.description} onChange={(event) => set("description", event.target.value)} /></Field>
       <Field label="Profil recherché" wide><Textarea className="mt-1" rows={2} maxLength={4000} value={form.requirements} onChange={(event) => set("requirements", event.target.value)} /></Field>
       <Field label="Avantages (logement, billet, assurance…)" wide><Input className="mt-1" value={form.benefits} maxLength={2000} onChange={(event) => set("benefits", event.target.value)} /></Field>
+      <JobOfferQuestionsEditor value={questions} onChange={setQuestions} inputClass={selectClass} />
       <div className="sm:col-span-2"><Button type="button" size="sm" disabled={save.isPending || form.title.trim().length < 3 || form.description.trim().length < 10} onClick={() => save.mutate({
         sessionToken, id: initial?.id, organizationId: form.organizationId ? Number(form.organizationId) : null, employerName: form.employerName, hideEmployerName: form.hideEmployerName, title: form.title, countryCode: form.countryCode, city: form.city, domainId: null, programRef: null,
         visaSponsorship: form.visaSponsorship, contractType: form.contractType, contractMonths: number(form.contractMonths), salaryMin: number(form.salaryMin), salaryMax: number(form.salaryMax), salaryCurrency: form.salaryCurrency || null, salaryPeriod: form.salaryPeriod || null, salaryVisible: form.salaryVisible,
         benefits: form.benefits, languages: linesToLanguages(form.languages), diplomas: linesToDiplomas(form.diplomas), experienceMinYears: number(form.experienceMinYears), startDate: form.startDate || null, startFlexible: form.startFlexible, positionsCount: Number(form.positionsCount) || 1, applicationDeadline: form.applicationDeadline || null, description: form.description, requirements: form.requirements,
+        questions: draftsToPayload(questions),
       })}><Save className="mr-1 h-4 w-4" aria-hidden="true" />Enregistrer l'offre</Button></div>
     </div>
   );

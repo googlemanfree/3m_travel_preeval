@@ -7,6 +7,7 @@ import { desc, eq } from "drizzle-orm";
 import { jobOffers } from "../../drizzle/jobOffersSchema";
 import { isOfferOpen } from "../../shared/jobOffers";
 import { toPublicJobOffer, type PublicJobOffer } from "../../shared/publicJobOffers";
+import type { JobOfferQuestion } from "../../shared/jobOfferQuestions";
 import { logger } from "../_core/logger";
 
 let snapshot: PublicJobOffer[] = [];
@@ -29,11 +30,11 @@ export function setPublicJobOffersForTest(offers: PublicJobOffer[]) {
 }
 
 /** Pur et testable : ne garde que les offres publiées et ouvertes, les plus récentes d'abord. */
-export function buildPublicJobOffers(rows: Array<typeof jobOffers.$inferSelect>, now: Date = new Date()): PublicJobOffer[] {
+export function buildPublicJobOffers(rows: Array<typeof jobOffers.$inferSelect>, now: Date = new Date(), questions: Map<number, JobOfferQuestion[]> = new Map()): PublicJobOffer[] {
   return rows
     .filter((row) => isOfferOpen(row, now))
     .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
-    .map((row) => toPublicJobOffer(row));
+    .map((row) => toPublicJobOffer(row, questions.get(row.id) ?? []));
 }
 
 /** Recharge depuis la base. Une base ou une table absente laissent l'instantané tel quel (vide au démarrage). */
@@ -43,7 +44,10 @@ export async function refreshPublicJobOffers(): Promise<number> {
     const db = await getDb();
     if (!db) return snapshot.length;
     const rows = await db.select().from(jobOffers).where(eq(jobOffers.status, "published")).orderBy(desc(jobOffers.publishedAt)).limit(300);
-    snapshot = buildPublicJobOffers(rows);
+    // Questions propres à chaque offre : lecture tolérante, une table absente laisse les offres sans questions.
+    const { loadOfferQuestions } = await import("./jobOfferQuestionsStore");
+    const questions = await loadOfferQuestions(db, rows.map((row) => row.id));
+    snapshot = buildPublicJobOffers(rows, new Date(), questions);
     refreshedAt = Date.now();
     return snapshot.length;
   } catch (error) {
