@@ -7,6 +7,9 @@ export type ProofPhoto = {
   src: string;
   alt: string;
   caption: string;
+  /** Versions anglaises (page EN) ; à défaut, le texte français est affiché. */
+  altEn?: string;
+  captionEn?: string;
   category: ProofCategory;
   kind?: "proof" | "context";
   /** Date de l'obtention du document (AAAA-MM-JJ). Obligatoire pour publier. */
@@ -41,6 +44,12 @@ export function publishableProofs(photos: readonly ProofPhoto[], today: Date = n
   });
 }
 
+/** Texte alternatif et légende dans la langue de la page (repli sur le français). */
+export function proofText(photo: ProofPhoto, lang: "fr" | "en" = "fr"): { alt: string; caption: string } {
+  if (lang === "en") return { alt: photo.altEn ?? photo.alt, caption: photo.captionEn ?? photo.caption };
+  return { alt: photo.alt, caption: photo.caption };
+}
+
 export const PROOF_CATEGORY_LABELS: Record<ProofCategory, { fr: string; en: string }> = {
   visas: { fr: "Visas", en: "Visas" },
   etudes: { fr: "Études", en: "Studies" },
@@ -49,11 +58,81 @@ export const PROOF_CATEGORY_LABELS: Record<ProofCategory, { fr: string; en: stri
 };
 
 /**
+ * Lettres IRCC « demande de passeport » (résidence temporaire) reçues le 2026-12-11 : accord des candidats confirmé par la
+ * direction 3M le même jour. Seuls le nom, l'IUC, le numéro de demande et les codes-barres sont recouverts par le logo 3M ;
+ * la date, le texte et le numéro de formulaire sont laissés tels quels (aucune retouche du contenu).
+ */
+const CONSENT_IRCC_PASSPORT_LETTERS_2026: ProofConsent = {
+  proofRef: "Accord des candidats confirmé par écrit par la direction 3M (AUREOL), lot lettres IRCC du 2026-12-11",
+  date: "2026-12-11",
+};
+
+/**
  * ARCHIVE des documents reçus : rien n'y est supprimé. Pour publier un cas, renseigner `obtainedOn` (date) et `consent`
  * (référence de la preuve du consentement + date), et remplacer la légende par une description précise du cas.
  * Toutes les informations personnelles de ces images (noms, numéros, MRZ, dates, codes-barres, signataire) sont masquées avant publication.
  */
 export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
+  {
+    src: "/proof-photos/lettre-passeport-ircc-2026-10-12.webp",
+    alt: "Lettre IRCC du 12 octobre 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
+    altEn: "IRCC letter dated October 12, 2026 requesting the passport to finalise a temporary residence application; name, UCI, application number and barcodes hidden by the 3M logo",
+    caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 12 octobre 2026",
+    captionEn: "Canada — temporary residence: IRCC passport request letter of October 12, 2026",
+    category: "visas",
+    obtainedOn: "2026-10-12",
+    consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
+  },
+  {
+    src: "/proof-photos/lettre-passeport-ircc-2026-06-06.webp",
+    alt: "Lettre IRCC du 6 juin 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
+    altEn: "IRCC letter dated June 6, 2026 requesting the passport to finalise a temporary residence application; name, UCI, application number and barcodes hidden by the 3M logo",
+    caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 6 juin 2026",
+    captionEn: "Canada — temporary residence: IRCC passport request letter of June 6, 2026",
+    category: "visas",
+    obtainedOn: "2026-06-06",
+    consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
+  },
+  {
+    src: "/proof-photos/lettre-passeport-ircc-2026-05-27.webp",
+    alt: "Lettre IRCC du 27 mai 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
+    altEn: "IRCC letter dated May 27, 2026 requesting the passport to finalise a temporary residence application; name, UCI, application number and barcodes hidden by the 3M logo",
+    caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 27 mai 2026",
+    captionEn: "Canada — temporary residence: IRCC passport request letter of May 27, 2026",
+    category: "visas",
+    obtainedOn: "2026-05-27",
+    consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
+  },
+  {
+    src: "/proof-photos/lettre-passeport-ircc-2026-05-05.webp",
+    alt: "Lettre IRCC du 5 mai 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
+    altEn: "IRCC letter dated May 5, 2026 requesting the passport to finalise a temporary residence application; name, UCI, application number and barcodes hidden by the 3M logo",
+    caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 5 mai 2026",
+    captionEn: "Canada — temporary residence: IRCC passport request letter of May 5, 2026",
+    category: "visas",
+    obtainedOn: "2026-05-05",
+    consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
+  },
+  {
+    src: "/proof-photos/lettre-passeport-ircc-2026-03-09.webp",
+    alt: "Lettre IRCC du 9 mars 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
+    altEn: "IRCC letter dated March 9, 2026 requesting the passport to finalise a temporary residence application; name, UCI, application number and barcodes hidden by the 3M logo",
+    caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 9 mars 2026",
+    captionEn: "Canada — temporary residence: IRCC passport request letter of March 9, 2026",
+    category: "visas",
+    obtainedOn: "2026-03-09",
+    consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
+  },
+  {
+    src: "/proof-photos/lettre-passeport-ircc-2026-02-09.webp",
+    alt: "Lettre IRCC du 9 février 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
+    altEn: "IRCC letter dated February 9, 2026 requesting the passport to finalise a temporary residence application; name, UCI, application number and barcodes hidden by the 3M logo",
+    caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 9 février 2026",
+    captionEn: "Canada — temporary residence: IRCC passport request letter of February 9, 2026",
+    category: "visas",
+    obtainedOn: "2026-02-09",
+    consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
+  },
   {
     src: "/proof-photos/proof-visa-france-1.jpg",
     alt: "Parcours d’études / mobilité France présenté sans donnée personnelle identifiable",

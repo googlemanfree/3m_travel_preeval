@@ -7,6 +7,7 @@ import {
   filterProofPhotos,
   neighbourIndex,
   proofFilterCounts,
+  proofText,
   type ProofFilter,
 } from "@/data/proofPhotos";
 
@@ -30,6 +31,8 @@ export type ProofGallerySectionProps = {
  * Évite les spinners « Chargement de l’image » sur des lazy-load jamais démarrés.
  */
 function ProofImage({ photo, priority = false }: { photo: (typeof PROOF_PHOTOS)[number]; priority?: boolean }) {
+  const { language } = useLanguage();
+  const alt = proofText(photo, language === "en" ? "en" : "fr").alt;
   const frameRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [inView, setInView] = useState(priority);
@@ -120,14 +123,14 @@ function ProofImage({ photo, priority = false }: { photo: (typeof PROOF_PHOTOS)[
         </span>
       )}
       {failed ? (
-        <div className="flex h-full items-center justify-center px-4 text-center text-xs font-semibold text-slate-500" role="img" aria-label={photo.alt}>
+        <div className="flex h-full items-center justify-center px-4 text-center text-xs font-semibold text-slate-500" role="img" aria-label={alt}>
           Image temporairement indisponible
         </div>
       ) : inView ? (
         <img
           ref={imgRef}
           src={photo.src}
-          alt={photo.alt}
+          alt={alt}
           loading="eager"
           decoding="async"
           fetchPriority={priority ? "high" : "auto"}
@@ -322,7 +325,7 @@ export default function ProofGallerySection({
                     {t("Illustration contextuelle", "Context illustration")}
                   </span>
                 )}
-                {photo.caption}
+                {proofText(photo, language === "en" ? "en" : "fr").caption}
               </p>
             </button>
           ))}
@@ -347,7 +350,7 @@ export default function ProofGallerySection({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={open.caption}
+          aria-label={proofText(open, language === "en" ? "en" : "fr").caption}
           onClick={() => setOpenIndex(null)}
         >
           <button
@@ -386,9 +389,9 @@ export default function ProofGallerySection({
             </>
           )}
           <figure className="flex max-h-[90vh] max-w-full flex-col items-center" onClick={(event) => event.stopPropagation()}>
-            <img src={open.src} alt={open.alt} className="max-h-[80vh] max-w-full rounded-lg object-contain" />
+            <img src={open.src} alt={proofText(open, language === "en" ? "en" : "fr").alt} className="max-h-[80vh] max-w-full rounded-lg object-contain" />
             <figcaption className="mt-3 max-w-xl text-center text-sm text-white">
-              {open.caption}{" "}
+              {proofText(open, language === "en" ? "en" : "fr").caption}{" "}
               <span className="text-white/60">
                 ({(openIndex as number) + 1}/{filtered.length})
               </span>
