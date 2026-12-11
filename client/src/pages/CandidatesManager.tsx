@@ -72,6 +72,8 @@ import { DossierBulkImportDialog } from "@/components/DossierBulkImport";
 import { UnusedAccessesDialog, useUnusedAccesses } from "@/components/UnusedAccessesPanel";
 import { DuplicateBadge, DuplicatesDialog, useDuplicateGroups } from "@/components/CandidateDuplicates";
 import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@/components/CandidateRelance";
+import FollowUpAlertsPanel from "@/components/FollowUpAlertsPanel";
+import { CompletenessBadge, useListCompleteness } from "@/components/DossierCompletenessBadge";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
 import {
   CANDIDATE_PAGE_SIZES,
@@ -670,6 +672,7 @@ export default function CandidatesManager() {
   })) as Candidate[];
   const filteredCandidates = candidates;
   const relanceLog = useRelanceLog(useMemo(() => filteredCandidates.map((candidate) => String(candidate.id)), [filteredCandidates]));
+  const completeness = useListCompleteness(useMemo(() => filteredCandidates.map((candidate) => String(candidate.id)), [filteredCandidates]));
   const selectedRows = useMemo(() => filteredCandidates.filter((candidate) => selectedRefs.includes(String(candidate.id))), [filteredCandidates, selectedRefs]);
   const relancableSelected = selectedRows.filter((candidate) => relancePlan(candidate as never).href).length;
   const toggleSelected = (ref: string) => setSelectedRefs((current) => (current.includes(ref) ? current.filter((value) => value !== ref) : [...current, ref]));
@@ -908,6 +911,8 @@ export default function CandidatesManager() {
         </div>
 
         <AdminPortraitReviewPanel candidates={candidates} />
+
+        <FollowUpAlertsPanel />
 
         {/* Filters */}
         <motion.div
@@ -1349,6 +1354,7 @@ export default function CandidatesManager() {
                       >
                         {candidate.statusLabel ?? dossierStatusLabel(candidate.status)}
                       </span>
+                      <CompletenessBadge value={completeness.data?.[String(candidate.id)]} loading={completeness.isLoading} />
                     </td>
                     <td className="px-6 py-4">
                       <span

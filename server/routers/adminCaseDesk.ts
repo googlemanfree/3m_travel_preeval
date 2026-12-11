@@ -2,6 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { caseActivityLogs, caseDocuments, clientNotifications, documentRequirements } from "../../drizzle/caseTrackingSchema";
+import { agencyDossiers, applications, candidates } from "../../drizzle/schema";
+import { bankValidityLabel, isBankStatementLabel, validateBankValidityInput } from "../../shared/bankStatementValidity";
+import { deleteBankValidity, listBankValidityForCase, saveBankValidity } from "../services/bankStatementValidityStore";
 import { getDb } from "../db";
 import { storagePut } from "../storage";
 import { publicProcedure, router } from "../_core/trpc";
@@ -64,10 +67,54 @@ async function notifyCandidate(db: any, operationalCase: { id: number; candidate
   }
 }
 
+/** Date « valable jusqu'au » d'un relevé bancaire, saisie à la validation (facultative : à défaut, la pièce reste « date à saisir »). */
+const isoDay = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Date au format AAAA-MM-JJ");
+const bankValidityInput = z.object({ validUntil: isoDay, periodStart: isoDay.nullish(), periodEnd: isoDay.nullish() });
+
+/** Nom du candidat pour le récapitulatif de l'équipe (compte, sinon dossier en ligne ou agence). */
+async function caseCandidateName(db: any, operationalCase: { candidateId: number | null; legacyApplicationId?: number | null; legacyAgencyDossierId?: number | null }): Promise<string | null> {
+  try {
+    if (operationalCase.candidateId) {
+      const [row] = await db.select({ fullName: candidates.fullName }).from(candidates).where(eq(candidates.id, operationalCase.candidateId)).limit(1);
+      if (row?.fullName) return row.fullName;
+    }
+    if (operationalCase.legacyApplicationId) {
+      const [row] = await db.select({ fullName: applications.fullName }).from(applications).where(eq(applications.id, operationalCase.legacyApplicationId)).limit(1);
+      if (row?.fullName) return row.fullName;
+    }
+    if (operationalCase.legacyAgencyDossierId) {
+      const [row] = await db.select({ fullName: agencyDossiers.fullName }).from(agencyDossiers).where(eq(agencyDossiers.id, operationalCase.legacyAgencyDossierId)).limit(1);
+      if (row?.fullName) return row.fullName;
+    }
+  } catch { /* nom facultatif */ }
+  return null;
+}
+
+/** Enregistre la date d'un relevé bancaire validé : contrôle de cohérence, puis trace dans le journal du dossier. */
+async function recordBankValidity(db: any, input: { admin: { id?: number | null; email: string }; operationalCase: any; requirement: { id: number; documentType: string }; validity: z.infer<typeof bankValidityInput> }) {
+  const problem = validateBankValidityInput(input.validity, new Date());
+  if (problem) throw new TRPCError({ code: "BAD_REQUEST", message: problem });
+  await saveBankValidity(db, {
+    caseId: input.operationalCase.id,
+    requirementId: input.requirement.id,
+    candidateId: input.operationalCase.candidateId ?? null,
+    caseNumber: input.operationalCase.caseNumber ?? null,
+    candidateName: await caseCandidateName(db, input.operationalCase),
+    documentLabel: input.requirement.documentType,
+    validUntil: input.validity.validUntil,
+    periodStart: input.validity.periodStart ?? null,
+    periodEnd: input.validity.periodEnd ?? null,
+    enteredBy: input.admin.email,
+  });
+  const period = input.validity.periodStart && input.validity.periodEnd ? ` (période couverte du ${input.validity.periodStart} au ${input.validity.periodEnd})` : "";
+  await db.insert(caseActivityLogs).values({ caseId: input.operationalCase.id, actorRole: "admin", actorId: input.admin.id ?? null, actionType: "bank_statement_validity_set", entityType: "document_requirement", entityId: String(input.requirement.id), description: `Pièce « ${input.requirement.documentType} » : valable jusqu'au ${input.validity.validUntil}${period}.` });
+}
+
 const decisionInput = adminInput.extend({
   requirementId: z.number().int().positive(),
   status: z.enum(["pending", "approved", "rejected", "waived"]),
   comment: z.string().max(1000).optional(),
+  bankStatementValidity: bankValidityInput.optional(),
 });
 
 export const adminCaseDeskRouter = router({
@@ -82,6 +129,7 @@ export const adminCaseDeskRouter = router({
         receivedAt: z.string().max(10).optional(),
         note: z.string().max(500).optional(),
         validate: z.boolean().default(false),
+        bankStatementValidity: bankValidityInput.optional(),
       }).refine((value) => Boolean(value.requirementId || value.documentType), { message: "Indiquez la pièce concernée." }),
     )
     .mutation(async ({ input }) => {
@@ -98,6 +146,11 @@ export const adminCaseDeskRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Note invalide." });
       }
 
+      const validity = input.validate && input.bankStatementValidity ? input.bankStatementValidity : null;
+      if (validity) {
+        const problem = validateBankValidityInput(validity, new Date());
+        if (problem) throw new TRPCError({ code: "BAD_REQUEST", message: problem });
+      }
       const receivedAt = resolveReceivedAt(input.receivedAt);
       const key = depositStorageKey({ caseId: operationalCase.id, requirementId: requirement?.id ?? null, fileName: checked.fileName });
       const stored = await storagePut(key, checked.bytes, checked.mime);
@@ -121,11 +174,13 @@ export const adminCaseDeskRouter = router({
       const documentId = Number((inserted as any)?.[0]?.insertId ?? 0);
 
       const status = statusAfterDeposit(input.validate);
+      let requirementId = requirement?.id ?? 0;
       if (requirement) {
         await db.update(documentRequirements).set({ status, validatedAt: input.validate ? new Date() : null, rejectedAt: null }).where(eq(documentRequirements.id, requirement.id));
       } else {
         // pièce hors checklist : elle y est ajoutée, pour que le candidat la voie dans son suivi
-        await db.insert(documentRequirements).values({ caseId: operationalCase.id, documentType, isRequired: true, status, adminComment: note, validatedAt: input.validate ? new Date() : null });
+        const added = await db.insert(documentRequirements).values({ caseId: operationalCase.id, documentType, isRequired: true, status, adminComment: note, validatedAt: input.validate ? new Date() : null });
+        requirementId = Number((added as any)?.[0]?.insertId ?? 0);
       }
 
       await db.insert(caseActivityLogs).values({
@@ -138,7 +193,8 @@ export const adminCaseDeskRouter = router({
         description: `Document remis en agence et déposé par l’équipe : ${documentType}${input.validate ? " (validé sur place)" : " (à vérifier)"}.`,
       });
       await notifyCandidate(db, operationalCase, requirementNotification({ kind: input.validate ? "deposited_validated" : "deposited", documentType }));
-      return { success: true, documentId, status };
+      if (validity && requirementId > 0) await recordBankValidity(db, { admin, operationalCase, requirement: { id: requirementId, documentType }, validity });
+      return { success: true, documentId, status, bankValiditySaved: Boolean(validity && requirementId > 0) };
     }),
 
   /** Décision de l'équipe sur une pièce : validée, à corriger (commentaire obligatoire), non requise, ou de nouveau demandée. */
@@ -150,6 +206,12 @@ export const adminCaseDeskRouter = router({
       comment = assertDecisionComment(input.status, input.comment);
     } catch (error) {
       throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Commentaire invalide." });
+    }
+    const validity = input.status === "approved" && input.bankStatementValidity ? input.bankStatementValidity : null;
+    if (validity) {
+      // Contrôlé AVANT la validation : une date incohérente ne doit pas laisser une pièce validée sans date.
+      const problem = validateBankValidityInput(validity, new Date());
+      if (problem) throw new TRPCError({ code: "BAD_REQUEST", message: problem });
     }
     const now = new Date();
     await db
@@ -171,7 +233,8 @@ export const adminCaseDeskRouter = router({
       description: `Pièce « ${requirement.documentType} » : ${input.status}${comment ? ` — ${comment}` : ""}.`,
     });
     await notifyCandidate(db, operationalCase, requirementNotification({ kind: input.status, documentType: requirement.documentType, comment }));
-    return { success: true, status: input.status };
+    if (validity) await recordBankValidity(db, { admin, operationalCase, requirement, validity });
+    return { success: true, status: input.status, bankValiditySaved: Boolean(validity) };
   }),
 
   /** Valide en une seule action plusieurs pièces non encore validées du même dossier. */
@@ -213,5 +276,32 @@ export const adminCaseDeskRouter = router({
       await db.insert(caseActivityLogs).values({ caseId: operationalCase.id, actorRole: "admin", actorId: admin.id, actionType: "requirement_added", entityType: "document_requirement", description: `Pièce ajoutée à la checklist : ${input.documentType.trim()}.` });
       await notifyCandidate(db, operationalCase, requirementNotification({ kind: "pending", documentType: input.documentType, comment }));
       return { success: true };
+    }),
+
+  /** Dates de validité des relevés bancaires de ce dossier (une par pièce de la checklist), avec l'étiquette affichée. */
+  bankValidityList: publicProcedure.input(adminInput).query(async ({ input }) => {
+    const { db, operationalCase } = await loadContext(input);
+    const now = new Date();
+    const rows = await listBankValidityForCase(db, operationalCase.id);
+    return {
+      items: rows.map((row) => ({ requirementId: row.requirementId, validUntil: row.validUntil, periodStart: row.periodStart, periodEnd: row.periodEnd, enteredBy: row.enteredBy, updatedAt: row.updatedAt, label: bankValidityLabel(row.validUntil, now) })),
+    };
+  }),
+
+  /** Saisit ou corrige la date d'un relevé bancaire déjà validé (une nouvelle date relance les alertes à zéro). */
+  bankValiditySet: publicProcedure
+    .input(adminInput.extend({ requirementId: z.number().int().positive(), validity: bankValidityInput.nullable() }))
+    .mutation(async ({ input }) => {
+      const { admin, db, operationalCase } = await loadContext(input);
+      const requirement = await loadRequirement(db, operationalCase.id, input.requirementId);
+      if (!input.validity) {
+        await deleteBankValidity(db, operationalCase.id, requirement.id);
+        await db.insert(caseActivityLogs).values({ caseId: operationalCase.id, actorRole: "admin", actorId: admin.id, actionType: "bank_statement_validity_cleared", entityType: "document_requirement", entityId: String(requirement.id), description: `Pièce « ${requirement.documentType} » : date de validité retirée.` });
+        return { success: true, cleared: true };
+      }
+      if (requirement.status !== "approved") throw new TRPCError({ code: "BAD_REQUEST", message: "Validez d'abord la pièce : la date de validité ne concerne qu'un relevé validé." });
+      if (!isBankStatementLabel(requirement.documentType)) throw new TRPCError({ code: "BAD_REQUEST", message: "Cette pièce n'est pas un relevé bancaire ou un justificatif de fonds." });
+      await recordBankValidity(db, { admin, operationalCase, requirement, validity: input.validity });
+      return { success: true, cleared: false };
     }),
 });

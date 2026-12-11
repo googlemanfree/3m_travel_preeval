@@ -223,7 +223,7 @@ describe("sécurité du compte et préférences", () => {
   it("toutes les procédures de l'espace client exigent un candidat connecté, et les envois non indispensables passent par les préférences", () => {
     const router = read("server/routers/clientSpace.ts");
     const names = Array.from(router.matchAll(/\n  ([A-Za-z]+): candidateProcedure/g), (match) => match[1]);
-    expect(names).toEqual(["myCaseOverview", "myTimeline", "myReceipts", "myReceiptPdf", "myStatementPdf", "replyTime", "myPreferences", "savePreferences", "securityOverview", "logoutEverywhere"]);
+    expect(names).toEqual(["myCaseOverview", "myTimeline", "myReceipts", "myReceiptPdf", "myStatementPdf", "myPassportValidity", "replyTime", "myPreferences", "savePreferences", "securityOverview", "logoutEverywhere"]);
     expect(router).not.toMatch(/publicProcedure/);
     expect(router).toContain("revokeAllSessions(db, ctx.candidate.id)");
     expect(read("server/routers/remoteSupport.ts")).toContain("emailAllowed(db, candidate.id)");

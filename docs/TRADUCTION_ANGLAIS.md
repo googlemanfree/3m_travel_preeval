@@ -46,3 +46,9 @@ Lots 1 à 19 : plus de 3 500 chaînes et des phrases composées. Les lots 1 à 7
 Mesure en production : les titres principaux de `/flights`, `/contact`, `/faq`, `/register` et `/procedures` restaient en français en mode anglais, ainsi que la plupart de leurs libellés (champs, boutons, cartes de corridors, en-tête et pied de page communs). Le lot 32 ajoute 369 chaînes et phrases-modèles (« Préparer une évaluation Travail pour {c} », « 3M TRAVEL AGENCY — {c} »).
 Pour repérer ce que `measure-french.cjs` ne voit pas (titres courts sans mot français courant), comparer le texte de la page en français et en anglais : tout nœud identique et qui n'est ni un nom propre ni un identifiant est une chaîne absente du dictionnaire.
 
+
+### Lots 33 à 35 (2026-12-10) : formulaire d'évaluation, fiches anglaises de toutes les procédures
+Chaque fiche procédure publique a désormais sa version anglaise `/en/procedures/<pays>-<type>` (shared/englishProcedurePages.ts, client/src/lib/englishProcedures.ts), avec balises hreflang croisées et entrée dans le plan du site ; l'évaluation gratuite existe en anglais (`/en/free-assessment`).
+- **Lot 33** : le formulaire d'évaluation (étapes, champs, messages, récapitulatif, choix du projet, catalogue des pièces à préparer). Les questions propres à chaque pays et programme (shared/dynamicForm, environ 800 textes) restent à traduire dans un lot suivant.
+- **Lot 34** : les textes restants des fiches procédures vues en anglais (points forts, présentations de pays, légendes et crédits de photos, pièces des e-Visa). Relevé de contrôle sur un échantillon de 16 fiches : plus aucun texte français hors noms propres et liens « Version française ».
+- **Lot 35** : six chaînes présentes dans frToEn.json sans lot source (ajoutées à la main auparavant), reprises pour que `build-dictionary.mts` ne les perde plus.

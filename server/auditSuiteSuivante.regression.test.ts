@@ -39,7 +39,8 @@ describe("suite audit suivante — overlay, frais, SEO, preuves, CTA", () => {
     expect(detail).toContain("title: `${displayTitle} | 3M TRAVEL AGENCY`");
     expect(detail).toContain("procedure-internal-links");
     expect(detail).toContain('href="/sources-officielles"');
-    expect(detail).toContain('href="/tarifs"');
+    // Tarifs : /tarifs sur la fiche française, /en/pricing sur la version anglaise.
+    expect(detail).toContain("locale === 'en' ? '/en/pricing' : '/tarifs'");
   });
 
   it("affiche la marque 3M TRAVEL AGENCY sur la galerie de preuves", () => {

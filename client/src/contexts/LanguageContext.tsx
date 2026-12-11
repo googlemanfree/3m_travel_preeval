@@ -3,6 +3,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { normalizeLanguage, type SupportedLanguage } from "@shared/languagePreference";
 import { useLocation } from "wouter";
+import { EN_FREE_ASSESSMENT_PATH, frIdForEnglishSlug } from "@shared/englishProcedurePages";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
+import { TRUST_PAGE_PATHS } from "@shared/trustProofs";
 
 type Language = SupportedLanguage;
 
@@ -18,12 +21,22 @@ const ENGLISH_TO_FRENCH_PATHS: Record<string, string> = {
   "/en/hire-african-talent": "/recruter-des-talents-africains",
   "/en/partners": "/partenaires",
   "/en/partner-universities": "/universites-partenaires",
+  "/en/pricing": "/tarifs",
+  "/en/contact": "/contact",
+  "/en/procedures": "/procedures",
+  [TRUST_PAGE_PATHS.en]: TRUST_PAGE_PATHS.fr,
+  [EN_FREE_ASSESSMENT_PATH]: "/",
 };
 
 /** Page française correspondante (repli : l'annuaire des procédures pour une procédure, sinon l'accueil). */
 export function frenchEquivalentOfEnglishPath(path: string): string {
   if (ENGLISH_TO_FRENCH_PATHS[path]) return ENGLISH_TO_FRENCH_PATHS[path];
-  return path.startsWith("/en/procedures/") ? "/procedures" : "/";
+  if (path.startsWith("/en/procedures/")) {
+    // Fiche anglaise → même fiche en français (adresse finale, sans redirection) ; repli : l'annuaire.
+    const frId = frIdForEnglishSlug(path.slice("/en/procedures/".length));
+    return frId ? procedurePagePath(frId) : "/procedures";
+  }
+  return "/";
 }
 
 interface LanguageContextType {

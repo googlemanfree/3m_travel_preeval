@@ -23,7 +23,17 @@ import * as campaignDocs from "../client/src/data/contentCampaignDocs";
 import * as campaignTranslation from "../client/src/data/contentCampaignTranslation";
 import * as campaignPages from "../client/src/data/contentCampaignPages";
 import { PARTNERS_GUARANTEES, PARTNERS_HERO, PARTNERS_MODEL, PARTNERS_PROCESS, PARTNERS_SEO, PARTNERS_WHY } from "../client/src/data/partnersJourney";
-import { getEnglishContentByEnSlug, getEnglishContentByFrId, type ProcedureEnglishContent } from "../client/src/data/procedures107English";
+import { getEnglishContentByFrId, type ProcedureEnglishContent } from "../client/src/data/procedures107English";
+import { ENGLISH_PROCEDURE_ENTRIES, getEnglishProcedureByEnSlug, getEnglishProcedureByFrId } from "../client/src/lib/englishProcedures";
+import { EN_FREE_ASSESSMENT_PATH, EN_FREE_ASSESSMENT_SEO } from "@shared/englishProcedurePages";
+import { TRUST_METHOD_POINTS, TRUST_NEVER_POINTS, TRUST_PAGE_PATHS, TRUST_PAGE_SEO } from "@shared/trustProofs";
+import { translateString, type Dictionary } from "../client/src/i18n/domTranslator";
+import frToEnDictionary from "../client/src/i18n/frToEn.json";
+
+/** Dictionnaire du site (même source que la traduction affichée) : sert au contenu serveur des fiches anglaises sans texte rédigé. */
+const SITE_DICTIONARY: Dictionary = new Map(Object.entries(frToEnDictionary as Record<string, string>));
+/** Traduction d'un texte de fiche ; null si le dictionnaire ne le connaît pas (jamais de français sur une adresse /en). */
+const toEnglish = (text: string): string | null => translateString(text, SITE_DICTIONARY);
 import { PRERENDER_SNAPSHOTS } from "./prerenderSnapshots.generated";
 import { getCataloguedDestinationImage } from "../client/src/data/premiumVisuals";
 import { getDestination20 } from "../client/src/data/destinations20";
@@ -199,7 +209,8 @@ const procedureMetaForPathEn = (path: string): PublicMeta | undefined => {
     // Malformed URL falls back to not-found behaviour.
   }
 
-  const englishContent = getEnglishContentByEnSlug(enSlug);
+  // Toutes les fiches ayant une version anglaise (texte rédigé en anglais ou fiche traduite par le dictionnaire du site).
+  const englishContent = getEnglishProcedureByEnSlug(enSlug);
   const procedure = englishContent ? getPublicDestinationDetail(englishContent.frId)?.procedure : undefined;
   if (!englishContent || !procedure) return undefined;
 
@@ -252,6 +263,8 @@ const HREFLANG_PAIRS: Record<string, string> = {
   "/en/partners": "/partenaires",
   [UNIVERSITY_PAGE_PATHS.fr]: UNIVERSITY_PAGE_PATHS.en,
   [UNIVERSITY_PAGE_PATHS.en]: UNIVERSITY_PAGE_PATHS.fr,
+  [TRUST_PAGE_PATHS.fr]: TRUST_PAGE_PATHS.en,
+  [TRUST_PAGE_PATHS.en]: TRUST_PAGE_PATHS.fr,
 };
 if (EN_COMMERCIAL_PAGES_VALIDATED) {
   Object.assign(HREFLANG_PAIRS, {
@@ -263,14 +276,10 @@ if (EN_COMMERCIAL_PAGES_VALIDATED) {
     "/en/procedures": "/procedures",
   });
 }
-for (const detail of PUBLIC_DESTINATION_DETAILS) {
-  const englishContent = getEnglishContentByFrId(detail.procedure.id);
-  if (!englishContent) continue;
-  // Fiche regroupée (luxembourg-travail → /procedures/luxembourg) : la version anglaise pointe vers la page conservée.
-  const frPath = procedurePagePath(detail.procedure.id);
-  const enPath = `/en/procedures/${englishContent.enSlug}`;
-  HREFLANG_PAIRS[frPath] = enPath;
-  HREFLANG_PAIRS[enPath] = frPath;
+// Chaque fiche procédure publique et sa version anglaise (les fiches regroupées par redirection n'ont pas de version anglaise).
+for (const entry of ENGLISH_PROCEDURE_ENTRIES) {
+  HREFLANG_PAIRS[entry.frPath] = entry.enPath;
+  HREFLANG_PAIRS[entry.enPath] = entry.frPath;
 }
 
 // Pages personnelles ou transactionnelles : shell 200 non indexable, absent du sitemap.
@@ -399,6 +408,9 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/outils/parcours-mobilite": { title: `Quel parcours de mobilité pour mon projet ? | ${SITE}`, description: "Cinq questions pour trouver la voie adaptée à votre projet (travail, études, séjour, famille), les points à surveiller, par où commencer. Gratuit, sans compte.", heading: "Quel parcours pour mon projet ?", lead: "Outil gratuit : cinq questions, la famille de parcours adaptée, les points d'attention et les premières étapes, sans compte.", keywords: ["quel visa choisir", "parcours de mobilité internationale", "visa travail ou études", "orientation visa", "mobilité internationale"] },
   "/universites-partenaires": { title: `Universités partenaires et admission | ${SITE}`, description: "Admission accompagnée dans une université partenaire : pièces vérifiées par 3M, dossier déposé, suivi jusqu'au visa. Universités : devenez partenaire.", keywords: ["admission université étranger", "études à l'étranger Cameroun", "université partenaire", "demande d'admission", "recruit students Central Africa", SITE], heading: "Votre admission dans une université partenaire", lead: "Choisissez un établissement, un programme et une rentrée : 3M vérifie vos pièces, dépose un dossier complet et vous suit jusqu'au visa études. L'admission reste décidée par l'établissement." },
   "/en/partner-universities": { title: UNIVERSITY_PAGE_SEO.en.title, description: UNIVERSITY_PAGE_SEO.en.description, keywords: ["international student recruitment Africa", "recruit students Cameroon", "university partnership Central Africa", "verified student applications", "non-EU student recruitment", SITE], heading: "Your admission to a partner university, supported end to end", lead: "Universities and schools worldwide: 3M TRAVEL AGENCY presents your programmes to non-EU candidates from Central Africa and forwards complete, document-checked application files. Admission is always decided by the institution." },
+  [TRUST_PAGE_PATHS.fr]: { title: TRUST_PAGE_SEO.fr.title, description: TRUST_PAGE_SEO.fr.description, keywords: ["agence fiable Cameroun", "vérifier agence de voyage", "RCCM 3M GROUP SARL", "preuves", "témoignages", SITE], heading: TRUST_PAGE_SEO.fr.heading, lead: TRUST_PAGE_SEO.fr.lead },
+  [TRUST_PAGE_PATHS.en]: { title: TRUST_PAGE_SEO.en.title, description: TRUST_PAGE_SEO.en.description, keywords: ["verify recruitment agency Cameroon", "trusted mobility partner Africa", "candidate verification", "3M GROUP SARL", SITE], heading: TRUST_PAGE_SEO.en.heading, lead: TRUST_PAGE_SEO.en.lead },
+  [EN_FREE_ASSESSMENT_PATH]: { title: EN_FREE_ASSESSMENT_SEO.title, description: EN_FREE_ASSESSMENT_SEO.description, keywords: ["free visa assessment", "work abroad assessment", "study abroad assessment Cameroon", SITE], heading: EN_FREE_ASSESSMENT_SEO.heading, lead: EN_FREE_ASSESSMENT_SEO.lead },
   "/offres-emploi": { title: `Offres d'emploi à l'international | ${SITE}`, description: "Postes vérifiés par 3M TRAVEL AGENCY en Europe et au Canada pour les candidats d'Afrique. Candidature directe et gratuite, sans création de compte.", keywords: ["offres d'emploi Europe", "emploi Canada Cameroun", "travailler au Luxembourg", "recrutement international Afrique", SITE], heading: "Postes à pourvoir à l'international", lead: "Des postes vérifiés auprès des employeurs et agences de placement. Candidature directe et gratuite, sans création de compte : un conseiller l'examine et vous recontacte." },
   "/pays": { title: `Guides visa par pays | ${SITE}`, description: "Pour chaque pays : étapes du visa travail, études ou visiteur, pièces à préparer, délais et frais, avec la date de vérification.", heading: "Guides visa par pays", lead: "Chaque guide est publié après vérification complète de son contenu, avec la date de vérification." },
   "/ressources": { title: `Bibliothèque de ressources | ${SITE}`, description: "Guides PDF par pays pour le travail, les études et la visite — pages destinations premium et fiches 3M TRAVEL AGENCY.", heading: "Guides par destination", lead: "Choisissez un pays pour consulter tous les guides PDF associés, avec images premium et renvoi vers les sources officielles." },
@@ -631,7 +643,7 @@ const routeSpecificPrerender = (path: string) => {
       .filter((entry): entry is ProcedureEnglishContent => Boolean(entry))
       .map((entry) => `<li><a href="/en/procedures/${encodeURIComponent(entry.enSlug)}">${esc(entry.description)}</a></li>`)
       .join("");
-    return `<section aria-label="Mobility services"><h2>Prepare your international mobility project</h2><p>Discover our most requested procedures, verified institutional sources, and a free initial evaluation before any step.</p><p><a href="/?project=travail&amp;destination=canada#evaluation-multi">Start the free evaluation</a> · <a href="/en">Explore priority procedures</a> · <a href="/sources-officielles">View official sources</a></p></section><section aria-label="Priority destinations"><h2>Most requested procedures from Yaoundé</h2><ul>${links}</ul></section>`
+    return `<section aria-label="Mobility services"><h2>Prepare your international mobility project</h2><p>Discover our most requested procedures, verified institutional sources, and a free initial evaluation before any step.</p><p><a href="${EN_FREE_ASSESSMENT_PATH}?project=travail&amp;destination=canada#evaluation-multi">Start the free evaluation</a> · <a href="/en/procedures">Explore all procedures</a> · <a href="${TRUST_PAGE_PATHS.en}">Proof and trust</a> · <a href="/sources-officielles">View official sources</a></p></section><section aria-label="Priority destinations"><h2>Most requested procedures from Yaoundé</h2><ul>${links}</ul></section>`
       + `<section aria-label="Where to start"><h2>Where to start</h2><ul>${EN_HOME_PATHWAYS.map((item) => `<li><a href="${item.href}">${esc(item.title)}</a> — ${esc(item.text)}</li>`).join("")}</ul></section>`
       + `<section aria-label="How it works"><h2>How it works: eight steps, one path</h2><ol>${EN_HOME_STEPS.map((step) => `<li><strong>${esc(step.title)}</strong> — ${esc(step.text)}</li>`).join("")}</ol></section>`
       + `<section aria-label="Free tools"><h2>Free tools</h2><ul>${EN_HOME_TOOLS.map((tool) => `<li><a href="${tool.href}">${esc(tool.title)}</a> — ${esc(tool.text)} (${esc(tool.note)})</li>`).join("")}</ul></section>`
@@ -754,6 +766,25 @@ const routeSpecificPrerender = (path: string) => {
   if (path === "/outils/parcours-mobilite") {
     return `<section aria-label="Orientation mobilité"><h2>Cinq questions, une orientation</h2><p>Objectif (travail, études, court séjour, regroupement familial, installation), où vous en êtes, langue, calendrier et fonds : l'outil indique la famille de parcours qui correspond à votre situation, les points à surveiller et les premières étapes. L'orientation est générale et indicative : elle ne garantit ni visa ni délai.</p><p><a href="/#evaluation-multi">Évaluer mon profil</a> · <a href="/outils/liste-de-pieces">Liste des pièces à préparer</a> · <a href="/pays">Guides par pays</a></p></section>`;
   }
+  if (path === TRUST_PAGE_PATHS.fr || path === TRUST_PAGE_PATHS.en) {
+    const lang = path === TRUST_PAGE_PATHS.en ? "en" : "fr";
+    const ids = COMPANY_PROFILE.legalIdentifiers;
+    const identity = lang === "en"
+      ? `<h2>Verifiable legal identity</h2><p><strong>${esc(LEGAL_ENTITY)}</strong>, trade register (RCCM) ${esc(ids.registration)}, tax ID (NIU) ${esc(ids.taxpayerId)}. Offices in Yaoundé (Cameroon) and Ottawa (Canada). <a href="${esc(ids.registryPortalUrl)}" rel="noopener noreferrer">RCCM registry (OHADA)</a></p>`
+      : `<h2>Identité légale vérifiable</h2><p><strong>${esc(LEGAL_ENTITY)}</strong>, RCCM ${esc(ids.registration)}, NIU ${esc(ids.taxpayerId)}. Bureaux à Yaoundé (Cameroun) et Ottawa (Canada). ${SINCE_STATEMENT_FR ? esc(SINCE_STATEMENT_FR) : ""} <a href="${esc(ids.registryPortalUrl)}" rel="noopener noreferrer">Registre RCCM (OHADA)</a></p>`;
+    const method = `<h2>${lang === "en" ? "How we check every file" : "Notre méthode de vérification"}</h2><ul>${TRUST_METHOD_POINTS[lang].map((point) => `<li><strong>${esc(point.title)}</strong> — ${esc(point.text)}</li>`).join("")}</ul>`;
+    const never = `<h2>${lang === "en" ? "What 3M never does" : "Ce que 3M ne fait jamais"}</h2><ul>${TRUST_NEVER_POINTS[lang].map((point) => `<li>${esc(point)}</li>`).join("")}</ul>`;
+    const results = lang === "en"
+      ? "<h2>Results and testimonials</h2><p>Results, testimonials and partner names are published only with the written consent of the people and organisations concerned.</p>"
+      : "<h2>Résultats et témoignages</h2><p>Résultats, témoignages et noms de partenaires ne sont publiés qu'avec l'accord écrit des personnes et organisations concernées.</p>";
+    const links = lang === "en"
+      ? `<p><a href="/en/partners">Become a partner</a> · <a href="/en/verify-an-agency">Check an agency before paying</a> · <a href="${TRUST_PAGE_PATHS.fr}" hreflang="fr">Version française</a></p>`
+      : `<p><a href="/partenaires">Devenir partenaire</a> · <a href="/verifier-une-agence">Vérifier une agence avant de payer</a> · <a href="/avis">Avis clients</a> · <a href="${TRUST_PAGE_PATHS.en}" hreflang="en">English version</a></p>`;
+    return `<section aria-label="${lang === "en" ? "Proof and trust" : "Preuves et confiance"}">${identity}${method}${never}${results}${links}</section>`;
+  }
+  if (path === EN_FREE_ASSESSMENT_PATH) {
+    return `<section aria-label="Free assessment"><h2>Free assessment, no account required</h2><p>${esc(EN_FREE_ASSESSMENT_SEO.lead)}</p><h2>What the form asks</h2><ol><li>Your project (work, study, visit or e-Visa), the destination country and your nationality.</li><li>Your contact details: email address and WhatsApp number, so an adviser can reply.</li><li>A few criteria matched to your project: occupation and experience for work, level and intended programme for study, status and purpose of the stay for a visit.</li><li>Useful documents, if you have them: an up-to-date CV for work, diplomas and transcripts for study. Files are checked by the team and never published.</li></ol><h2>What happens next</h2><p>You receive a reference number by email. An adviser reviews the information you declared, checks it against the official sources for your destination and replies with the procedure and the documents to prepare. You can then create a free, optional account to follow your file and upload documents securely.</p><p>No visa, admission or job is guaranteed: decisions belong to authorities, institutions and employers.</p><p><a href="/en/procedures">Procedures by destination</a> · <a href="/en/pricing">Fees</a> · <a href="/en/contact">Contact</a> · <a href="/#evaluation-multi" hreflang="fr">Version française</a></p></section>`;
+  }
   if (path === "/universites-partenaires") {
     return `<section aria-label="Corridor d'admission"><h2>Demander une admission</h2><ol><li>Vous choisissez un établissement, un programme et une rentrée.</li><li>Un conseiller 3M vérifie vos pièces (authenticité, lisibilité, traductions).</li><li>3M dépose le dossier complet auprès de l'établissement et suit sa réponse.</li><li>Vous suivez chaque étape jusqu'au visa études.</li></ol><p>Demande possible sans compte. Aucune admission ni aucun visa n'est garanti : la décision appartient à l'établissement puis aux autorités.</p><h2>Higher-education institutions: become a partner</h2><p>Public and private universities and schools worldwide can ask 3M TRAVEL AGENCY (Yaoundé, Cameroon · Ottawa, Canada) to present their programmes to non-EU candidates from Central Africa and receive verified application files. Each institution is verified before any listing.</p><p><a href="/universites-partenaires#demande-partenariat">Demande de partenariat / Partnership request</a> · <a href="/etudes">Visa études</a></p></section>`;
   }
@@ -803,10 +834,7 @@ export function getIndexablePublicPaths() {
   const destinationPaths = PUBLIC_DESTINATION_DETAILS
     .filter((detail) => !REDIRECTED_PROCEDURE_IDS.includes(detail.procedure.id))
     .map((detail) => `/procedures/${detail.procedure.id}`);
-  const englishProcedurePaths = PUBLIC_DESTINATION_DETAILS
-    .map((detail) => getEnglishContentByFrId(detail.procedure.id))
-    .filter((entry): entry is ProcedureEnglishContent => Boolean(entry))
-    .map((entry) => `/en/procedures/${entry.enSlug}`);
+  const englishProcedurePaths = ENGLISH_PROCEDURE_ENTRIES.map((entry) => entry.enPath);
   const evisaPaths = evisasDatabaseComplete.map((entry) => `/evisa/${entry.id}`);
   const studyArticlePaths = studyDestinationArticles.map((entry) => `/blog/etudes/${entry.slug}`);
   // Uniquement les guides publiés : un pays sans fiche relue n'entre jamais dans le plan du site.
@@ -835,13 +863,13 @@ export function composePublicPrerender(template: string, url: string) {
       ? (() => {
           const match = path.match(/^\/en\/(?:procedures|destinations)\/([^/]+)$/);
           const enSlug = match ? decodeURIComponent(match[1]) : "";
-          const englishContent = getEnglishContentByEnSlug(enSlug);
-          return englishContent ? getPublicDestinationDetail(englishContent.frId) : undefined;
+          const englishEntry = getEnglishProcedureByEnSlug(enSlug);
+          return englishEntry ? getPublicDestinationDetail(englishEntry.frId) : undefined;
         })()
       : getPublicDestinationDetail(path.replace(/^\/(?:procedures|destinations)\//, ""))
     : undefined;
   const englishContentForPath = isEnPath && procedureDetail
-    ? getEnglishContentByFrId(procedureDetail.procedure.id)
+    ? getEnglishProcedureByFrId(procedureDetail.procedure.id)
     : undefined;
   // Le nom anglais doit alimenter la FAQ en_US pour eviter qu'un nom de pays
   // francais (ex: "Allemagne") n'apparaisse dans un texte anglais.
@@ -913,7 +941,7 @@ export function composePublicPrerender(template: string, url: string) {
       // ignore
     }
     const procedure = getPublicDestinationDetail(requestedId)?.procedure
-      ?? getPublicDestinationDetail(getEnglishContentByEnSlug(requestedId)?.frId ?? "")?.procedure;
+      ?? getPublicDestinationDetail(getEnglishProcedureByEnSlug(requestedId)?.frId ?? "")?.procedure;
     const catalogued = procedure ? getCataloguedDestinationImage(procedure.id) : getCataloguedDestinationImage(requestedId);
     if (catalogued) {
       procedureImage = catalogued.startsWith("http") ? catalogued : `${ORIGIN}${catalogued}`;
@@ -1155,14 +1183,23 @@ export function composePublicPrerender(template: string, url: string) {
     const { procedure, sources, consular } = procedureDetail;
 
     if (isEnPath && englishContentForPath) {
-      const steps = englishContentForPath.steps.map((step) => `<li>${esc(step)}</li>`).join("");
-      const documents = englishContentForPath.requiredDocuments.map((category) => `<li><strong>${esc(category.category)}:</strong> ${category.documents.map(esc).join(", ")}</li>`).join("");
+      // Texte rédigé en anglais quand il existe ; sinon la fiche française traduite par le dictionnaire, en omettant tout élément non traduit.
+      const written = getEnglishContentByFrId(procedure.id);
+      const englishSteps = written ? written.steps : procedure.steps.map((step) => toEnglish(step)).filter((step): step is string => Boolean(step));
+      const englishDocuments = written
+        ? written.requiredDocuments
+        : procedure.requiredDocuments
+          .map((category) => ({ category: toEnglish(category.category), documents: category.documents.map((doc) => toEnglish(doc)).filter((doc): doc is string => Boolean(doc)) }))
+          .filter((category): category is { category: string; documents: string[] } => Boolean(category.category) && category.documents.length > 0);
+      const englishDescription = written?.detailedDescription ?? toEnglish(procedure.detailedDescription ?? "") ?? toEnglish(procedure.description ?? "") ?? `Preparation steps, documents and official sources for a ${procedure.visaType === "etudes" ? "study" : procedure.visaType === "visiteur" ? "visitor" : "work"} project to ${englishContentForPath.name}.`;
+      const steps = englishSteps.map((step) => `<li>${esc(step)}</li>`).join("");
+      const documents = englishDocuments.map((category) => `<li><strong>${esc(category.category)}:</strong> ${category.documents.map(esc).join(", ")}</li>`).join("");
       const officialPortalEn = consular.officialPortalUrl && consular.verificationStatus === "verifie"
         ? `<p><a href="${esc(consular.officialPortalUrl)}" target="_blank" rel="noopener noreferrer">${esc(consular.officialPortalLabel || "Visit the official portal")}</a></p>`
         : `<p>The associated official portal is currently being verified. Do not send any payment or document to a third party without prior verification.</p>`;
       const faqSectionEn = `<section aria-labelledby="seo-procedure-faq"><h2 id="seo-procedure-faq">Frequently asked questions</h2><dl>${getProcedureFaqItems({ name: englishContentForPath.name, visaType: procedure.visaType }, "en").map((item) => `<div><dt>${esc(item.question)}</dt><dd>${esc(item.answer)}</dd></div>`).join("")}</dl></section>`;
       const projectQueryEn = procedure.visaType === "etudes" ? "etudes" : procedure.visaType === "visiteur" ? "tourisme" : "travail";
-      return `<section aria-label="Procedure details"><h2>${esc(englishContentForPath.name)} procedure — preparing your file</h2><p>${esc(englishContentForPath.detailedDescription)}</p><h2>Preparation steps</h2><ol>${steps}</ol><h2>Documents to prepare</h2><ul>${documents}</ul>${officialPortalEn}${faqSectionEn}<p>Legal identification: ${LEGAL}</p><p>Applicable requirements, timelines and decisions belong to the competent authorities and partners; they must be confirmed before any step.</p><p><a href="/?project=${projectQueryEn}&amp;destination=${encodeURIComponent(procedure.id)}#evaluation-multi">Start the guided evaluation</a> · <a href="/en">Back to the English overview</a> · <a href="/contact">Contact 3M TRAVEL AGENCY</a></p></section>`;
+      return `<section aria-label="Procedure details"><h2>${esc(englishContentForPath.name)} procedure — preparing your file</h2><p>${esc(englishDescription)}</p>${steps ? `<h2>Preparation steps</h2><ol>${steps}</ol>` : ""}${documents ? `<h2>Documents to prepare</h2><ul>${documents}</ul>` : ""}${officialPortalEn}${faqSectionEn}<p>Legal identification: ${LEGAL}</p><p>Applicable requirements, timelines and decisions belong to the competent authorities and partners; they must be confirmed before any step.</p><p><a href="${EN_FREE_ASSESSMENT_PATH}?project=${projectQueryEn}&amp;destination=${encodeURIComponent(procedure.id)}#evaluation-multi">Start the free assessment</a> · <a href="/en/procedures">All procedures in English</a> · <a href="/en/contact">Contact 3M TRAVEL AGENCY</a> · <a href="${esc(englishContentForPath.frPath)}" hreflang="fr">Version française</a></p></section>`;
     }
 
     const institutionalSource = getInstitutionalProcedureSource(procedure.id);

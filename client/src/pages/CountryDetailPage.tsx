@@ -18,6 +18,8 @@ import { getProcedureRegionBadges, getProcedureVisualSources } from '@/data/proc
 import { getInstitutionalProcedureSource } from '@/data/institutionalProcedureSources';
 import { getVerifiedProcedureFee } from '@/data/verifiedProcedureFees';
 import { getEnglishContentByEnSlug } from '@/data/procedures107English';
+import { getEnglishProcedureByEnSlug, getEnglishProcedureByFrId } from '@/lib/englishProcedures';
+import { englishAssessmentHref } from '@shared/englishProcedurePages';
 import { getCountryDetailLabels } from './CountryDetailPage.i18n';
 import { trpc } from '@/lib/trpc';
 import { DestinationVisualSheet } from '@/components/DestinationVisualSheet';
@@ -53,7 +55,9 @@ export default function CountryDetailPage() {
   const enSlug = enProcedureParams?.countryId ?? enDestinationParams?.countryId;
   const locale: 'fr' | 'en' = enSlug ? 'en' : 'fr';
   const englishContent = enSlug ? getEnglishContentByEnSlug(enSlug) : undefined;
-  const countryId = procedureParams?.countryId ?? destinationParams?.countryId ?? englishContent?.frId;
+  // Version anglaise : texte rédigé en anglais quand il existe, sinon fiche française traduite par le dictionnaire du site.
+  const englishEntry = enSlug ? getEnglishProcedureByEnSlug(enSlug) : undefined;
+  const countryId = procedureParams?.countryId ?? destinationParams?.countryId ?? englishContent?.frId ?? englishEntry?.frId;
   const L = getCountryDetailLabels(locale);
 
   const destinationDetail = getPublicDestinationDetail(countryId);
@@ -73,7 +77,9 @@ export default function CountryDetailPage() {
         steps: englishContent.steps,
         requiredDocuments: englishContent.requiredDocuments,
       }
-    : baseCountry;
+    : baseCountry && englishEntry
+      ? { ...baseCountry, name: englishEntry.name }
+      : baseCountry;
   const { language } = useLanguage();
   const { data: destinationMedia } = trpc.destinationMedia.getByDestination.useQuery(
     { destinationId: countryId ?? "unknown" },
@@ -178,7 +184,13 @@ export default function CountryDetailPage() {
     country.visaType === "etudes" ? "etudes"
       : country.visaType === "visiteur" || String(country.visaType) === "tourisme" ? "tourisme"
         : "travail"; // visiteur → tourisme (formulaire visiteurs distinct)
-  const evaluationUrl = `/?project=${encodeURIComponent(evaluationProject)}&destination=${encodeURIComponent(country.id)}#evaluation-multi`;
+  const evaluationUrl = locale === 'en'
+    ? englishAssessmentHref(evaluationProject, country.id)
+    : `/?project=${encodeURIComponent(evaluationProject)}&destination=${encodeURIComponent(country.id)}#evaluation-multi`;
+  // Lien vers l'autre langue de la même fiche (balise hreflang côté serveur, lien visible ici).
+  const alternateLanguageHref = locale === 'en'
+    ? englishEntry?.frPath ?? (englishContent ? procedurePagePath(englishContent.frId) : undefined)
+    : getEnglishProcedureByFrId(country.id)?.enPath;
   const pageUpdatedAt = publicPortal?.updatedAt
     ? new Date(publicPortal.updatedAt).toLocaleDateString("fr-FR")
     : destinationDetail?.lastUpdatedAt;
@@ -225,7 +237,7 @@ export default function CountryDetailPage() {
           <nav aria-label={locale === 'en' ? 'Breadcrumb' : "Fil d'Ariane"} className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500">
             <a href={locale === 'en' ? '/en' : '/'} className="font-semibold text-blue-700 hover:text-blue-800">{L.breadcrumbHome}</a>
             <span aria-hidden="true">/</span>
-            <a href={locale === 'en' ? '/en' : '/procedures'} className="font-semibold text-blue-700 hover:text-blue-800">{L.breadcrumbProcedures}</a>
+            <a href={locale === 'en' ? '/en/procedures' : '/procedures'} className="font-semibold text-blue-700 hover:text-blue-800">{L.breadcrumbProcedures}</a>
             <span aria-hidden="true">/</span>
             <span className="font-semibold text-slate-700">{getProcedureDisplayTitle(country, locale)}</span>
           </nav>
@@ -272,7 +284,7 @@ export default function CountryDetailPage() {
               src={procedureImage}
               srcSet={photoSrcSet(procedureImage)}
               sizes="(max-width: 1024px) 100vw, 1024px"
-              alt={`Illustration mobilité internationale pour ${country.name}`}
+              alt={locale === 'en' ? `International mobility illustration for ${country.name}` : `Illustration mobilité internationale pour ${country.name}`}
               loading="eager"
               decoding="async"
               fetchPriority="high"
@@ -366,7 +378,7 @@ export default function CountryDetailPage() {
           className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm"
           data-testid="procedure-internal-links"
         >
-          <a href={locale === 'en' ? '/en' : '/procedures'} className="font-semibold text-blue-700 underline-offset-2 hover:underline">
+          <a href={locale === 'en' ? '/en/procedures' : '/procedures'} className="font-semibold text-blue-700 underline-offset-2 hover:underline">
             {locale === 'en' ? 'Procedures directory' : 'Annuaire des procédures'}
           </a>
           <span className="text-slate-300" aria-hidden="true">·</span>
@@ -378,13 +390,21 @@ export default function CountryDetailPage() {
             {locale === 'en' ? 'Free assessment' : 'Évaluation gratuite'}
           </a>
           <span className="text-slate-300" aria-hidden="true">·</span>
-          <a href="/tarifs" className="font-semibold text-blue-700 underline-offset-2 hover:underline">
+          <a href={locale === 'en' ? '/en/pricing' : '/tarifs'} className="font-semibold text-blue-700 underline-offset-2 hover:underline">
             {locale === 'en' ? 'Fees' : 'Tarifs'}
           </a>
           <span className="text-slate-300" aria-hidden="true">·</span>
-          <a href="/contact" className="font-semibold text-blue-700 underline-offset-2 hover:underline">
+          <a href={locale === 'en' ? '/en/contact' : '/contact'} className="font-semibold text-blue-700 underline-offset-2 hover:underline">
             Contact
           </a>
+          {alternateLanguageHref && (
+            <>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <a href={alternateLanguageHref} hrefLang={locale === 'en' ? 'fr' : 'en'} className="font-semibold text-blue-700 underline-offset-2 hover:underline" data-testid="procedure-language-switch">
+                {locale === 'en' ? 'Version française' : 'English version'}
+              </a>
+            </>
+          )}
         </nav>
 
         {(verifiedFee || country.cost || country.processingTime) && (
