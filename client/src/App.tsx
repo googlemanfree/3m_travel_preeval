@@ -122,6 +122,7 @@ const PartnerInvitationActivation = lazyWithTimeout(() => import("./pages/Partne
 const PlacementPartnerPortal = lazyWithTimeout(() => import("./pages/PlacementPartnerPortal"));
 const Partnership = lazyWithTimeout(() => import("./pages/Partnership"));
 const PartnershipSignature = lazyWithTimeout(() => import("./pages/PartnershipSignature"));
+const ConventionSignature = lazyWithTimeout(() => import("./pages/ConventionSignature"));
 const PartnershipSpace = lazyWithTimeout(() => import("./pages/PartnershipSpace"));
 const PartnersHub = lazyRoutePage(() => import("./pages/PartnersHub"));
 const AdminEvaluation = lazyWithTimeout(() => import("./pages/AdminEvaluation"));
@@ -323,6 +324,7 @@ function Router() {
       <Route path={"/partenaires/activation"} component={PartnerInvitationActivation} />
       <Route path={"/partenariat"} component={Partnership} />
       <Route path={"/partenariat/signature"} component={PartnershipSignature} />
+      <Route path={"/conventions/signature"} component={ConventionSignature} />
       <Route path={"/partenariat/espace"} component={PartnershipSpace} />
       <Route path={"/agences-placement"} component={PlacementPartnerPortal} />
       <Route path={"/employeurs"} component={EmployerPortal} />

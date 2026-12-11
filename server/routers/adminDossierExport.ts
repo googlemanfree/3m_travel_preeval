@@ -20,7 +20,7 @@ export function bearerToken(req: Pick<Request, "headers">): string {
 
 /**
  * POST /api/admin/dossier-export  { candidateId, includeRejected? }  +  Authorization: Bearer <session administrateur>
- * Renvoie un ZIP des pièces déposées par le candidat. Chaque export est inscrit dans le journal d'audit (qui, quel dossier, combien de pièces).
+ * Renvoie un ZIP du dossier : pièces déposées par le candidat, pièces des dossiers rattachés, protocoles signés, relevés de paiement et fiche d'archive PDF. Chaque export est inscrit dans le journal d'audit (qui, quel dossier, combien de pièces).
  */
 export function registerAdminDossierExportRoute(app: Express, deps: { build?: typeof buildDossierExport } = {}) {
   const build = deps.build ?? buildDossierExport;
@@ -64,7 +64,7 @@ export function registerAdminDossierExportRoute(app: Express, deps: { build?: ty
 
     try {
       const includeRejected = Boolean((req.body ?? {}).includeRejected);
-      const result = await build({ candidateId, includeRejected });
+      const result = await build({ candidateId, includeRejected, generatedBy: admin.email });
       if (!result) {
         res.status(404).json({ error: "Candidat introuvable." });
         return;

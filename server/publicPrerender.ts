@@ -460,6 +460,7 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/partenariat/espace": privateShell("Mon espace partenaire", "Espace personnel d’un partenaire de 3M TRAVEL AGENCY : code, conditions, suivi des clients orientés et relevé de commissions, accessible par un lien privé."),
   "/universites-partenaires/suivi": privateShell("Suivi partenaire — établissement", "Espace de suivi d’un établissement partenaire de 3M TRAVEL AGENCY : demande de partenariat et candidatures déposées, accessible par un lien privé."),
   "/partenariat/signature": privateShell("Signer mon protocole de partenariat", "Lecture et signature en ligne du protocole d’accord de partenariat à partir d’un lien personnel de durée limitée."),
+  "/conventions/signature": privateShell("Signer une convention de partenariat", "Lecture et signature en ligne d’une convention de partenariat avec 3M à partir d’un lien personnel de durée limitée."),
   "/partenaires/activation": privateShell("Activer mon accès partenaire", "Activation d’un accès partenaire à partir d’un lien d’invitation personnel, à usage unique et de durée limitée."),
   "/forgot-password": privateShell("Mot de passe oublié", "Demandez un lien sécurisé pour réinitialiser le mot de passe de votre espace client 3M TRAVEL AGENCY."),
   "/reset-password": privateShell("Nouveau mot de passe", "Définissez un nouveau mot de passe grâce au lien sécurisé reçu par e-mail pour retrouver l’accès à votre espace client."),

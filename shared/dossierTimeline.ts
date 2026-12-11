@@ -22,6 +22,8 @@ const AUDIT_LABELS: Record<string, { label: string; tone: TimelineTone }> = {
   ledger_payment_added: { label: "Versement complémentaire enregistré", tone: "ok" },
   ledger_payment_voided: { label: "Versement complémentaire annulé", tone: "warn" },
   ledger_balance_reminder: { label: "Rappel de solde envoyé", tone: "info" },
+  ledger_balance_reminder_auto: { label: "Relance automatique de solde", tone: "info" },
+  ledger_due_date_set: { label: "Échéance du solde mise à jour", tone: "info" },
 };
 
 export function timelineFromAudit(rows: AuditRow[]): TimelineEvent[] {

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { REFUND_NOTE_MAX, REFUND_POLICIES, REFUND_POLICY_LABEL, buildLedgerReceiptWhatsApp, formatMoney, ledgerSentence, refundPolicyOf, type LedgerSummary, type RefundPolicy } from "@shared/paymentLedger";
 import { refundSentence } from "@shared/paymentCancellation";
 import { whatsappLink } from "@shared/candidateRelance";
+import { BALANCE_REMINDER_STEPS, balanceDueSentence, balanceReminderStepLabel, doualaToday } from "@shared/balanceDue";
 
 type Props = { sessionToken: string; candidateId: string; /** Ouvre le formulaire directement sur « autre objet de paiement » (onglet Paiements du dossier). */ defaultOtherPurpose?: boolean };
 
@@ -41,6 +42,7 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
   const [otherPurpose, setOtherPurpose] = React.useState(defaultOtherPurpose);
   const [purpose, setPurpose] = React.useState("");
   const [target, setTarget] = React.useState("");
+  const [dueDate, setDueDate] = React.useState<string | null>(null);
   // Annulation d'un versement : motif obligatoire, et l'argent a-t-il été restitué ?
   const [voidTarget, setVoidTarget] = React.useState<string | null>(null);
   const [voidReason, setVoidReason] = React.useState("");
@@ -100,8 +102,9 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
     },
     onError: fail("Relevé non généré"),
   });
-  const reminder = trpc.adminPaymentLedger.sendBalanceReminder.useMutation({ onSuccess: () => toast.success("Rappel de solde envoyé"), onError: fail("Rappel impossible") });
-  const busy = [addPayment, setRefund, setTargetMutation, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf, refundSlip].some((mutation) => mutation.isPending);
+  const reminder = trpc.adminPaymentLedger.sendBalanceReminder.useMutation({ onSuccess: () => { toast.success("Rappel de solde envoyé"); refresh(); }, onError: fail("Rappel impossible") });
+  const setDue = trpc.adminPaymentLedger.setDueDate.useMutation({ onSuccess: (result) => { toast.success(result.dueDate ? "Échéance enregistrée" : "Échéance retirée"); setDueDate(null); refresh(); }, onError: fail("Échéance non enregistrée") });
+  const busy = [addPayment, setRefund, setTargetMutation, setDue, resend, voidPayment, reminder, downloadReceipt, printA5, statementPdf, refundSlip].some((mutation) => mutation.isPending);
 
   if (query.isLoading) return <p className="py-6 text-center text-sm text-slate-600">Chargement…</p>;
   if (query.isError || !data) return <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{query.error?.message ?? "Suivi indisponible."}</p>;
@@ -129,6 +132,30 @@ export function AdminPaymentLedgerPanel({ sessionToken, candidateId, defaultOthe
             </Button>
           )}
         </div>
+        {summary.status === "advance" && (
+          <div className="mt-3 rounded-md border border-amber-200 bg-white p-3" data-testid="ledger-due-date">
+            <div className="flex flex-wrap items-end gap-2">
+              <div>
+                <Label htmlFor="ledger-due">Échéance du solde</Label>
+                <Input id="ledger-due" type="date" className="w-44" min={doualaToday()} value={dueDate ?? data.dueDate ?? ""} onChange={(event) => setDueDate(event.target.value)} />
+              </div>
+              <Button type="button" size="sm" variant="outline" disabled={busy || !(dueDate ?? data.dueDate)} onClick={() => setDue.mutate({ sessionToken, candidateId, dueDate: dueDate ?? data.dueDate, autoReminders: data.autoReminders })}>Enregistrer l'échéance</Button>
+              {data.dueDate && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setDue.mutate({ sessionToken, candidateId, dueDate: null, autoReminders: data.autoReminders })}>Retirer</Button>}
+              <label className="flex items-center gap-2 text-xs text-slate-700">
+                <input type="checkbox" data-testid="ledger-auto-reminders" checked={data.autoReminders} disabled={busy || !data.dueDate} onChange={(event) => setDue.mutate({ sessionToken, candidateId, dueDate: data.dueDate, autoReminders: event.target.checked })} />
+                Relances automatiques ({BALANCE_REMINDER_STEPS.map((item) => item.step.toUpperCase()).join(", ")})
+              </label>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">{data.dueDate ? balanceDueSentence({ dueDate: data.dueDate, balance: summary.balance, today: doualaToday() }) : "Sans échéance, aucune relance automatique n'est envoyée."} Les relances partent par e-mail et dans l'espace client ; à J+14 l'équipe est prévenue et les relances s'arrêtent.</p>
+            {data.remindersSent.length > 0 && (
+              <ul className="mt-2 space-y-0.5 text-xs text-slate-600" data-testid="ledger-reminders-sent">
+                {data.remindersSent.slice().reverse().map((item) => (
+                  <li key={`${item.step}-${item.at}`}>{new Date(item.at).toLocaleString("fr-FR", { timeZone: "Africa/Douala" })} — {balanceReminderStepLabel(item.step)} ({item.by})</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
       )}
 

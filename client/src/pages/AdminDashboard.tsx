@@ -257,6 +257,7 @@ import { AdminFooterEngagement } from "@/components/AdminFooterEngagement";
 const AdminPlacementPipeline = lazyWithTimeout(() => import("@/components/AdminPlacementPipeline").then((module) => ({ default: module.AdminPlacementPipeline })));
 import { AdminPartnerModule } from "@/components/AdminPartnerModule";
 const AdminPartnership = lazyWithTimeout(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));
+const AdminPartnerConventions = lazyWithTimeout(() => import("@/components/AdminPartnerConventions").then((module) => ({ default: module.AdminPartnerConventions })));
 import { AdminCvthequeReview, AdminCvthequeSummaryRequests } from "@/components/AdminCvthequeReview";
 const AdminRecruitmentInbox = lazyWithTimeout(() => import("@/components/AdminRecruitmentInbox").then((module) => ({ default: module.AdminRecruitmentInbox })));
 import { AdminEvaluationJourneyBoard } from "@/components/AdminEvaluationJourneyBoard";
@@ -3201,6 +3202,7 @@ export default function AdminDashboard() {
           </Suspense></TabsContent>
           <TabsContent value="partners" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <div id="admin-placement-pipeline"><AdminPlacementPipeline sessionToken={sessionToken} onOpenCandidate={(adminCandidateRef) => setSelectedCandidateId(adminCandidateRef)} /></div>
+            <div id="admin-partner-conventions"><AdminPartnerConventions sessionToken={sessionToken} /></div>
             <div id="admin-partnership"><AdminPartnership sessionToken={sessionToken} /></div>
             <div id="admin-partner-module"><AdminPartnerModule sessionToken={sessionToken} /></div>
             <div id="admin-cvtheque-review"><AdminCvthequeReview sessionToken={sessionToken} /></div>

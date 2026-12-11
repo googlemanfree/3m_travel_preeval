@@ -99,6 +99,10 @@ export async function createPartnershipProtocolPdf(input: {
   fingerprint: string;
   partnerSignature?: PartnershipSignatureBlock | null;
   countersignature?: { name: string; signedAt: Date } | null;
+  /** Réutilisation pour les conventions B2B (shared/partnerConvention) : titre court, libellé de la partie, mention d'effet. */
+  documentKind?: string;
+  partyLabel?: string;
+  effectNote?: string;
 }): Promise<Buffer> {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const logo = await loadBrandLogo();
@@ -107,7 +111,7 @@ export async function createPartnershipProtocolPdf(input: {
   const letterhead: LetterheadOptions = {
     logoDataUri: logo?.dataUri,
     logoFormat: logo?.format,
-    documentKind: `Protocole de partenariat${status}`,
+    documentKind: `${input.documentKind ?? "Protocole de partenariat"}${status}`,
     reference: safe(input.reference),
     recipient: safe(input.partnerName),
   };
@@ -157,13 +161,13 @@ export async function createPartnershipProtocolPdf(input: {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
-  doc.text("Lu et approuvé. Le protocole produit ses effets à la contresignature de 3M.", 18, y + 2);
+  doc.text(input.effectNote ?? "Lu et approuvé. Le protocole produit ses effets à la contresignature de 3M.", 18, y + 2);
   y += 9;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(15, 36, 96);
   doc.text("Pour 3M", 18, y);
-  doc.text("Le Partenaire", 108, y);
+  doc.text(input.partyLabel ?? "Le Partenaire", 108, y);
   y += 6;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);

@@ -87,7 +87,7 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      toast.success(skipped > 0 ? `Export créé : ${skipped} pièce(s) non incluse(s), détail dans LISEZ-MOI.txt.` : "Export des pièces créé.");
+      toast.success(skipped > 0 ? `Export créé : ${skipped} pièce(s) non incluse(s), détail dans LISEZ-MOI.txt.` : "Archive du dossier créée (pièces, protocoles, paiements, fiche).");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Export impossible.");
     } finally {
@@ -165,8 +165,8 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
             </Button>
           )}
           {bilanContext?.exportCandidateId ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => void exportZip()} disabled={exportBusy} data-testid="documents-export-zip">
-              <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />{exportBusy ? "Export…" : "Exporter (ZIP)"}
+            <Button type="button" variant="outline" size="sm" onClick={() => void exportZip()} disabled={exportBusy} data-testid="documents-export-zip" title="Archive complète : pièces, protocoles signés, relevés de paiement et fiche d'archive PDF">
+              <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />{exportBusy ? "Export…" : "Exporter le dossier (ZIP)"}
             </Button>
           ) : null}
           {summary.awaitingCandidate > 0 && (

@@ -8,12 +8,12 @@ const TEXT = {
   fr: {
     title: "Mes reçus", intro: "Retrouvez ici les reçus de vos paiements et téléchargez-les à tout moment.",
     download: "Télécharger le reçu", statement: "Relevé de tous mes paiements", error: "Le document n'a pas pu être généré. Réessayez dans un instant.",
-    number: "Reçu", dossier: "Dossier", locale: "fr-FR",
+    number: "Reçu", dossier: "Dossier", locale: "fr-FR", balance: "Reste à payer",
   },
   en: {
     title: "My receipts", intro: "Find the receipts for your payments here and download them at any time.",
     download: "Download receipt", statement: "Statement of all my payments", error: "The document could not be generated. Please try again in a moment.",
-    number: "Receipt", dossier: "File", locale: "en-GB",
+    number: "Receipt", dossier: "File", locale: "en-GB", balance: "Balance due",
   },
 } as const;
 
@@ -47,6 +47,13 @@ export function ClientReceipts({ enabled = true }: { enabled?: boolean }) {
               {statement.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}{t.statement}
             </Button>
           </div>
+          {dossier.balance && (
+            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" data-testid="client-balance">
+              <strong>{t.balance} : {Math.round(dossier.balance.amount).toLocaleString(t.locale)} {dossier.balance.currency}</strong>
+              {dossier.balance.dueSentence && t.locale === "fr-FR" ? <span className="block text-xs">{dossier.balance.dueSentence}</span> : null}
+              {dossier.balance.dueDate && t.locale !== "fr-FR" ? <span className="block text-xs">Due date: {new Date(`${dossier.balance.dueDate}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</span> : null}
+            </p>
+          )}
           <ul className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
             {dossier.receipts.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm" data-testid="client-receipt-item">

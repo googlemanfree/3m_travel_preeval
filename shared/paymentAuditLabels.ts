@@ -35,6 +35,8 @@ export const PAYMENT_AUDIT_LABELS: Record<string, string> = {
   ledger_payment_voided: "Versement annulé",
   ledger_receipt_a5_printed: "Reçu A5 imprimé",
   ledger_balance_reminder: "Rappel de solde envoyé",
+  ledger_balance_reminder_auto: "Relance automatique de solde",
+  ledger_due_date_set: "Échéance du solde enregistrée",
   ledger_target_set: "Total convenu enregistré",
   ledger_refund_policy_set: "Remboursabilité précisée",
 };
