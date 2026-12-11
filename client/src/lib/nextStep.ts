@@ -61,6 +61,11 @@ export type NextStepInput = {
   unreadMessages?: number;
   /** Lien WhatsApp conseiller (affiché quand il n’y a plus d’action bloquante). */
   advisorWhatsAppUrl?: string | null;
+  /**
+   * Étape officielle du pays à mener maintenant (examen médical, attestations d'expérience, invitation…), lue dans les pièces du dossier.
+   * Remplace « aucune action attendue » quand une pièce de cette étape est encore à fournir ou à corriger.
+   */
+  procedureStep?: { label: string; action: string; state: "current" | "review" | "to_fix" | "todo" | "done"; missingCount: number } | null;
 };
 
 export const EVALUATION_ANCHOR_ID = "evaluation-status";
@@ -208,6 +213,18 @@ export function computeNextStep(input: NextStepInput): NextStep {
       description: `${ref ? `Référence ${ref}. ` : ""}Un conseiller vérifie vos éléments. Vous serez averti par e-mail et dans cet espace dès qu’une réponse est publiée — rien d’autre n’est attendu de votre part pour l’instant.`,
       actionLabel: "Voir le statut",
       action: { kind: "anchor", elementId: EVALUATION_ANCHOR_ID },
+    };
+  }
+  const procedureStep = input.procedureStep;
+  if (procedureStep && (procedureStep.state === "to_fix" || procedureStep.missingCount > 0)) {
+    return {
+      id: "procedure-step-document",
+      tone: "action",
+      eyebrow: "Étape officielle de votre procédure",
+      title: procedureStep.label,
+      description: procedureStep.action,
+      actionLabel: "Ouvrir mes documents",
+      action: { kind: "section", section: "documents" },
     };
   }
   return {

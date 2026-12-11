@@ -44,7 +44,7 @@ describe("le protocole suit la procédure choisie", () => {
   });
   it("chaque protocole annexe les étapes de SA procédure", () => {
     expect(rp).toContain("ANNEXE — Étapes de la procédure retenue");
-    expect(rp).toContain("Invitation et dossier complet");
+    expect(rp).toContain("Invitation à présenter une demande");
     expect(work).toContain("Demande de permis de travail IRCC");
     expect(study).toContain("Admission dans un établissement désigné (DLI)");
     expect(lux).toContain("Déclaration de poste vacant ADEM");
@@ -78,7 +78,7 @@ describe("le reçu suit la procédure choisie", () => {
     expect(new Set([rp.objectText, evisa.objectText, work.objectText]).size).toBe(3);
   });
   it("les étapes du reçu viennent de la procédure et du pays", () => {
-    expect(paymentReceiptCopyForVisa("Canada RP", "Canada").steps).toContain("Invitation et dossier complet");
+    expect(paymentReceiptCopyForVisa("Canada RP", "Canada").steps).toContain("Invitation à présenter une demande");
     expect(paymentReceiptCopyForVisa("Travail", "Luxembourg").steps).toContain("Déclaration de poste vacant ADEM");
   });
   it("l'e-mail du reçu porte la nature du versement et les étapes", () => {
@@ -88,7 +88,7 @@ describe("le reçu suit la procédure choisie", () => {
     });
     expect(html).toContain("Avance sur les frais d&#039;ouverture");
     expect(html).toContain("50 000 XAF");
-    expect(html).toContain("Invitation et dossier complet");
+    expect(html).toContain("Invitation à présenter une demande");
   });
 });
 
@@ -96,7 +96,7 @@ describe("parcours candidat", () => {
   it("RP, e-Visa et résidence n'affichent plus les étapes visiteur", () => {
     for (const visa of ["Canada RP", "canada_rp", "Résidence / installation"]) {
       const steps = procedureStepLabels("Canada", visa);
-      expect(steps).toContain("Invitation et dossier complet");
+      expect(steps).toContain("Invitation à présenter une demande");
       expect(steps).not.toContain("Objet du séjour et attaches");
     }
     expect(procedureStepLabels("France", "Résidence / installation")).toContain("Demande de résidence permanente");

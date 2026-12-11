@@ -100,6 +100,7 @@ import { SECONDARY_PROJECT_OPTIONS, procedureLabelForDossier, secondaryDossierEv
 
 import { clientDossierStatusSummary, type ClientDossierStatusSummary } from "@shared/clientDossierSummary";
 import { displayPersonName } from "@shared/personName";
+import ProcedureMilestoneTrack from "@/components/ProcedureMilestoneTrack";
 export { clientDossierStatusSummary, type ClientDossierStatusSummary };
 
 export default function EvaluationSpace() {
@@ -723,6 +724,11 @@ export default function EvaluationSpace() {
       activationRequested: Boolean((activeDossier as any)?.activationRequestedAt) || Boolean(workflow?.activationRequested),
       paymentConfirmed: procedurePaymentConfirmed,
     },
+    // Chaque pièce validée (attestations d'expérience, examen médical, biométrie…) fait avancer les étapes officielles et la jauge.
+    documents: [
+      ...checklistDocuments,
+      ...(caseTrackingData?.cases ?? []).flatMap((item: any) => item.requirements ?? []).map((requirement: any) => ({ documentType: requirement.documentType, documentName: requirement.documentType, status: requirement.status })),
+    ],
   });
   // Pourcentage d'avancement : UN seul calcul (journeyProgress) pour le dossier affiché ; les autres dossiers utilisent le même moteur.
   const summaryFor = (dossier: (typeof onlineDossiers)[number]) => {
@@ -757,6 +763,18 @@ export default function EvaluationSpace() {
     unreadNotifications: unreadNotificationsCount,
     unreadMessages: stats.unreadMessages,
     advisorWhatsAppUrl,
+    // Dossier ouvert (frais confirmés) : l'étape officielle en cours devient l'action proposée quand rien d'autre n'est attendu.
+    procedureStep: (() => {
+      const track = journeyProgress.procedureTrack;
+      const current = procedurePaymentConfirmed ? track?.steps.find((item) => item.state !== "done") : undefined;
+      if (!track || !current) return null;
+      return {
+        label: current.label,
+        action: track.nextAction ?? current.label,
+        state: current.state,
+        missingCount: current.milestones.filter((milestone) => milestone.state === "missing" && !milestone.optional).length,
+      };
+    })(),
   });
   const priorityTone =
     nextStep.tone === "action"
@@ -1474,6 +1492,7 @@ export default function EvaluationSpace() {
               </Card>
               <CandidateSynthesisCard destination={latestEvaluation?.destinationCountry ?? primaryDestination} projectType={latestEvaluation?.projectType} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} documents={checklistDocuments} />
               <ClientProgramPlan projectType={latestEvaluation?.projectType} country={latestEvaluation?.destinationCountry ?? primaryDestination} projectDetails={latestEvaluation?.projectDetails} columns={latestEvaluation?.declaredColumns} uploadedDocuments={checklistDocuments} documentLines={planDocumentLines} onOpenDocuments={() => switchToSection("documents")} onEditEvaluation={openEvaluation} />
+              <ProcedureMilestoneTrack track={journeyProgress.procedureTrack} className="mb-4" />
               <CandidateCountryJourney
                 officialProgress={journeyProgress}
                 programId={journeyProgramId}

@@ -67,6 +67,7 @@ import { ensureAgencyClientAccess } from "../services/ensureAgencyClientAccess";
 import { buildCandidateSpaceAccessUrl } from "../services/candidateAccessLink";
 import { attachSiblingProcedures, procedureLabelForDossier, retainSiblingGroupsInFilteredList } from "../../shared/clientMultiDossier";
 import { buildAdminProcedureSnapshot } from "../../shared/adminProcedureJourney";
+import { buildProcedureTrack } from "../../shared/procedureMilestones";
 import { buildAdminDynamicPilotageContext, detectAdminProcedureKind, determineDynamicCandidate360NextAction } from "../../shared/adminDynamicPilotage";
 import { buildCountryProcedureDocumentChecklist, summarizeCountryProcedureChecklist } from "../../shared/countryProcedureChecklist";
 import { evaluateAdminStageTransition } from "../../shared/transitionGuards";
@@ -5000,6 +5001,13 @@ export const adminRouter = router({
         ...agencyDocuments.map((document) => ({ documentType: document.documentType, documentName: document.documentName, verificationStatus: document.verificationStatus, status: document.verificationStatus })),
         ...requirements.map((requirement) => ({ documentType: requirement.documentType, documentName: requirement.documentType, verificationStatus: requirement.status, status: requirement.status })),
       ];
+      // Étapes officielles du pays (examen médical, attestations d'expérience, invitation…) franchies grâce aux pièces reçues ou émises.
+      const procedureTrack = buildProcedureTrack({
+        journey: candidateJourney,
+        procedureLabel: procedureLabel ?? visaTypeForJourney,
+        approved: /approuv/.test(String(reference.source === "online" ? (sourceRecord as typeof applications.$inferSelect).dossierStatus : (sourceRecord as typeof agencyDossiers.$inferSelect).status)),
+        documents: documentMatches,
+      });
       const countryProcedureChecklist = summarizeCountryProcedureChecklist({
         destination,
         procedureType: procedureLabel ?? visaTypeForJourney,
@@ -5284,6 +5292,7 @@ export const adminRouter = router({
           cvFileName: latestEvaluation.cvFileName ?? null,
         } : null,
         countryProcedureChecklist,
+        procedureTrack,
         journeySla: {
           ...journeySla,
           dueAt: journeySla.dueAt?.toISOString() ?? null,

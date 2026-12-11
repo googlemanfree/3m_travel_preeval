@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { detectCvMime, safeCvFileName, type CvMimeType } from "../../shared/evaluationCv";
 import { assertNoSensitiveData } from "../../shared/evaluationValidation";
+import { detectMilestone, milestoneLabel, milestoneNotificationLine } from "../../shared/procedureMilestones";
 
 /**
  * Traitement des pièces d'un dossier par l'équipe : dépôt d'un document remis en agence, décision sur une pièce.
@@ -54,6 +55,20 @@ export type ClientNotificationDraft = { type: string; title: string; body: strin
 
 /** Message de l'espace candidat (relayé aussi par l'annonce « Pièce validée / à corriger »). Texte factuel, sans promesse. */
 export function requirementNotification(input: { kind: "deposited" | "deposited_validated" | RequirementDecision; documentType: string; comment?: string | null }): ClientNotificationDraft {
+  const draft = baseRequirementNotification(input);
+  // Pièce validée qui correspond à une étape officielle (attestations d'expérience, examen médical, biométrie…) : le candidat lit que son dossier avance.
+  const milestone = input.kind === "approved" || input.kind === "deposited_validated" ? milestoneNotificationLine(input.documentType) : null;
+  return milestone ? { ...draft, body: `${draft.body} ${milestone}` } : draft;
+}
+
+/** Jalon de procédure franchi par une pièce validée, pour le journal du dossier (null si la pièce n'est pas un jalon). */
+export function milestoneActivityDescription(documentType: string): string | null {
+  const id = detectMilestone(documentType);
+  if (!id || id === "passport" || id === "cv") return null;
+  return `Jalon de procédure validé : ${milestoneLabel(id)} (pièce « ${documentType.trim()} »). Avancement du dossier recalculé.`;
+}
+
+function baseRequirementNotification(input: { kind: "deposited" | "deposited_validated" | RequirementDecision; documentType: string; comment?: string | null }): ClientNotificationDraft {
   const name = input.documentType.trim();
   const comment = input.comment ? ` Précision de l’équipe : ${input.comment}` : "";
   switch (input.kind) {

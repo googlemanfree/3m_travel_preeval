@@ -212,17 +212,20 @@ export const CANDIDATE_JOURNEYS: CandidateJourney[] = [
     step("decision", "Décision officielle", "Attendre la décision de l’autorité et respecter les conditions indiquées.", ["Numéro de demande", "Lettre de décision"], CANADA),
   ]),
   common("Canada", "Entrée Express / PNP", CANADA, [
-    step("evaluation", "Évaluation du profil", "Vérifier l’âge, les études, l’expérience, les langues et les facteurs de sélection.", ["CV", "Diplômes", "Historique professionnel"], CANADA),
+    step("evaluation", "Évaluation du profil", "Vérifier l’âge, les études, l’expérience, les langues et les facteurs de sélection.", ["CV", "Diplômes", "Attestations d’expérience professionnelle"], CANADA),
     step("language", "Langue et équivalence", "Obtenir les résultats d’un test reconnu et, si nécessaire, une évaluation des diplômes.", ["TEF/TCF ou IELTS/CELPIP", "Évaluation des diplômes (EDE, par exemple WES)"], CANADA),
-    step("profile", "Profil fédéral ou provincial", "Créer et maintenir le profil dans le système officiel approprié ; le Québec suit son propre parcours.", ["Profil en ligne", "Province ciblée"], CANADA),
-    step("invitation", "Invitation et dossier complet", "Après invitation, fournir dans le délai officiel les pièces et déclarations demandées.", ["Invitation", "Certificats de police", "Preuves de fonds"], CANADA),
-    step("decision", "Examen et décision", "L’autorité vérifie admissibilité, sécurité et médical avant sa décision.", ["Biométrie", "Examen médical", "Documents originaux"], CANADA),
+    step("profile", "Profil fédéral ou provincial", "Créer et maintenir le profil dans le système officiel approprié ; le Québec suit son propre parcours.", ["Profil en ligne (Entrée express)", "Nomination provinciale si applicable"], CANADA),
+    step("invitation", "Invitation à présenter une demande", "Une invitation n’est jamais garantie : elle est enregistrée dès réception et ouvre le délai officiel de dépôt.", ["Invitation à présenter une demande"], CANADA),
+    step("pr_application", "Demande de résidence permanente", "Après invitation, fournir dans le délai officiel les pièces et déclarations demandées.", ["Certificats de police", "Preuves de fonds", "Accusé de réception de la demande"], CANADA),
+    step("medical", "Examen médical et biométrie", "Passer l’examen médical auprès d’un médecin désigné et la biométrie lorsque l’autorité les demande.", ["Examen médical", "Biométrie"], CANADA),
+    step("decision", "Examen et décision", "L’autorité vérifie admissibilité et sécurité avant sa décision ; la confirmation de résidence permanente est enregistrée dès réception.", ["Confirmation de résidence permanente (CRP)"], CANADA),
   ]),
   common("Canada", "Québec · Arrima / sélection provinciale", QUEBEC, [
     step("evaluation", "Évaluation du profil Québec", "Vérifier la profession, la langue, les études et le projet d’établissement.", ["CV", "Diplômes", "Langues"], QUEBEC),
     step("arrima", "Profil Arrima", "Utiliser le portail officiel du Québec lorsque le programme sélectionné l’exige.", ["Profil Arrima", "Déclarations exactes"], QUEBEC),
     step("selection", "Sélection du Québec", "Répondre aux invitations et demandes de documents du Québec, le cas échéant.", ["Invitation", "Justificatifs"], QUEBEC),
-    step("federal", "Demande fédérale", "Après le document provincial requis, préparer la demande auprès du gouvernement du Canada.", ["Certificat provincial", "Formulaires fédéraux"], CANADA),
+    step("federal", "Demande fédérale", "Après le document provincial requis, préparer la demande auprès du gouvernement du Canada.", ["Certificat de sélection du Québec (CSQ)", "Accusé de réception de la demande"], CANADA),
+    step("medical", "Examen médical et biométrie", "Passer l’examen médical et la biométrie lorsque l’autorité fédérale les demande.", ["Examen médical", "Biométrie"], CANADA),
     step("decision", "Décision officielle", "Suivre les instructions des deux autorités et respecter les conditions délivrées.", ["Numéro de dossier", "Lettre de décision"], CANADA),
   ]),
   common("Luxembourg", "Visiteur", "https://guichet.public.lu/fr/citoyens/immigration/visite/loisir.html", [
@@ -1223,15 +1226,41 @@ const normalize = (value: string | null | undefined) => (value || "").normalize(
 const is = (value: string, ...terms: string[]) => terms.some((term) => value.includes(normalize(term)));
 
 /** Étapes pays propres aux procédures sans parcours détaillé dans le catalogue (résidence, regroupement, e-Visa). */
+const AUSTRALIA_SKILLED = "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect";
+const NEW_ZEALAND_RESIDENCE = "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/skilled-migrant-category-resident-visa";
+
+/** Australie · résidence permanente qualifiée (sous-classes 189 / 190, 491 provisoire) : compétences, SkillSelect, invitation, santé. */
+const AUSTRALIA_PR_JOURNEY: CandidateJourney = common("Australie", "Résidence permanente · Skilled (189 / 190 / 491)", AUSTRALIA_SKILLED, [
+  step("au_skills", "Évaluation des compétences", "Faire évaluer le métier visé par l’autorité d’évaluation désignée pour ce métier, avec diplômes et attestations d’expérience.", ["Évaluation des compétences (skills assessment)", "Diplômes", "Attestations d’expérience"], AUSTRALIA_SKILLED),
+  step("au_english", "Test d’anglais reconnu", "Obtenir un résultat de test d’anglais accepté par l’autorité australienne au niveau exigé par le visa visé.", ["Test d’anglais (IELTS, PTE, TOEFL…)"], AUSTRALIA_SKILLED),
+  step("au_eoi", "Déclaration d’intérêt dans SkillSelect", "Déposer et tenir à jour la déclaration d’intérêt (EOI) avec les points déclarés exacts.", ["Profil EOI SkillSelect"], AUSTRALIA_SKILLED),
+  step("au_nomination", "Nomination d’un État ou territoire", "Pour les visas 190 ou 491, obtenir la nomination de l’État ou du territoire choisi ; sans objet pour le 189.", ["Nomination d’État si applicable"], AUSTRALIA_SKILLED),
+  step("au_invitation", "Invitation à présenter une demande", "Une invitation n’est jamais garantie : elle est enregistrée dès réception et ouvre le délai officiel de dépôt.", ["Invitation à présenter une demande"], AUSTRALIA_SKILLED),
+  step("au_application", "Demande de visa et pièces", "Déposer la demande en ligne avec les certificats de police et les pièces d’état civil demandés.", ["Certificats de police", "État civil", "Accusé de réception de la demande"], AUSTRALIA_SKILLED),
+  step("au_health", "Examens de santé et biométrie", "Passer les examens de santé auprès d’un médecin agréé et la biométrie si elle est demandée.", ["Examen médical", "Biométrie si demandée"], AUSTRALIA_SKILLED),
+  step("au_decision", "Décision de visa", "Suivre uniquement les notifications du ministère ; la lettre d’octroi est enregistrée dès réception.", ["Lettre de décision (visa grant)"], AUSTRALIA_SKILLED),
+]);
+
+/** Nouvelle-Zélande · résidence (Skilled Migrant Category) : emploi qualifié, déclaration d'intérêt, invitation, santé et police. */
+const NEW_ZEALAND_PR_JOURNEY: CandidateJourney = common("Nouvelle-Zélande", "Résidence · Skilled Migrant Category", NEW_ZEALAND_RESIDENCE, [
+  step("nz_points", "Qualification, emploi et points", "Vérifier les points de compétence (qualification, inscription professionnelle ou revenu) et l’emploi qualifié exigé auprès d’un employeur accrédité.", ["Diplômes", "Évaluation des diplômes (NZQA) si requise", "Offre d’emploi ou contrat"], NEW_ZEALAND_RESIDENCE),
+  step("nz_experience", "Expérience professionnelle", "Rassembler les attestations d’expérience qui justifient les points et le métier déclarés.", ["Attestations d’expérience"], NEW_ZEALAND_RESIDENCE),
+  step("nz_english", "Niveau d’anglais", "Justifier le niveau d’anglais exigé, par un test reconnu si nécessaire.", ["Test d’anglais (IELTS, PTE, TOEFL…)"], NEW_ZEALAND_RESIDENCE),
+  step("nz_eoi", "Déclaration d’intérêt", "Déposer la déclaration d’intérêt (EOI) avec des informations exactes et à jour.", ["Profil EOI"], NEW_ZEALAND_RESIDENCE),
+  step("nz_invitation", "Invitation à présenter une demande", "Une invitation n’est jamais garantie : elle est enregistrée dès réception et ouvre le délai officiel de dépôt.", ["Invitation à présenter une demande"], NEW_ZEALAND_RESIDENCE),
+  step("nz_application", "Demande de résidence, santé et police", "Déposer la demande avec les certificats de police et l’examen médical demandés.", ["Certificats de police", "Examen médical", "Accusé de réception de la demande"], NEW_ZEALAND_RESIDENCE),
+  step("nz_decision", "Décision", "Suivre uniquement les notifications d’Immigration New Zealand ; la décision est enregistrée dès réception.", ["Lettre de décision"], NEW_ZEALAND_RESIDENCE),
+]);
+
 function genericProcedureSteps(kind: "residence" | "famille" | "evisa", officialSource: string): JourneyStep[] {
   if (kind === "residence") {
     return [
       step("pr_profile", "Évaluation du profil et du programme", "Choisir le programme de résidence adapté au profil (sélection fédérale, provinciale ou autre) selon l’éligibilité réelle.", ["Identité", "Profil professionnel", "Programme visé"], officialSource),
-      step("pr_documents", "Diplômes, langue et état civil", "Réunir diplômes, évaluation des diplômes, résultats de tests de langue et pièces d’état civil exigés par le programme.", ["Diplômes", "Test de langue", "État civil"], officialSource),
-      step("pr_selection", "Profil de sélection / candidature au programme", "Créer le profil ou déposer la candidature de sélection et suivre l’invitation éventuelle.", ["Profil de sélection", "Accusé de dépôt"], officialSource),
-      step("pr_application", "Demande de résidence permanente", "Déposer la demande après invitation ou nomination, avec les preuves de fonds et les antécédents.", ["Preuves de fonds", "Certificats de police", "Formulaires officiels"], officialSource),
+      step("pr_documents", "Diplômes, expérience, langue et état civil", "Réunir diplômes, évaluation des diplômes, attestations d’expérience, résultats de tests de langue et pièces d’état civil exigés par le programme.", ["Diplômes", "Attestations d’expérience", "Test de langue", "État civil"], officialSource),
+      step("pr_selection", "Profil de sélection / candidature au programme", "Créer le profil ou déposer la candidature de sélection et suivre l’invitation éventuelle.", ["Profil de sélection", "Invitation ou nomination si disponible"], officialSource),
+      step("pr_application", "Demande de résidence permanente", "Déposer la demande après invitation ou nomination, avec les preuves de fonds et les antécédents.", ["Preuves de fonds", "Certificats de police", "Accusé de dépôt de la demande"], officialSource),
       step("pr_biometrics", "Biométrie et examens médicaux", "Passer la biométrie et l’examen médical auprès des centres désignés.", ["Convocation biométrie", "Examen médical"], officialSource),
-      step("pr_decision", "Décision et arrivée", "Suivre uniquement les notifications du portail officiel ; préparer l’arrivée et l’installation.", ["Référence de demande", "Notifications"], officialSource),
+      step("pr_decision", "Décision et arrivée", "Suivre uniquement les notifications du portail officiel ; préparer l’arrivée et l’installation.", ["Lettre de décision"], officialSource),
     ];
   }
   if (kind === "famille") {
@@ -1274,6 +1303,11 @@ export function getCandidateJourney(destination?: string | null, visaType?: stri
     if (is(visa, "travail", "worker", "travailleur", "emploi", "salarie")) return CANDIDATE_JOURNEYS[6];
     if (resolveProcedureKind(visaType, procedureLabel) === "evisa") return CANDIDATE_JOURNEYS[5];
     // Visa inconnu (résidence, regroupement…) : ne pas forcer Travailleur — parcours générique plus bas.
+  }
+  // Résidence permanente : parcours officiels dédiés quand le pays en a un (jamais les étapes « visiteur » ou « travail »).
+  if (resolveProcedureKind(visaType, procedureLabel) === "residence") {
+    if (is(country, "australie", "australia")) return AUSTRALIA_PR_JOURNEY;
+    if (is(country, "nouvelle-zelande", "nouvelle zelande", "new zealand")) return NEW_ZEALAND_PR_JOURNEY;
   }
   const countryKey = country.replace(/[^a-z0-9]+/g, " ").trim();
   const detailedCountry = ["france", "belgique", "suisse", "pays bas", "allemagne", "espagne", "portugal", "autriche", "pologne", "suede", "norvege", "finlande", "danemark", "republique tcheque", "irlande", "grece", "croatie", "slovaquie", "serbie", "turkiye", "turquie", "royaume uni", "etats unis", "australie", "japon", "nouvelle zelande", "new zealand", "coree du sud", "south korea", "inde", "india", "afrique du sud", "south africa", "bresil", "brazil", "emirats arabes unis", "uae", "united arab emirates", "mexique", "mexico", "argentine", "argentina", "chili", "chile", "colombie", "colombia", "perou", "peru", "nigeria", "ghana", "kenya", "tanzanie", "tanzania", "maroc", "morocco", "rwanda", "rouanda", "ethiopie", "ethiopia", "maurice", "mauritius", "algerie", "algeria", "tunisie", "tunisia", "ouganda", "uganda", "roumanie", "slovenie", "estonie", "lettonie", "lituanie", "bulgarie"].find((candidate) => countryKey.includes(candidate));
