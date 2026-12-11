@@ -103,7 +103,10 @@
     "/travail",
     "/verifier-document",
     "/procedures/belgique",
-    "/procedures/luxembourg"
+    "/procedures/luxembourg",
+    "/en/pricing",
+    "/en/contact",
+    "/en/procedures"
   ],
   "_exclusions": "Exclues : pages juridiques (non modifiées) et pages dont le contenu vient de la base ou d'une API (avis, vols, grilles de pièces, nouveautés, catalogue pays, services numériques) : un instantané pourrait devenir faux."
 }

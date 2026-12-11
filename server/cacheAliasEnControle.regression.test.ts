@@ -59,15 +59,16 @@ describe("Accueil mobile : avis et services", () => {
   });
 });
 
-describe("Pages anglaises tarifs / contact / procédures : en relecture", () => {
-  it("l'interrupteur est à false : pages visibles à leur adresse mais non indexables, hors plan du site", () => {
-    expect(EN_COMMERCIAL_PAGES_VALIDATED).toBe(false);
-    for (const chemin of ["/en/pricing", "/en/contact", "/en/procedures"]) {
-      expect(PUBLIC_PAGES[chemin]?.noindex, chemin).toBe(true);
-      expect(getIndexablePublicPaths()).not.toContain(chemin);
+describe("Pages anglaises tarifs / contact / procédures : validées le 2026-12-11", () => {
+  it("l'interrupteur est à true : pages indexables, dans le plan du site, avec hreflang vers la page française", () => {
+    expect(EN_COMMERCIAL_PAGES_VALIDATED).toBe(true);
+    const pairs: Record<string, string> = { "/en/pricing": "/tarifs", "/en/contact": "/contact", "/en/procedures": "/procedures" };
+    for (const [chemin, francais] of Object.entries(pairs)) {
+      expect(PUBLIC_PAGES[chemin]?.noindex, chemin).toBe(false);
+      expect(getIndexablePublicPaths()).toContain(chemin);
       const rendu = composePublicPrerender('<!doctype html><html><head><title>t</title></head><body><div id="root"><!--prerender-app--></div></body></html>', chemin);
       expect(rendu.status).toBe(200);
-      expect(rendu.html).not.toMatch(/hreflang/);
+      expect(rendu.html).toContain(`hreflang="fr" href="https://www.3mtravelagency.com${francais}"`);
     }
   });
   it("les montants anglais viennent des mêmes données que la page française", () => {

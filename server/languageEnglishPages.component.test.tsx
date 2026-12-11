@@ -44,7 +44,12 @@ describe("pages anglaises /en : l'interface est anglaise", () => {
     expect(frenchEquivalentOfEnglishPath("/en")).toBe("/");
     expect(frenchEquivalentOfEnglishPath("/en/faq")).toBe("/faq");
     expect(frenchEquivalentOfEnglishPath("/en/verify-an-agency")).toBe("/verifier-une-agence");
-    expect(frenchEquivalentOfEnglishPath("/en/procedures/canada-work")).toBe("/procedures");
+    // Une fiche anglaise renvoie vers la même fiche en français ; une adresse inconnue vers l'annuaire.
+    expect(frenchEquivalentOfEnglishPath("/en/procedures/canada-work")).toBe("/procedures/canada-travail");
+    expect(frenchEquivalentOfEnglishPath("/en/procedures/united-kingdom-study")).toBe("/procedures/royaume-uni-etudes");
+    expect(frenchEquivalentOfEnglishPath("/en/procedures/inconnu")).toBe("/procedures");
+    expect(frenchEquivalentOfEnglishPath("/en/proof-and-trust")).toBe("/preuves-et-confiance");
+    expect(frenchEquivalentOfEnglishPath("/en/free-assessment")).toBe("/");
   });
 
   it("sur /en/faq : anglais et <html lang=en> même si le visiteur est en français par défaut", () => {
