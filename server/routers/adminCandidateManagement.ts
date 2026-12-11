@@ -79,6 +79,7 @@ import {
   loadAgencyProtocolSignedDocIds,
 } from "../services/agencyAgreementSignature";
 import { AGE_FILTERS, IDLE_FILTERS, matchesAgeFilter, matchesIdleFilter } from "../../shared/adminListAge";
+import { PROCEDURE_KINDS, compareCountryThenProcedure, procedureKindOfVisa, procedureKindShortLabel } from "../../shared/dossierClassification";
 
 // Contrat partagé de la notification passport_photo_request, utilisé par le service
 // pour publier la demande dans l’espace client et envoyer l’e-mail correspondant.
@@ -91,6 +92,10 @@ const candidateFilterSchema = z.object({
   paymentStatus: z.enum(["all", "paye", "en_attente", "non_paye"]).default("all"),
   scoreBand: z.enum(["all", "excellent", "bon", "moyen", "faible"]).default("all"),
   destination: z.string().trim().max(100).optional().default("all"),
+  /** Type de procédure (résidence permanente, travail, études, visiteur…), lu dans le libellé : voir shared/dossierClassification. */
+  procedure: z.enum(["all", ...PROCEDURE_KINDS]).default("all"),
+  /** Joindre le classement par pays et procédure (effectifs pour le panneau « Classer par pays et procédure »). */
+  withClassification: z.boolean().default(false),
   portraitStatus: z.enum(["all", "missing", "pending", "verified", "rejected"]).default("all"),
   /** CV : « a_traiter » = CV reçu et bilan pas encore envoyé (file de traitement rapide). */
   cvStatus: z.enum(["all", "a_traiter", "recu", "sans", "eval_cv"]).default("all"),
@@ -107,7 +112,7 @@ const candidateFilterSchema = z.object({
   idle: z.enum(IDLE_FILTERS).default("all"),
   /** Les enregistrements de test ou de démonstration sont masqués par défaut. */
   includeTest: z.boolean().default(false),
-  sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard"]).default("createdAt"),
+  sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard", "pays"]).default("createdAt"),
   sortDirection: z.enum(["asc", "desc"]).default("desc"),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(10).max(100).default(25),
@@ -570,6 +575,7 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
       : candidateRecords.filter(candidate => candidate.assignedTo === filter.assignee);
   }
   if (filter.destination !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.destination.toLowerCase() === filter.destination.toLowerCase());
+  if (filter.procedure && filter.procedure !== "all") candidateRecords = candidateRecords.filter(candidate => procedureKindOfVisa(candidate.visaType) === filter.procedure);
   if (filter.portraitStatus !== "all") candidateRecords = candidateRecords.filter(candidate => candidate.avatarVerificationStatus === filter.portraitStatus);
   if (filter.cvStatus === "a_traiter") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived && !candidate.evaluated);
   else if (filter.cvStatus === "recu") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived);
@@ -583,6 +589,7 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   candidateRecords.sort((left, right) => {
     // Ordre de soumission : le plus ancien en tête
     if (filter.sortBy === "soumission") return new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime();
+    if (filter.sortBy === "pays") return compareCountryThenProcedure({ destination: left.destination, visa: left.visaType }, { destination: right.destination, visa: right.visaType }) || new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
     if (filter.sortBy === "retard") {
       const later = (item: AdminCandidate) => (item.source === "compte" || item.stage === "approuve" || item.stage === "refuse" ? 1 : 0);
       return later(left) - later(right) || new Date(left.lastMovementAt ?? left.createdAt).getTime() - new Date(right.lastMovementAt ?? right.createdAt).getTime();
@@ -2673,11 +2680,11 @@ export const adminCandidateManagementRouter = router({
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
     // Même requête que la liste, en une seule grande page (10 000 lignes au plus) : l'export n'est plus limité aux 5 000 derniers dossiers de chaque source.
-    const candidates = (await queryCandidateList(db as never, { ...input, page: 1, pageSize: 10000 })).candidates;
-    const headers = ["Référence", "Nom", "E-mail", "Téléphone", "Destination", "Visa", "Score", "Étape", "Statut", "Paiement", "Documents", "Source", "Créé le"];
+    const candidates = (await queryCandidateList(db as never, { ...input, withClassification: false, page: 1, pageSize: 10000 })).candidates;
+    const headers = ["Référence", "Nom", "E-mail", "Téléphone", "Destination", "Visa", "Type de procédure", "Score", "Étape", "Statut", "Paiement", "Documents", "Source", "Créé le"];
     const rows = candidates.map(candidate => [
       candidate.applicationNumber, candidate.fullName, candidate.email, candidate.phone,
-      candidate.destination, candidate.visaType, candidate.scoringTotal, dossierStageOf(candidate.status), candidate.statusLabel,
+      candidate.destination, candidate.visaType, procedureKindShortLabel(procedureKindOfVisa(candidate.visaType)), candidate.scoringTotal, dossierStageOf(candidate.status), candidate.statusLabel,
       candidate.paymentStatus, candidate.documentsCount, candidate.source,
       new Date(candidate.createdAt).toLocaleString("fr-FR"),
     ].map(escapeCsvCell).join(","));

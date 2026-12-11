@@ -26,7 +26,7 @@ describe("dossiers avec CV : prioritaires pour le traitement du bilan", () => {
     expect(read("client/src/lib/adminCandidatePagination.ts")).toContain('readText(params, "sort", "priorite")');
     expect(read("client/src/pages/CandidatesManager.tsx")).toContain("Priorité : CV à traiter d’abord");
     expect(read("server/services/candidateListQuery.ts")).toContain('filter.sortBy === "priorite"');
-    expect(read("server/routers/adminCandidateManagement.ts")).toContain('z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard"])');
+    expect(read("server/routers/adminCandidateManagement.ts")).toContain('z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard", "pays"])');
   });
   it("l'activation automatique ne touche que la file « prêts à activer » (la nouvelle file ne déclenche rien)", () => {
     expect(read("server/services/autoActivatePreDossier.ts")).toContain('item.category === "ready_to_activate"');

@@ -25,6 +25,7 @@ import {
   ClipboardCheck,
   FileUp,
   Gauge,
+  Globe2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -75,6 +76,9 @@ import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@
 import FollowUpAlertsPanel from "@/components/FollowUpAlertsPanel";
 import { CompletenessBadge, useListCompleteness } from "@/components/DossierCompletenessBadge";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
+import { PROCEDURE_KINDS, countryKeyOf, procedureKindOfVisa, procedureKindShortLabel, type ProcedureFilter } from "@shared/dossierClassification";
+import { procedureKindLabel } from "@shared/procedureKind";
+import { DossierClassificationPanel } from "@/components/DossierClassificationPanel";
 import { AGE_FILTERS, AGE_FILTER_LABELS, IDLE_FILTERS, IDLE_FILTER_LABELS, type AgeFilter, type IdleFilter } from "@shared/adminListAge";
 import {
   CANDIDATE_PAGE_SIZES,
@@ -524,6 +528,7 @@ export default function CandidatesManager() {
   // Ancienneté du dossier et durée sans changement d'étape : repris dans l'adresse et les vues favorites.
   const [ageFilter, setAgeFilter] = useState<AgeFilter>(initialUrlState.ageFilter ?? "all");
   const [idleFilter, setIdleFilter] = useState<IdleFilter>(initialUrlState.idleFilter ?? "all");
+  const [procedureFilter, setProcedureFilter] = useState<ProcedureFilter>(initialUrlState.procedureFilter ?? "all");
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [relanceOpen, setRelanceOpen] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -561,6 +566,8 @@ export default function CandidatesManager() {
       paymentStatus,
       scoreBand,
       destination: destinationFilter === "tous" ? "all" : destinationFilter,
+      procedure: procedureFilter,
+      withClassification: sortBy === "pays",
       portraitStatus: "all" as const,
       cvStatus: cvFilter,
       evaluationStatus: evaluationFilter,
@@ -570,12 +577,12 @@ export default function CandidatesManager() {
       assignee: assigneeFilter,
       age: ageFilter,
       idle: idleFilter,
-      sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard",
+      sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard" | "pays",
       sortDirection: "desc" as const,
       page,
       pageSize,
     };
-  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, ageFilter, idleFilter, sortBy, page, pageSize]);
+  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, procedureFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, ageFilter, idleFilter, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
@@ -682,14 +689,15 @@ export default function CandidatesManager() {
   const selectedRows = useMemo(() => filteredCandidates.filter((candidate) => selectedRefs.includes(String(candidate.id))), [filteredCandidates, selectedRefs]);
   const relancableSelected = selectedRows.filter((candidate) => relancePlan(candidate as never).href).length;
   const toggleSelected = (ref: string) => setSelectedRefs((current) => (current.includes(ref) ? current.filter((value) => value !== ref) : [...current, ref]));
-  const destinations = React.useMemo(() => Array.from(new Set(candidates.map(candidate => candidate.destination))).sort((a, b) => a.localeCompare(b, "fr")), [candidates]);
+  const classification = data?.classification;
+  const destinations = React.useMemo(() => Array.from(new Set([...candidates.map(candidate => candidate.destination), ...(classification?.countries ?? []).map(country => country.label)])).sort((a, b) => a.localeCompare(b, "fr")), [candidates, classification]);
   const totalPages = data?.totalPages ?? 1;
   const totalCandidates = data?.total ?? 0;
   const currentViewState = React.useMemo(() => ({
     searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter,
-    sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard", page, pageSize, cvFilter, evaluationFilter,
-    ageFilter, idleFilter, assigneeFilter, channelFilter, actionFilter,
-  }), [searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy, page, pageSize, cvFilter, evaluationFilter, ageFilter, idleFilter, assigneeFilter, channelFilter, actionFilter]);
+    sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard" | "pays", page, pageSize, cvFilter, evaluationFilter,
+    ageFilter, idleFilter, assigneeFilter, channelFilter, actionFilter, procedureFilter,
+  }), [searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy, page, pageSize, cvFilter, evaluationFilter, ageFilter, idleFilter, assigneeFilter, channelFilter, actionFilter, procedureFilter]);
   const saveViewMutation = trpc.adminSavedViews.save.useMutation({
     onSuccess: () => {
       utils.adminSavedViews.list.invalidate();
@@ -722,6 +730,7 @@ export default function CandidatesManager() {
     setAssigneeFilter(next.assigneeFilter ?? "all");
     setChannelFilter(next.channelFilter ?? "tous");
     setActionFilter(next.actionFilter ?? "all");
+    setProcedureFilter(next.procedureFilter ?? "all");
   }, []);
 
   React.useEffect(() => {
@@ -762,6 +771,7 @@ export default function CandidatesManager() {
     setAssigneeFilter(next.assigneeFilter ?? "all");
     setChannelFilter(next.channelFilter ?? "tous");
     setActionFilter(next.actionFilter ?? "all");
+    setProcedureFilter(next.procedureFilter ?? "all");
     setActiveSavedViewId(selected.id);
   };
 
@@ -1114,6 +1124,17 @@ export default function CandidatesManager() {
             </div>
 
             <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Type de procédure</p>
+            <Select value={procedureFilter} onValueChange={(value) => { setProcedureFilter(value as ProcedureFilter); resetToFirstPage(); }}>
+              <SelectTrigger aria-label="Filtrer par type de procédure" data-testid="procedure-filter"><SelectValue placeholder="Type de procédure" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes les procédures</SelectItem>
+                {PROCEDURE_KINDS.map((kind) => <SelectItem key={kind} value={kind}>{procedureKindShortLabel(kind)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            </div>
+
+            <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Canal d’arrivée</p>
             <Select value={channelFilter} onValueChange={(value) => { setChannelFilter(value as "tous" | AcquisitionChannel); resetToFirstPage(); }}>
               <SelectTrigger aria-label="Filtrer par canal d’arrivée" data-testid="channel-filter"><SelectValue placeholder="Canal" /></SelectTrigger>
@@ -1163,7 +1184,7 @@ export default function CandidatesManager() {
 
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Tri</p>
-            <Select value={sortBy} onValueChange={(value) => { setSortBy(value as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard"); resetToFirstPage(); }}>
+            <Select value={sortBy} onValueChange={(value) => { setSortBy(value as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard" | "pays"); resetToFirstPage(); }}>
               <SelectTrigger aria-label="Trier les candidats"><SelectValue placeholder="Trier" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="priorite">Priorité : CV à traiter d’abord</SelectItem>
@@ -1172,6 +1193,7 @@ export default function CandidatesManager() {
                 <SelectItem value="createdAt">Plus récents</SelectItem>
                 <SelectItem value="fullName">Nom du candidat</SelectItem>
                 <SelectItem value="score">Score décroissant</SelectItem>
+                <SelectItem value="pays">Pays puis type de procédure</SelectItem>
               </SelectContent>
             </Select>
             </div>
@@ -1187,6 +1209,7 @@ export default function CandidatesManager() {
             if (paymentFilter !== "tous") active.push({ key: "payment", label: `Paiement : ${paymentFilter}`, clear: () => setPaymentFilter("tous") });
             if (scoreFilter !== "tous") active.push({ key: "score", label: `Score : ${scoreFilter}`, clear: () => setScoreFilter("tous") });
             if (destinationFilter !== "tous") active.push({ key: "destination", label: `Destination : ${destinationFilter}`, clear: () => setDestinationFilter("tous") });
+            if (procedureFilter !== "all") active.push({ key: "procedure", label: `Procédure : ${procedureKindShortLabel(procedureFilter)}`, clear: () => setProcedureFilter("all") });
             if (ageFilter !== "all") active.push({ key: "age", label: `Ancienneté : ${AGE_FILTER_LABELS[ageFilter].toLowerCase()}`, clear: () => setAgeFilter("all") });
             if (idleFilter !== "all") active.push({ key: "idle", label: IDLE_FILTER_LABELS[idleFilter], clear: () => setIdleFilter("all") });
             if (active.length === 0) return null;
@@ -1198,10 +1221,26 @@ export default function CandidatesManager() {
                     {item.label}<span aria-hidden="true">×</span><span className="sr-only">Retirer ce filtre</span>
                   </button>
                 ))}
-                <button type="button" data-testid="reset-all-filters" onClick={() => { setSearchQuery(""); setCvFilter("all"); setEvaluationFilter("all"); setStatusFilter("tous"); setPaymentFilter("tous"); setScoreFilter("tous"); setDestinationFilter("tous"); setAgeFilter("all"); setIdleFilter("all"); setSortBy("priorite"); resetToFirstPage(); }} className="text-xs font-semibold text-[#0B2A52] underline underline-offset-2">Tout réinitialiser</button>
+                <button type="button" data-testid="reset-all-filters" onClick={() => { setSearchQuery(""); setCvFilter("all"); setEvaluationFilter("all"); setStatusFilter("tous"); setPaymentFilter("tous"); setScoreFilter("tous"); setDestinationFilter("tous"); setProcedureFilter("all"); setAgeFilter("all"); setIdleFilter("all"); setSortBy("priorite"); resetToFirstPage(); }} className="text-xs font-semibold text-[#0B2A52] underline underline-offset-2">Tout réinitialiser</button>
               </div>
             );
           })()}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button type="button" variant={sortBy === "pays" ? "default" : "outline"} size="sm" aria-pressed={sortBy === "pays"} data-testid="classer-pays-procedure"
+              onClick={() => { setSortBy(sortBy === "pays" ? "priorite" : "pays"); resetToFirstPage(); }}>
+              <Globe2 className="w-4 h-4 mr-2" />{sortBy === "pays" ? "Masquer le classement par pays" : "Classer par pays et procédure"}
+            </Button>
+          </div>
+          {sortBy === "pays" && (
+            <DossierClassificationPanel
+              classification={classification}
+              loading={isFetching}
+              destinationFilter={destinationFilter}
+              procedureFilter={procedureFilter}
+              onPick={(destination, procedure) => { setDestinationFilter(destination); setProcedureFilter(procedure); resetToFirstPage(); }}
+              onClear={() => { setDestinationFilter("tous"); setProcedureFilter("all"); resetToFirstPage(); }}
+            />
+          )}
           <div className="flex items-center justify-between mt-4 text-sm">
             <p className="font-medium text-gray-700">
               {isLoading ? "Mise à jour du compteur..." : `${totalCandidates} dossier(s) correspondant aux filtres`}
@@ -1308,8 +1347,20 @@ export default function CandidatesManager() {
               </thead>
               <tbody>
                 {filteredCandidates.map((candidate, idx) => (
+                  <React.Fragment key={candidate.id}>
+                  {sortBy === "pays" && (idx === 0 || countryKeyOf(filteredCandidates[idx - 1].destination) !== countryKeyOf(candidate.destination)) && (() => {
+                    const label = formatDestinationLabel(candidate.destination);
+                    const country = classification?.countries.find((item) => item.key === countryKeyOf(candidate.destination));
+                    return (
+                      <tr className="border-b bg-slate-100" data-testid="groupe-pays">
+                        <td colSpan={8} className="px-6 py-2 text-sm font-bold text-[#0B2A52]">
+                          {label}
+                          {country && <span className="ml-2 text-xs font-semibold text-slate-600">{country.total} dossier(s) · {country.procedures.map((item) => `${item.shortLabel} ${item.count}`).join(" · ")}</span>}
+                        </td>
+                      </tr>
+                    );
+                  })()}
                   <motion.tr
-                    key={candidate.id}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: idx * 0.05 }}
@@ -1373,6 +1424,10 @@ export default function CandidatesManager() {
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-700">
                       {formatDestinationLabel(candidate.destination)}
+                      {(() => {
+                        const kind = procedureKindOfVisa(candidate.visaType);
+                        return <span className="mt-1 block w-fit rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-900" data-testid="procedure-badge" data-kind={kind} title={`${procedureKindLabel(kind)}${candidate.visaType && kind !== "autre" ? ` (${candidate.visaType})` : ""}`}>{procedureKindShortLabel(kind)}</span>;
+                      })()}
                     </td>
                     <td className="px-6 py-4">
                       {candidate.scoreKnown === false ? (
@@ -1476,6 +1531,7 @@ export default function CandidatesManager() {
                       </div>
                     </td>
                   </motion.tr>
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
