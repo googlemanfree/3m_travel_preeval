@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, isNull, like, notInArray, sql } from "drizzle-orm";
 import { adminAuditLogs, agencyDossiers, agencySettings, applications, candidateFiles, candidates } from "../../drizzle/schema";
-import { caseTasks, cases, clientNotifications } from "../../drizzle/caseTrackingSchema";
+import { caseTasks, cases } from "../../drizzle/caseTrackingSchema";
 import { getEnrichedCandidateJourney } from "../../shared/candidateJourneyCatalog";
 import { summarizeCountryProcedureChecklist } from "../../shared/countryProcedureChecklist";
 import {
@@ -17,6 +17,7 @@ import {
 import { agencyEvaluationsFor, pendingRequiredEvaluations, type DeliverablesState } from "../../shared/agencyEvaluations";
 import { checkFileCoherence } from "../../shared/fileCoherence";
 import { resolveProcedureKind, type ProcedureKind } from "../../shared/procedureKind";
+import { OFFICIAL_DEADLINES, officialDeadlineDef, officialDeadlineState, validateOfficialDeadline, type OfficialDeadlineKind } from "../../shared/officialDeadlines";
 import { completenessFromChecklist } from "../../shared/procedureWorkflow";
 import type { getDb } from "../db";
 import { loadAgencyAgreementSignature, loadAgencyAgreementSignaturesByIds, loadAgencyProtocolSignedDocIds } from "./agencyAgreementSignature";
@@ -26,14 +27,14 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export type CircuitRef = { source: "online" | "agency"; id: number };
 
 export const circuitKey = (ref: CircuitRef) => `procedure_circuit:${ref.source}:${ref.id}`;
-const CIRCUIT_PREFIX = "procedure_circuit:";
+export const CIRCUIT_PREFIX = "procedure_circuit:";
 
 export function parseCircuitRef(value: string): CircuitRef | null {
   const match = /^(online|agency)_(\d+)$/.exec(value);
   return match ? { source: match[1] as CircuitRef["source"], id: Number(match[2]) } : null;
 }
 
-const parseRecord = (raw: string | null | undefined): CircuitRecord => {
+export const parseCircuitRecord = (raw: string | null | undefined): CircuitRecord => {
   try {
     const value = raw ? (JSON.parse(raw) as Partial<CircuitRecord>) : {};
     return { ...EMPTY_CIRCUIT, ...value, history: value.history ?? [], markers: value.markers ?? {}, countrySteps: value.countrySteps ?? {}, deadlines: value.deadlines ?? [] };
@@ -43,7 +44,7 @@ const parseRecord = (raw: string | null | undefined): CircuitRecord => {
 };
 
 export async function readCircuit(db: Db, ref: CircuitRef): Promise<CircuitRecord> {
-  return parseRecord(await readDraftSetting(db, circuitKey(ref)));
+  return parseCircuitRecord(await readDraftSetting(db, circuitKey(ref)));
 }
 async function writeCircuit(db: Db, ref: CircuitRef, record: CircuitRecord): Promise<void> {
   await writeDraftSetting(db, circuitKey(ref), JSON.stringify(record));
@@ -113,7 +114,11 @@ export async function loadCircuitState(db: Db, ref: CircuitRef, now: Date = new 
   const journey = getEnrichedCandidateJourney(context.destination, context.visaType, context.visaType);
   // Étapes du pays et de la procédure (parcours du catalogue) : les 13 premières sont le traitement interne de l'agence.
   const countrySteps = journey.steps.slice(13).map((step) => ({ id: step.id, label: step.label, done: record.countrySteps[step.id] ?? null }));
-  const deadlines = record.deadlines.map((deadline) => ({ ...deadline, state: deadlineState(deadline, now) })).sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+  const deadlines = record.deadlines.map((deadline) => {
+    const official = officialDeadlineState(deadline, now);
+    const def = officialDeadlineDef(deadline.kind);
+    return { ...deadline, kind: def.kind, kindLabel: def.label, state: deadlineState(deadline, now), early: official.state === "early", daysLeft: official.daysLeft };
+  }).sort((a, b) => a.dueOn.localeCompare(b.dueOn));
   const findings = checkWorkflowCoherence({ procedureLabel: context.procedureLabel, facts: context.facts, record });
   return {
     dossierNumber: context.dossierNumber, fullName: context.fullName, procedureLabel: context.procedureLabel, kind: context.kind, status: context.facts.status,
@@ -198,20 +203,28 @@ export async function setCountryStep(db: Db, ref: CircuitRef, stepId: string, do
   return loadCircuitState(db, ref);
 }
 
-export async function addCircuitDeadline(db: Db, ref: CircuitRef, input: { label: string; dueOn: string }, admin: { id: number; email: string }) {
-  const error = validateDeadline(input);
+/**
+ * Ajoute une échéance. Délai officiel typé (invitation, visite médicale, biométrie, test de langue) : le libellé par défaut du type
+ * est repris si l'équipe n'en saisit pas ; la date retenue est toujours celle saisie (la suggestion de calcul est faite à l'écran).
+ */
+export async function addCircuitDeadline(db: Db, ref: CircuitRef, input: { label?: string | null; dueOn: string; kind?: OfficialDeadlineKind | null; eventOn?: string | null }, admin: { id: number; email: string }) {
+  const kind = input.kind && input.kind !== "other" ? input.kind : null;
+  const label = (input.label ?? "").trim() || (kind ? OFFICIAL_DEADLINES[kind].defaultLabel : "");
+  const error = validateDeadline({ label, dueOn: input.dueOn }) ?? validateOfficialDeadline({ kind, dueOn: input.dueOn, eventOn: input.eventOn ?? null }, new Date());
   if (error) throw new TRPCError({ code: "BAD_REQUEST", message: error });
   const record = await readCircuit(db, ref);
   if (record.deadlines.length >= 30) throw new TRPCError({ code: "BAD_REQUEST", message: "30 échéances au maximum par dossier." });
-  await writeCircuit(db, ref, { ...record, deadlines: [...record.deadlines, { id: crypto.randomUUID(), label: input.label.trim().slice(0, 140), dueOn: input.dueOn }] });
-  await audit(db, admin, "circuit_deadline_added", ref, `${input.label} · ${input.dueOn}`);
+  if (kind && record.deadlines.some((deadline) => deadline.kind === kind && !deadline.doneAt && deadline.dueOn === input.dueOn)) throw new TRPCError({ code: "BAD_REQUEST", message: "Cette échéance existe déjà pour ce dossier." });
+  await writeCircuit(db, ref, { ...record, deadlines: [...record.deadlines, { id: crypto.randomUUID(), label: label.slice(0, 140), dueOn: input.dueOn, ...(kind ? { kind } : {}), ...(input.eventOn ? { eventOn: input.eventOn } : {}), addedBy: admin.email.slice(0, 320) }] });
+  await audit(db, admin, "circuit_deadline_added", ref, `${kind ? `[${kind}] ` : ""}${label} · ${input.dueOn}${input.eventOn ? ` (événement du ${input.eventOn})` : ""}`);
   return loadCircuitState(db, ref);
 }
 
 export async function updateCircuitDeadline(db: Db, ref: CircuitRef, id: string, action: "done" | "reopen" | "remove", admin: { id: number; email: string }) {
   const record = await readCircuit(db, ref);
   if (!record.deadlines.some((deadline) => deadline.id === id)) throw new TRPCError({ code: "NOT_FOUND", message: "Échéance introuvable." });
-  const deadlines = action === "remove" ? record.deadlines.filter((deadline) => deadline.id !== id) : record.deadlines.map((deadline) => (deadline.id === id ? { ...deadline, doneAt: action === "done" ? new Date().toISOString() : null } : deadline));
+  // Rouvrir une échéance remet ses alertes à zéro : elles repartent de l'étape où en est la date.
+  const deadlines = action === "remove" ? record.deadlines.filter((deadline) => deadline.id !== id) : record.deadlines.map((deadline) => (deadline.id === id ? (action === "done" ? { ...deadline, doneAt: new Date().toISOString() } : { ...deadline, doneAt: null, noticeStage: null, teamNoticeStage: null, notifiedAt: null }) : deadline));
   await writeCircuit(db, ref, { ...record, deadlines });
   await audit(db, admin, `circuit_deadline_${action}`, ref, id);
   return loadCircuitState(db, ref);
@@ -224,7 +237,7 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
   rows: BoardRow[];
   columns: Record<string, Array<{ key: string; label: string; count: number; averageDays: number | null }>>;
   incoherent: BoardRow[];
-  deadlines: Array<{ key: string; fullName: string; dossierNumber: string; label: string; dueOn: string; state: "overdue" | "soon" }>;
+  deadlines: Array<{ key: string; fullName: string; dossierNumber: string; label: string; dueOn: string; state: "overdue" | "soon"; kind: OfficialDeadlineKind; kindLabel: string; country: string | null }>;
 }> {
   const apps = await db.select({ id: applications.id, fullName: applications.fullName, email: applications.email, dossierNumber: applications.dossierNumber, destination: applications.destination, visaType: applications.visaType, status: applications.dossierStatus, candidateId: applications.candidateId, paid: applications.paymentStatus, signed: applications.agreementSigned, changed: applications.lastStatusUpdateAt, updated: applications.updatedAt })
     .from(applications).where(and(isNull(applications.deletedAt), notInArray(applications.dossierStatus, ["refuse"]))).orderBy(desc(applications.id)).limit(800);
@@ -235,7 +248,7 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
   const agencyIds = agencyOnly.map((row) => row.id);
   const [signatures, signedDocs] = await Promise.all([loadAgencyAgreementSignaturesByIds(db, agencyIds), loadAgencyProtocolSignedDocIds(db, agencyIds)]);
   const settings = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, `${CIRCUIT_PREFIX}%`)).limit(5000);
-  const records = new Map(settings.map((row) => [String(row.key).slice(CIRCUIT_PREFIX.length), parseRecord(row.value)] as const));
+  const records = new Map(settings.map((row) => [String(row.key).slice(CIRCUIT_PREFIX.length), parseCircuitRecord(row.value)] as const));
   const deliverableRows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "agency_deliverables:%")).limit(5000);
   const deliverables = new Map(deliverableRows.map((row) => {
     let items: DeliverablesState["items"] = {};
@@ -244,7 +257,7 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
   }));
 
   const rows: BoardRow[] = [];
-  const deadlines: Array<{ key: string; fullName: string; dossierNumber: string; label: string; dueOn: string; state: "overdue" | "soon" }> = [];
+  const deadlines: Array<{ key: string; fullName: string; dossierNumber: string; label: string; dueOn: string; state: "overdue" | "soon"; kind: OfficialDeadlineKind; kindLabel: string; country: string | null }> = [];
   const push = (source: "online" | "agency", row: { id: number; fullName: string; dossierNumber: string; destination: string | null; visaType: string | null; status: string; paid: boolean; signed: boolean; changed: Date | null; candidateId: number | null }) => {
     const key = `${source}:${row.id}`;
     const record = records.get(key) ?? { ...EMPTY_CIRCUIT, history: [], markers: {}, countrySteps: {}, deadlines: [] };
@@ -262,7 +275,8 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
     rows.push({ key, ref: { source, id: row.id }, fullName: row.fullName, dossierNumber: row.dossierNumber, country: row.destination, procedure, kind, stepKey: step?.key ?? "unknown", stepLabel: step?.label.fr ?? "Procédure non qualifiée", stage: step?.stage ?? "unknown", daysInStep: entered ? Math.max(0, Math.floor((now.getTime() - entered.getTime()) / 86_400_000)) : 0, findings, candidateId: row.candidateId });
     for (const deadline of record.deadlines) {
       const state = deadlineState(deadline, now);
-      if (state === "overdue" || state === "soon") deadlines.push({ key, fullName: row.fullName, dossierNumber: row.dossierNumber, label: deadline.label, dueOn: deadline.dueOn, state });
+      const def = officialDeadlineDef(deadline.kind);
+      if (state === "overdue" || state === "soon") deadlines.push({ key, fullName: row.fullName, dossierNumber: row.dossierNumber, label: deadline.label, dueOn: deadline.dueOn, state, kind: def.kind, kindLabel: def.label, country: row.destination });
     }
   };
   for (const app of apps) push("online", { id: app.id, fullName: app.fullName, dossierNumber: app.dossierNumber, destination: app.destination, visaType: app.visaType, status: app.status, paid: app.paid === "SUCCESS", signed: Boolean(app.signed), changed: (app.changed as Date | null) ?? (app.updated as Date | null), candidateId: app.candidateId ?? null });
@@ -282,40 +296,14 @@ export async function loadCircuitBoard(db: Db, now: Date = new Date()): Promise<
   return { rows, columns, incoherent, deadlines };
 }
 
-/** Prévient le candidat d'une échéance proche ou dépassée, une seule fois par échéance. */
+/**
+ * Alertes des échéances et délais officiels (candidat : espace, e-mail, WhatsApp ; équipe : cloche + récapitulatif), une fois par étape.
+ * Le détail est dans server/scheduled/officialDeadlineReminders.ts ; cette fonction garde le nom utilisé par la minuterie.
+ */
 export async function notifyCircuitDeadlines(db: Db, now: Date = new Date()): Promise<{ notified: number }> {
-  const settings = await db.select({ id: agencySettings.id, key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, `${CIRCUIT_PREFIX}%`)).limit(5000);
-  let notified = 0;
-  for (const row of settings) {
-    const record = parseRecord(row.value);
-    const pending = record.deadlines.filter((deadline) => !deadline.doneAt && !deadline.notifiedAt && ["soon", "overdue"].includes(deadlineState(deadline, now)));
-    if (pending.length === 0) continue;
-    const ref = parseCircuitRef(String(row.key).slice(CIRCUIT_PREFIX.length).replace(":", "_"));
-    if (!ref) continue;
-    let candidateId: number | null = null;
-    let dossierNumber = "";
-    if (ref.source === "online") {
-      const [app] = await db.select({ candidateId: applications.candidateId, dossierNumber: applications.dossierNumber }).from(applications).where(eq(applications.id, ref.id)).limit(1);
-      candidateId = app?.candidateId ?? null; dossierNumber = app?.dossierNumber ?? "";
-    } else {
-      const [dossier] = await db.select({ email: agencyDossiers.email }).from(agencyDossiers).where(eq(agencyDossiers.id, ref.id)).limit(1);
-      if (dossier?.email) {
-        const [account] = await db.select({ id: candidates.id }).from(candidates).where(sql`LOWER(${candidates.email}) = LOWER(${dossier.email})`).limit(1);
-        candidateId = account?.id ?? null;
-      }
-      dossierNumber = `3M-AGN-${String(ref.id).padStart(4, "0")}`;
-    }
-    if (candidateId) {
-      for (const deadline of pending) {
-        await db.insert(clientNotifications).values({ candidateId, type: "dossier_deadline", title: "Échéance de votre dossier", body: `${deadline.label} : date limite le ${deadline.dueOn}${dossierNumber ? ` (dossier ${dossierNumber})` : ""}. Contactez votre conseiller si vous avez besoin d'aide.`, actionUrl: "/mon-espace" }).catch(() => undefined);
-        notified += 1;
-      }
-    }
-    // Marquée même sans compte client : l'alerte agence (tableau) continue de la montrer tant qu'elle n'est pas terminée.
-    const marked: CircuitRecord = { ...record, deadlines: record.deadlines.map((deadline) => (pending.some((item) => item.id === deadline.id) ? { ...deadline, notifiedAt: now.toISOString() } : deadline)) };
-    await db.update(agencySettings).set({ settingValue: JSON.stringify(marked) }).where(eq(agencySettings.id, row.id));
-  }
-  return { notified };
+  const { runOfficialDeadlineReminders } = await import("../scheduled/officialDeadlineReminders");
+  const summary = await runOfficialDeadlineReminders(db, { now });
+  return { notified: summary.outcomes.filter((outcome) => outcome.candidateNotified).length };
 }
 
 /** Crée les tâches de l'après-décision favorable (idempotent : une tâche déjà créée n'est jamais recréée). */
@@ -362,7 +350,7 @@ export async function loadCandidateCircuitView(db: Db, ref: CircuitRef, now: Dat
     percent: Math.round((state.view.currentIndex / Math.max(1, state.view.total - 1)) * 100),
     countryProgress: state.countryProgress,
     countrySteps: state.countrySteps.map((step) => ({ label: step.label, done: Boolean(step.done), doneAt: step.done?.at ?? null })),
-    deadlines: state.deadlines.filter((deadline) => deadline.state !== "done").map((deadline) => ({ label: deadline.label, dueOn: deadline.dueOn, state: deadline.state })),
+    deadlines: state.deadlines.filter((deadline) => deadline.state !== "done").map((deadline) => ({ label: deadline.label, dueOn: deadline.dueOn, state: deadline.state, kind: deadline.kind, kindLabel: deadline.kind === "other" ? null : deadline.kindLabel, daysLeft: deadline.daysLeft, action: deadline.state === "later" && !deadline.early ? null : officialDeadlineDef(deadline.kind).candidateAction })),
   };
 }
 

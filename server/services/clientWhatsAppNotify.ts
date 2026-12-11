@@ -227,3 +227,8 @@ export async function notifyBankStatementWhatsApp(input: {
   const clientSpaceUrl = process.env.SITE_URL ? `${process.env.SITE_URL.replace(/\/$/, "")}/mon-espace` : "https://www.3mtravelagency.com/mon-espace";
   return safeSend(input.phone, buildBankStatementWhatsApp({ candidateName: input.candidateName, stage: input.stage, validUntil: input.validUntil, label: input.label, clientSpaceUrl }));
 }
+
+/** Délai officiel ou échéance de dossier (invitation, visite médicale, biométrie, test de langue…) : texte construit par shared/officialDeadlines. */
+export async function notifyOfficialDeadlineWhatsApp(input: { phone?: string | null; message: string }): Promise<WhatsAppNotifyResult> {
+  return safeSend(input.phone, input.message);
+}

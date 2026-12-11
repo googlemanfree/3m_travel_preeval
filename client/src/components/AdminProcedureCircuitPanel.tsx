@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { OFFICIAL_DEADLINES, OFFICIAL_DEADLINE_KINDS, suggestOfficialDueOn, type OfficialDeadlineKind } from "@shared/officialDeadlines";
 
 type Props = { sessionToken: string; dossier: string };
 
 const DEADLINE_TONE: Record<string, string> = { overdue: "border-rose-200 bg-rose-50 text-rose-800", soon: "border-amber-200 bg-amber-50 text-amber-900", later: "border-slate-200 bg-slate-50 text-slate-700", done: "border-emerald-200 bg-emerald-50 text-emerald-800" };
 const DEADLINE_LABEL: Record<string, string> = { overdue: "Dépassée", soon: "Bientôt", later: "À venir", done: "Faite" };
+const daysLeftLabel = (days: number | null | undefined) => (days === null || days === undefined ? "" : days < 0 ? `dépassée de ${-days} j` : days === 0 ? "aujourd'hui" : `J-${days}`);
 const SEVERITY_TONE: Record<string, string> = { high: "border-rose-200 bg-rose-50 text-rose-900", medium: "border-amber-200 bg-amber-50 text-amber-900", low: "border-slate-200 bg-slate-50 text-slate-700" };
 
 /** Circuit de la procédure d'un dossier : étapes métier, conditions de passage (dérogation motivée), éléments, étapes du pays, échéances, cohérence. */
@@ -22,7 +24,7 @@ export default function AdminProcedureCircuitPanel({ sessionToken, dossier }: Pr
   const move = trpc.adminProcedureCircuit.move.useMutation({ onSuccess: async () => { setOverride(""); setNeedsOverride(false); setBackNote(""); setBackOpen(false); await refresh(); toast.success("Étape mise à jour"); }, onError: (error) => { if (error.message.startsWith("CONDITIONS_NON_REMPLIES")) setNeedsOverride(true); onError(error); } });
   const marker = trpc.adminProcedureCircuit.setMarker.useMutation({ onSuccess: refresh, onError });
   const countryStep = trpc.adminProcedureCircuit.setCountryStep.useMutation({ onSuccess: async () => { setProofFor(null); setProof(""); await refresh(); }, onError });
-  const addDeadline = trpc.adminProcedureCircuit.addDeadline.useMutation({ onSuccess: async () => { setDeadlineLabel(""); setDeadlineDate(""); await refresh(); }, onError });
+  const addDeadline = trpc.adminProcedureCircuit.addDeadline.useMutation({ onSuccess: async () => { setDeadlineLabel(""); setDeadlineDate(""); setDeadlineEvent(""); await refresh(); }, onError });
   const updateDeadline = trpc.adminProcedureCircuit.updateDeadline.useMutation({ onSuccess: refresh, onError });
   const afterTasks = trpc.adminProcedureCircuit.createAfterDecisionTasks.useMutation({ onSuccess: (result) => toast.success(result.created > 0 ? `${result.created} tâche(s) créée(s) pour ${result.caseNumber}` : "Les tâches de l'après-décision existent déjà."), onError });
 
@@ -34,6 +36,8 @@ export default function AdminProcedureCircuitPanel({ sessionToken, dossier }: Pr
   const [proof, setProof] = useState("");
   const [deadlineLabel, setDeadlineLabel] = useState("");
   const [deadlineDate, setDeadlineDate] = useState("");
+  const [deadlineKind, setDeadlineKind] = useState<OfficialDeadlineKind>("invitation");
+  const [deadlineEvent, setDeadlineEvent] = useState("");
 
   if (query.isLoading) return <p className="text-sm text-slate-500">Chargement du circuit…</p>;
   if (query.error) return <p className="text-sm text-rose-700" role="alert">Circuit indisponible : {query.error.message}</p>;
@@ -157,14 +161,17 @@ export default function AdminProcedureCircuitPanel({ sessionToken, dossier }: Pr
 
       <div data-testid="circuit-deadlines">
         <h5 className="text-sm font-bold text-slate-900">Échéances</h5>
-        <p className="text-xs text-slate-500">Date limite d'admission, rendez-vous biométrique, validité du passeport ou du CAQ… Le candidat est prévenu à l'approche de la date.</p>
+        <p className="text-xs text-slate-500">Délais officiels (invitation, visite médicale, biométrie, test de langue) et autres dates limites. Saisissez la date indiquée sur le document : le candidat et l'équipe sont prévenus à l'approche de la date, puis si elle est dépassée.</p>
         {state.deadlines.length > 0 ? (
           <ul className="mt-2 space-y-1.5">
             {state.deadlines.map((deadline) => (
-              <li key={deadline.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 p-2 text-sm">
-                <span>{deadline.label} <span className="text-xs text-slate-500">· {new Date(`${deadline.dueOn}T00:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "UTC" })}</span></span>
+              <li key={deadline.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 p-2 text-sm" data-kind={deadline.kind}>
+                <span>
+                  {deadline.kind !== "other" ? <Badge className="mr-1 border-indigo-200 bg-indigo-50 text-indigo-900">{deadline.kindLabel}</Badge> : null}
+                  {deadline.label} <span className="text-xs text-slate-500">· {new Date(`${deadline.dueOn}T00:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "UTC" })}{deadline.state !== "done" && deadline.daysLeft !== null ? ` · ${daysLeftLabel(deadline.daysLeft)}` : ""}{deadline.noticeStage ? " · candidat prévenu" : ""}</span>
+                </span>
                 <span className="flex items-center gap-2">
-                  <Badge className={DEADLINE_TONE[deadline.state]}>{DEADLINE_LABEL[deadline.state]}</Badge>
+                  <Badge className={DEADLINE_TONE[deadline.state]}>{deadline.early && deadline.state === "later" ? "À anticiper" : DEADLINE_LABEL[deadline.state]}</Badge>
                   {deadline.state === "done" ? <Button type="button" size="sm" variant="ghost" onClick={() => updateDeadline.mutate({ sessionToken, dossier, id: deadline.id, action: "reopen" })}>Rouvrir</Button> : <Button type="button" size="sm" variant="outline" onClick={() => updateDeadline.mutate({ sessionToken, dossier, id: deadline.id, action: "done" })}>Faite</Button>}
                   <Button type="button" size="sm" variant="ghost" aria-label="Supprimer l'échéance" onClick={() => updateDeadline.mutate({ sessionToken, dossier, id: deadline.id, action: "remove" })}><Trash2 className="h-4 w-4" /></Button>
                 </span>
@@ -172,10 +179,28 @@ export default function AdminProcedureCircuitPanel({ sessionToken, dossier }: Pr
             ))}
           </ul>
         ) : null}
-        <form className="mt-2 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); addDeadline.mutate({ sessionToken, dossier, label: deadlineLabel, dueOn: deadlineDate }); }}>
-          <Input value={deadlineLabel} onChange={(event) => setDeadlineLabel(event.target.value)} maxLength={140} placeholder="Ex. Date limite d'admission" className="min-w-0 flex-1" aria-label="Objet de l'échéance" />
-          <Input type="date" value={deadlineDate} onChange={(event) => setDeadlineDate(event.target.value)} className="w-44" aria-label="Date d'échéance" />
-          <Button type="submit" size="sm" disabled={addDeadline.isPending || deadlineLabel.trim().length < 3 || !deadlineDate}><Plus className="mr-1 h-4 w-4" />Ajouter</Button>
+        <form className="mt-2 space-y-2 rounded-lg border border-slate-100 p-2" data-testid="circuit-deadline-form" onSubmit={(event) => { event.preventDefault(); addDeadline.mutate({ sessionToken, dossier, kind: deadlineKind, label: deadlineLabel.trim() || undefined, dueOn: deadlineDate, eventOn: deadlineEvent || undefined }); }}>
+          <div className="flex flex-wrap gap-2">
+            <select value={deadlineKind} onChange={(event) => { setDeadlineKind(event.target.value as OfficialDeadlineKind); setDeadlineEvent(""); }} className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm" aria-label="Type d'échéance">
+              {OFFICIAL_DEADLINE_KINDS.map((kind) => <option key={kind} value={kind}>{OFFICIAL_DEADLINES[kind].label}</option>)}
+            </select>
+            <Input value={deadlineLabel} onChange={(event) => setDeadlineLabel(event.target.value)} maxLength={140} placeholder={OFFICIAL_DEADLINES[deadlineKind].defaultLabel || "Ex. Date limite d'admission"} className="min-w-0 flex-1" aria-label="Objet de l'échéance" />
+          </div>
+          {OFFICIAL_DEADLINES[deadlineKind].suggestion ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <label className="flex items-center gap-2">{OFFICIAL_DEADLINES[deadlineKind].suggestion!.eventLabel} (facultatif)
+                <Input type="date" value={deadlineEvent} onChange={(event) => setDeadlineEvent(event.target.value)} className="h-8 w-40" aria-label={OFFICIAL_DEADLINES[deadlineKind].suggestion!.eventLabel} />
+              </label>
+              <Button type="button" size="sm" variant="outline" disabled={!deadlineEvent || !suggestOfficialDueOn(deadlineKind, deadlineEvent)} onClick={() => { const due = suggestOfficialDueOn(deadlineKind, deadlineEvent); if (due) setDeadlineDate(due); }}>Calculer la date limite</Button>
+              <span className="w-full text-slate-500">Règle indicative — {OFFICIAL_DEADLINES[deadlineKind].suggestion!.source}. Vérifiez toujours la date imprimée sur le document.</span>
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-xs text-slate-600">{OFFICIAL_DEADLINES[deadlineKind].dateMeaning}
+              <Input type="date" value={deadlineDate} onChange={(event) => setDeadlineDate(event.target.value)} className="w-44" aria-label="Date d'échéance" />
+            </label>
+            <Button type="submit" size="sm" disabled={addDeadline.isPending || !deadlineDate || (deadlineKind === "other" && deadlineLabel.trim().length < 3)}><Plus className="mr-1 h-4 w-4" />Ajouter</Button>
+          </div>
         </form>
       </div>
 

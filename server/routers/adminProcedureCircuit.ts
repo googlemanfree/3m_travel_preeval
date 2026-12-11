@@ -4,6 +4,7 @@ import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { addCircuitDeadline, createAfterDecisionTasks, loadCircuitBoard, loadCircuitState, moveCircuitStep, parseCircuitRef, setCircuitMarker, setCountryStep, updateCircuitDeadline } from "../services/procedureCircuit";
 import { requireValidAdminSession } from "./adminAuth";
+import { OFFICIAL_DEADLINE_KINDS } from "../../shared/officialDeadlines";
 
 /** Circuit d'étapes métier par procédure : état d'un dossier, passage d'étape (conditions et dérogation motivée), éléments, étapes du pays, échéances, tableau. */
 const session = z.string().min(1).max(512);
@@ -48,10 +49,17 @@ export const adminProcedureCircuitRouter = router({
     }),
 
   addDeadline: publicProcedure
-    .input(z.object({ sessionToken: session, dossier, label: z.string().trim().min(3).max(140), dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+    .input(z.object({
+      sessionToken: session, dossier,
+      // Libellé facultatif pour un délai officiel typé (le libellé du type est repris), obligatoire pour une échéance libre (contrôlé par le service).
+      label: z.string().trim().max(140).optional(),
+      dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      kind: z.enum(OFFICIAL_DEADLINE_KINDS).optional(),
+      eventOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
-      return addCircuitDeadline(await requireDb(), refOf(input.dossier), { label: input.label, dueOn: input.dueOn }, { id: admin.id ?? 0, email: admin.email });
+      return addCircuitDeadline(await requireDb(), refOf(input.dossier), { label: input.label, dueOn: input.dueOn, kind: input.kind ?? null, eventOn: input.eventOn ?? null }, { id: admin.id ?? 0, email: admin.email });
     }),
 
   updateDeadline: publicProcedure

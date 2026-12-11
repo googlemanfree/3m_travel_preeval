@@ -124,7 +124,7 @@ describe("statistiques par pays et par corridor", () => {
   });
 
   it("le serveur lit les vraies tables, en lecture seule, sans nom ni coordonnée", () => {
-    const source = read("server/routers/adminCorridorStats.ts");
+    const source = read("server/routers/adminCorridorStats.ts") + read("server/services/corridorStatsLoader.ts");
     expect(source).toContain("requireValidAdminSession");
     expect(source).not.toMatch(/\.(insert|update|delete)\(/);
     expect(source).not.toMatch(/applications\.(email|whatsappNumber|fullName)|agencyDossiers\.(email|phone|fullName)/);
