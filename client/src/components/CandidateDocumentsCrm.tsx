@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, Download, FileUp, MessageSquarePlus, Plus, RotateCcw, Send, XCircle } from "lucide-react";
+import { CalendarClock, CheckCircle2, Download, FileUp, MessageSquarePlus, Plus, RotateCcw, Send, XCircle } from "lucide-react";
+import { bankValidityStatus, isBankStatementLabel } from "@shared/bankStatementValidity";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,10 @@ type Props = {
   bilanContext?: { candidateName: string; reference: string; destination?: string | null; /** Identifiant numérique du compte candidat : active l'export ZIP. */ exportCandidateId?: number };
 };
 
-type Dialogs = { kind: "deposit" | "reject" | "add" | "request" | null; requirement?: CrmRequirement };
+type Dialogs = { kind: "deposit" | "reject" | "add" | "request" | "bankValidity" | null; requirement?: CrmRequirement };
+type BankValidityValues = { validUntil: string; periodStart: string | null; periodEnd: string | null };
+
+const BANK_BADGE_STYLES = { ok: "border-emerald-200 bg-emerald-50 text-emerald-900", soon: "border-amber-200 bg-amber-50 text-amber-900", expired: "border-rose-200 bg-rose-50 text-rose-900", missing: "border-slate-200 bg-slate-50 text-slate-700" } as const;
 
 /** Pièces du dossier : une ligne par pièce, une action principale par état. */
 export default function CandidateDocumentsCrm({ sessionToken, candidateId, requirements, documents, onChanged, onRemind, reminding, bilanContext }: Props) {
@@ -117,10 +121,14 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
   };
   const failed = (error: { message?: string }) => toast.error(error.message || "L’action n’a pas pu être enregistrée.");
 
-  const decide = trpc.adminCaseDesk.setRequirementStatus.useMutation({ onSuccess: (_result, variables) => { const status = (variables as { status?: string } | undefined)?.status; done(status === "approved" ? "Pièce validée : le candidat est prévenu." : status === "rejected" ? "Pièce à corriger : le candidat est prévenu." : status === "waived" ? "Pièce marquée non requise." : "Pièce rouverte."); }, onError: failed });
-  const deposit = trpc.adminCaseDesk.depositDocument.useMutation({ onSuccess: (_result, variables) => done((variables as { validate?: boolean } | undefined)?.validate ? "Document déposé et validé : visible dans l’espace du candidat." : "Document déposé : visible dans l’espace du candidat, à vérifier."), onError: failed });
+  const decide = trpc.adminCaseDesk.setRequirementStatus.useMutation({ onSuccess: (result, variables) => { const status = (variables as { status?: string } | undefined)?.status; if (result?.bankValiditySaved) { void bankValidityQuery.refetch(); return done("Relevé validé avec sa date de validité : le candidat est prévenu."); } done(status === "approved" ? "Pièce validée : le candidat est prévenu." : status === "rejected" ? "Pièce à corriger : le candidat est prévenu." : status === "waived" ? "Pièce marquée non requise." : "Pièce rouverte."); }, onError: failed });
+  const deposit = trpc.adminCaseDesk.depositDocument.useMutation({ onSuccess: (_result, variables) => { if ((variables as { bankStatementValidity?: unknown } | undefined)?.bankStatementValidity) void bankValidityQuery.refetch(); done((variables as { validate?: boolean } | undefined)?.validate ? "Document déposé et validé : visible dans l’espace du candidat." : "Document déposé : visible dans l’espace du candidat, à vérifier."); }, onError: failed });
   const add = trpc.adminCaseDesk.addRequirement.useMutation({ onSuccess: () => done("Pièce ajoutée à la checklist."), onError: failed });
   const request = trpc.admin.requestCandidate360Document.useMutation({ onSuccess: () => done("Demande de pièce envoyée au candidat."), onError: failed });
+  // Relevés bancaires : date « valable jusqu'au » saisie à la validation, puis alertes automatiques (candidat + équipe).
+  const bankValidityQuery = trpc.adminCaseDesk.bankValidityList.useQuery({ sessionToken, candidateId }, { enabled: Boolean(sessionToken && candidateId) && requirements.some((requirement) => isBankStatementLabel(requirement.documentType)), staleTime: 30_000 });
+  const bankValidityByRequirement = useMemo(() => new Map((bankValidityQuery.data?.items ?? []).map((item) => [item.requirementId, item] as const)), [bankValidityQuery.data]);
+  const setBankValidity = trpc.adminCaseDesk.bankValiditySet.useMutation({ onSuccess: (result) => { void bankValidityQuery.refetch(); done(result.cleared ? "Date de validité retirée." : "Date de validité enregistrée : le candidat et l’équipe seront prévenus avant l’échéance."); }, onError: failed });
   const bulkApprove = trpc.adminCaseDesk.approveRequirementsBulk.useMutation({ onSuccess: (result) => { setSelectedIds(new Set()); done(`${result.validatedCount} pièce${result.validatedCount > 1 ? "s" : ""} validée${result.validatedCount > 1 ? "s" : ""}.`); }, onError: failed });
   const selectableRows = rows.filter((requirement) => { const status = normalizeStatus(requirement.status); return status !== "approved" && status !== "waived"; });
   const allSelectableSelected = selectableRows.length > 0 && selectableRows.every((requirement) => selectedIds.has(requirement.id));
@@ -134,6 +142,7 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
   const act = (action: RowAction, requirement: CrmRequirement) => {
     if (action === "deposit") setDialog({ kind: "deposit", requirement });
     else if (action === "reject") setDialog({ kind: "reject", requirement });
+    else if (action === "approve" && isBankStatementLabel(requirement.documentType)) setDialog({ kind: "bankValidity", requirement });
     else if (action === "approve") decide.mutate({ sessionToken, candidateId, requirementId: requirement.id, status: "approved" });
     else if (action === "waive") decide.mutate({ sessionToken, candidateId, requirementId: requirement.id, status: "waived" });
     else decide.mutate({ sessionToken, candidateId, requirementId: requirement.id, status: "pending" });
@@ -205,6 +214,17 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
                     <p className="text-sm font-semibold text-slate-900">{requirement.documentType}</p>
                     {requirement.adminComment && <p className="mt-0.5 text-xs text-slate-500">{requirement.adminComment}</p>}
                     {due && <p className={`mt-0.5 text-xs font-semibold ${due.overdue ? "text-rose-700" : "text-slate-500"}`}>{due.text}</p>}
+                    {status === "approved" && isBankStatementLabel(requirement.documentType) && (() => {
+                      const validity = bankValidityByRequirement.get(requirement.id);
+                      const tone = validity ? (bankValidityStatus(validity.validUntil, new Date(now))?.status ?? "missing") : "missing";
+                      return (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5" data-testid={`bank-validity-${requirement.id}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${BANK_BADGE_STYLES[tone]}`}><CalendarClock className="h-3 w-3" aria-hidden="true" />{validity ? validity.label : "Date de validité à saisir"}</span>
+                          {validity?.periodStart && validity.periodEnd && <span className="text-[11px] text-slate-500">Période couverte : {new Date(`${validity.periodStart}T12:00:00Z`).toLocaleDateString("fr-FR")} – {new Date(`${validity.periodEnd}T12:00:00Z`).toLocaleDateString("fr-FR")}</span>}
+                          <button type="button" className="text-[11px] font-semibold text-blue-700 underline-offset-2 hover:underline" onClick={() => setDialog({ kind: "bankValidity", requirement })}>{validity ? "Modifier" : "Saisir la date"}</button>
+                        </div>
+                      );
+                    })()}
                     </div>
                   </div>
                   <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[status]}`}>{REQUIREMENT_STATUS_LABELS[status]}</span>
@@ -240,12 +260,26 @@ export default function CandidateDocumentsCrm({ sessionToken, candidateId, requi
       <DepositDialog open={dialog.kind === "deposit"} requirement={dialog.requirement} busy={deposit.isPending} onClose={() => setDialog({ kind: null })} onSubmit={async (values) => {
         try {
           const base64 = await fileToBase64(values.file);
-          deposit.mutate({ sessionToken, candidateId, requirementId: dialog.requirement?.id, documentType: dialog.requirement ? undefined : values.documentType, fileName: values.file.name, base64, receivedAt: values.receivedAt, note: values.note || undefined, validate: values.validate });
+          deposit.mutate({ sessionToken, candidateId, requirementId: dialog.requirement?.id, documentType: dialog.requirement ? undefined : values.documentType, fileName: values.file.name, base64, receivedAt: values.receivedAt, note: values.note || undefined, validate: values.validate, bankStatementValidity: values.validate && values.bankValidity ? values.bankValidity : undefined });
         } catch (error) {
           failed(error as Error);
         }
       }} />
       <RejectDialog open={dialog.kind === "reject"} requirement={dialog.requirement} busy={decide.isPending} onClose={() => setDialog({ kind: null })} onSubmit={(comment) => dialog.requirement && decide.mutate({ sessionToken, candidateId, requirementId: dialog.requirement.id, status: "rejected", comment })} />
+      <BankValidityDialog
+        open={dialog.kind === "bankValidity"}
+        requirement={dialog.requirement}
+        approving={Boolean(dialog.requirement && normalizeStatus(dialog.requirement.status) !== "approved")}
+        initial={dialog.requirement ? bankValidityByRequirement.get(dialog.requirement.id) : undefined}
+        busy={decide.isPending || setBankValidity.isPending}
+        onClose={() => setDialog({ kind: null })}
+        onSubmit={(values) => {
+          const requirement = dialog.requirement;
+          if (!requirement) return;
+          if (normalizeStatus(requirement.status) !== "approved") decide.mutate({ sessionToken, candidateId, requirementId: requirement.id, status: "approved", bankStatementValidity: values ?? undefined });
+          else setBankValidity.mutate({ sessionToken, candidateId, requirementId: requirement.id, validity: values });
+        }}
+      />
       <AddDialog open={dialog.kind === "add"} busy={add.isPending} onClose={() => setDialog({ kind: null })} onSubmit={(values) => add.mutate({ sessionToken, candidateId, documentType: values.documentType, comment: values.comment || undefined, dueAt: values.dueAt || undefined })} />
       <RequestDialog open={dialog.kind === "request"} busy={request.isPending} onClose={() => setDialog({ kind: null })} onSubmit={(values) => request.mutate({ sessionToken, candidateId, documentLabel: values.documentLabel, details: values.details || undefined })} />
     </section>
@@ -269,7 +303,10 @@ const DEPOSIT_DOCUMENT_TYPES = [
   "Autre document",
 ] as const;
 
-function DepositDialog({ open, requirement, busy, onClose, onSubmit }: { open: boolean; requirement?: CrmRequirement; busy: boolean; onClose: () => void; onSubmit: (values: { file: File; receivedAt: string; note: string; validate: boolean; documentType: string }) => void }) {
+function DepositDialog({ open, requirement, busy, onClose, onSubmit }: { open: boolean; requirement?: CrmRequirement; busy: boolean; onClose: () => void; onSubmit: (values: { file: File; receivedAt: string; note: string; validate: boolean; documentType: string; bankValidity?: BankValidityValues | null }) => void }) {
+  const [bankUntil, setBankUntil] = useState("");
+  const [bankFrom, setBankFrom] = useState("");
+  const [bankTo, setBankTo] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [receivedAt, setReceivedAt] = useState(today());
   const [note, setNote] = useState("");
@@ -286,6 +323,7 @@ function DepositDialog({ open, requirement, busy, onClose, onSubmit }: { open: b
     setValidate(false);
     setError(null);
     setReceivedAt(today());
+    setBankUntil(""); setBankFrom(""); setBankTo("");
   }, [open, requirement?.id, requirement?.documentType]);
   const lockedType = Boolean(requirement?.documentType);
   const resolvedType = lockedType ? (requirement?.documentType ?? "") : documentType === "Autre document" ? customType.trim() : documentType.trim();
@@ -293,8 +331,10 @@ function DepositDialog({ open, requirement, busy, onClose, onSubmit }: { open: b
     if (!file) return setError("Choisissez le fichier scanné ou photographié.");
     if (file.size > MAX_FILE_BYTES) return setError("Le fichier ne doit pas dépasser 8 Mo.");
     if (resolvedType.trim().length < 2) return setError("Indiquez précisément quel document vous déposez (ex. CV, passeport, lettre d’admission).");
+    const bankProblem = validate && isBankStatementLabel(resolvedType) ? bankPeriodProblem(bankUntil, bankFrom, bankTo) : null;
+    if (bankProblem) return setError(bankProblem);
     setError(null);
-    onSubmit({ file, receivedAt, note, validate, documentType: resolvedType.trim() });
+    onSubmit({ file, receivedAt, note, validate, documentType: resolvedType.trim(), bankValidity: validate && isBankStatementLabel(resolvedType) && bankUntil ? { validUntil: bankUntil, periodStart: bankFrom || null, periodEnd: bankTo || null } : null });
   };
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) { setFile(null); setNote(""); setValidate(false); setDocumentType(requirement?.documentType ?? ""); setCustomType(""); setError(null); onClose(); } }}>
@@ -344,6 +384,7 @@ function DepositDialog({ open, requirement, busy, onClose, onSubmit }: { open: b
           <div><Label htmlFor="deposit-date">Date de remise en agence</Label><Input id="deposit-date" type="date" max={today()} value={receivedAt} onChange={(event) => setReceivedAt(event.target.value)} className="mt-1" /></div>
           <div><Label htmlFor="deposit-note">Note (facultatif, visible par le candidat)</Label><Textarea id="deposit-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={2} className="mt-1" /></div>
           <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" checked={validate} onChange={(event) => setValidate(event.target.checked)} className="mt-1 h-4 w-4" />J’ai contrôlé ce document sur place : le valider tout de suite.</label>
+          {validate && isBankStatementLabel(resolvedType) && <BankValidityFields until={bankUntil} from={bankFrom} to={bankTo} onUntil={setBankUntil} onFrom={setBankFrom} onTo={setBankTo} idPrefix="deposit-bank" />}
           {error && <p role="alert" className="text-sm font-semibold text-rose-700">{error}</p>}
         </div>
         <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Annuler</Button><Button type="button" onClick={submit} disabled={busy}>{busy ? "Envoi…" : "Déposer le document"}</Button></DialogFooter>
@@ -402,6 +443,67 @@ function RequestDialog({ open, busy, onClose, onSubmit }: { open: boolean; busy:
           {error && <p role="alert" className="text-sm font-semibold text-rose-700">{error}</p>}
         </div>
         <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Annuler</Button><Button type="button" disabled={busy} onClick={() => { if (documentLabel.trim().length < 2) return setError("Indiquez le nom de la pièce demandée."); setError(null); onSubmit({ documentLabel: documentLabel.trim(), details: details.trim() }); }}>{busy ? "Envoi…" : "Envoyer la demande"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Contrôle côté écran (le serveur refait le même contrôle) : date facultative, mais cohérente si elle est saisie. */
+function bankPeriodProblem(until: string, from: string, to: string): string | null {
+  if (!until && (from || to)) return "Indiquez la date « valable jusqu’au », ou effacez la période.";
+  if (from && to && from > to) return "La période couverte commence après sa fin.";
+  if (until && to && until < to) return "La date « valable jusqu’au » précède la fin de la période couverte.";
+  return null;
+}
+
+function BankValidityFields({ until, from, to, onUntil, onFrom, onTo, idPrefix }: { until: string; from: string; to: string; onUntil: (value: string) => void; onFrom: (value: string) => void; onTo: (value: string) => void; idPrefix: string }) {
+  return (
+    <fieldset className="space-y-2 rounded-lg border border-blue-100 bg-blue-50/50 p-3" data-testid={`${idPrefix}-fields`}>
+      <legend className="px-1 text-xs font-semibold text-blue-900">Relevé bancaire : validité</legend>
+      <div><Label htmlFor={`${idPrefix}-until`}>Valable jusqu’au</Label><Input id={`${idPrefix}-until`} type="date" value={until} onChange={(event) => onUntil(event.target.value)} className="mt-1 bg-white" /></div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div><Label htmlFor={`${idPrefix}-from`} className="text-xs">Période couverte : du (facultatif)</Label><Input id={`${idPrefix}-from`} type="date" max={today()} value={from} onChange={(event) => onFrom(event.target.value)} className="mt-1 bg-white" /></div>
+        <div><Label htmlFor={`${idPrefix}-to`} className="text-xs">au</Label><Input id={`${idPrefix}-to`} type="date" max={today()} value={to} onChange={(event) => onTo(event.target.value)} className="mt-1 bg-white" /></div>
+      </div>
+      <p className="text-xs text-slate-600">La durée acceptée dépend de l’ambassade ou de l’établissement : c’est vous qui fixez la date. Le candidat et l’équipe sont prévenus 14 jours avant, puis le jour où elle est dépassée.</p>
+    </fieldset>
+  );
+}
+
+function BankValidityDialog({ open, requirement, approving, initial, busy, onClose, onSubmit }: { open: boolean; requirement?: CrmRequirement; approving: boolean; initial?: { validUntil: string; periodStart: string | null; periodEnd: string | null }; busy: boolean; onClose: () => void; onSubmit: (values: BankValidityValues | null) => void }) {
+  const [until, setUntil] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    setUntil(initial?.validUntil ?? "");
+    setFrom(initial?.periodStart ?? "");
+    setTo(initial?.periodEnd ?? "");
+    setError(null);
+  }, [open, initial?.validUntil, initial?.periodStart, initial?.periodEnd]);
+  const save = () => {
+    if (!until) return setError("Indiquez la date « valable jusqu’au ».");
+    const problem = bankPeriodProblem(until, from, to);
+    if (problem) return setError(problem);
+    setError(null);
+    onSubmit({ validUntil: until, periodStart: from || null, periodEnd: to || null });
+  };
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent data-testid="bank-validity-dialog">
+        <DialogHeader>
+          <DialogTitle>{approving ? "Valider le relevé bancaire" : "Validité du relevé bancaire"}</DialogTitle>
+          <DialogDescription>{requirement ? `Pièce : ${requirement.documentType}. ` : ""}Saisissez jusqu’à quand ce relevé est accepté pour la procédure. Une alerte part automatiquement avant l’échéance.</DialogDescription>
+        </DialogHeader>
+        <BankValidityFields until={until} from={from} to={to} onUntil={setUntil} onFrom={setFrom} onTo={setTo} idPrefix="bank-validity" />
+        {error && <p role="alert" className="text-sm font-semibold text-rose-700">{error}</p>}
+        <DialogFooter className="gap-2 sm:gap-0">
+          {approving
+            ? <Button type="button" variant="outline" disabled={busy} onClick={() => onSubmit(null)} data-testid="bank-validity-skip">Valider sans date</Button>
+            : initial ? <Button type="button" variant="outline" disabled={busy} onClick={() => onSubmit(null)}>Retirer la date</Button> : <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>}
+          <Button type="button" className="bg-emerald-700 hover:bg-emerald-800" disabled={busy} onClick={save} data-testid="bank-validity-save">{busy ? "Enregistrement…" : approving ? "Valider avec cette date" : "Enregistrer la date"}</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
