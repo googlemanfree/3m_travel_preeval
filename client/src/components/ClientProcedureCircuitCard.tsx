@@ -42,7 +42,13 @@ export default function ClientProcedureCircuitCard() {
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3" data-testid="client-circuit-deadlines">
           <p className="flex items-center gap-2 text-sm font-semibold text-amber-950"><CalendarClock className="h-4 w-4" aria-hidden="true" />Dates à retenir</p>
           <ul className="mt-1 space-y-1 text-sm">
-            {data.deadlines.map((deadline) => <li key={`${deadline.label}-${deadline.dueOn}`} className={DEADLINE_TONE[deadline.state]}>{deadline.label} : {new Date(`${deadline.dueOn}T00:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "UTC" })}{deadline.state === "overdue" ? " (dépassée — contactez votre conseiller)" : ""}</li>)}
+            {data.deadlines.map((deadline) => (
+              <li key={`${deadline.label}-${deadline.dueOn}`} className={DEADLINE_TONE[deadline.state]} data-kind={deadline.kind}>
+                {deadline.kindLabel ? <span className="font-semibold">{deadline.kindLabel} · </span> : null}{deadline.label} : {new Date(`${deadline.dueOn}T00:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "UTC" })}
+                {deadline.state === "overdue" ? " (dépassée — contactez votre conseiller)" : deadline.daysLeft !== null && deadline.daysLeft <= 60 ? ` (${deadline.daysLeft === 0 ? "aujourd'hui" : deadline.daysLeft === 1 ? "demain" : `dans ${deadline.daysLeft} jours`})` : ""}
+                {deadline.action ? <span className="block text-xs text-slate-700">{deadline.action}</span> : null}
+              </li>
+            ))}
           </ul>
         </div>
       ) : null}

@@ -300,3 +300,57 @@ export function buildCorridorStats(input: {
     }),
   };
 }
+
+/** Ligne « par pays » du rapport hebdomadaire. */
+export type WeeklyCountryRow = {
+  countryLabel: string;
+  open: number;
+  /** Dossiers ayant changé d'étape pendant les 7 derniers jours. */
+  advancedThisWeek: number;
+  /** Dossiers en cours sans aucune action depuis `staleDays` jours. */
+  blocked: number;
+  /** Étape où se trouvent le plus de dossiers bloqués. */
+  blockedAt: string | null;
+  /** Durée moyenne d'une étape (jours), sorties d'étape de la période longue ; null sans mesure. */
+  averageStepDays: number | null;
+  /** Étape la plus longue sur la période longue. */
+  slowest: { label: string; averageDays: number } | null;
+  /** Décisions connues (approuvés / refusés), tous dossiers du pays. */
+  approved: number;
+  refused: number;
+};
+
+export type WeeklyCountryDigest = { staleDays: number; averagePeriodDays: number; rows: WeeklyCountryRow[]; otherCountries: { countries: number; open: number } | null };
+
+/**
+ * Synthèse par pays pour le rapport hebdomadaire, à partir de deux calculs de buildCorridorStats sur les mêmes dossiers :
+ * `week` (période de 7 jours : dossiers qui ont avancé) et `long` (période plus longue : délais moyens, plus stables).
+ * Pays sans dossier en cours ni mouvement cette semaine : omis. Au-delà de `limit` pays, le reste est regroupé.
+ */
+export function buildWeeklyCountryDigest(week: CorridorStats, long: CorridorStats, limit = 8): WeeklyCountryDigest {
+  const longByKey = new Map(long.byCountry.map((row) => [row.countryKey, row] as const));
+  const active = week.byCountry.filter((row) => row.open > 0 || row.movedInPeriod > 0);
+  const rows = active.map((row): WeeklyCountryRow => {
+    const longRow = longByKey.get(row.countryKey);
+    const cells = (longRow?.stages ?? []).filter((cell) => cell.averageDays !== null && cell.exits > 0);
+    const exits = cells.reduce((sum, cell) => sum + cell.exits, 0);
+    return {
+      countryLabel: row.countryLabel,
+      open: row.open,
+      advancedThisWeek: row.movedInPeriod,
+      blocked: row.stale,
+      blockedAt: row.bottleneck?.label ?? null,
+      averageStepDays: exits > 0 ? round1(cells.reduce((sum, cell) => sum + cell.averageDays! * cell.exits, 0) / exits) : null,
+      slowest: longRow?.slowest ? { label: longRow.slowest.label, averageDays: longRow.slowest.averageDays } : null,
+      approved: row.approved,
+      refused: row.refused,
+    };
+  }).sort((a, b) => b.open - a.open || b.advancedThisWeek - a.advancedThisWeek || a.countryLabel.localeCompare(b.countryLabel, "fr"));
+  const rest = rows.slice(limit);
+  return {
+    staleDays: week.staleDays,
+    averagePeriodDays: long.periodDays,
+    rows: rows.slice(0, limit),
+    otherCountries: rest.length ? { countries: rest.length, open: rest.reduce((sum, row) => sum + row.open, 0) } : null,
+  };
+}

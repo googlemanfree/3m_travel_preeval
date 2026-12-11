@@ -16,10 +16,19 @@ export type WeeklyReport = {
     missingDocuments: number;
     universityPending: number;
     top: Array<{ fullName: string; reference: string; reason: string; idleDays: number }>;
-    automatic: { documents: number; passport: number; bankStatement: number };
+    automatic: { documents: number; passport: number; bankStatement: number; officialDeadline?: number };
   };
   /** Pièces dont la validité pose problème (dates saisies par l'équipe). */
   validity?: { passportAlerts: number; bankExpired: number; bankSoon: number; bankWithoutDate: number };
+  /** Délais officiels (invitation, visite médicale, biométrie, test de langue…) dépassés ou proches, par type. */
+  officialDeadlines?: { overdue: number; soon: number; byKind: Array<{ label: string; overdue: number; soon: number }> };
+  /** Synthèse par pays : dossiers en cours, qui ont avancé cette semaine, bloqués, délais moyens (shared/corridorStats.buildWeeklyCountryDigest). */
+  byCountry?: {
+    staleDays: number;
+    averagePeriodDays: number;
+    rows: Array<{ countryLabel: string; open: number; advancedThisWeek: number; blocked: number; blockedAt: string | null; averageStepDays: number | null; slowest: { label: string; averageDays: number } | null; approved: number; refused: number }>;
+    otherCountries: { countries: number; open: number } | null;
+  };
 };
 
 /** Semaine ISO (lundi–dimanche) d'une date : « 2026-W49 ». Sert à n'envoyer qu'un rapport par semaine. */
@@ -63,6 +72,19 @@ export function renderWeeklyReportText(report: WeeklyReport): string {
   }
   lines.push("");
   lines.push(`E-MAILS (7 jours) : ${report.email.sent} envoyés, ${report.email.failed} en échec (${report.email.failureRate} %)${report.email.topReason ? ` — cause principale : ${report.email.topReason}` : ""}`);
+  if (report.byCountry && report.byCountry.rows.length) {
+    const c = report.byCountry;
+    lines.push("");
+    lines.push(`PAR PAYS (avancé = changement d'étape cette semaine ; bloqué = sans action depuis ${c.staleDays} j ; délais moyens sur ${c.averagePeriodDays} j) :`);
+    for (const row of c.rows) {
+      const parts = [`${row.open} en cours`, `${row.advancedThisWeek} avancé(s)`, `${row.blocked} bloqué(s)${row.blockedAt ? ` (surtout « ${row.blockedAt} »)` : ""}`];
+      parts.push(row.averageStepDays !== null ? `${row.averageStepDays} j par étape en moyenne` : "délai moyen : —");
+      if (row.slowest) parts.push(`étape la plus longue : ${row.slowest.label} (${row.slowest.averageDays} j)`);
+      if (row.approved + row.refused > 0) parts.push(`${row.approved} accordé(s), ${row.refused} refusé(s)`);
+      lines.push(`  ${row.countryLabel} : ${parts.join(" · ")}`);
+    }
+    if (c.otherCountries) lines.push(`  Autres pays (${c.otherCountries.countries}) : ${c.otherCountries.open} en cours`);
+  }
   if (report.dossiers) {
     lines.push("");
     lines.push(`DOSSIERS EN COURS : ${report.dossiers.open} (dont ${report.dossiers.newThisWeek} nouveau(x) cette semaine)`);
@@ -73,7 +95,7 @@ export function renderWeeklyReportText(report: WeeklyReport): string {
     lines.push("");
     lines.push(`RELANCES : ${f.missingDocuments} dossier(s) en attente de pièces et ${f.universityPending} candidature(s) sans réponse d'université depuis ${f.staleDays} j ou plus`);
     for (const row of f.top) lines.push(`  ${row.fullName} (${row.reference}) — ${row.reason}, ${row.idleDays} j sans mouvement`);
-    lines.push(`  Rappels automatiques envoyés (7 jours) : ${f.automatic.documents} pièces manquantes, ${f.automatic.passport} passeport, ${f.automatic.bankStatement} relevé bancaire`);
+    lines.push(`  Rappels automatiques envoyés (7 jours) : ${f.automatic.documents} pièces manquantes, ${f.automatic.passport} passeport, ${f.automatic.bankStatement} relevé bancaire${f.automatic.officialDeadline !== undefined ? `, ${f.automatic.officialDeadline} délai officiel` : ""}`);
   }
   lines.push("");
   lines.push(`À TRAITER : ${report.blocked.incoherent} dossier(s) incohérent(s), ${report.blocked.overdueDeadlines} échéance(s) dépassée(s)`);
@@ -82,6 +104,10 @@ export function renderWeeklyReportText(report: WeeklyReport): string {
     const v = report.validity;
     lines.push(`  Passeports expirés ou trop courts : ${v.passportAlerts}`);
     lines.push(`  Relevés bancaires : ${v.bankExpired} expiré(s), ${v.bankSoon} bientôt expiré(s), ${v.bankWithoutDate} validé(s) sans date de validité`);
+  }
+  if (report.officialDeadlines && report.officialDeadlines.overdue + report.officialDeadlines.soon > 0) {
+    const o = report.officialDeadlines;
+    lines.push(`  Délais officiels : ${o.overdue} dépassé(s), ${o.soon} proche(s)${o.byKind.length ? ` — ${o.byKind.map((row) => `${row.label} : ${row.overdue} dépassé(s), ${row.soon} proche(s)`).join(" ; ")}` : ""}`);
   }
   return lines.join("\n");
 }

@@ -7,6 +7,7 @@
  * contrôles de cohérence. Module pur : les services chargent les données, ce module décide.
  */
 
+import { officialDeadlineState, type OfficialDeadlineKind } from "./officialDeadlines";
 import { resolveProcedureKind, type ProcedureKind } from "./procedureKind";
 import { coarseStage, type CoarseStage } from "./procedureWorkflow";
 
@@ -103,7 +104,12 @@ export type CircuitRecord = {
   markers: Record<string, { at: string; by: string }>;
   /** Étapes du pays (parcours du catalogue) validées : identifiant → date, auteur, preuve. */
   countrySteps: Record<string, { at: string; by: string; proof?: string | null }>;
-  deadlines: Array<{ id: string; label: string; dueOn: string; doneAt?: string | null; notifiedAt?: string | null }>;
+  /**
+   * Échéances du dossier. `kind` : délai officiel typé (shared/officialDeadlines.ts : invitation, visite médicale, biométrie,
+   * test de langue) ; absent = échéance libre. `noticeStage` / `teamNoticeStage` : dernière alerte envoyée (candidat / équipe).
+   * `notifiedAt` : ancien marqueur (une seule alerte), lu comme l'étape « soon ».
+   */
+  deadlines: Array<{ id: string; label: string; dueOn: string; doneAt?: string | null; notifiedAt?: string | null; kind?: OfficialDeadlineKind | null; eventOn?: string | null; noticeStage?: string | null; teamNoticeStage?: string | null; addedBy?: string | null }>;
 };
 
 export const EMPTY_CIRCUIT: CircuitRecord = { currentStep: null, enteredAt: null, history: [], markers: {}, countrySteps: {}, deadlines: [] };
@@ -196,10 +202,10 @@ export function buildCircuitView(input: { procedureLabel: string | null | undefi
 
 // ── Échéances ───────────────────────────────────────────────────────────────
 export const DEADLINE_SOON_DAYS = 7;
-export function deadlineState(deadline: { dueOn: string; doneAt?: string | null }, now: Date = new Date()): "done" | "overdue" | "soon" | "later" {
-  if (deadline.doneAt) return "done";
-  const days = Math.floor((new Date(`${deadline.dueOn}T23:59:59Z`).getTime() - now.getTime()) / 86_400_000);
-  return days < 0 ? "overdue" : days <= DEADLINE_SOON_DAYS ? "soon" : "later";
+/** « soon » dépend du type d'échéance (délai d'anticipation propre à chaque délai officiel) ; sans type : DEADLINE_SOON_DAYS. */
+export function deadlineState(deadline: { dueOn: string; doneAt?: string | null; kind?: string | null }, now: Date = new Date()): "done" | "overdue" | "soon" | "later" {
+  const { state } = officialDeadlineState(deadline, now);
+  return state === "early" ? "later" : state;
 }
 export function validateDeadline(input: { label: string; dueOn: string }): string | null {
   if (input.label.trim().length < 3) return "Indiquez l'objet de l'échéance (3 caractères minimum).";

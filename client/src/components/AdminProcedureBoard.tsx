@@ -58,10 +58,12 @@ export default function AdminProcedureBoard({ sessionToken, onOpenCandidate }: {
                   <li key={`${deadline.key}-${index}`} className="flex flex-wrap items-center gap-2">
                     <Badge className={deadline.state === "overdue" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-300 bg-white text-amber-900"}>{deadline.state === "overdue" ? "Dépassée" : "Bientôt"}</Badge>
                     <button type="button" className="font-semibold underline" onClick={() => onOpenCandidate?.(deadline.key.replace(":", "_"))}>{deadline.fullName}</button>
+                    {deadline.kind !== "other" ? <Badge className="border-indigo-200 bg-white text-indigo-900">{deadline.kindLabel}</Badge> : null}
                     <span>{deadline.label} · {new Date(`${deadline.dueOn}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })}</span>
                   </li>
                 ))}
               </ul>
+              {data.deadlines.length > 8 ? <p className="mt-1 text-xs text-amber-900">… et {data.deadlines.length - 8} autre(s), dans la fiche de chaque dossier.</p> : null}
             </div>
           ) : null}
 

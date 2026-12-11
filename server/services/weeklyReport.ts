@@ -10,6 +10,10 @@ import { and, eq, gte, isNull, like } from "drizzle-orm";
 import { agencyDossiers, applications, emailDeliveryLogs } from "../../drizzle/schema";
 import { BANK_STATEMENT_SUBJECT_PREFIX, bankValidityStatus, isBankStatementLabel } from "../../shared/bankStatementValidity";
 import { CLOSED_STAGES } from "../../shared/adminTracking";
+import { buildCorridorStats, buildWeeklyCountryDigest } from "../../shared/corridorStats";
+import { OFFICIAL_DEADLINE_SUBJECT_PREFIX, countDeadlinesByKind } from "../../shared/officialDeadlines";
+import { countryNameFr } from "../../shared/publicJobOffers";
+import { loadCorridorInputs } from "./corridorStatsLoader";
 import { DOSSIER_STAGES, dossierStageOf } from "../../shared/dossierStages";
 import { DEFAULT_FOLLOW_UP_DAYS, FOLLOW_UP_KIND_LABELS } from "../../shared/followUpAlerts";
 import { PASSPORT_RENEWAL_SUBJECT_PREFIX } from "../../shared/passportRenewalReminder";
@@ -86,11 +90,11 @@ async function loadOpenDossiers(db: Db, now: Date): Promise<NonNullable<WeeklyRe
 }
 
 /** Rappels automatiques réellement partis sur 7 jours (journal des e-mails, par préfixe d'objet). */
-async function countAutomaticReminders(db: Db, now: Date): Promise<{ documents: number; passport: number; bankStatement: number }> {
+async function countAutomaticReminders(db: Db, now: Date): Promise<{ documents: number; passport: number; bankStatement: number; officialDeadline: number }> {
   const since = new Date(now.getTime() - 7 * 86_400_000);
   const countFor = async (prefix: string) => (await db.select({ id: emailDeliveryLogs.id }).from(emailDeliveryLogs).where(and(like(emailDeliveryLogs.subject, `${prefix}%`), eq(emailDeliveryLogs.status, "sent"), gte(emailDeliveryLogs.createdAt, since))).limit(5000)).length;
-  const [documents, passport, bankStatement] = await Promise.all([countFor(REMINDER_SUBJECT_PREFIX), countFor(PASSPORT_RENEWAL_SUBJECT_PREFIX), countFor(BANK_STATEMENT_SUBJECT_PREFIX)]);
-  return { documents, passport, bankStatement };
+  const [documents, passport, bankStatement, officialDeadline] = await Promise.all([countFor(REMINDER_SUBJECT_PREFIX), countFor(PASSPORT_RENEWAL_SUBJECT_PREFIX), countFor(BANK_STATEMENT_SUBJECT_PREFIX), countFor(OFFICIAL_DEADLINE_SUBJECT_PREFIX)]);
+  return { documents, passport, bankStatement, officialDeadline };
 }
 
 async function loadFollowUpSection(db: Db, now: Date): Promise<NonNullable<WeeklyReport["followUps"]>> {
@@ -115,8 +119,19 @@ async function loadValiditySection(db: Db, now: Date): Promise<NonNullable<Weekl
   return { passportAlerts: passports.length, bankExpired: states.filter((state) => state === "expired").length, bankSoon: states.filter((state) => state === "soon").length, bankWithoutDate: withoutDate.length };
 }
 
+/** Seuil « bloqué » du rapport par pays (jours sans action) et période des délais moyens (plus stable qu'une semaine). */
+export const COUNTRY_STALE_DAYS = 14;
+export const COUNTRY_AVERAGE_DAYS = 90;
+
+/** Par pays : avancés cette semaine, bloqués, délais moyens. Mêmes calculs que l'onglet « Pays et corridors ». */
+async function loadCountrySection(db: Db, now: Date): Promise<NonNullable<WeeklyReport["byCountry"]>> {
+  const inputs = await loadCorridorInputs(db, now);
+  const common = { now, staleDays: COUNTRY_STALE_DAYS, dossiers: inputs.dossiers, transitions: inputs.transitions, countryLabel: countryNameFr };
+  return buildWeeklyCountryDigest(buildCorridorStats({ ...common, periodDays: 7 }), buildCorridorStats({ ...common, periodDays: COUNTRY_AVERAGE_DAYS }));
+}
+
 export async function buildWeeklyReport(db: Db, now: Date = new Date()): Promise<WeeklyReport> {
-  const [week, fortnight, emailLogs, board, dossiers, followUps, validity] = await Promise.all([
+  const [week, fortnight, emailLogs, board, dossiers, followUps, validity, byCountry] = await Promise.all([
     loadRegistrationFunnel(db, { days: 7, now }),
     loadRegistrationFunnel(db, { days: 14, now }),
     summarizeEmailLogs(db, now),
@@ -124,7 +139,9 @@ export async function buildWeeklyReport(db: Db, now: Date = new Date()): Promise
     optional("dossiers", () => loadOpenDossiers(db, now)),
     optional("relances", () => loadFollowUpSection(db, now)),
     optional("validité des pièces", () => loadValiditySection(db, now)),
+    optional("par pays", () => loadCountrySection(db, now)),
   ]);
+  const officialByKind = countDeadlinesByKind(board.deadlines);
   const stage = (key: string) => week.stages.find((item) => item.key === key)?.count ?? 0;
   const stuck = board.rows.filter((row) => row.daysInStep >= STUCK_DAYS && row.stepKey !== "unknown").sort((a, b) => b.daysInStep - a.daysInStep).slice(0, 5);
   return {
@@ -138,6 +155,8 @@ export async function buildWeeklyReport(db: Db, now: Date = new Date()): Promise
     ...(dossiers ? { dossiers } : {}),
     ...(followUps ? { followUps } : {}),
     ...(validity ? { validity } : {}),
+    officialDeadlines: { overdue: board.deadlines.filter((item) => item.state === "overdue").length, soon: board.deadlines.filter((item) => item.state === "soon").length, byKind: officialByKind.map(({ label, overdue, soon }) => ({ label, overdue, soon })) },
+    ...(byCountry ? { byCountry } : {}),
   };
 }
 
