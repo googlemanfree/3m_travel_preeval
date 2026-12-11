@@ -487,6 +487,22 @@ export async function publishAgencyDocumentsToCase(
         }
       }
 
+      // E-mail en plus de la cloche et du WhatsApp : le candidat qui ne se connecte pas apprend qu'un document l'attend.
+      if (operational.candidateId && operational.email) {
+        try {
+          const { sendEmail } = await import("../_core/email");
+          const siteUrl = (process.env.SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "");
+          const safeName = operational.fullName.replace(/[&<>"']/g, "");
+          await sendEmail({
+            to: operational.email,
+            subject: published === 1 ? `Un document est disponible dans votre espace — ${operational.caseNumber}` : `${published} documents sont disponibles dans votre espace — ${operational.caseNumber}`,
+            html: `<p>Bonjour ${safeName},</p><p>${published === 1 ? "Votre conseiller a publié un document dans votre espace 3M TRAVEL AGENCY." : `Votre conseiller a publié ${published} documents dans votre espace 3M TRAVEL AGENCY.`}</p><p><a href="${siteUrl}/mon-espace?section=documents">Ouvrir l’onglet Documents de mon espace</a></p>`,
+          });
+        } catch (error) {
+          console.warn("[publishAgencyDocumentsToCase] e-mail:", error instanceof Error ? error.message : error);
+        }
+      }
+
       const whatsapp = await notifyAgencyDocumentsPublishedWhatsApp({
         phone: operational.phone,
         candidateName: operational.fullName,

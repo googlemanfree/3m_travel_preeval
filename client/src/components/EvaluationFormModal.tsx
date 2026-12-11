@@ -79,9 +79,11 @@ export function EvaluationFormModal({ isOpen, onClose }: EvaluationFormModalProp
       if (cvFile) {
         const formData = new FormData();
         formData.append("file", cvFile);
+        formData.append("fileType", "cv");
 
         try {
-          const uploadResponse = await fetch("/api/upload", {
+          // Route publique de dépôt (plafonnée) : « /api/upload » n'a jamais existé côté serveur.
+          const uploadResponse = await fetch("/api/candidate/upload-public", {
             method: "POST",
             body: formData,
           });
@@ -91,7 +93,7 @@ export function EvaluationFormModal({ isOpen, onClose }: EvaluationFormModalProp
           }
 
           const uploadedData = await uploadResponse.json();
-          submitData.cvFileKey = uploadedData.key;
+          submitData.cvFileKey = uploadedData.fileKey;
         } catch (uploadError) {
           console.error("Erreur d'upload:", uploadError);
           toast.warning("CV non uploadé, l'évaluation continue sans CV");

@@ -12,6 +12,7 @@ import { registerCandidateUploadRoute, registerPublicUploadRoute } from "../rout
 import { registerTestInstanceEntry } from "./testInstanceEntry";
 import { registerAgencyDossierUploadRoute } from "../routers/agencyDossierUpload";
 import { registerOpeningPaymentProofUploadRoute } from "../routers/openingPaymentProofUpload";
+import { registerAdminMessageAttachmentUploadRoute } from "../routers/adminMessageAttachmentUpload";
 import { registerAdminDossierExportRoute } from "../routers/adminDossierExport";
 import { registerPublicHealthRoute } from "../publicHealth";
 import { registerClientErrorRoute } from "./clientErrorReport";
@@ -102,6 +103,7 @@ async function startServer() {
   registerPublicUploadRoute(app);
   registerAgencyDossierUploadRoute(app);
   registerOpeningPaymentProofUploadRoute(app);
+  registerAdminMessageAttachmentUploadRoute(app);
   registerAdminDossierExportRoute(app);
   registerPublicHealthRoute(app);
   registerClientErrorRoute(app);

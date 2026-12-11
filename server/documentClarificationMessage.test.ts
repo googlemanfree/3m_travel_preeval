@@ -35,7 +35,7 @@ describe("contrat de suivi des clarifications", () => {
     expect(adminRouter).toContain("clarificationRequestId: z.number().int().positive().optional()");
     expect(adminRouter).toContain("Cette demande ne correspond pas au candidat sélectionné");
     expect(adminRouter).toContain("buildDocumentClarificationAnsweredNotification(clarification.documentLabel)");
-    expect(adminRouter).toContain('type: clarificationNotification?.type ?? "admin_message"');
+    expect(adminRouter).toContain('type: clarificationNotification?.type ?? documentNotification?.type ?? "admin_message"');
     expect(adminRouter).toContain('status: "answered"');
     expect(adminRouter).toContain('answeredByAdminId: admin.id');
   });

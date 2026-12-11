@@ -24,6 +24,8 @@ import { sendEmail as sendGenericEmail, SendEmailOptions, OFFICIAL_SENDER_ADDRES
 import { createEvisaCommunicationSnapshot } from "../services/evisaCommunicationSnapshot";
 import { listDestinationDocuments, addDestinationDocument, deleteDestinationDocument } from "../destinationDocumentService";
 import { storagePut } from "../storage";
+import { attachmentEmailHtml, attachmentNotification, loadAttachmentForEmail } from "../services/candidateMessageAttachment";
+import { storedUploadUrlSchema } from "../../shared/storedFileUrl";
 import { ADMIN_DOCUMENT_TYPES, suggestAdminDocumentMetadata } from "../services/adminDocumentRecognitionAssistant";
 import { setEvaluationArchived, clearEvaluationArchived, listArchivedEvaluationIds } from "../services/evaluationArchive";
 import { eq, desc, asc, like, or, and, isNull, isNotNull, inArray, gte, sql, count } from "drizzle-orm";
@@ -6629,8 +6631,9 @@ export const adminRouter = router({
       sessionToken: z.string().min(1).max(512),
       candidateId: z.string().min(1),
       content: z.string().trim().min(3).max(12_000).refine((value) => messageContentError(value) === null, { message: "Ce message ne contient pas de texte lisible : reformulez-le avec des mots avant de l'envoyer au candidat." }),
-      attachmentUrl: z.string().url().max(500).optional(),
-      attachmentName: z.string().max(255).optional(),
+      // Pièce jointe déposée par « Joindre un document » : adresse « /manus-storage/<clé> » (ou https historique).
+      attachmentUrl: storedUploadUrlSchema.optional(),
+      attachmentName: z.string().trim().max(255).optional(),
       attachmentMimeType: z.string().max(100).optional(),
       attachmentSizeBytes: z.number().int().min(0).optional(),
       clarificationRequestId: z.number().int().positive().optional(),
@@ -6679,13 +6682,14 @@ export const adminRouter = router({
       let advisorMessageId: number | null = null;
       if (candidateRecord) {
         const clarificationNotification = clarification ? buildDocumentClarificationAnsweredNotification(clarification.documentLabel) : null;
+        const documentNotification = !clarification && input.attachmentUrl && input.attachmentName ? attachmentNotification(input.attachmentName, messageBody) : null;
         const notificationResult = await db.insert(clientNotifications).values({
           candidateId: candidateRecord.id,
           caseId: operationalCase.id,
-          type: clarificationNotification?.type ?? "admin_message",
-          title: clarificationNotification?.title ?? "Nouveau message de 3M TRAVEL AGENCY",
-          body: clarificationNotification?.body ?? messageBody,
-          actionUrl: clarificationNotification?.actionUrl ?? "/mon-espace",
+          type: clarificationNotification?.type ?? documentNotification?.type ?? "admin_message",
+          title: clarificationNotification?.title ?? documentNotification?.title ?? "Nouveau message de 3M TRAVEL AGENCY",
+          body: clarificationNotification?.body ?? documentNotification?.body ?? messageBody,
+          actionUrl: clarificationNotification?.actionUrl ?? documentNotification?.actionUrl ?? "/mon-espace?section=messages",
           isRead: false,
         });
         notificationId = Number((notificationResult as any)[0]?.insertId || 0) || null;
@@ -6727,14 +6731,14 @@ export const adminRouter = router({
 
       let emailSent = false;
       if (input.channel !== "whatsapp") try {
-        const safeAttachUrl = input.attachmentUrl && /^https?:\/\//i.test(input.attachmentUrl) ? esc(input.attachmentUrl) : "#";
-        const attachmentHtml = input.attachmentName && input.attachmentUrl
-          ? `<p><strong>Pièce jointe :</strong> <a href="${safeAttachUrl}" target="_blank">${esc(input.attachmentName)}</a></p>`
-          : "";
+        // Le document part dans l'e-mail (fichier joint + lien absolu) : indispensable quand le dossier n'a pas encore de compte candidat.
+        const attachmentHtml = attachmentEmailHtml(input.attachmentUrl, input.attachmentName);
+        const emailAttachment = await loadAttachmentForEmail(input.attachmentUrl, input.attachmentName, input.attachmentMimeType);
         await sendGenericEmail({
           to: sourceRecord.email,
-        subject: clarification ? "Réponse à votre demande concernant une pièce justificative" : "Nouveau message concernant votre dossier 3M TRAVEL AGENCY",
-          html: `<p>Bonjour ${esc(sourceRecord.fullName)},</p><div>${messageHtml}</div>${attachmentHtml}<p>Connectez-vous à votre espace 3M TRAVEL AGENCY pour consulter votre dossier et répondre à votre conseiller.</p>`,
+          subject: clarification ? "Réponse à votre demande concernant une pièce justificative" : input.attachmentName ? `Document de votre conseiller : ${input.attachmentName}` : "Nouveau message concernant votre dossier 3M TRAVEL AGENCY",
+          html: `<p>Bonjour ${esc(sourceRecord.fullName)},</p><div>${messageHtml}</div>${attachmentHtml}<p>${candidateRecord ? "Connectez-vous à votre espace 3M TRAVEL AGENCY pour consulter votre dossier et répondre à votre conseiller." : "Répondez à cet e-mail ou contactez votre conseiller pour toute question sur votre dossier."}</p>`,
+          ...(emailAttachment ? { attachments: [emailAttachment] } : {}),
         });
         emailSent = true;
       } catch (error) {
@@ -6748,9 +6752,9 @@ export const adminRouter = router({
         actionType: "candidate_message_sent",
         entityType: "communication",
         entityId: String(candidateRecord?.id ?? "email"),
-        description: `${clarification ? `Clarification répondue pour « ${clarification.documentLabel} »` : "Message envoyé au candidat"}${input.channel === "whatsapp" ? " dans l’espace client, avec envoi par WhatsApp (sans e-mail)" : emailSent ? " par e-mail et espace client" : " dans l’espace client"}${messageHtml !== messageBody ? " avec mise en forme enrichie" : ""}${input.evisaSnapshots?.length ? ` avec instantané e‑Visa (${input.evisaSnapshots.map((item) => item.country).join(", ")})` : ""}.`,
+        description: `${clarification ? `Clarification répondue pour « ${clarification.documentLabel} »` : "Message envoyé au candidat"}${input.attachmentName ? ` avec le document « ${input.attachmentName} »` : ""}${!candidateRecord ? " (aucun compte candidat : rien n’est visible dans un espace client, e-mail uniquement)" : ""}${input.channel === "whatsapp" ? " dans l’espace client, avec envoi par WhatsApp (sans e-mail)" : emailSent ? " par e-mail et espace client" : " dans l’espace client"}${messageHtml !== messageBody ? " avec mise en forme enrichie" : ""}${input.evisaSnapshots?.length ? ` avec instantané e‑Visa (${input.evisaSnapshots.map((item) => item.country).join(", ")})` : ""}.`,
       });
-      return { success: true, emailSent, deliveredToClientSpace: Boolean(candidateRecord), clarificationRequestId: clarification?.id ?? null };
+      return { success: true, emailSent, deliveredToClientSpace: Boolean(candidateRecord), attachmentSent: Boolean(input.attachmentUrl), clarificationRequestId: clarification?.id ?? null };
     }),
 
   recordCandidate360CommunicationExport: publicProcedure
