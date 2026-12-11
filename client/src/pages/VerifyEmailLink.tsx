@@ -425,7 +425,7 @@ export default function VerifyEmailLink() {
                 >
                   <Button
                     onClick={() => navigate("/register")}
-                    className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl transition-all duration-200 hover:shadow-lg"
+                    className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-3 rounded-xl transition-all duration-200 hover:shadow-lg"
                   >
                     Créer un Nouveau Compte
                   </Button>

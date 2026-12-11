@@ -191,7 +191,7 @@ export function SimulatorExpress() {
               {/* Calculate Button */}
               <Button
                 onClick={calculateScore}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 rounded-lg"
+                className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-semibold py-3 rounded-lg"
               >
                 <TrendingUp className="w-4 h-4 mr-2" />
                 Calculer mon Indice d'Opportunité

@@ -460,7 +460,7 @@ export default function AdminAgencyDossiers() {
     <main className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800">
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg">
+      <div className="bg-[#0a2b5c] text-white shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <Button

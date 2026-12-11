@@ -113,7 +113,7 @@ export default function VerifyEmail() {
 
   if (!candidateId) {
     return (
-      <main className="min-h-screen flex items-center justify-center" style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 100%)" }}>
+      <main className="min-h-screen flex items-center justify-center bg-3m-chart">
         <div className="text-white text-center">
           <p className="text-xl mb-4">Lien invalide.</p>
           <Button onClick={() => navigate("/register")} variant="outline" className="text-white border-white">
@@ -125,8 +125,8 @@ export default function VerifyEmail() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center px-4 bg-3m-chart"
+      >
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}

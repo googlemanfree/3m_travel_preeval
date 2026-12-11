@@ -2,7 +2,7 @@ import { CORRIDOR_ROUTES } from "@shared/talentCorridor";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext";
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
@@ -21,68 +21,23 @@ export default function HeroSectionVIP({
 }: HeroSectionVIPProps) {
   const { t, language } = useLanguage();
   const heroRef = useRef<HTMLElement | null>(null);
-  const backgroundRef = useRef<HTMLImageElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
   // Économie de données : la photo légère du téléphone sert aussi sur grand écran.
   const { dataSaver } = useAnimationPreferences();
 
-  useEffect(() => {
-    const hero = heroRef.current;
-    const background = backgroundRef.current;
-    if (!hero || !background || typeof window === "undefined") return;
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-
-    const updateParallax = () => {
-      frame = 0;
-      const rect = hero.getBoundingClientRect();
-      const viewportCenter = window.innerHeight / 2;
-      const heroCenter = rect.top + rect.height / 2;
-      const progress = Math.max(
-        -1,
-        Math.min(1, (viewportCenter - heroCenter) / (window.innerHeight + rect.height)),
-      );
-      const strength = window.innerWidth < 768 ? 10 : 24;
-
-      background.style.transform = reduceMotion.matches
-        ? "scale(1.04)"
-        : `translate3d(0, ${progress * strength}px, 0) scale(1.08)`;
-    };
-
-    const requestUpdate = () => {
-      if (frame === 0) frame = window.requestAnimationFrame(updateParallax);
-    };
-
-    const handleMotionPreference = () => requestUpdate();
-    reduceMotion.addEventListener?.("change", handleMotionPreference);
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", requestUpdate, { passive: true });
-    requestUpdate();
-
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      reduceMotion.removeEventListener?.("change", handleMotionPreference);
-      window.removeEventListener("scroll", requestUpdate);
-      window.removeEventListener("resize", requestUpdate);
-    };
-  }, []);
-
   const fadeIn = {
     hidden: {
       opacity: prefersReducedMotion ? 1 : 0,
-      y: prefersReducedMotion ? 0 : 16,
-      scale: prefersReducedMotion ? 1 : 0.98,
+      y: prefersReducedMotion ? 0 : 8,
     },
     visible: (i = 0) => ({
       opacity: 1,
       y: 0,
-      scale: 1,
       transition: prefersReducedMotion
         ? { duration: 0 }
         : {
-            duration: 0.34,
-            delay: 0.06 + i * 0.08,
+            duration: 0.3,
+            delay: 0.04 + i * 0.05,
             ease: [0.22, 1, 0.36, 1] as const,
           },
     }),
@@ -122,22 +77,21 @@ export default function HeroSectionVIP({
               "Voyageurs préparant un projet de mobilité internationale avec 3M TRAVEL AGENCY",
               "Travellers preparing an international mobility project with 3M TRAVEL AGENCY",
             )}
-            ref={backgroundRef}
             loading="eager"
             decoding="async"
             fetchPriority="high"
-            className="absolute -inset-[4%] h-[108%] w-[108%] object-cover object-[50%_38%] opacity-100 brightness-[1.12] contrast-[1.04] saturate-[1.12] will-change-transform sm:object-center"
-            style={{ transform: "translate3d(0, 0, 0) scale(1.08)" }}
+            className="absolute inset-0 h-full w-full object-cover object-[50%_38%] opacity-100 brightness-[1.08] contrast-[1.03] sm:object-center"
             data-testid="hero-background-image"
           />
         </picture>
         {/* Voile discret : la photo reste dominante ; le texte garde un contraste lisible. */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#07162c]/28 via-[#0a1d3a]/18 to-[#07162c]/55" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,22,44,.42)_0%,rgba(7,22,44,.18)_50%,transparent_82%)]" />
-        <div className="fx-aurora" aria-hidden="true" data-testid="hero-aurora" />
+        {/* Pied du hero : un trajet pointillé doré (signature « itinéraire » de 3M), statique et décoratif. */}
+        <div className="absolute inset-x-0 bottom-0 h-px bg-[repeating-linear-gradient(90deg,rgba(226,194,122,0.7)_0_8px,transparent_8px_14px)]" aria-hidden="true" />
       </div>
 
-      <div className="group relative z-10 mx-auto w-full max-w-5xl px-4 pb-14 pt-4 text-white sm:px-10 sm:pb-16 sm:pt-6 md:px-14">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-14 pt-4 text-white sm:px-10 sm:pb-16 sm:pt-6 md:px-14">
         <motion.div
           initial="hidden"
           animate="visible"
@@ -145,7 +99,7 @@ export default function HeroSectionVIP({
           custom={0}
           className="mb-4 flex justify-center sm:mb-5"
         >
-          <div className="fx-float h-[6.5rem] w-[6.5rem] overflow-hidden rounded-full border-[3px] border-amber-200/80 bg-white shadow-[0_16px_48px_rgba(0,0,0,0.5)] ring-2 ring-white/40 transition-transform duration-200 ease-out group-hover:scale-[1.04] group-hover:rotate-1 motion-reduce:transition-none sm:h-[7.5rem] sm:w-[7.5rem] md:h-[8.5rem] md:w-[8.5rem] lg:h-[9.5rem] lg:w-[9.5rem]">
+          <div className="h-[6.5rem] w-[6.5rem] overflow-hidden rounded-full border-[3px] border-amber-200/80 bg-white shadow-[0_10px_30px_rgba(0,0,0,0.4)] sm:h-[7.5rem] sm:w-[7.5rem] md:h-[8.5rem] md:w-[8.5rem] lg:h-[9.5rem] lg:w-[9.5rem]">
             <img
               src={logoUrl}
               srcSet="/logo-3m.webp 480w, /logo-3m-hd.webp 1024w"
@@ -217,13 +171,9 @@ export default function HeroSectionVIP({
             <a
               href="/#evaluation-multi"
               aria-label={t("Évaluer mon projet gratuitement", "Evaluate my project for free")}
-              data-testid="hero-eval-cta" data-magnetic
-              className={`group/cta relative ${heroButtonSize} flex w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 px-6 py-4 text-center font-bold uppercase tracking-wide text-white shadow-lg shadow-orange-950/20 transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] hover:from-orange-300 hover:via-orange-500 hover:to-amber-400 hover:shadow-[0_14px_32px_-10px_rgba(249,115,22,0.5)] hover:ring-2 hover:ring-orange-200/70 focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2 active:scale-[0.98] motion-reduce:transition-none sm:w-auto`}
+              data-testid="hero-eval-cta"
+              className={`relative ${heroButtonSize} flex w-full items-center justify-center rounded-xl bg-orange-700 px-6 py-4 text-center font-bold uppercase tracking-wide text-white shadow-md shadow-black/20 transition-[transform,background-color] duration-150 ease-out hover:-translate-y-px hover:bg-orange-800 focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2 active:translate-y-0 motion-reduce:transition-none sm:w-auto`}
             >
-              <span
-                className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-500 ease-out group-hover/cta:translate-x-full motion-reduce:transition-none"
-                aria-hidden="true"
-              />
               <span className="relative z-10 text-sm sm:text-base">
                 {t(INTERNATIONAL_BRAND.cta.evaluate.fr, INTERNATIONAL_BRAND.cta.evaluate.en)}
               </span>
@@ -237,8 +187,7 @@ export default function HeroSectionVIP({
           <Button
             asChild
             variant="outline"
-            data-magnetic
-            className={`group/cta relative ${heroButtonSize} flex items-center justify-center overflow-hidden rounded-xl border border-slate-300 bg-white px-6 py-4 text-center font-bold uppercase tracking-wide text-slate-900 shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] hover:border-slate-400 hover:bg-slate-50 hover:ring-2 hover:ring-slate-200 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 active:scale-[0.98] motion-reduce:transition-none`}
+            className={`relative ${heroButtonSize} flex items-center justify-center rounded-xl border border-white bg-white px-6 py-4 text-center font-bold uppercase tracking-wide text-slate-900 shadow-sm transition-[transform,background-color] duration-150 ease-out hover:-translate-y-px hover:bg-[#faf8f3] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 active:translate-y-0 motion-reduce:transition-none`}
           >
             <a href={advisorWhatsApp} target="_blank" rel="noopener noreferrer">
               <span className="relative z-10 text-sm sm:text-base">
@@ -301,7 +250,7 @@ export default function HeroSectionVIP({
       >
         <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{t("Découvrir", "Discover")}</span>
         <ChevronDown
-          className="h-5 w-5 animate-bounce motion-reduce:animate-none"
+          className="scroll-cue-nudge h-5 w-5"
           aria-hidden="true"
         />
       </motion.a>

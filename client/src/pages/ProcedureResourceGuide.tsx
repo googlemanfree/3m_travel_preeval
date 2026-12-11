@@ -234,7 +234,7 @@ export default function ProcedureResourceGuide() {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#eef4ff_0%,#f8fafc_28%,#ffffff_100%)] text-slate-900">
-      <header className="bg-gradient-to-br from-[#0b1f4d] via-[#153a8a] to-[#1d4ed8] px-4 py-14 text-white md:py-20">
+      <header className="bg-3m-chart px-4 py-14 text-white md:py-20">
         <div className="mx-auto max-w-6xl">
           <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur">
             <BookOpen className="h-4 w-4" aria-hidden="true" />

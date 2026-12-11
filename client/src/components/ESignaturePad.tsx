@@ -119,7 +119,7 @@ export default function ESignaturePad({
         <button
           onClick={submitSignature}
           disabled={!hasSignature}
-          className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 px-6 py-3 bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           ✅ Valider la Signature
         </button>

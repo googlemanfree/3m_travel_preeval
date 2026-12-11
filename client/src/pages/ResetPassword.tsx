@@ -82,8 +82,8 @@ export default function ResetPassword() {
 
   if (!token) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 100%)" }}>
+      <main className="min-h-screen flex items-center justify-center px-4 bg-3m-chart"
+        >
         <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center">
           <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Lien invalide</h1>
@@ -99,8 +99,8 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center px-4 bg-3m-chart"
+      >
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}

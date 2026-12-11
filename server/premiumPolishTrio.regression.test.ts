@@ -55,6 +55,6 @@ describe("premium polish trio — navbar, pages secondaires, motion", () => {
     expect(hero).toContain("text-white drop-shadow-");
     expect(hero).not.toContain("bg-[#f5f5f5]");
     expect(hero).toContain("variants={fadeIn}");
-    expect(hero).toContain("from-orange-400");
+    expect(hero).toContain("bg-orange-700");
   });
 });

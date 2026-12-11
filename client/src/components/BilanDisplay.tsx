@@ -224,7 +224,7 @@ export function BilanDisplay({
           <div className="border-t pt-4 mt-4">
             <Button
               onClick={onActionClick}
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+              className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white"
               size="lg"
             >
               <MessageSquare className="w-4 h-4 mr-2" />

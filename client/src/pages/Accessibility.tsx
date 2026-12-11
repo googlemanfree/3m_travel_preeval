@@ -19,7 +19,7 @@ export default function Accessibility() {
 
   return (
     <main className="min-h-screen bg-gray-50 pb-16">
-      <section className="bg-gradient-to-r from-blue-600 to-indigo-600 py-12 text-white">
+      <section className="bg-[#0a2b5c] py-12 text-white">
         <div className="container px-4">
           <h1 className="text-4xl font-bold">{t("Accessibilité & confort", "Accessibility & comfort")}</h1>
           <p className="mt-2 text-blue-100">{t("Notre engagement pour un site utilisable, inclusif et modulable par tous.", "Our commitment to a usable, inclusive and adaptable website for everyone.")}</p>

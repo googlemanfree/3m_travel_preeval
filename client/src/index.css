@@ -60,6 +60,9 @@
   --brand-sky:    #9bbce5;
   --brand-light:  #f3f7fd;
   --brand-gold:   #d5a84b;
+  --brand-paper:  #faf8f3; /* papier ivoire : fond des pages publiques */
+  /* Graticule + trajet pointillé (deux escales), pour les bandeaux sombres .bg-3m-chart. */
+  --brand-chart-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1040 620'%3E%3Cg fill='none' stroke='%23d5a84b' stroke-opacity='.13' stroke-width='1.2'%3E%3Ccircle cx='520' cy='560' r='500'/%3E%3Cellipse cx='520' cy='560' rx='100' ry='500'/%3E%3Cellipse cx='520' cy='560' rx='225' ry='500'/%3E%3Cellipse cx='520' cy='560' rx='350' ry='500'/%3E%3Cellipse cx='520' cy='560' rx='450' ry='500'/%3E%3Cpath d='M520 60V1060'/%3E%3Cellipse cx='520' cy='431' rx='483' ry='77'/%3E%3Cellipse cx='520' cy='295' rx='424' ry='68'/%3E%3Cellipse cx='520' cy='177' rx='321' ry='51'/%3E%3Cellipse cx='520' cy='96' rx='187' ry='30'/%3E%3Cpath d='M20 560H1020'/%3E%3C/g%3E%3Cpath d='M250 470Q470 120 760 330' fill='none' stroke='%23e2c27a' stroke-opacity='.4' stroke-width='2' stroke-dasharray='7 9' stroke-linecap='round'/%3E%3Ccircle cx='250' cy='470' r='5' fill='%23e2c27a' fill-opacity='.6'/%3E%3Ccircle cx='760' cy='330' r='5' fill='none' stroke='%23e2c27a' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E");
 
   --primary: #0a2b5c;
   --primary-foreground: #ffffff;
@@ -228,34 +231,50 @@
     scroll-padding-inline: 1rem;
   }
 
+  /* Identité 3M : surfaces pleines, filets fins, ombres courtes. Pas de dégradés « vitrine » ni de halos. */
   .premium-surface {
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(243, 247, 253, 0.94));
-    box-shadow: 0 22px 55px -34px rgba(6, 26, 54, 0.42), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+    border: 1px solid rgba(16, 35, 63, 0.1);
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05), 0 8px 24px -18px rgba(6, 26, 54, 0.28);
   }
 
   .premium-action {
-    background: linear-gradient(135deg, #0a2b5c 0%, #165dff 72%, #2b73ff 100%);
-    box-shadow: 0 12px 26px -16px rgba(10, 43, 92, 0.72);
+    background: #0a2b5c;
+    box-shadow: 0 1px 2px rgba(6, 26, 54, 0.18);
   }
 
   .premium-action:hover {
-    background: linear-gradient(135deg, #061a36 0%, #0f4fd0 72%, #165dff 100%);
+    background: #061a36;
   }
 
+  /* Filet de titre = petit tracé d'itinéraire : un point de départ et un trait pointillé (plus de barre dorée en dégradé). */
   .premium-gold-rule {
-    height: 3px;
-    width: 4.25rem;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #c39231, #efd38a);
+    height: 6px;
+    width: 4.75rem;
+    border-radius: 0;
+    background:
+      radial-gradient(circle, #b8892c 0 2.5px, transparent 3px) 0 50% / 6px 6px no-repeat,
+      repeating-linear-gradient(90deg, #b8892c 0 8px, transparent 8px 13px) 11px 50% / calc(100% - 11px) 2px no-repeat;
   }
 
+  /* Fond de page : papier ivoire uni (carnet de voyage), au lieu des lueurs bleues et dorées. */
   .premium-page-shell {
-    background:
-      radial-gradient(circle at 8% 0%, rgba(213, 168, 75, 0.08), transparent 26rem),
-      radial-gradient(circle at 94% 8%, rgba(22, 93, 255, 0.08), transparent 30rem),
-      linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(255, 255, 255, 0.98) 42%, rgba(241, 245, 249, 0.9)),
-      var(--background);
+    background: var(--brand-paper, #faf8f3);
+  }
+
+  /* Bandeau sombre de marque : bleu nuit plein + graticule (méridiens et parallèles) et un trajet pointillé entre deux escales.
+     Image vectorielle statique en ligne (< 1 Ko), aucune animation, aucune requête réseau. */
+  .bg-3m-chart {
+    background-color: #071a36;
+    background-image: var(--brand-chart-lines);
+    background-repeat: no-repeat;
+    background-position: right -6rem bottom -3rem;
+    background-size: min(62rem, 160%) auto;
+  }
+
+  /* Variante claire : papier ivoire, graticule très pâle en coin (sections de contenu). */
+  .bg-3m-paper {
+    background-color: var(--brand-paper, #faf8f3);
   }
 
   .premium-brand-mark {
@@ -1227,7 +1246,7 @@ html.text-size-xlarge {
   .secondary-page-surface {
     min-width: 0;
     overflow-x: clip;
-    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 46%, #f3f7fd 100%);
+    background: var(--brand-paper, #faf8f3);
     color: #10233f;
   }
 
@@ -1592,24 +1611,24 @@ html.high-contrast .btn-submit { color: #ffffff !important; background: #082b5c 
 @media (prefers-reduced-motion: no-preference) {
   [data-sr="hidden"] {
     opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.992);
+    transform: translate3d(0, 12px, 0);
   }
 
   [data-sr="shown"] {
     opacity: 1;
     transform: none;
     transition:
-      opacity calc(640ms * var(--motion-scale, 1)) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) var(--sr-delay, 0ms),
-      transform calc(760ms * var(--motion-scale, 1)) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) var(--sr-delay, 0ms);
+      opacity calc(420ms * var(--motion-scale, 1)) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) var(--sr-delay, 0ms),
+      transform calc(480ms * var(--motion-scale, 1)) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) var(--sr-delay, 0ms);
   }
 
   /* Titre de page : léger glissement (transform seule, jamais d'opacité : le LCP n'est pas retardé). */
   .page-transition-shell h1 {
-    animation: sr-rise-soft calc(720ms * var(--motion-scale, 1)) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+    animation: sr-rise-soft calc(480ms * var(--motion-scale, 1)) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
   }
 
   @keyframes sr-rise-soft {
-    from { transform: translate3d(0, 12px, 0); }
+    from { transform: translate3d(0, 8px, 0); }
     to { transform: none; }
   }
 
@@ -1643,106 +1662,21 @@ html.high-contrast .btn-submit { color: #ffffff !important; background: #082b5c 
   }
 }
 
-/* ── Mouvement premium : aurore lumineuse, logo flottant, halo au curseur, sortie du hero ───────────────────────
-   Transform / opacité uniquement (composités par le GPU) ; rien n'est caché : sans ces règles la page est complète. */
+/* ── Mouvement : volontairement peu de choses ─────────────────────────────────────────────────────────────────
+   Retirés (décembre 2026) parce qu'ils signent les sites « générés » : lueurs qui dérivent derrière le hero, logo qui flotte,
+   halo qui suit le curseur, boutons « magnétiques », reflet qui balaie les boutons, parallaxe et fondu du hero au défilement.
+   Ce qui reste : apparition courte au défilement, filets qui se tracent une fois, retours de survol et d'appui. */
 @media (prefers-reduced-motion: no-preference) {
-  .fx-aurora {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
+  /* Indice de défilement du hero : deux petites relances après l'arrivée, puis immobile (jamais en boucle). */
+  .scroll-cue-nudge {
+    animation: scroll-cue-nudge 1.4s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 1.6s 2 both;
   }
-  .fx-aurora::before,
-  .fx-aurora::after {
-    content: "";
-    position: absolute;
-    width: 46vmax;
-    height: 46vmax;
-    border-radius: 50%;
-    will-change: transform;
-  }
-  .fx-aurora::before {
-    left: -14vmax;
-    top: -18vmax;
-    background: radial-gradient(circle, rgba(239, 211, 138, 0.2), transparent 62%);
-    animation: fx-drift-a 24s ease-in-out infinite alternate;
-  }
-  .fx-aurora::after {
-    right: -16vmax;
-    bottom: -20vmax;
-    background: radial-gradient(circle, rgba(43, 115, 255, 0.28), transparent 62%);
-    animation: fx-drift-b 30s ease-in-out infinite alternate;
-  }
-  @keyframes fx-drift-a {
-    to { transform: translate3d(16vmax, 10vmax, 0) scale(1.16); }
-  }
-  @keyframes fx-drift-b {
-    to { transform: translate3d(-18vmax, -8vmax, 0) scale(1.12); }
-  }
-
-  .fx-float {
-    animation: fx-float 7s ease-in-out infinite;
-  }
-  @keyframes fx-float {
+  @keyframes scroll-cue-nudge {
     0%, 100% { translate: 0 0; }
-    50% { translate: 0 -8px; }
-  }
-
-  /* Sur petit écran, une seule lueur : moins de surface à peindre. */
-  @media (max-width: 767px) {
-    .fx-aurora::after { display: none; }
-  }
-
-  @supports (animation-timeline: view()) {
-    /* Le contenu du hero s'éloigne et s'estompe légèrement quand on le quitte (jamais en dessous de 40 % d'opacité). */
-    [data-testid="home-hero"] > .group {
-      animation: hero-exit linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 85%;
-    }
-    @keyframes hero-exit {
-      to { transform: translate3d(0, -44px, 0) scale(0.985); opacity: 0.4; }
-    }
+    40% { translate: 0 5px; }
   }
 }
-
-/* Halo doré qui suit le curseur (valeurs --mx / --my posées par lib/pointerEffects.ts) : souris et stylet seulement. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .secondary-page-surface .premium-surface:not([class*="absolute"]):not([class*="fixed"]):not([class*="sticky"]),
-  .secondary-page-surface [data-spotlight]:not([class*="absolute"]):not([class*="fixed"]):not([class*="sticky"]) {
-    position: relative;
-  }
-  .secondary-page-surface .premium-surface::after,
-  .secondary-page-surface [data-spotlight]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 260ms ease;
-    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(213, 168, 75, 0.15), transparent 70%);
-  }
-  .secondary-page-surface .premium-surface:hover::after,
-  .secondary-page-surface [data-spotlight]:hover::after {
-    opacity: 1;
-  }
-}
-
-html.high-contrast .premium-surface::after,
-html.high-contrast [data-spotlight]::after,
-html.motion-disabled .premium-surface::after,
-html.motion-disabled [data-spotlight]::after,
-html.motion-disabled .fx-aurora {
-  display: none !important;
-}
-html.motion-disabled .fx-float,
-html.motion-disabled [data-testid="home-hero"] > .group {
-  animation: none !important;
-  translate: none !important;
-  transform: none !important;
-  opacity: 1 !important;
-}
+html.motion-disabled .scroll-cue-nudge { animation: none !important; }
 
 html.motion-disabled .premium-gold-rule,
 html.motion-disabled .premium-action:active {
@@ -1819,9 +1753,9 @@ html.motion-disabled .page-transition-shell h1 {
 
   .secondary-page-surface a[href][class*="rounded-2xl"][class*="border"]:hover,
   .secondary-page-surface article[class*="rounded-2xl"][class*="border"]:hover {
-    transform: translateY(-4px);
-    border-color: rgba(213, 168, 75, 0.5);
-    box-shadow: 0 26px 54px -30px rgba(6, 26, 54, 0.5);
+    transform: translateY(-2px);
+    border-color: rgba(184, 137, 44, 0.55);
+    box-shadow: 0 14px 30px -22px rgba(6, 26, 54, 0.45);
   }
 
   /* Les images d'une carte se rapprochent doucement, sans déborder (le cadre reste fixe). */
@@ -1832,7 +1766,7 @@ html.motion-disabled .page-transition-shell h1 {
 
   .secondary-page-surface a[href][class*="rounded-2xl"][class*="overflow-hidden"]:hover img,
   .secondary-page-surface article[class*="rounded-2xl"][class*="overflow-hidden"]:hover img {
-    transform: scale(1.045);
+    transform: scale(1.025);
   }
 }
 
@@ -1890,8 +1824,9 @@ html.motion-disabled .live-marquee__track { animation: none !important; }
   .live-marquee__group[aria-hidden="true"] { display: none; }
 }
 
-/* Traits de liaison entre les étapes du parcours (accueil, 5 colonnes seulement) : un filet relie chaque pastille numérotée à la suivante,
-   et un reflet doré y circule (mouvement seulement si les animations ne sont pas réduites). Décoratif : pseudo-élément, aucun texte. */
+/* Traits de liaison entre les étapes du parcours (accueil, 5 colonnes seulement) : un trajet pointillé relie chaque pastille numérotée
+   à la suivante, comme un itinéraire sur une carte. Il se trace une fois à l'entrée dans l'écran (navigateurs avec animation-timeline),
+   jamais en boucle. Décoratif : pseudo-élément, aucun texte. */
 @media (min-width: 1024px) {
   .journey-connectors > li { position: relative; }
   .journey-connectors > li:not(:last-child)::after {
@@ -1902,27 +1837,25 @@ html.motion-disabled .live-marquee__track { animation: none !important; }
     left: 2.75rem;
     width: calc(100% - 2.75rem + 0.75rem + 1rem);
     height: 2px;
-    border-radius: 2px;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(67, 56, 202, 0.28) 0%, rgba(213, 168, 75, 0.85) 50%, rgba(67, 56, 202, 0.28) 100%);
-    background-size: 100% 100%;
+    transform-origin: left center;
+    background: repeating-linear-gradient(90deg, rgba(184, 137, 44, 0.75) 0 6px, transparent 6px 11px);
   }
 }
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .journey-connectors > li:not(:last-child)::after {
-    background: linear-gradient(90deg, rgba(67, 56, 202, 0.28) 0%, rgba(67, 56, 202, 0.28) 38%, rgba(213, 168, 75, 0.95) 50%, rgba(67, 56, 202, 0.28) 62%, rgba(67, 56, 202, 0.28) 100%);
-    background-size: 300% 100%;
-    animation: journey-glow 4.8s linear infinite;
+  @supports (animation-timeline: view()) {
+    .journey-connectors > li:not(:last-child)::after {
+      animation: journey-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% entry 90%;
+    }
   }
-  .journey-connectors > li:nth-child(2)::after { animation-delay: 0.6s; }
-  .journey-connectors > li:nth-child(3)::after { animation-delay: 1.2s; }
-  .journey-connectors > li:nth-child(4)::after { animation-delay: 1.8s; }
 }
-@keyframes journey-glow {
-  from { background-position: 100% 0; }
-  to { background-position: 0 0; }
+@keyframes journey-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
-html.motion-disabled .journey-connectors > li::after { animation: none !important; }
+html.motion-disabled .journey-connectors > li::after { animation: none !important; transform: none !important; }
 @media print { .journey-connectors > li::after { display: none; } }
 
 /* ── En-tête qui se resserre au défilement + retour au toucher sur les cartes ─────────────────────────────────────

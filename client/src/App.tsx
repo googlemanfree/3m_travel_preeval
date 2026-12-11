@@ -185,7 +185,6 @@ import NavigationProgress from "./components/NavigationProgress";
 import ScrollRevealManager from "./components/ScrollRevealManager";
 import DomTranslationBridge from "./i18n/DomTranslationBridge";
 import ReadingProgress from "./components/ReadingProgress";
-import PremiumPointerEffects from "./components/PremiumPointerEffects";
 import MotionPreferenceBridge from "./components/MotionPreferenceBridge";
 import PwaStatusNotice from "./components/PwaStatusNotice";
 import ApiConnectionFallback from "./components/ApiConnectionFallback";
@@ -827,7 +826,6 @@ function AppShell() {
                       <ScrollRevealManager />
                       <DomTranslationBridge />
                       <ReadingProgress />
-                      <PremiumPointerEffects />
                       <Navbar />
                       {/* Contenu des pages avec transition douce entre les routes */}
                       <div id={MAIN_CONTENT_ID} tabIndex={-1} className={`app-content outline-none flex min-w-0 flex-1 flex-col ${!location.startsWith("/admin") ? "secondary-page-surface" : ""}`}>
