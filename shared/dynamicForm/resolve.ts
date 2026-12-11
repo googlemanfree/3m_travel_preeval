@@ -182,6 +182,13 @@ export function resolveDynamicForm(context: DynamicFormContext): ResolvedForm {
   };
 }
 
+/**
+ * Présentation de la liste « Pièces à préparer pour ce parcours ». Une seule phrase (un seul nœud de texte à l'affichage) pour que
+ * la traduction anglaise par dictionnaire la reconnaisse entière.
+ */
+export const documentsHintIntro = (domainLabel: string | null): string =>
+  `Repères généraux, adaptés à votre visa ou programme${domainLabel ? ` et à votre domaine (${domainLabel})` : ""}. La liste définitive est confirmée par un conseiller à partir de la source officielle du pays.`;
+
 // ───────────── Valeurs, validation, enregistrement ─────────────
 
 export function visibleSections(form: ResolvedForm, values: FormValues): DynamicSection[] {
