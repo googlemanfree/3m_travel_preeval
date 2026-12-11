@@ -3,7 +3,7 @@ import { index, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "dri
 export const adminTextTemplates = mysqlTable("admin_text_templates", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 120 }).notNull(),
-  scope: mysqlEnum("scope", ["candidate_message", "evaluation_message", "general"]).notNull().default("general"),
+  scope: mysqlEnum("scope", ["candidate_message", "evaluation_message", "general", "employer_message", "university_message"]).notNull().default("general"),
   language: mysqlEnum("language", ["fr", "en"]).notNull().default("fr"),
   contentHtml: text("contentHtml").notNull(),
   contentText: text("contentText").notNull(),
@@ -23,7 +23,7 @@ export const adminTextTemplateAuditEvents = mysqlTable("admin_text_template_audi
   id: int("id").autoincrement().primaryKey(),
   templateId: int("templateId").notNull(),
   templateName: varchar("templateName", { length: 120 }).notNull(),
-  scope: mysqlEnum("scope", ["candidate_message", "evaluation_message", "general"]).notNull(),
+  scope: mysqlEnum("scope", ["candidate_message", "evaluation_message", "general", "employer_message", "university_message"]).notNull(),
   language: mysqlEnum("language", ["fr", "en"]).notNull(),
   action: mysqlEnum("action", ["created", "updated", "deleted"]).notNull(),
   actorAdminId: int("actorAdminId").notNull(),
