@@ -59,10 +59,10 @@ import {
   publishAgencyDocumentsToCase,
 } from "../services/publishAgencyDocumentsToCase";
 import { publishCandidateFilesToCase } from "../services/publishCandidateFilesToCase";
-import {
-  notifyDossierCreatedWhatsApp,
-  notifyProcedureStageWhatsApp,
-} from "../services/clientWhatsAppNotify";
+import { notifyDossierCreatedWhatsApp } from "../services/clientWhatsAppNotify";
+import { sendStageChangeWhatsApp } from "../services/stageWhatsApp";
+import { buildProcedureStageWhatsApp } from "../whatsappService";
+import { STAGE_WHATSAPP_SKIP_LABELS } from "../../shared/stageWhatsAppPolicy";
 import { ensureAgencyClientAccess } from "../services/ensureAgencyClientAccess";
 import { buildCandidateSpaceAccessUrl } from "../services/candidateAccessLink";
 import { attachSiblingProcedures, procedureLabelForDossier, retainSiblingGroupsInFilteredList } from "../../shared/clientMultiDossier";
@@ -2594,6 +2594,7 @@ export const adminRouter = router({
 
         // Envoyer une notification email + WhatsApp au client si demandé : même statut et même « étape N sur M » que son espace client.
         let whatsappSent = false;
+        let whatsappSkipReason: string | null = input.notifyClient ? null : "non_demande";
         if (input.notifyClient && candidateEmail) {
           try {
             const internalStatus = (source === "online" ? ADMIN_STAGE_TO_ONLINE_STATUS : ADMIN_STAGE_TO_AGENCY_STATUS)[input.newStatus];
@@ -2629,17 +2630,23 @@ export const adminRouter = router({
                 ? `Étape ${progress.stepNumber} sur ${progress.stepCount} : ${progress.stepLabel}`
                 : `Étape ${progress.stepNumber} sur ${progress.stepCount}`)
               : progress.statusLabel;
-            const whatsapp = await notifyProcedureStageWhatsApp({
+            // Préférences du candidat (refus, heures de silence), Twilio optionnel et pas de doublon : voir shared/stageWhatsAppPolicy.ts.
+            const whatsapp = await sendStageChangeWhatsApp(db, {
+              dossierRef: folderCode,
+              stage: input.newStatus,
+              candidateEmail,
               phone,
-              candidateName,
-              dossierNumber: folderCode,
-              stageLabel: statusLabels[input.newStatus] || input.newStatus,
-              stepLabel,
+              notifyRequested: true,
+              triggeredBy: admin.email,
+              message: buildProcedureStageWhatsApp({
+                candidateName,
+                dossierNumber: folderCode,
+                stageLabel: statusLabels[input.newStatus] || input.newStatus,
+                stepLabel,
+              }),
             });
             whatsappSent = whatsapp.sent;
-            if (whatsapp.attempted && !whatsapp.sent) {
-              console.warn("[Admin Update Status] WhatsApp:", whatsapp.error);
-            }
+            whatsappSkipReason = whatsapp.reason;
           } catch (whatsappErr) {
             console.error("[Admin Update Status] WhatsApp notification failed:", whatsappErr);
           }
@@ -2650,6 +2657,8 @@ export const adminRouter = router({
           message: `Statut mis à jour : ${statusLabels[input.newStatus]}`,
           notificationSent: input.notifyClient,
           whatsappSent,
+          whatsappSkipReason,
+          whatsappSkipLabel: whatsappSkipReason && whatsappSkipReason !== "non_demande" ? (STAGE_WHATSAPP_SKIP_LABELS as Record<string, string>)[whatsappSkipReason] ?? "envoi WhatsApp non abouti" : null,
         };
       } catch (err) {
         if (err instanceof TRPCError) throw err;
@@ -2689,6 +2698,7 @@ export const adminRouter = router({
       let candidateName = "";
       let dossierNumber = "";
       let rollbackContext: { destination: string | null; visaType: string | null; paymentConfirmed: boolean } = { destination: null, visaType: null, paymentConfirmed: false };
+      let rollbackPhone: string | null = null;
 
       if (reference.source === "online") {
         const [application] = await db.select().from(applications).where(eq(applications.id, reference.id)).limit(1);
@@ -2709,6 +2719,7 @@ export const adminRouter = router({
         candidateName = application.fullName;
         dossierNumber = application.dossierNumber;
         rollbackContext = { destination: application.destination, visaType: application.visaType, paymentConfirmed: application.paymentStatus === "SUCCESS" };
+        rollbackPhone = application.whatsappNumber || null;
       } else {
         const [dossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1);
         if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier agence introuvable" });
@@ -2728,6 +2739,7 @@ export const adminRouter = router({
         candidateName = dossier.fullName;
         dossierNumber = `3M-AGN-${reference.id.toString().padStart(4, "0")}`;
         rollbackContext = { destination: dossier.destination, visaType: dossier.visaType, paymentConfirmed: dossier.initialPaymentStatus === "paid" };
+        rollbackPhone = dossier.phone || null;
       }
 
       await db.insert(adminActivityLogs).values({
@@ -2754,7 +2766,26 @@ export const adminRouter = router({
         }
       }
 
-      return { success: true, previousStatus, previousStatusLabel: labels[previousStatus], notificationSent };
+      // Correction d'étape : WhatsApp selon les mêmes règles que l'avancement (préférences, heures de silence, Twilio optionnel).
+      let whatsappSent = false;
+      if (input.notifyClient && candidateEmail) {
+        if (!rollbackPhone) {
+          const [candidateRow] = await db.select({ phone: candidates.phone }).from(candidates).where(sql`LOWER(TRIM(${candidates.email})) = LOWER(TRIM(${candidateEmail}))`).limit(1);
+          rollbackPhone = candidateRow?.phone || null;
+        }
+        const whatsapp = await sendStageChangeWhatsApp(db, {
+          dossierRef: dossierNumber,
+          stage: `correction:${previousStatus}`,
+          candidateEmail,
+          phone: rollbackPhone,
+          notifyRequested: true,
+          triggeredBy: admin.email,
+          message: `Bonjour ${candidateName},\n\nUne correction a été appliquée au suivi de votre dossier *${dossierNumber}*.\n✅ *Statut :* ${labels[previousStatus]}\n\nDétails dans votre espace : https://www.3mtravelagency.com/mon-espace\n\n3M TRAVEL AGENCY`,
+        });
+        whatsappSent = whatsapp.sent;
+      }
+
+      return { success: true, previousStatus, previousStatusLabel: labels[previousStatus], notificationSent, whatsappSent };
     }),
 
   /**

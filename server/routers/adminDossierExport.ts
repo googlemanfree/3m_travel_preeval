@@ -1,6 +1,9 @@
 import type { Express, Request, Response } from "express";
 import { TRPCError } from "@trpc/server";
 import { requireValidAdminSession } from "./adminAuth";
+import { getDb } from "../db";
+import { getAdminTeamRole } from "../services/adminTeamRolesStore";
+import { permissionDeniedMessage, roleHasPermission } from "../../shared/adminTeamRoles";
 import { createCvDraftLimiter } from "./cvDraft";
 import { buildDossierExport } from "../services/dossierExport";
 import { getRequestIp, recordAdminAudit } from "../services/adminAudit";
@@ -35,6 +38,18 @@ export function registerAdminDossierExportRoute(app: Express, deps: { build?: ty
       const code = error instanceof TRPCError ? error.code : "UNAUTHORIZED";
       res.status(code === "FORBIDDEN" ? 403 : 401).json({ error: "Session administrateur invalide ou expirée." });
       return;
+    }
+
+    // Rôle d'équipe : l'export ZIP demande la permission « data.export ». Compte sans rôle : inchangé ; le super administrateur
+    // n'a jamais de ligne de rôle (attribution refusée par adminTeamRoles.setRole), il garde donc tous ses accès.
+    if (typeof admin.id === "number") {
+      const db = await getDb();
+      const role = db ? await getAdminTeamRole(db, admin.id).catch(() => null) : null;
+      if (role && !roleHasPermission(role, "data.export")) {
+        await recordAdminAudit({ adminAccountId: admin.id, adminEmail: admin.email, action: "permission_denied", category: "security", outcome: "failure", details: { procedure: "dossier-export", permission: "data.export", teamRole: role }, ipAddress: getRequestIp({ req } as any) });
+        res.status(403).json({ error: permissionDeniedMessage("data.export", role) });
+        return;
+      }
     }
 
     const candidateId = Number((req.body ?? {}).candidateId);

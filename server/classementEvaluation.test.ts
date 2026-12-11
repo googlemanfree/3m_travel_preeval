@@ -22,7 +22,7 @@ describe("liste des candidats : classement rapide par CV et par évaluation", ()
   });
   it("le choix part au serveur et relance la liste", () => {
     expect(client).toContain("evaluationStatus: evaluationFilter,");
-    expect(client).toMatch(/cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, sortBy, page, pageSize\]\);/);
+    expect(client).toMatch(/cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, ageFilter, idleFilter, sortBy, page, pageSize\]\);/);
   });
   it("chaque ligne indique « Évalué » ou « Non évalué »", () => {
     expect(client).toContain('data-testid="evaluation-badge"');

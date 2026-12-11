@@ -1,6 +1,8 @@
 import { and, desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { AGE_FILTERS, IDLE_FILTERS } from "../../shared/adminListAge";
+import { NEXT_ACTION_KEYS } from "../../shared/candidateListMeta";
 import { adminSavedViews } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { publicProcedure, router } from "../_core/trpc";
@@ -17,6 +19,12 @@ const savedViewStateSchema = z.object({
   pageSize: z.union([z.literal(10), z.literal(25), z.literal(50), z.literal(100)]).default(25),
   cvFilter: z.enum(["all", "a_traiter", "recu", "sans", "eval_cv"]).default("all"),
   evaluationFilter: z.enum(["all", "evalue", "non_evalue"]).default("all"),
+  /** Filtres avancés (ajoutés après coup : les vues déjà enregistrées reprennent les valeurs par défaut). */
+  ageFilter: z.enum(AGE_FILTERS).default("all"),
+  idleFilter: z.enum(IDLE_FILTERS).default("all"),
+  assigneeFilter: z.string().trim().toLowerCase().max(320).default("all"),
+  channelFilter: z.enum(["tous", "facebook", "whatsapp", "direct", "other"]).default("tous"),
+  actionFilter: z.enum(["all", ...NEXT_ACTION_KEYS]).default("all"),
 });
 
 export const adminSavedViewsRouter = router({

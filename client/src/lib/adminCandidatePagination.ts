@@ -1,3 +1,6 @@
+import { isAgeFilter, isIdleFilter, type AgeFilter, type IdleFilter } from "@shared/adminListAge";
+import { CHANNEL_LABELS, NEXT_ACTION_KEYS, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
+
 export const CANDIDATE_PAGE_SIZES = [10, 25, 50, 100] as const;
 export type CandidatePageSize = (typeof CANDIDATE_PAGE_SIZES)[number];
 
@@ -13,7 +16,16 @@ export type CandidateListUrlState = {
   /** Filtre CV (onglets de classement rapide) : conservé dans l'adresse, donc dans le lien copié et les vues favorites. */
   cvFilter: CandidateCvFilter;
   evaluationFilter: CandidateEvaluationFilter;
+  /** Ancienneté du dossier et durée sans changement d'étape (shared/adminListAge). */
+  ageFilter?: AgeFilter;
+  idleFilter?: IdleFilter;
+  /** Responsable (« all », « mine », « none » ou e-mail du conseiller), canal d'arrivée et prochaine action. */
+  assigneeFilter?: string;
+  channelFilter?: "tous" | AcquisitionChannel;
+  actionFilter?: "all" | NextActionKey;
 };
+
+const CHANNELS = Object.keys(CHANNEL_LABELS) as AcquisitionChannel[];
 
 export const CANDIDATE_CV_FILTERS = ["all", "a_traiter", "recu", "sans", "eval_cv"] as const;
 export type CandidateCvFilter = (typeof CANDIDATE_CV_FILTERS)[number];
@@ -42,6 +54,11 @@ export function parseCandidateListUrl(search: string): CandidateListUrlState {
     pageSize,
     cvFilter: CANDIDATE_CV_FILTERS.includes(params.get("cv") as CandidateCvFilter) ? params.get("cv") as CandidateCvFilter : "all",
     evaluationFilter: CANDIDATE_EVALUATION_FILTERS.includes(params.get("evaluation") as CandidateEvaluationFilter) ? params.get("evaluation") as CandidateEvaluationFilter : "all",
+    ageFilter: isAgeFilter(params.get("age")) ? params.get("age") as AgeFilter : "all",
+    idleFilter: isIdleFilter(params.get("idle")) ? params.get("idle") as IdleFilter : "all",
+    assigneeFilter: /^(all|mine|none|[^\s@]{1,160}@[^\s@]{1,160})$/i.test(params.get("assignee") ?? "") ? String(params.get("assignee")).toLowerCase() : "all",
+    channelFilter: CHANNELS.includes(params.get("channel") as AcquisitionChannel) ? params.get("channel") as AcquisitionChannel : "tous",
+    actionFilter: (NEXT_ACTION_KEYS as readonly string[]).includes(params.get("action") ?? "") ? params.get("action") as NextActionKey : "all",
   };
 }
 
@@ -57,6 +74,11 @@ export function serializeCandidateListUrl(state: CandidateListUrlState): string 
   if (state.pageSize !== 25) params.set("pageSize", String(state.pageSize));
   if (state.cvFilter && state.cvFilter !== "all") params.set("cv", state.cvFilter);
   if (state.evaluationFilter && state.evaluationFilter !== "all") params.set("evaluation", state.evaluationFilter);
+  if (state.ageFilter && state.ageFilter !== "all") params.set("age", state.ageFilter);
+  if (state.idleFilter && state.idleFilter !== "all") params.set("idle", state.idleFilter);
+  if (state.assigneeFilter && state.assigneeFilter !== "all") params.set("assignee", state.assigneeFilter);
+  if (state.channelFilter && state.channelFilter !== "tous") params.set("channel", state.channelFilter);
+  if (state.actionFilter && state.actionFilter !== "all") params.set("action", state.actionFilter);
   const query = params.toString();
   return query ? `?${query}` : "";
 }

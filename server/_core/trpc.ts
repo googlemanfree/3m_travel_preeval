@@ -4,6 +4,8 @@ import superjson from "superjson";
 import type { TrpcContext } from "./context";
 import { logger } from "./logger";
 import { findAdminByEmail, findAdminBySessionToken, recordAdminAuditFromContext } from "../services/adminAudit";
+import { getAdminTeamRole, shouldLogAccess } from "../services/adminTeamRolesStore";
+import { ACCESS_LOG_WINDOW_MS, ACCESS_LOGGED_READS, PROCEDURE_PERMISSIONS, permissionDeniedMessage, roleHasPermission } from "../../shared/adminTeamRoles";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -70,7 +72,50 @@ const adminAuditMiddleware = t.middleware(async opts => {
   return result;
 });
 
-export const publicProcedure = t.procedure.use(adminAuditMiddleware);
+/** Jeton de session admin d'une requête : champ `sessionToken` de l'entrée, sinon cookie HttpOnly `admin_session`. */
+function adminSessionTokenOf(input: unknown, cookieHeader: string | undefined): string | null {
+  const payload = (input && typeof input === "object") ? input as Record<string, unknown> : {};
+  if (typeof payload.sessionToken === "string" && payload.sessionToken) return payload.sessionToken;
+  const raw = (cookieHeader ?? "").split(";").map(part => part.trim()).find(part => part.startsWith("admin_session="))?.slice("admin_session=".length);
+  return raw ? decodeURIComponent(raw) : null;
+}
+
+/**
+ * Rôles d'équipe (shared/adminTeamRoles.ts) : refuse les procédures protégées aux rôles qui n'ont pas la permission,
+ * et inscrit au journal des accès les lectures sensibles (fiche candidat, identité passeport). Un compte sans rôle
+ * d'équipe et le super administrateur gardent tous leurs accès. Une session invalide est laissée à la procédure.
+ */
+const adminTeamAccessMiddleware = t.middleware(async opts => {
+  const { path, input, ctx, next } = opts;
+  const permission = PROCEDURE_PERMISSIONS[path];
+  const logged = ACCESS_LOGGED_READS[path];
+  if (!permission && !logged) return next();
+  const token = adminSessionTokenOf(input, ctx.req?.headers?.cookie);
+  if (!token) return next();
+  const { requireValidAdminSession, isSuperAdminEmail } = await import("../routers/adminAuth");
+  const admin = await requireValidAdminSession(token).catch(() => null);
+  if (!admin) return next();
+  if (permission && !isSuperAdminEmail(admin.email)) {
+    const { getDb } = await import("../db");
+    const db = await getDb();
+    const role = db ? await getAdminTeamRole(db, admin.id).catch(() => null) : null;
+    if (role && !roleHasPermission(role, permission)) {
+      await recordAdminAuditFromContext(ctx, { adminAccountId: admin.id, adminEmail: admin.email, action: "permission_denied", category: "security", outcome: "failure", details: { procedure: path, permission, teamRole: role } });
+      throw new TRPCError({ code: "FORBIDDEN", message: permissionDeniedMessage(permission, role) });
+    }
+  }
+  const result = await next();
+  if (logged && result.ok) {
+    const payload = (input && typeof input === "object") ? input as Record<string, unknown> : {};
+    const resourceId = payload[logged.idField] == null ? null : String(payload[logged.idField]).slice(0, 80);
+    if (resourceId && shouldLogAccess(`${admin.id}:${logged.action}:${resourceId}`, ACCESS_LOG_WINDOW_MS)) {
+      await recordAdminAuditFromContext(ctx, { adminAccountId: admin.id, adminEmail: admin.email, action: logged.action, category: "access", resourceType: logged.resourceType, resourceId, details: { procedure: path } });
+    }
+  }
+  return result;
+});
+
+export const publicProcedure = t.procedure.use(adminAuditMiddleware).use(adminTeamAccessMiddleware);
 
 const requireUser = t.middleware(async opts => {
   const { ctx, next } = opts;

@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { isTestRecord, NEXT_ACTION_KEYS, type AcquisitionChannel, type NextActionKey } from "../../shared/candidateListMeta";
 import { NOT_ARCHIVED_EVALUATION_SQL } from "./evaluationArchive";
 import { PAID_APPLICATION_STATUSES } from "../../shared/evaluationReference";
+import type { AgeFilter, IdleFilter } from "../../shared/adminListAge";
 import { DOSSIER_STAGE_IDS, DOSSIER_STATUS_STAGE, dossierStageOf, dossierStatusLabel, isDossierStage, type DossierStage } from "../../shared/dossierStages";
 
 /**
@@ -30,6 +31,11 @@ export type ListFilter = {
   assignee?: string;
   /** Inclure les enregistrements de test ou de démonstration (masqués par défaut). */
   includeTest?: boolean;
+  /** Ancienneté (jours depuis la création) et durée sans changement d'étape : mêmes règles que shared/adminListAge. */
+  age?: AgeFilter;
+  idle?: IdleFilter;
+  /** Instant de référence des filtres d'ancienneté (tests) ; par défaut maintenant. */
+  now?: Date;
   sortBy: "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard"; sortDirection: "asc" | "desc"; page: number; pageSize: number;
 };
 
@@ -68,6 +74,17 @@ const ID_PREFIX: Record<Source, string> = { web: "online", agence: "agency", com
 /** Statuts connus par étape : les statuts inconnus ou vides retombent dans « nouveau », comme dans `dossierStageOf`. */
 const KNOWN_STATUSES = Object.keys(DOSSIER_STATUS_STAGE);
 const statusesOfStage = (stage: DossierStage) => KNOWN_STATUSES.filter((status) => DOSSIER_STATUS_STAGE[status] === stage);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS);
+/** Ancienneté : bornes en dates absolues (jours entiers écoulés, comme matchesAgeFilter). */
+function ageSql(column: SQL, filter: AgeFilter, now: Date): SQL | null {
+  if (filter === "all") return null;
+  if (filter === "lt7") return sql`${column} > ${daysAgo(now, 7)}`;
+  if (filter === "7_30") return sql`${column} <= ${daysAgo(now, 7)} AND ${column} > ${daysAgo(now, 30)}`;
+  if (filter === "30_90") return sql`${column} <= ${daysAgo(now, 30)} AND ${column} > ${daysAgo(now, 90)}`;
+  return sql`${column} <= ${daysAgo(now, 90)}`;
+}
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`);
 const inList = (values: string[]) => sql.join(values.map((value) => sql`${value}`), sql`, `);
@@ -196,6 +213,13 @@ function scopeConditions(source: Source, filter: ListFilter): SQL[] {
     conditions.push(filter.channel === "direct" ? sql`LOWER(${def.email}) NOT IN ${anyOther}` : sql`LOWER(${def.email}) IN ${withSource}`);
   }
   if (filter.action && filter.action !== "all") conditions.push(sql`${actionExpression(source, def)} = ${filter.action}`);
+  const ageCondition = ageSql(def.createdAt, filter.age ?? "all", filter.now ?? new Date());
+  if (ageCondition) conditions.push(ageCondition);
+  if (filter.idle && filter.idle !== "all") {
+    // Comptes sans dossier et dossiers décidés (approuvé, refusé) ne sont jamais « sans mouvement ».
+    const decided = inList([...statusesOfStage("approuve"), ...statusesOfStage("refuse")]);
+    conditions.push(source === "compte" ? sql`1 = 0` : sql`(${def.status} IS NULL OR ${def.status} NOT IN (${decided})) AND ${def.lastMovement} <= ${daysAgo(filter.now ?? new Date(), Number(filter.idle))}`);
+  }
   if (filter.assignee && filter.assignee !== "all") {
     if (filter.assignee === "none") conditions.push(source === "web" || source === "agence" ? sql`${def.assignee} IS NULL` : sql`1 = 0`);
     else conditions.push(sql`LOWER(${def.assignee}) = ${filter.assignee.toLowerCase()}`);
