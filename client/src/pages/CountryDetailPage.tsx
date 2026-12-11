@@ -284,7 +284,7 @@ export default function CountryDetailPage() {
               src={procedureImage}
               srcSet={photoSrcSet(procedureImage)}
               sizes="(max-width: 1024px) 100vw, 1024px"
-              alt={`Illustration mobilité internationale pour ${country.name}`}
+              alt={locale === 'en' ? `International mobility illustration for ${country.name}` : `Illustration mobilité internationale pour ${country.name}`}
               loading="eager"
               decoding="async"
               fetchPriority="high"
