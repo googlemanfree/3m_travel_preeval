@@ -112,6 +112,7 @@ import { adminTrackingRouter } from "./routers/adminTracking";
 import { adminCorridorStatsRouter } from "./routers/adminCorridorStats";
 import { partnerDashboardRouter } from "./routers/partnerDashboard";
 import { followUpAlertsRouter } from "./routers/followUpAlerts";
+import { dailyWorkboardRouter } from "./routers/dailyWorkboard";
 import { adminOpsRouter } from "./routers/adminOps";
 import { adminContentRouter } from "./routers/adminContent";
 import { clientSpaceRouter } from "./routers/clientSpace";
@@ -287,6 +288,7 @@ export const appRouter = router({
   adminCorridorStats: adminCorridorStatsRouter,
   partnerDashboard: partnerDashboardRouter,
   followUpAlerts: followUpAlertsRouter,
+  dailyWorkboard: dailyWorkboardRouter,
   adminOps: adminOpsRouter,
   adminContent: adminContentRouter,
   clientSpace: clientSpaceRouter,
