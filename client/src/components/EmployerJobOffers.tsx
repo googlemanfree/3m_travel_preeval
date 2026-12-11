@@ -9,14 +9,15 @@ import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { JobOfferQuestionsEditor, draftsToPayload, questionsToDrafts, type QuestionDraft } from "@/components/JobOfferQuestions";
 
 type Offers = inferRouterOutputs<AppRouter>["employerOffers"]["myOffers"];
 type Draft = {
   id?: number; title: string; countryCode: string; city: string; contractType: (typeof CONTRACT_TYPES)[number]; contractMonths: string; visaSponsorship: (typeof VISA_SPONSORSHIPS)[number];
   salaryMin: string; salaryMax: string; salaryCurrency: string; salaryPeriod: (typeof SALARY_PERIODS)[number]; salaryVisible: boolean; positionsCount: string; applicationDeadline: string;
-  startDate: string; experienceMinYears: string; hideEmployerName: boolean; description: string; requirements: string; benefits: string;
+  startDate: string; experienceMinYears: string; hideEmployerName: boolean; description: string; requirements: string; benefits: string; questions: QuestionDraft[];
 };
-const emptyDraft: Draft = { title: "", countryCode: "CA", city: "", contractType: "cdi", contractMonths: "", visaSponsorship: "employer_assists", salaryMin: "", salaryMax: "", salaryCurrency: "", salaryPeriod: "month", salaryVisible: false, positionsCount: "1", applicationDeadline: "", startDate: "", experienceMinYears: "", hideEmployerName: false, description: "", requirements: "", benefits: "" };
+const emptyDraft: Draft = { title: "", countryCode: "CA", city: "", contractType: "cdi", contractMonths: "", visaSponsorship: "employer_assists", salaryMin: "", salaryMax: "", salaryCurrency: "", salaryPeriod: "month", salaryVisible: false, positionsCount: "1", applicationDeadline: "", startDate: "", experienceMinYears: "", hideEmployerName: false, description: "", requirements: "", benefits: "", questions: [] };
 const selectClass = "mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base";
 const Field = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => <label className={`text-sm font-semibold text-slate-800 ${wide ? "sm:col-span-2" : ""}`}>{label}{children}</label>;
 const TONE: Record<JobOfferStatus, string> = { draft: "border-slate-300 bg-slate-100 text-slate-700", in_moderation: "border-amber-300 bg-amber-50 text-amber-900", published: "border-emerald-300 bg-emerald-50 text-emerald-900", closed: "border-slate-300 bg-slate-100 text-slate-600", rejected: "border-rose-200 bg-rose-50 text-rose-800", archived: "border-slate-300 bg-slate-100 text-slate-500" };
@@ -43,7 +44,7 @@ export function EmployerJobOffers({ sessionToken, canManage }: { sessionToken: s
     id: row.id, title: row.title, countryCode: row.countryCode, city: row.city ?? "", contractType: row.contractType, contractMonths: row.contractMonths ? String(row.contractMonths) : "", visaSponsorship: row.visaSponsorship,
     salaryMin: row.salaryMin ?? "", salaryMax: row.salaryMax ?? "", salaryCurrency: row.salaryCurrency ?? "", salaryPeriod: row.salaryPeriod ?? "month", salaryVisible: row.salaryVisible, positionsCount: String(row.positionsCount),
     applicationDeadline: row.applicationDeadline ?? "", startDate: row.startDate ?? "", experienceMinYears: row.experienceMinYears != null ? String(row.experienceMinYears) : "", hideEmployerName: row.hideEmployerName,
-    description: row.description, requirements: row.requirements ?? "", benefits: row.benefits ?? "",
+    description: row.description, requirements: row.requirements ?? "", benefits: row.benefits ?? "", questions: questionsToDrafts(row.questions),
   });
   const submit = (send: boolean) => {
     if (!draft) return;
@@ -52,7 +53,7 @@ export function EmployerJobOffers({ sessionToken, canManage }: { sessionToken: s
       sessionToken, id: draft.id, title: draft.title, countryCode: draft.countryCode, city: draft.city || null, contractType: draft.contractType, contractMonths: num(draft.contractMonths), visaSponsorship: draft.visaSponsorship,
       salaryMin: num(draft.salaryMin), salaryMax: num(draft.salaryMax), salaryCurrency: hasSalary ? draft.salaryCurrency || null : null, salaryPeriod: hasSalary ? draft.salaryPeriod : null, salaryVisible: draft.salaryVisible && hasSalary,
       benefits: draft.benefits || null, languages: [], diplomas: [], experienceMinYears: num(draft.experienceMinYears), startDate: draft.startDate || null, startFlexible: !draft.startDate,
-      positionsCount: Math.max(1, Math.round(num(draft.positionsCount) ?? 1)), applicationDeadline: draft.applicationDeadline || null, hideEmployerName: draft.hideEmployerName, description: draft.description, requirements: draft.requirements || null, submit: send,
+      positionsCount: Math.max(1, Math.round(num(draft.positionsCount) ?? 1)), applicationDeadline: draft.applicationDeadline || null, hideEmployerName: draft.hideEmployerName, description: draft.description, requirements: draft.requirements || null, questions: draftsToPayload(draft.questions), submit: send,
     });
   };
 
@@ -83,6 +84,7 @@ export function EmployerJobOffers({ sessionToken, canManage }: { sessionToken: s
             <Field label="Description du poste (80 caractères au moins)" wide><Textarea rows={6} value={draft.description} onChange={(event) => set("description", event.target.value)} /></Field>
             <Field label="Profil recherché" wide><Textarea rows={3} value={draft.requirements} onChange={(event) => set("requirements", event.target.value)} /></Field>
             <Field label="Avantages (logement, transport…)" wide><Input value={draft.benefits} onChange={(event) => set("benefits", event.target.value)} maxLength={2000} /></Field>
+            <JobOfferQuestionsEditor value={draft.questions} onChange={(next) => set("questions", next)} inputClass={selectClass} />
           </div>
           <div className="mt-3 space-y-2 text-sm text-slate-800">
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={draft.salaryVisible} onChange={(event) => set("salaryVisible", event.target.checked)} />Afficher le salaire aux candidats</label>

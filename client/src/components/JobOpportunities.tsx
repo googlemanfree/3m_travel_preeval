@@ -18,6 +18,7 @@ import { trpc } from "@/lib/trpc";
 import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { JobOfferQuestionFields, missingRequiredAnswers } from "@/components/JobOfferQuestions";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const dateLabel = (value: string | null | undefined) => (value ? new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null);
@@ -38,12 +39,13 @@ export function JobOpportunities({ countryCode, countryName }: { countryCode: st
   const [action, setAction] = useState<Action | null>(null);
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<ReportReason>("fees_requested");
   const [contract, setContract] = useState<ContractType | "">("");
   const [query, setQuery] = useState("");
 
   const refresh = () => { void utils.jobOffers.myApplications.invalidate(); void utils.jobOffers.list.invalidate(); };
-  const close = () => { setAction(null); setConsent(false); setNote(""); };
+  const close = () => { setAction(null); setConsent(false); setNote(""); setAnswers({}); };
   const apply = trpc.jobOffers.applyToOffer.useMutation({
     onSuccess: () => { toast.success("Candidature envoyée à votre conseiller"); trackEvent("job_application_submitted", { country: countryName }); close(); refresh(); },
     onError: (error) => toast.error("Candidature impossible", { description: error.message }),
@@ -56,6 +58,8 @@ export function JobOpportunities({ countryCode, countryName }: { countryCode: st
 
   const applications = mine.data ?? [];
   const activeCount = applications.filter((item) => !["rejected", "withdrawn", "hired"].includes(item.status)).length;
+  const actionQuestions = (offers.data ?? []).find((offer) => offer.id === action?.offerId)?.questions ?? [];
+  const missing = missingRequiredAnswers(actionQuestions, answers);
   const shown = useMemo(() => (offers.data ?? []).filter((offer) => (!contract || offer.contractType === contract) && (!query.trim() || `${offer.title} ${offer.city ?? ""} ${offer.description}`.toLowerCase().includes(query.trim().toLowerCase()))), [offers.data, contract, query]);
 
   return (
@@ -125,8 +129,10 @@ export function JobOpportunities({ countryCode, countryName }: { countryCode: st
         <DialogContent>
           <DialogHeader><DialogTitle>Postuler à cette offre</DialogTitle><DialogDescription>{action?.title}</DialogDescription></DialogHeader>
           <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800" htmlFor="job-consent"><input id="job-consent" type="checkbox" className="mt-1 h-4 w-4" checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>{JOB_CONSENT_TEXT}</span></label>
+          <div className="max-h-[45vh] overflow-y-auto"><JobOfferQuestionFields questions={actionQuestions} answers={answers} inputClass="mt-1 h-10 w-full rounded-md border border-slate-300 px-2 text-sm font-normal" onChange={(id, value) => setAnswers((current) => ({ ...current, [id]: value }))} /></div>
+          {missing.length ? <p className="text-xs text-slate-600">Répondez aux questions marquées * pour envoyer votre candidature.</p> : null}
           <label className="block text-sm font-semibold text-slate-800" htmlFor="job-note">Un mot pour votre conseiller (facultatif)<textarea id="job-note" className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm font-normal" rows={3} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></label>
-          <DialogFooter><Button type="button" variant="outline" onClick={close}>Annuler</Button><Button type="button" disabled={!consent || apply.isPending} onClick={() => action && apply.mutate({ offerId: action.offerId, consent: true, note: note.trim() || null })} data-testid="job-apply-confirm">{apply.isPending ? "Envoi…" : "Envoyer ma candidature"}</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={close}>Annuler</Button><Button type="button" disabled={!consent || missing.length > 0 || apply.isPending} onClick={() => action && apply.mutate({ offerId: action.offerId, consent: true, note: note.trim() || null, answers: actionQuestions.length ? answers : undefined })} data-testid="job-apply-confirm">{apply.isPending ? "Envoi…" : "Envoyer ma candidature"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

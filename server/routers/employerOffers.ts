@@ -9,6 +9,9 @@ import { WORLD_COUNTRY_ROWS } from "../../shared/worldCountries";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { getEmployerSession, requireEmployerManager } from "./placementPortal";
+import { jobOfferQuestionIssues, normalizeJobOfferQuestions } from "../../shared/jobOfferQuestions";
+import { loadOfferQuestions, saveOfferQuestions } from "../services/jobOfferQuestionsStore";
+import { offerQuestionsInput } from "./jobOfferQuestionsInput";
 
 const WORLD_CODES = new Set(WORLD_COUNTRY_ROWS.map((row) => row[0]));
 
@@ -57,6 +60,8 @@ const saveInput = z.object({
   hideEmployerName: z.boolean().default(false),
   description: z.string().trim().min(80, "Décrivez le poste en 80 caractères au moins.").max(8000),
   requirements: text(4000),
+  /** Questions propres à l'offre, posées aux candidats. Absent : les questions existantes sont conservées. */
+  questions: offerQuestionsInput.optional(),
   /** `true` envoie l'offre à la modération de l'agence ; `false` la garde en brouillon. */
   submit: z.boolean(),
 });
@@ -70,6 +75,7 @@ export const employerOffersRouter = router({
     const { db, organization } = await getEmployerSession(input.sessionToken);
     const rows = await db.select().from(jobOffers).where(eq(jobOffers.organizationId, organization.id)).orderBy(desc(jobOffers.updatedAt)).limit(100);
     const counts = rows.length ? await db.select({ offerId: jobApplications.offerId, total: sql<number>`count(*)` }).from(jobApplications).where(inArray(jobApplications.offerId, rows.map((row) => row.id))).groupBy(jobApplications.offerId) : [];
+    const questions = await loadOfferQuestions(db, rows.map((row) => row.id));
     return rows.map((row) => ({
       id: row.id,
       reference: row.reference,
@@ -95,6 +101,7 @@ export const employerOffersRouter = router({
       hideEmployerName: row.hideEmployerName,
       description: row.description,
       requirements: row.requirements,
+      questions: questions.get(row.id) ?? [],
       status: row.status,
       moderationNote: row.moderationNote,
       applicationsCount: Number(counts.find((item) => item.offerId === row.id)?.total ?? 0),
@@ -112,9 +119,11 @@ export const employerOffersRouter = router({
       const flags = scanOfferText(`${input.title}\n${input.description}\n${input.requirements ?? ""}\n${input.benefits ?? ""}`);
       if (flags.contact.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: `Retirez les coordonnées du texte (${flags.contact.slice(0, 2).join(", ")}) : la mise en relation passe par l'agence.` });
       if (flags.money.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: "Le texte semble demander de l'argent au candidat : retirez-le, aucun frais n'est admis." });
+      const questionIssues = input.questions ? jobOfferQuestionIssues(normalizeJobOfferQuestions(input.questions)) : [];
+      if (questionIssues.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: questionIssues.join(" ") });
     }
 
-    const { sessionToken: _token, id, languages, diplomas, submit, ...rest } = input;
+    const { sessionToken: _token, id, languages, diplomas, submit, questions, ...rest } = input;
     const fields = {
       title: rest.title, countryCode: rest.countryCode, city: rest.city, visaSponsorship: rest.visaSponsorship, contractType: rest.contractType, contractMonths: rest.contractMonths,
       salaryMin: rest.salaryMin, salaryMax: rest.salaryMax, salaryCurrency: rest.salaryCurrency, salaryPeriod: rest.salaryPeriod, salaryVisible: rest.salaryVisible,
@@ -139,6 +148,7 @@ export const employerOffersRouter = router({
       reference = `OFF-${new Date().getUTCFullYear()}-${String(savedId).padStart(4, "0")}`;
       await db.update(jobOffers).set({ reference }).where(eq(jobOffers.id, savedId));
     }
+    if (questions && savedId) await saveOfferQuestions(db, savedId, normalizeJobOfferQuestions(questions), `employer:${organization.id}`);
     if (submit) {
       try {
         await db.insert(adminNotifications).values({

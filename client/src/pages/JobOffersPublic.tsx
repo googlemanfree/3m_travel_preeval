@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { trackEvent } from "@/lib/analytics";
 import { setPageSeo } from "@/lib/pageSeo";
 import { ServicePageShell, ServiceSection } from "@/components/ServicePageShell";
+import { JobOfferQuestionFields, missingRequiredAnswers } from "@/components/JobOfferQuestions";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import {
   DIRECT_APPLICATION_CONSENT_TEXT,
@@ -125,6 +126,8 @@ export default function JobOffersPublic() {
 
 function DirectApplicationForm({ offer }: { offer: PublicJobOffer }) {
   const [form, setForm] = useState({ fullName: "", email: "", whatsappPhone: "", nationality: "", currentCity: "", currentJobTitle: "", yearsOfExperience: "", educationLevel: "", frenchLevel: "", englishLevel: "", coverNote: "", consent: false, website: "" });
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const questions = offer.questions ?? [];
   const [cv, setCv] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ dossierCode: string; duplicate: boolean; cv: "sent" | "failed" | "none" } | null>(null);
@@ -144,6 +147,8 @@ function DirectApplicationForm({ offer }: { offer: PublicJobOffer }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    const missing = missingRequiredAnswers(questions, answers);
+    if (missing.length) { setError(`Répondez à la question « ${missing[0].label} ».`); return; }
     if (!form.consent) { setError("Cochez la case d'accord pour envoyer votre candidature."); return; }
     if (cv && cv.size > 10 * 1024 * 1024) { setError("Le CV dépasse 10 Mo : envoyez une version plus légère (PDF de préférence)."); return; }
     if (cv && !["application/pdf", "image/jpeg", "image/png"].includes(cv.type)) { setError("Le CV doit être un PDF, un JPG ou un PNG."); return; }
@@ -161,6 +166,7 @@ function DirectApplicationForm({ offer }: { offer: PublicJobOffer }) {
         frenchLevel: form.frenchLevel || undefined,
         englishLevel: form.englishLevel || undefined,
         coverNote: form.coverNote || undefined,
+        answers: questions.length ? answers : undefined,
         consent: form.consent,
         acquisitionSource: acquisitionSourceFromUrl(),
         website: form.website || undefined,
@@ -175,7 +181,7 @@ function DirectApplicationForm({ offer }: { offer: PublicJobOffer }) {
           cvState = "failed";
         }
       }
-      trackEvent("job_application_submitted", { offer_reference: offer.reference, country: offer.countryCode, method: "direct_no_account", with_cv: cvState === "sent" });
+      trackEvent("job_application_submitted", { offer_reference: offer.reference, country: offer.countryCode, method: "direct_no_account", with_cv: cvState === "sent", questions_answered: Object.values(answers).filter((value) => value.trim()).length });
       trackEvent("form_submitted", { page_path: window.location.pathname, form_name: "job_direct_application", event_category: "job_offer" });
       setDone({ dossierCode: created.dossierCode, duplicate: created.duplicate, cv: cvState });
     } catch (caught) {
@@ -211,6 +217,7 @@ function DirectApplicationForm({ offer }: { offer: PublicJobOffer }) {
       <label className="text-sm font-semibold text-slate-800">Nationalité<input className={fieldClass} maxLength={100} value={form.nationality} onChange={(event) => set("nationality", event.target.value)} /></label>
       <label className="text-sm font-semibold text-slate-800">Français<select className={fieldClass} value={form.frenchLevel} onChange={(event) => set("frenchLevel", event.target.value)}><option value="">Choisir…</option>{LANGUAGE_LEVELS.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       <label className="text-sm font-semibold text-slate-800">Anglais<select className={fieldClass} value={form.englishLevel} onChange={(event) => set("englishLevel", event.target.value)}><option value="">Choisir…</option>{LANGUAGE_LEVELS.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+      <JobOfferQuestionFields questions={questions} answers={answers} inputClass={fieldClass} onChange={(id, value) => { if (!started.current) { started.current = true; trackEvent("job_apply_start", { offer_reference: offer.reference, country: offer.countryCode }); } setAnswers((current) => ({ ...current, [id]: value })); }} />
       <label className="text-sm font-semibold text-slate-800 sm:col-span-2">Votre CV (PDF, JPG ou PNG, 10 Mo au plus, facultatif)
         <span className="mt-1 flex items-center gap-2"><FileUp className="h-4 w-4 text-slate-500" aria-hidden="true" /><input type="file" accept="application/pdf,image/jpeg,image/png" className="block w-full text-sm" onChange={(event) => { setCv(event.target.files?.[0] ?? null); if (!started.current) { started.current = true; trackEvent("job_apply_start", { offer_reference: offer.reference, country: offer.countryCode }); } }} /></span>
       </label>
