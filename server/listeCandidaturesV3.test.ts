@@ -21,7 +21,7 @@ describe("liste v3 · filtre par prochaine action", () => {
     const sqlService = read("server/services/candidateListQuery.ts");
     expect(client).toContain('data-testid="filtre-prochaine-action"');
     expect(client).toContain("data?.actionCounts?.[key]");
-    expect(client).toMatch(/channelFilter, showTestRecords, actionFilter, assigneeFilter, sortBy/);
+    expect(client).toMatch(/channelFilter, showTestRecords, actionFilter, assigneeFilter, ageFilter, idleFilter, sortBy/);
     expect(router).toContain('action: z.enum(["all", ...NEXT_ACTION_KEYS])');
     expect(router).toContain("nextActionFor(candidate).key === filter.action");
     expect(sqlService).toContain("function actionExpression");

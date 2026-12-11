@@ -78,6 +78,7 @@ import {
   loadAgencyAgreementSignaturesByIds,
   loadAgencyProtocolSignedDocIds,
 } from "../services/agencyAgreementSignature";
+import { AGE_FILTERS, IDLE_FILTERS, matchesAgeFilter, matchesIdleFilter } from "../../shared/adminListAge";
 
 // Contrat partagé de la notification passport_photo_request, utilisé par le service
 // pour publier la demande dans l’espace client et envoyer l’e-mail correspondant.
@@ -101,6 +102,9 @@ const candidateFilterSchema = z.object({
   assignee: z.string().trim().toLowerCase().max(320).default("all"),
   /** Prochaine action à mener (voir nextActionFor). */
   action: z.enum(["all", ...NEXT_ACTION_KEYS]).default("all"),
+  /** Ancienneté du dossier (jours depuis la création) et durée sans changement d'étape : voir shared/adminListAge. */
+  age: z.enum(AGE_FILTERS).default("all"),
+  idle: z.enum(IDLE_FILTERS).default("all"),
   /** Les enregistrements de test ou de démonstration sont masqués par défaut. */
   includeTest: z.boolean().default(false),
   sortBy: z.enum(["createdAt", "fullName", "score", "priorite", "soumission", "retard"]).default("createdAt"),
@@ -573,6 +577,8 @@ export function filterCandidateRecords(records: AdminCandidate[], filter: Candid
   else if (filter.cvStatus === "eval_cv") candidateRecords = candidateRecords.filter(candidate => candidate.cvReceived && (candidate.source === "web" || candidate.source === "evaluation"));
   if (filter.evaluationStatus === "evalue") candidateRecords = candidateRecords.filter(candidate => candidate.evaluated);
   else if (filter.evaluationStatus === "non_evalue") candidateRecords = candidateRecords.filter(candidate => !candidate.evaluated);
+  if (filter.age && filter.age !== "all") { const now = new Date(); candidateRecords = candidateRecords.filter(candidate => matchesAgeFilter(candidate.createdAt, filter.age, now)); }
+  if (filter.idle && filter.idle !== "all") { const now = new Date(); candidateRecords = candidateRecords.filter(candidate => matchesIdleFilter(candidate, filter.idle, now)); }
 
   candidateRecords.sort((left, right) => {
     // Ordre de soumission : le plus ancien en tête

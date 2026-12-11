@@ -75,6 +75,7 @@ import { RelanceBatchDialog, RelanceButton, relancePlan, useRelanceLog } from "@
 import FollowUpAlertsPanel from "@/components/FollowUpAlertsPanel";
 import { CompletenessBadge, useListCompleteness } from "@/components/DossierCompletenessBadge";
 import { CHANNEL_LABELS, NEXT_ACTION_CHIP_LABELS, NEXT_ACTION_KEYS, nextActionFor, type AcquisitionChannel, type NextActionKey } from "@shared/candidateListMeta";
+import { AGE_FILTERS, AGE_FILTER_LABELS, IDLE_FILTERS, IDLE_FILTER_LABELS, type AgeFilter, type IdleFilter } from "@shared/adminListAge";
 import {
   CANDIDATE_PAGE_SIZES,
   type CandidateCvFilter,
@@ -516,10 +517,13 @@ export default function CandidatesManager() {
   const [scoreFilter, setScoreFilter] = useState(initialUrlState.scoreFilter);
   const [destinationFilter, setDestinationFilter] = useState(initialUrlState.destinationFilter);
   // Canal d'arrivée et données de test (masquées par défaut) : réglages de cet écran, non repris dans l'adresse.
-  const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>("tous");
+  const [channelFilter, setChannelFilter] = useState<"tous" | AcquisitionChannel>(initialUrlState.channelFilter ?? "tous");
   const [showTestRecords, setShowTestRecords] = useState(false);
-  const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>("all");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
+  const [actionFilter, setActionFilter] = useState<"all" | NextActionKey>(initialUrlState.actionFilter ?? "all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string>(initialUrlState.assigneeFilter ?? "all");
+  // Ancienneté du dossier et durée sans changement d'étape : repris dans l'adresse et les vues favorites.
+  const [ageFilter, setAgeFilter] = useState<AgeFilter>(initialUrlState.ageFilter ?? "all");
+  const [idleFilter, setIdleFilter] = useState<IdleFilter>(initialUrlState.idleFilter ?? "all");
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [relanceOpen, setRelanceOpen] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -564,12 +568,14 @@ export default function CandidatesManager() {
       includeTest: showTestRecords,
       action: actionFilter,
       assignee: assigneeFilter,
+      age: ageFilter,
+      idle: idleFilter,
       sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard",
       sortDirection: "desc" as const,
       page,
       pageSize,
     };
-  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, sortBy, page, pageSize]);
+  }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, ageFilter, idleFilter, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
@@ -682,7 +688,8 @@ export default function CandidatesManager() {
   const currentViewState = React.useMemo(() => ({
     searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter,
     sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard", page, pageSize, cvFilter, evaluationFilter,
-  }), [searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy, page, pageSize, cvFilter, evaluationFilter]);
+    ageFilter, idleFilter, assigneeFilter, channelFilter, actionFilter,
+  }), [searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy, page, pageSize, cvFilter, evaluationFilter, ageFilter, idleFilter, assigneeFilter, channelFilter, actionFilter]);
   const saveViewMutation = trpc.adminSavedViews.save.useMutation({
     onSuccess: () => {
       utils.adminSavedViews.list.invalidate();
@@ -710,15 +717,19 @@ export default function CandidatesManager() {
     setPageSize(next.pageSize);
     setCvFilter(next.cvFilter);
     setEvaluationFilter(next.evaluationFilter);
+    setAgeFilter(next.ageFilter ?? "all");
+    setIdleFilter(next.idleFilter ?? "all");
+    setAssigneeFilter(next.assigneeFilter ?? "all");
+    setChannelFilter(next.channelFilter ?? "tous");
+    setActionFilter(next.actionFilter ?? "all");
   }, []);
 
   React.useEffect(() => {
-    const urlState = { searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy: sortBy as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard", page, pageSize, cvFilter, evaluationFilter };
-    const nextUrl = `${window.location.pathname}${serializeCandidateListUrl(urlState)}${window.location.hash}`;
+    const nextUrl = `${window.location.pathname}${serializeCandidateListUrl(currentViewState)}${window.location.hash}`;
     if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [searchQuery, statusFilter, paymentFilter, scoreFilter, destinationFilter, sortBy, page, pageSize, cvFilter, evaluationFilter]);
+  }, [currentViewState]);
 
   React.useEffect(() => {
     window.addEventListener("popstate", updateFromUrl);
@@ -746,6 +757,11 @@ export default function CandidatesManager() {
     setPageSize(next.pageSize as CandidatePageSize);
     setCvFilter(next.cvFilter ?? "all");
     setEvaluationFilter(next.evaluationFilter ?? "all");
+    setAgeFilter(next.ageFilter ?? "all");
+    setIdleFilter(next.idleFilter ?? "all");
+    setAssigneeFilter(next.assigneeFilter ?? "all");
+    setChannelFilter(next.channelFilter ?? "tous");
+    setActionFilter(next.actionFilter ?? "all");
     setActiveSavedViewId(selected.id);
   };
 
@@ -1126,6 +1142,26 @@ export default function CandidatesManager() {
             </div>
 
             <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Ancienneté</p>
+            <Select value={ageFilter} onValueChange={(value) => { setAgeFilter(value as AgeFilter); resetToFirstPage(); }}>
+              <SelectTrigger aria-label="Filtrer par ancienneté du dossier" data-testid="age-filter"><SelectValue placeholder="Ancienneté" /></SelectTrigger>
+              <SelectContent>
+                {AGE_FILTERS.map((value) => <SelectItem key={value} value={value}>{AGE_FILTER_LABELS[value]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            </div>
+
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Sans mouvement</p>
+            <Select value={idleFilter} onValueChange={(value) => { setIdleFilter(value as IdleFilter); resetToFirstPage(); }}>
+              <SelectTrigger aria-label="Filtrer les dossiers sans changement d’étape" data-testid="idle-filter"><SelectValue placeholder="Sans mouvement" /></SelectTrigger>
+              <SelectContent>
+                {IDLE_FILTERS.map((value) => <SelectItem key={value} value={value}>{IDLE_FILTER_LABELS[value]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            </div>
+
+            <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Tri</p>
             <Select value={sortBy} onValueChange={(value) => { setSortBy(value as "createdAt" | "fullName" | "score" | "priorite" | "soumission" | "retard"); resetToFirstPage(); }}>
               <SelectTrigger aria-label="Trier les candidats"><SelectValue placeholder="Trier" /></SelectTrigger>
@@ -1151,6 +1187,8 @@ export default function CandidatesManager() {
             if (paymentFilter !== "tous") active.push({ key: "payment", label: `Paiement : ${paymentFilter}`, clear: () => setPaymentFilter("tous") });
             if (scoreFilter !== "tous") active.push({ key: "score", label: `Score : ${scoreFilter}`, clear: () => setScoreFilter("tous") });
             if (destinationFilter !== "tous") active.push({ key: "destination", label: `Destination : ${destinationFilter}`, clear: () => setDestinationFilter("tous") });
+            if (ageFilter !== "all") active.push({ key: "age", label: `Ancienneté : ${AGE_FILTER_LABELS[ageFilter].toLowerCase()}`, clear: () => setAgeFilter("all") });
+            if (idleFilter !== "all") active.push({ key: "idle", label: IDLE_FILTER_LABELS[idleFilter], clear: () => setIdleFilter("all") });
             if (active.length === 0) return null;
             return (
               <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="active-filters" aria-label="Filtres actifs">
@@ -1160,7 +1198,7 @@ export default function CandidatesManager() {
                     {item.label}<span aria-hidden="true">×</span><span className="sr-only">Retirer ce filtre</span>
                   </button>
                 ))}
-                <button type="button" data-testid="reset-all-filters" onClick={() => { setSearchQuery(""); setCvFilter("all"); setEvaluationFilter("all"); setStatusFilter("tous"); setPaymentFilter("tous"); setScoreFilter("tous"); setDestinationFilter("tous"); setSortBy("priorite"); resetToFirstPage(); }} className="text-xs font-semibold text-[#0B2A52] underline underline-offset-2">Tout réinitialiser</button>
+                <button type="button" data-testid="reset-all-filters" onClick={() => { setSearchQuery(""); setCvFilter("all"); setEvaluationFilter("all"); setStatusFilter("tous"); setPaymentFilter("tous"); setScoreFilter("tous"); setDestinationFilter("tous"); setAgeFilter("all"); setIdleFilter("all"); setSortBy("priorite"); resetToFirstPage(); }} className="text-xs font-semibold text-[#0B2A52] underline underline-offset-2">Tout réinitialiser</button>
               </div>
             );
           })()}

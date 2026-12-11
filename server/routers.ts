@@ -72,6 +72,7 @@ import { adminSavedViewsRouter } from "./routers/adminSavedViews";
 import { insuranceRequestsRouter } from "./routers/insuranceRequests";
 import { caseTrackingRouter } from "./routers/caseTracking";
 import { adminCaseDeskRouter } from "./routers/adminCaseDesk";
+import { adminTeamRolesRouter } from "./routers/adminTeamRoles";
 import { documentTranslationsRouter } from "./routers/documentTranslations";
 import { destinationMediaRouter } from "./routers/destinationMedia";
 import { embassyNewsRouter } from "./routers/embassyNews";
@@ -228,6 +229,7 @@ export const appRouter = router({
   mediaLibrary: mediaLibraryRouter,
   adminAuth: adminAuthRouter,
   adminAudit: adminAuditRouter,
+  adminTeamRoles: adminTeamRolesRouter,
   adminActivation: adminActivationRouter,
   adminDossier: adminDossierRouter,
   clientDocuments: clientDocumentsRouter,

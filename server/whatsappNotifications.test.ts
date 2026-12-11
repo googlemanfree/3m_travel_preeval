@@ -109,7 +109,9 @@ describe("branchements WhatsApp admin", () => {
   it("publie WhatsApp à l’import, à la publication docs et au changement de statut", () => {
     const admin = read("server/routers/admin.ts");
     expect(admin).toContain("notifyDossierCreatedWhatsApp");
-    expect(admin).toContain("notifyProcedureStageWhatsApp");
+    // Changement d'étape : même message (buildProcedureStageWhatsApp), envoyé selon les préférences du candidat (stageWhatsApp).
+    expect(admin).toContain("buildProcedureStageWhatsApp");
+    expect(admin).toContain("sendStageChangeWhatsApp");
     expect(admin).toContain("whatsappSent");
 
     const publish = read("server/services/publishAgencyDocumentsToCase.ts");

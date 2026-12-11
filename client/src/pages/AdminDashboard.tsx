@@ -213,6 +213,7 @@ const AdminDocumentsManagement = lazyWithTimeout(() => import("@/components/Admi
 import AdminEmailDeliveryManagement from "@/components/AdminEmailDeliveryManagement";
 import AdminNotificationBell from "@/components/AdminNotificationBell";
 import AdminAuditLogPanel from "@/components/AdminAuditLogPanel";
+import AdminTeamRolesPanel from "@/components/AdminTeamRolesPanel";
 import AdminCandidateActivationPanel from "@/components/AdminCandidateActivationPanel";
 const AdminContractsReceiptsDesk = lazyWithTimeout(() => import("@/components/AdminContractsReceiptsDesk"));
 const AdminNoEvaluationOutreachPanel = lazyWithTimeout(() => import("@/components/AdminNoEvaluationOutreachPanel"));
@@ -811,7 +812,7 @@ export function CandidateDetailModal({
     onSuccess: (result) => {
       toast({
         title: "Statut mis à jour",
-        description: result.message + (result.notificationSent ? " — Client notifié par email." : ""),
+        description: result.message + (result.notificationSent ? " — Client notifié par email." : "") + (result.whatsappSent ? " WhatsApp envoyé." : result.whatsappSkipLabel ? ` WhatsApp non envoyé (${result.whatsappSkipLabel}).` : ""),
       });
       onStatusUpdated();
       onClose();
@@ -2386,7 +2387,7 @@ export default function AdminDashboard() {
   }, [confirmInlinePaymentMutation, pendingInlineChanges, sessionToken, toast, trpcUtils, updateDossierPaymentStateMutation, updateInlineProcedureMutation]);
   const updateKanbanStatusMutation = trpc.admin.updateCandidateStatus.useMutation({
     onSuccess: (result) => {
-      toast({ title: "Dossier déplacé", description: result.message + (result.notificationSent ? " — Client notifié par e-mail." : "") });
+      toast({ title: "Dossier déplacé", description: result.message + (result.notificationSent ? " — Client notifié par e-mail." : "") + (result.whatsappSent ? " WhatsApp envoyé." : result.whatsappSkipLabel ? ` WhatsApp non envoyé (${result.whatsappSkipLabel}).` : "") });
       void refetch();
     },
     onError: (error) => toast({ title: "Déplacement impossible", description: error.message, variant: "destructive" }),
@@ -4338,6 +4339,7 @@ export default function AdminDashboard() {
           </Suspense></TabsContent>
 
           <TabsContent value="audit" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
+            <AdminTeamRolesPanel sessionToken={sessionToken} />
             <AdminAuditLogPanel sessionToken={sessionToken} />
             <AdminRedundantPreAccountsPanel sessionToken={sessionToken} />
           </Suspense></TabsContent>
