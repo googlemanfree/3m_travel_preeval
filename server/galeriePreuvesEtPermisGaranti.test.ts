@@ -24,9 +24,11 @@ describe("galerie « Visas et dossiers obtenus » : seulement des cas datés ave
     const list = publishableProofs([ok(), ok(), ok({ src: "/proof-photos/proof-visa-france-2.jpg", caption: "  VISA étudiant France délivré à Yaoundé, dossier clôturé " }), ok({ src: "/proof-photos/proof-visa-france-3.jpg", caption: "Visa Schengen Espagne, dossier visite familiale, mars 2026" })], today);
     expect(list.map((photo) => photo.src)).toEqual(["/proof-photos/proof-visa-france-1.jpg", "/proof-photos/proof-visa-france-3.jpg"]);
   });
-  it("aujourd'hui aucun document de l'archive n'a ses preuves : rien n'est affiché, rien n'est supprimé", () => {
+  it("seuls les cas datés avec consentement prouvé sont affichés (lettres IRCC du 2026-12-11), rien n'est supprimé", () => {
     expect(PROOF_PHOTO_ARCHIVE.length).toBeGreaterThanOrEqual(19);
-    expect(PROOF_PHOTOS).toEqual([]);
+    expect(PROOF_PHOTOS.map((photo) => photo.src).every((src) => src.startsWith("/proof-photos/lettre-passeport-ircc-"))).toBe(true);
+    expect(PROOF_PHOTOS).toHaveLength(6);
+    for (const photo of PROOF_PHOTOS) expect(photo.altEn && photo.captionEn, photo.src).toBeTruthy();
     expect(new Set(PROOF_PHOTO_ARCHIVE.map((photo) => photo.src)).size).toBe(PROOF_PHOTO_ARCHIVE.length);
   });
   it("les écrans n'affichent ni bandeau ni galerie vide ni pont de preuves quand il n'y a aucun cas publiable", () => {

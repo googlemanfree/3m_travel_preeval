@@ -3,7 +3,7 @@ import { ArrowRight, BadgeCheck, Newspaper } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { HOME_CATALOGUE_INDEX } from "@/data/homeCatalogueIndex.generated";
-import { PROOF_CATEGORY_LABELS, PROOF_PHOTOS } from "@/data/proofPhotos";
+import { PROOF_CATEGORY_LABELS, PROOF_PHOTOS, proofText } from "@/data/proofPhotos";
 import { LiveMarquee, type MarqueeItem } from "@/components/LiveMarquee";
 import { procedurePagePath } from "@shared/procedurePageRedirects";
 
@@ -132,11 +132,11 @@ export default function HomeLiveStrips({ bands = ALL_BANDS, proofsHref = "#preuv
     node: (
       <a href={proofsHref} className={`${cardBase} w-48 overflow-hidden p-0`}>
         <span className="block aspect-[4/3] overflow-hidden bg-slate-100">
-          <img src={photo.src} alt={photo.alt} width={192} height={144} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img src={photo.src} alt={proofText(photo, lang).alt} width={192} height={144} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         </span>
         <span className="block px-3 py-2">
           <span className="block text-[11px] font-black uppercase tracking-wide text-amber-700">{PROOF_CATEGORY_LABELS[photo.category][lang]}</span>
-          <span className="mt-0.5 block line-clamp-2 text-xs font-semibold leading-snug text-slate-700">{photo.caption}</span>
+          <span className="mt-0.5 block line-clamp-2 text-xs font-semibold leading-snug text-slate-700">{proofText(photo, lang).caption}</span>
         </span>
       </a>
     ),
