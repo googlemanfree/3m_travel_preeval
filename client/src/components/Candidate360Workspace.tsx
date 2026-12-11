@@ -82,6 +82,7 @@ import {
 import { PASSPORT_PHOTO_ADMIN_STATUS_LABEL, passportPhotoAdminStatus } from "@shared/passportPhotoRequirement";
 import { evaluationSourceTypeOf } from "@/lib/evaluationSourceType";
 import { downloadHrefFor } from "@shared/storedFileUrl";
+import ProcedureMilestoneTrack from "@/components/ProcedureMilestoneTrack";
 
 /** Même clé que l'espace candidat (cf- fichiers du candidat, ad- pièces d'agence, cv- coffre du dossier) pour que le rangement soit partagé. */
 const explorerKeyForAdminDocument = (document: any): string => {
@@ -1721,6 +1722,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               )}
             </section>
           )}
+          <ProcedureMilestoneTrack track={(data as any).procedureTrack} audience="admin" />
           {data.candidateJourney?.steps?.length > 0 && (
             <>
               {!(data as any).evaluationClientConfirmed && /^(online)_\d+$/.test(candidate.id) ? (

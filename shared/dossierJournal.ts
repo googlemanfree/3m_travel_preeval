@@ -35,6 +35,7 @@ const LABELS: Record<string, string> = {
   "profile.undo_activation": "Activation annulée",
   // Activité du dossier opérationnel (case_activity_logs)
   requirement_approved: "Pièce validée",
+  procedure_milestone_validated: "Étape officielle de la procédure franchie",
   requirement_rejected: "Pièce à corriger",
   requirement_waived: "Pièce déclarée non requise",
   requirement_pending: "Pièce de nouveau demandée",

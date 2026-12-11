@@ -15,6 +15,7 @@ import {
   assertDecisionComment,
   checkDepositUpload,
   depositStorageKey,
+  milestoneActivityDescription,
   requirementNotification,
   resolveReceivedAt,
   statusAfterDeposit,
@@ -47,6 +48,25 @@ async function loadRequirement(db: any, caseId: number, requirementId: number) {
     .limit(1);
   if (!requirement) throw new TRPCError({ code: "NOT_FOUND", message: "Pièce introuvable dans ce dossier." });
   return requirement;
+}
+
+/** Journal du dossier : une pièce validée qui correspond à une étape officielle (examen médical, attestations…) y laisse une trace dédiée. */
+async function logProcedureMilestone(db: any, operationalCase: { id: number }, admin: { id?: number | null }, requirementId: number | null, documentType: string) {
+  const description = milestoneActivityDescription(documentType);
+  if (!description) return;
+  try {
+    await db.insert(caseActivityLogs).values({
+      caseId: operationalCase.id,
+      actorRole: "admin",
+      actorId: admin.id ?? null,
+      actionType: "procedure_milestone_validated",
+      entityType: "document_requirement",
+      entityId: String(requirementId ?? ""),
+      description,
+    });
+  } catch (error) {
+    console.warn("[adminCaseDesk] jalon de procédure non journalisé :", error instanceof Error ? error.message : error);
+  }
 }
 
 /** Notification de l'espace candidat : au mieux, sans jamais faire échouer l'action de l'équipe. */
@@ -193,6 +213,7 @@ export const adminCaseDeskRouter = router({
         description: `Document remis en agence et déposé par l’équipe : ${documentType}${input.validate ? " (validé sur place)" : " (à vérifier)"}.`,
       });
       await notifyCandidate(db, operationalCase, requirementNotification({ kind: input.validate ? "deposited_validated" : "deposited", documentType }));
+      if (input.validate) await logProcedureMilestone(db, operationalCase, admin, requirementId || null, documentType);
       if (validity && requirementId > 0) await recordBankValidity(db, { admin, operationalCase, requirement: { id: requirementId, documentType }, validity });
       return { success: true, documentId, status, bankValiditySaved: Boolean(validity && requirementId > 0) };
     }),
@@ -233,6 +254,7 @@ export const adminCaseDeskRouter = router({
       description: `Pièce « ${requirement.documentType} » : ${input.status}${comment ? ` — ${comment}` : ""}.`,
     });
     await notifyCandidate(db, operationalCase, requirementNotification({ kind: input.status, documentType: requirement.documentType, comment }));
+    if (input.status === "approved") await logProcedureMilestone(db, operationalCase, admin, requirement.id, requirement.documentType);
     if (validity) await recordBankValidity(db, { admin, operationalCase, requirement, validity });
     return { success: true, status: input.status, bankValiditySaved: Boolean(validity) };
   }),
@@ -252,6 +274,7 @@ export const adminCaseDeskRouter = router({
         await db.update(documentRequirements).set({ status: "approved", adminComment: null, validatedAt: now, rejectedAt: null }).where(eq(documentRequirements.id, requirement.id));
         await db.insert(caseActivityLogs).values({ caseId: operationalCase.id, actorRole: "admin", actorId: admin.id, actionType: "requirement_approved", entityType: "document_requirement", entityId: String(requirement.id), description: `Pièce « ${requirement.documentType} » validée en traitement groupé.` });
         await notifyCandidate(db, operationalCase, requirementNotification({ kind: "approved", documentType: requirement.documentType }));
+        await logProcedureMilestone(db, operationalCase, admin, requirement.id, requirement.documentType);
       }
       return { success: true, validatedCount: eligible.length, skippedIds: skipped };
     }),
