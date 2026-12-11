@@ -98,6 +98,38 @@ function guideSummary(key: string, dictionary: Dictionary): string | null {
 }
 
 /**
+ * Prochaine action d'une étape officielle (shared/procedureMilestones, buildProcedureTrack) : « <étape> : à fournir dès que vous l’avez
+ * (<jalon>, <jalon>…). ». Étape et jalons sont cherchés au dictionnaire ; un seul inconnu laisse toute la phrase en français.
+ */
+const PROCEDURE_NEXT_RE = /^(.+?) : (pièce à corriger|à fournir dès que vous l['’]avez|vérification en cours par votre conseiller) \((.+)\)\.$/;
+const PROCEDURE_NEXT_ADVISOR_RE = /^(.+?) : votre conseiller vous indique les pièces à préparer\.$/;
+const PROCEDURE_NEXT_EN: Record<string, string> = {
+  "pièce à corriger": "document to correct",
+  "à fournir dès que vous l’avez": "to provide as soon as you have it",
+  "à fournir dès que vous l'avez": "to provide as soon as you have it",
+  "vérification en cours par votre conseiller": "being checked by your adviser",
+};
+function procedureNextAction(key: string, dictionary: Dictionary): string | null {
+  const advisor = PROCEDURE_NEXT_ADVISOR_RE.exec(key);
+  if (advisor) {
+    const step = dictionary.get(normalizeKey(advisor[1]));
+    return step === undefined ? null : `${step}: your adviser tells you which documents to prepare.`;
+  }
+  const match = PROCEDURE_NEXT_RE.exec(key);
+  if (!match) return null;
+  const step = dictionary.get(normalizeKey(match[1]));
+  if (step === undefined) return null;
+  const ellipsis = match[3].endsWith("…");
+  const labels: string[] = [];
+  for (const label of (ellipsis ? match[3].slice(0, -1) : match[3]).split(", ")) {
+    const english = dictionary.get(normalizeKey(label));
+    if (english === undefined) return null;
+    labels.push(english);
+  }
+  return `${step}: ${PROCEDURE_NEXT_EN[match[2]]} (${labels.join(", ")}${ellipsis ? "…" : ""}).`;
+}
+
+/**
  * Phrase composée de plusieurs phrases connues (explication + mention de source, par exemple) : traduite seulement si CHAQUE phrase l'est.
  * Jamais de traduction partielle : une phrase inconnue laisse toute la chaîne en français.
  */
@@ -130,9 +162,9 @@ export function translateString(text: string, dictionary: Dictionary): string | 
     // Une valeur entre « » qui est elle-même une chaîne du dictionnaire (libellé d'étape, de pièce) est traduite par son entrée ; sinon, seules les unités le sont.
     .replace(QUOTE_RE, (_match, value: string) => { quotes.push(dictionary.get(normalizeKey(value)) ?? translateQuoted(value)); return "«{q}»"; })
     .replace(COUNTRY_RE, (match) => { countries.push(COUNTRIES_FR_EN[match] ?? match); return "{c}"; });
-  if (template === key) return sourceCitation(key) ?? guideSummary(key, dictionary) ?? guideTitle(key, dictionary) ?? bySentence(key, dictionary);
+  if (template === key) return sourceCitation(key) ?? procedureNextAction(key, dictionary) ?? guideSummary(key, dictionary) ?? guideTitle(key, dictionary) ?? bySentence(key, dictionary);
   const hit = dictionary.get(template);
-  if (hit === undefined) return sourceCitation(key) ?? guideSummary(key, dictionary) ?? guideTitle(key, dictionary) ?? bySentence(key, dictionary);
+  if (hit === undefined) return sourceCitation(key) ?? procedureNextAction(key, dictionary) ?? guideSummary(key, dictionary) ?? guideTitle(key, dictionary) ?? bySentence(key, dictionary);
   const take = (list: string[]) => { let index = 0; return () => list[index++] ?? list[list.length - 1] ?? ""; };
   const nextDate = take(dates), nextQuote = take(quotes), nextCountry = take(countries);
   return hit.replace(/\{date\}/g, nextDate).replace(/\{q\}/g, nextQuote).replace(/\{c\}/g, nextCountry);
