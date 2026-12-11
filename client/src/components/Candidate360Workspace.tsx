@@ -1722,7 +1722,18 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
               )}
             </section>
           )}
-          <ProcedureMilestoneTrack track={(data as any).procedureTrack} audience="admin" />
+          <ProcedureMilestoneTrack
+            track={(data as any).procedureTrack}
+            audience="admin"
+            messageContext={{ fullName: messageVariables.nom_complet, dossier: messageVariables.dossier, destination: messageVariables.destination }}
+            onPrepareMessage={(text) => {
+              setSelectedClarification(null);
+              setQuickAttachment(null);
+              setQuickMessageEvisaSnapshots([]);
+              setQuickMessageText(text);
+              setQuickMessageOpen(true);
+            }}
+          />
           {data.candidateJourney?.steps?.length > 0 && (
             <>
               {!(data as any).evaluationClientConfirmed && /^(online)_\d+$/.test(candidate.id) ? (

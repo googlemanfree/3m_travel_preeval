@@ -67,6 +67,8 @@ const MILESTONE_RULES: MilestoneRule[] = [
 
 const LABEL_BY_ID = new Map(MILESTONE_RULES.map((rule) => [rule.id, rule.label]));
 export const milestoneLabel = (id: ProcedureMilestoneId): string => LABEL_BY_ID.get(id) ?? id;
+/** Tous les libellés de jalons (traduction anglaise de l'espace candidat : chacun doit figurer au dictionnaire). */
+export const MILESTONE_LABELS: readonly string[] = MILESTONE_RULES.map((rule) => rule.label);
 
 function fold(value: string | null | undefined): string {
   return (value || "")
@@ -153,6 +155,8 @@ export type TrackStepState = "done" | "review" | "to_fix" | "current" | "todo";
 export type ProcedureTrackStep = {
   id: string;
   label: string;
+  /** Explication courte de l'étape officielle (ce qu'elle demande), affichée sous son titre dans l'espace candidat et la fiche 360. */
+  description: string;
   /** Position de l'étape dans le parcours complet (pour la barre « Étape N sur M »). */
   journeyIndex: number;
   state: TrackStepState;
@@ -211,7 +215,7 @@ export function buildProcedureTrack(input: {
     else if (decisive.length && decisive.every((milestone) => milestone.state === "validated")) state = "done";
     else if (milestones.some((milestone) => milestone.state === "to_fix")) state = "to_fix";
     else if (decisive.length && decisive.every((milestone) => milestone.state !== "missing")) state = "review";
-    return { id: step.id, label: step.label, journeyIndex, state, milestones };
+    return { id: step.id, label: step.label, description: step.description, journeyIndex, state, milestones };
   });
   // Étape sans pièce identifiable (objet du séjour, choix du programme…) : franchie dès qu'une étape suivante a avancé par ses pièces.
   for (let index = steps.length - 1, laterMoved = false; index >= 0; index -= 1) {
