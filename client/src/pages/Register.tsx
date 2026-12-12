@@ -1,6 +1,6 @@
 import { readAcquisition } from "@/lib/acquisition";
 import { useState, useEffect } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, UserPlus, Mail, User, Lock, ArrowRight, CheckCircle, Loader, AlertCircle, Phone, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,10 +44,10 @@ function getPasswordStrength(password: string): { score: number; label: string; 
 }
 
 export default function Register() {
-  const [location, navigate] = useLocation();
-  
-  // Récupérer l'URL de redirection si elle existe
-  const params = new URLSearchParams(location.split("?")[1] ?? "");
+  const [, navigate] = useLocation();
+  // useLocation() de wouter ne renvoie que le chemin : la redirection « ?from= » se lit avec useSearch().
+  const search = useSearch();
+  const params = new URLSearchParams(search);
   const from = params.get("from") ?? "";
   const googleOAuthConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
@@ -68,11 +68,12 @@ export default function Register() {
     fullName: evaluationPrefill.fullName ?? "",
     email: evaluationPrefill.email ?? "",
     phone: evaluationPrefill.phone ?? "",
-    nationality: "",
+    nationality: evaluationPrefill.nationality ?? "",
     password: "",
     confirmPassword: "",
     evaluationAlreadyCompleted: (evaluationPrefill.email ? "yes" : "no") as "yes" | "no",
-    preferredDestinations: ((): string[] => { const wanted = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("destination")?.trim(); return wanted && getCandidateDestinationOption(wanted) ? [getCandidateDestinationOption(wanted)!.name] : []; })(),
+    // Destination : paramètre « ?destination= » d’abord, sinon le pays choisi dans l’évaluation gratuite.
+    preferredDestinations: ((): string[] => { const wanted = (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("destination") || evaluationPrefill.destination)?.trim(); return wanted && getCandidateDestinationOption(wanted) ? [getCandidateDestinationOption(wanted)!.name] : []; })(),
     visaType: "",
     educationLevel: "",
     employmentStatus: "",

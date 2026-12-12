@@ -4956,7 +4956,11 @@ export const adminRouter = router({
       const destination = (sourceRecord as any).destination ?? latestEvaluation?.destinationCountry ?? projectDetails.destination ?? null;
       // Priorité : projet d’évaluation (études/tourisme/travail) → visa évaluation → visa dossier → procédure.
       // Un visaType dossier périmé « travail » ne doit plus écraser une évaluation études / visiteurs.
-      const visaTypeForJourney = pickVisaContextForJourney(
+      // L’évaluation gratuite ne propose que travail / études / tourisme : une résidence permanente (ou un regroupement familial)
+      // choisie sur le dossier passe donc avant le projet « travail » de l’évaluation, comme dans l’espace candidat.
+      const dossierSpecificVisa = [candidateRecord?.visaType, (sourceRecord as any).visaType]
+        .find((value): value is string => typeof value === "string" && ["residence", "famille"].includes(resolveProcedureKind(value)));
+      const visaTypeForJourney = dossierSpecificVisa ?? pickVisaContextForJourney(
         latestEvaluation?.projectType,
         latestEvaluation?.visaType,
         // Choix fait à l'inscription (profil du candidat) : passe avant un type de dossier hérité d'une autre procédure.

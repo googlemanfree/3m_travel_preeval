@@ -3482,7 +3482,7 @@ export const adminCandidateManagementRouter = router({
       } catch (error) {
         console.error("[Payment Receipt] Delivery failed", { dossierNumber, error });
         await db.insert(paymentAuditLogs).values({ adminName: admin.email || "Administrateur", adminEmail: admin.email || "", action: "receipt_failed", paymentId: reference.id, candidateEmail: email, amount: `${amount} ${currency}`, details: `Échec d’envoi du reçu PDF pour ${dossierNumber}.` });
-        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Le reçu PDF n’a pas pu être envoyé. Vérifiez le service e-mail et réessayez." });
+        throw new TRPCError({ code: "BAD_GATEWAY", message: "Le reçu PDF n’a pas pu être envoyé. Vérifiez le service e-mail et réessayez." });
       }
       await db.insert(paymentAuditLogs).values({ adminName: admin.email || "Administrateur", adminEmail: admin.email || "", action: input.deliveryMode === "resend" ? "receipt_resent" : "receipt_sent", paymentId: reference.id, candidateEmail: email, amount: `${amount} ${currency}`, details: `${input.deliveryMode === "resend" ? "Reçu PDF renvoyé" : "Reçu PDF envoyé"} pour ${dossierNumber}.` });
       // Cloche de l'espace candidat : le reçu partait seulement par e-mail.
@@ -3637,7 +3637,8 @@ export const adminCandidateManagementRouter = router({
         });
       } catch (error) {
         console.error("[Agreement] Email delivery failed", error);
-        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Le protocole a été déposé dans l’espace client, mais l’e-mail n’a pas pu être envoyé. Relancez l’envoi après vérification SMTP." });
+        // BAD_GATEWAY (et non INTERNAL_SERVER_ERROR, masqué par errorFormatter) : l’admin doit lire que le protocole est déjà déposé.
+        throw new TRPCError({ code: "BAD_GATEWAY", message: "Le protocole a été déposé dans l’espace client, mais l’e-mail n’a pas pu être envoyé. Relancez l’envoi après vérification SMTP." });
       }
       // Cloche de l'espace candidat : le protocole partait seulement par e-mail.
       const bellSent = await notifyCandidateBellByEmail(db, { email, bell: protocolSentBell(dossierNumber) });
@@ -3715,7 +3716,7 @@ export const adminCandidateManagementRouter = router({
             await sendGenericEmail({ to: record.email, subject: `Sélection confirmée — Protocole N°02 · ${record.dossierNumber}`, html: buildSecondProtocolNoticeHtml({ fullName: record.fullName, dossierNumber: record.dossierNumber, employer: record.employer, position: record.position, siteUrl: process.env.SITE_URL || "https://www.3mtravelagency.com" }) });
           } catch (error) {
             console.error("[Protocol02 agence] Email delivery failed", error);
-            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Sélection enregistrée, mais l’e-mail n’a pas pu être envoyé. Relancez la notification." });
+            throw new TRPCError({ code: "BAD_GATEWAY", message: "Sélection enregistrée, mais l’e-mail n’a pas pu être envoyé. Relancez la notification." });
           }
         }
         await db.insert(paymentAuditLogs).values({
@@ -3784,7 +3785,7 @@ export const adminCandidateManagementRouter = router({
           await sendGenericEmail({ to: application.email, subject: `Sélection confirmée — Protocole N°02 · ${application.dossierNumber}`, html });
         } catch (error) {
           console.error("[Protocol02] Email delivery failed", error);
-          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Sélection enregistrée, mais l’e-mail n’a pas pu être envoyé. Relancez la notification." });
+          throw new TRPCError({ code: "BAD_GATEWAY", message: "Sélection enregistrée, mais l’e-mail n’a pas pu être envoyé. Relancez la notification." });
         }
       }
 
@@ -3872,7 +3873,7 @@ export const adminCandidateManagementRouter = router({
         await sendGenericEmail({ to: email, subject: `Rappel — signature du protocole ${dossierNumber}`, html });
       } catch (error) {
         console.error("[Agreement reminder] Email delivery failed", { dossierNumber, source: reference.source, error });
-        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "La relance n’a pas pu être envoyée. Vérifiez le service e-mail et réessayez." });
+        throw new TRPCError({ code: "BAD_GATEWAY", message: "La relance n’a pas pu être envoyée. Vérifiez le service e-mail et réessayez." });
       }
       const adminName = admin.email || "Administrateur";
       const adminEmail = admin.email || "";

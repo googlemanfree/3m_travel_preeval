@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { CheckCircle, ArrowRight, Loader, Mail, User, MapPin, Briefcase, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,8 @@ const VISA_TYPES = [
 ];
 
 export default function CompleteProfile() {
-  const [location, navigate] = useLocation();
+  const [, navigate] = useLocation();
+  const search = useSearch();
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -38,7 +39,7 @@ export default function CompleteProfile() {
   });
 
   // Récupérer l'email depuis les paramètres d'URL
-  const params = new URLSearchParams(location.split("?")[1] ?? "");
+  const params = new URLSearchParams(search);
   // E-mail : lien de connexion, sinon compte connecté, sinon e-mail saisi à l'inscription. Sans lui le portrait ne pouvait pas être enregistré.
   const email = (() => {
     const fromUrl = params.get("email")?.trim();
