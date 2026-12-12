@@ -1,11 +1,9 @@
 import { scrollBehavior } from "@/lib/motion";
 import { Link } from "wouter";
 import { useEffect, useState, type FormEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, Facebook, MapPin, MessageCircle, Phone, Mail, ArrowUp } from "lucide-react";
 import { COMPANY_CONTACTS, COMPANY_PROFILE } from "@/lib/companyContacts";
 import { OFFICE_CONTACTS } from "@/lib/officeContacts";
-import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext";
 import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
@@ -107,7 +105,7 @@ const DESTINATION_LINKS: FooterLink[] = [
   ["canada", "Canada", "/canada"], ["france", "France", "/procedures/france-travail"], ["germany", "Allemagne", "/procedures/allemagne-formation"], ["luxembourg", "Luxembourg", "/procedures/luxembourg"], ["uk", "Royaume-Uni", "/procedures/royaume-uni-travail"], ["australia", "Australie", "/procedures/australie-travail"],
 ].map(([key, frenchLabel, href]) => ({ key: `destination_${key}`, href, label: { fr: frenchLabel, en: frenchLabel === "Allemagne" ? "Germany" : frenchLabel === "Royaume-Uni" ? "United Kingdom" : frenchLabel === "Australie" ? "Australia" : frenchLabel }, description: { fr: `Explorer les informations de procédure disponibles pour ${frenchLabel}.`, en: `Explore available procedure information for ${frenchLabel === "Allemagne" ? "Germany" : frenchLabel === "Royaume-Uni" ? "the United Kingdom" : frenchLabel === "Australie" ? "Australia" : frenchLabel}.` } }));
 
-const FOOTER_SHORTCUT_CLASS = "group inline-flex min-h-11 items-center sm:min-h-8 rounded-md px-1 py-1 outline-none transition-[color,transform,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:translate-x-1 hover:bg-white/10 hover:text-blue-100 focus-visible:translate-x-1 focus-visible:bg-white/10 focus-visible:text-blue-100 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f2460] motion-reduce:transform-none motion-reduce:transition-none";
+const FOOTER_SHORTCUT_CLASS = "group inline-flex min-h-11 items-center sm:min-h-8 rounded-md px-1 py-1 outline-none transition-[color,transform,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:translate-x-1 hover:bg-white/10 hover:text-[#efd38a] focus-visible:translate-x-1 focus-visible:bg-white/10 focus-visible:text-[#efd38a] focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071a36] motion-reduce:transform-none motion-reduce:transition-none";
 
 type FooterShortcutProps = { link: FooterLink; language: Language; onTrack: (link: FooterLink) => void };
 
@@ -187,7 +185,7 @@ function FooterShortcut({ link, language, onTrack }: FooterShortcutProps) {
 function LinkColumn({ title, links, language, onTrack }: { title: string; links: FooterLink[]; language: Language; onTrack: (link: FooterLink) => void }) {
   return (
     <div>
-      <h2 className="mb-3 text-[11px] font-black uppercase tracking-[0.16em] text-blue-200">{title}</h2>
+      <h2 className="mb-3 text-[11px] font-black uppercase tracking-[0.16em] text-[#efd38a]">{title}</h2>
       <ul className="space-y-1 text-sm text-slate-200">
         {links.map((link) => (
           <li key={link.key}>
@@ -200,8 +198,6 @@ function LinkColumn({ title, links, language, onTrack }: { title: string; links:
 }
 
 export default function Footer() {
-  const prefersReducedMotion = useReducedMotion();
-  const { animationsEnabled } = useAnimationPreferences();
   const { language } = useLanguage();
   const pageReviewDate = usePageReviewDate();
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -220,25 +216,24 @@ export default function Footer() {
     return () => media.removeEventListener("change", update);
   }, []);
   const recordEngagement = trpc.footerEngagement.record.useMutation();
-  const enableSocialMotion = animationsEnabled && !prefersReducedMotion;
   const copy = (value: Copy) => value[language];
   const trackShortcut = (link: FooterLink) => recordEngagement.mutate({ surface: "footer_shortcut", targetKey: link.key, href: link.href, language });
   const trackSocial = (link: SocialLink) => recordEngagement.mutate({ surface: "footer_social", targetKey: link.key, href: link.href, language });
 
   return (
     <footer
-      className="relative mt-auto overflow-hidden bg-[#061a36] text-slate-100"
+      className="relative mt-auto overflow-hidden bg-3m-chart text-slate-100"
       aria-label="Informations et contacts 3M TRAVEL AGENCY"
       data-testid="site-footer"
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.18),_transparent_55%),linear-gradient(180deg,#061a36_0%,#0a2450_100%)]" aria-hidden="true" />
+      {/* Fond de marque : bleu nuit plein + graticule et trajet pointillé (.bg-3m-chart), plus de lueur bleue radiale. */}
       <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
         {/* Marque + CTA */}
         <div className="grid gap-6 border-b border-white/15 pb-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <img src="/logo-3m.webp" alt="Logo 3M TRAVEL AGENCY" className="h-12 w-12 shrink-0 rounded-full bg-white object-contain" />
             <div className="min-w-0">
-              <p className="text-lg font-black tracking-tight text-white sm:text-xl">{COMPANY_PROFILE.publicName}</p>
+              <p className="carnet-title text-xl text-white sm:text-2xl">{COMPANY_PROFILE.publicName}</p>
               <p className="mt-1 max-w-xl text-base leading-relaxed text-slate-200">{copy(footerCopy.agencySummary)}</p>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">{copy(footerCopy.aboutText)}</p>
             </div>
@@ -276,15 +271,20 @@ export default function Footer() {
         {/* Bureaux */}
         <section aria-labelledby="footer-offices-title" className="mt-8" data-testid="footer-offices">
           <div className="mb-4">
-            <h2 id="footer-offices-title" className="text-base font-black text-white">{copy(footerCopy.officesTitle)}</h2>
+            <h2 id="footer-offices-title" className="carnet-title text-xl text-white">{copy(footerCopy.officesTitle)}</h2>
             <p className="mt-1 text-sm text-slate-300">{copy(footerCopy.officesIntro)}</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.03] p-4 sm:p-5">
-              <p className="text-[11px] font-black uppercase tracking-[0.14em] text-blue-200">{language === "fr" ? "Bureau de Yaoundé" : "Yaoundé office"}</p>
+            {/* Bureau présenté comme une étiquette de bagage : code de lieu, filet pointillé, coordonnées. */}
+            <div className="rounded-2xl border border-white/15 bg-[#061a36]/70 p-4 sm:p-5" data-testid="footer-office-yaounde">
+              <div className="flex items-end justify-between gap-3">
+                <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#efd38a]">{language === "fr" ? "Bureau de Yaoundé" : "Yaoundé office"}</p>
+                <span className="place-code text-white/85" aria-hidden="true">YAO</span>
+              </div>
+              <div className="carnet-dashed-rule on-dark mt-3" aria-hidden="true" />
               <div className="mt-3 space-y-2.5 text-sm text-slate-200">
                 <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e2c27a]" aria-hidden="true" />
                   <span>Yaoundé : {COMPANY_CONTACTS.yaounde.address}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -294,32 +294,37 @@ export default function Footer() {
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
+                  <Phone className="h-4 w-4 shrink-0 text-[#e2c27a]" aria-hidden="true" />
                   <a href={`tel:${COMPANY_CONTACTS.yaounde.phone.replace(/\s/g, "")}`} className="inline-flex min-h-11 items-center py-1 sm:min-h-0 font-semibold hover:text-white">
                     {copy(footerCopy.yaoundePhone)} : {COMPANY_CONTACTS.yaounde.phone}
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
+                  <Mail className="h-4 w-4 shrink-0 text-[#e2c27a]" aria-hidden="true" />
                   <a href={`mailto:${COMPANY_CONTACTS.yaounde.email}`} className="inline-flex min-h-11 items-center py-1 sm:min-h-0 hover:text-white">{COMPANY_CONTACTS.yaounde.email}</a>
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-white/12 bg-white/[0.03] p-4 sm:p-5">
-              <p className="text-[11px] font-black uppercase tracking-[0.14em] text-blue-200">{language === "fr" ? "Bureau d’Ottawa" : "Ottawa office"}</p>
+            {/* Bureau présenté comme une étiquette de bagage : code de lieu, filet pointillé, coordonnées. */}
+            <div className="rounded-2xl border border-white/15 bg-[#061a36]/70 p-4 sm:p-5" data-testid="footer-office-ottawa">
+              <div className="flex items-end justify-between gap-3">
+                <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#efd38a]">{language === "fr" ? "Bureau d’Ottawa" : "Ottawa office"}</p>
+                <span className="place-code text-white/85" aria-hidden="true">OTT</span>
+              </div>
+              <div className="carnet-dashed-rule on-dark mt-3" aria-hidden="true" />
               <div className="mt-3 space-y-2.5 text-sm text-slate-200">
                 <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e2c27a]" aria-hidden="true" />
                   <span>Ottawa : {COMPANY_CONTACTS.ottawa.address}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
+                  <Phone className="h-4 w-4 shrink-0 text-[#e2c27a]" aria-hidden="true" />
                   <a href={`tel:+${OFFICE_CONTACTS.ottawa.whatsappNumber}`} className="inline-flex min-h-11 items-center py-1 sm:min-h-0 font-semibold hover:text-white">
                     {copy(footerCopy.ottawaOffice)} : {OFFICE_CONTACTS.ottawa.whatsappDisplay}
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 shrink-0 text-blue-300" aria-hidden="true" />
+                  <Mail className="h-4 w-4 shrink-0 text-[#e2c27a]" aria-hidden="true" />
                   <a href={`mailto:${COMPANY_CONTACTS.ottawa.email}`} className="inline-flex min-h-11 items-center py-1 sm:min-h-0 hover:text-white">{COMPANY_CONTACTS.ottawa.email}</a>
                 </div>
               </div>
@@ -331,11 +336,11 @@ export default function Footer() {
         <details className="group mt-8 lg:contents" open={isDesktopFooter}>
           <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white lg:hidden">
             {language === "fr" ? "Liens, destinations et informations" : "Links, destinations and information"}
-            <span className="text-lg text-blue-200 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true">⌄</span>
+            <span className="text-lg text-[#efd38a] transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true">⌄</span>
           </summary>
           <div className="mt-6 grid gap-8 border-t border-white/10 pt-8 lg:mt-10 lg:grid-cols-[1.6fr_1fr] lg:gap-10 lg:border-t lg:pt-10">
             <div>
-              <h2 className="mb-5 text-sm font-black text-white">{copy(footerCopy.exploreTitle)}</h2>
+              <h2 className="carnet-title mb-5 text-lg text-white">{copy(footerCopy.exploreTitle)}</h2>
               <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 xl:grid-cols-5">
                 <div className="sr-only">
                   <h2>{copy(footerCopy.aboutTitle)}</h2>
@@ -348,7 +353,7 @@ export default function Footer() {
                 </nav>
                 <LinkColumn title={copy(footerCopy.useful)} links={USEFUL_LINKS} language={language} onTrack={trackShortcut} />
                 <div>
-                  <h2 className="mb-3 text-[11px] font-black uppercase tracking-[0.16em] text-blue-200">{copy(footerCopy.contacts)}</h2>
+                  <h2 className="mb-3 text-[11px] font-black uppercase tracking-[0.16em] text-[#efd38a]">{copy(footerCopy.contacts)}</h2>
                   <p className="mb-2 text-sm leading-relaxed text-slate-300">{copy(footerCopy.officialPage)}</p>
                   <a
                     href={SOCIAL_LINKS[0].href}
@@ -373,21 +378,17 @@ export default function Footer() {
               const descriptionId = `footer-social-${social.key}`;
               return (
                 <span key={social.key} className="group relative inline-flex">
-                  <motion.a
+                  <a
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-describedby={descriptionId}
                     aria-label={`${language === "fr" ? "Ouvrir" : "Open"} ${social.label[language]}`}
                     onClick={() => trackSocial(social)}
-                    initial={false}
-                    whileHover={enableSocialMotion ? { y: -3, scale: 1.12 } : undefined}
-                    whileTap={enableSocialMotion ? { scale: 0.95 } : undefined}
-                    transition={{ type: "spring", stiffness: 480, damping: 20, mass: 0.35 }}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/10 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f2460] motion-reduce:transform-none motion-reduce:transition-none ${social.color}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/10 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071a36] motion-reduce:transform-none motion-reduce:transition-none ${social.color}`}
                   >
                     <Icon className="h-4 w-4" />
-                  </motion.a>
+                  </a>
                   <span id={descriptionId} className="sr-only">{social.description[language]}</span>
                 </span>
               );

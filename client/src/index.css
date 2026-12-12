@@ -480,6 +480,26 @@
   box-shadow: 0 18px 44px -28px rgba(7, 27, 61, 0.32), 0 1px 3px 0 rgba(15, 23, 42, 0.05);
 }
 
+/* .glass-card est hors couche : il écrasait le fond de marque des cartes sombres (.bg-3m-chart), ce qui donnait du texte
+   blanc sur fond presque blanc dans l'espace candidat (« Statut actuel du dossier », « coffre-fort »). Même chose pour les
+   notes de terrain posées sur une carte. On rend explicitement leur fond à ces deux cas. */
+.glass-card.bg-3m-chart {
+  background-color: #071a36;
+  background-image: var(--brand-chart-lines);
+  background-repeat: no-repeat;
+  background-position: right -6rem bottom -3rem;
+  background-size: min(62rem, 160%) auto;
+  border-color: rgba(226, 194, 122, 0.28);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.glass-card.field-note {
+  background: #fffdf7;
+  border: 1px solid rgba(16, 35, 63, 0.12);
+  border-left: 3px solid #b8892c;
+}
+
   .glass-nav {
     background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(18px) saturate(135%);
@@ -2151,3 +2171,134 @@ html.motion-disabled .glass-card:active {
     .route-dash { transition: none; }
   }
 }
+
+/* ─── Carnet de voyage, suite (décembre 2026) : rubriques numérotées, itinéraire d'étapes, notes de terrain, pied de page ──────
+   Même règle que plus haut : formes CSS statiques, aucune image ajoutée, aucun mouvement en boucle. */
+@layer components {
+  /* Rubriques numérotées automatiquement (pages de service) : le conteneur remet le compteur à zéro, chaque rubrique
+     affiche « 01 ----- » au-dessus de son titre. Le numéro est décoratif (aria-hidden côté composant). */
+  .carnet-rubrics { counter-reset: carnet-rubric; }
+
+  .carnet-rubric-no {
+    counter-increment: carnet-rubric;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+    color: var(--brand-ink);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .carnet-rubric-no::before { content: counter(carnet-rubric, decimal-leading-zero); }
+
+  .carnet-rubric-no::after {
+    content: "";
+    display: inline-block;
+    width: 1.5rem;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, #b8892c 0 4px, transparent 4px 7px);
+  }
+
+  /* Itinéraire d'étapes : une escale numérotée par étape, reliées par un trajet. Trait plein = parcouru, pointillé = à venir. */
+  .itinerary {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .itinerary > li {
+    position: relative;
+    padding-bottom: 1.1rem;
+    padding-left: 2.85rem;
+  }
+
+  .itinerary > li:last-child { padding-bottom: 0; }
+
+  .itinerary > li::before {
+    content: "";
+    position: absolute;
+    top: 2.15rem;
+    bottom: 0.15rem;
+    left: calc(1rem - 1px);
+    border-left: 2px dashed rgba(16, 35, 63, 0.22);
+  }
+
+  .itinerary > li:last-child::before { display: none; }
+  .itinerary > li[data-state="done"]::before { border-left-style: solid; border-color: rgba(20, 83, 45, 0.45); }
+
+  .itinerary__stop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--brand-ink);
+    border-radius: 9999px;
+    background: #ffffff;
+    color: var(--brand-ink);
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  [data-state="done"] > .itinerary__stop { border-color: #14532d; background: #14532d; color: #ffffff; }
+  [data-state="current"] > .itinerary__stop { background: var(--brand-ink); color: #ffffff; box-shadow: 0 0 0 3px #efd38a; }
+  [data-state="review"] > .itinerary__stop { border-color: #0c4a6e; color: #0c4a6e; border-style: dashed; }
+  [data-state="to_fix"] > .itinerary__stop { border-color: #be123c; color: #be123c; }
+  [data-state="todo"] > .itinerary__stop { border-color: rgba(16, 35, 63, 0.35); color: #475569; }
+
+  /* Libellé d'état d'une étape : petit texte en capitales, couleur de l'état, pas de pastille de couleur vive. */
+  .itinerary__state {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Note de terrain : encadré « source officielle » ou « à savoir », filet doré à gauche sur papier, à la place des
+     encadrés bleu ciel en dégradé. */
+  .field-note {
+    border: 1px solid rgba(16, 35, 63, 0.12);
+    border-left: 3px solid #b8892c;
+    border-radius: 0 0.9rem 0.9rem 0;
+    background: #fffdf7;
+  }
+
+  /* Code de lieu façon étiquette bagage (YAO, OTT) : bureaux du pied de page. */
+  .place-code {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    font-variant-numeric: lining-nums;
+  }
+
+  /* Titre en serif hors de .secondary-page-surface (pied de page, en-tête de l'espace candidat). */
+  .carnet-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+
+  .carnet-dashed-rule {
+    height: 0;
+    border-top: 1.5px dashed rgba(16, 35, 63, 0.2);
+  }
+
+  .bg-3m-chart .carnet-dashed-rule,
+  .carnet-dashed-rule.on-dark { border-color: rgba(226, 194, 122, 0.35); }
+}
+
+.dark :is([data-state="todo"], [data-state="review"], [data-state="to_fix"]) > .itinerary__stop { background: #0f1f36; }
+.dark [data-state="todo"] > .itinerary__stop { color: #cbd5e1; border-color: rgba(203, 213, 225, 0.45); }
+.dark .field-note { background: rgba(213, 168, 75, 0.06); border-color: rgba(226, 194, 122, 0.25); border-left-color: #d5a84b; }
+.dark .itinerary > li::before { border-color: rgba(226, 232, 240, 0.25); }

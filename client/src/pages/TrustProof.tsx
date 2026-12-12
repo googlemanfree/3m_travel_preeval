@@ -102,17 +102,30 @@ function ResultCard({ item, lang }: { item: PublicTrustProof; lang: "fr" | "en" 
   const quote = lang === "en" ? item.quote.en ?? item.quote.fr : item.quote.fr ?? item.quote.en;
   const quoteLang = quote && lang === "en" && !item.quote.en && looksFrench(quote) ? "fr" : undefined;
   return (
-    <li className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" data-testid="trust-result">
-      <p className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wide text-emerald-700"><BadgeCheck className="h-4 w-4" aria-hidden="true" />{label}</p>
-      <p className="mt-2 text-base font-black text-slate-950" data-no-translate>{item.displayName}</p>
-      <p className="text-sm text-slate-600">{[item.destination, formatTrustMonth(item.month, lang)].filter(Boolean).join(" · ")}</p>
-      {detail && <p className="mt-2 text-sm leading-6 text-slate-700" data-no-translate>{detail}</p>}
+    <li className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm" data-testid="trust-result">
+      <div className="flex items-start justify-between gap-3 p-5 pb-4">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wide text-[#14532d]"><BadgeCheck className="h-4 w-4" aria-hidden="true" />{label}</p>
+          <p className="mt-2 text-base font-black text-slate-950" data-no-translate>{item.displayName}</p>
+        </div>
+        {/* Tampon : destination + mois du résultat, comme sur la galerie de preuves de l'accueil. */}
+        {(item.destination || item.month) && (
+          <span className="proof-stamp mt-1 shrink-0" data-testid="trust-result-stamp">
+            {item.destination && <span data-stamp-main data-no-translate>{item.destination}</span>}
+            {item.month && <span>{formatTrustMonth(item.month, lang)}</span>}
+          </span>
+        )}
+      </div>
+      <div className="proof-perforation" aria-hidden="true" />
+      <div className="p-5 pt-3">
+      {detail && <p className="text-sm leading-6 text-slate-700" data-no-translate>{detail}</p>}
       {quote && (
-        <blockquote className="mt-3 border-l-4 border-blue-200 pl-3 text-sm italic leading-6 text-slate-700" lang={quoteLang} data-no-translate>
-          <Quote className="mb-1 h-4 w-4 text-blue-300" aria-hidden="true" />
+        <blockquote className="mt-3 border-l-2 border-[#b8892c] pl-3 font-[family-name:var(--font-display)] text-[0.95rem] italic leading-6 text-slate-800" lang={quoteLang} data-no-translate>
+          <Quote className="mb-1 h-4 w-4 text-[#b8892c]" aria-hidden="true" />
           {quote}
         </blockquote>
       )}
+      </div>
     </li>
   );
 }
@@ -165,7 +178,7 @@ export default function TrustProof() {
     >
       <ServiceSection title={copy.identityTitle} introduction={copy.identityIntro}>
         <div className="grid gap-4 md:grid-cols-2" data-testid="trust-identity">
-          <dl className="rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+          <dl className="field-note p-5 text-sm shadow-sm">
             <dt className="font-bold text-slate-500">{copy.legalName}</dt><dd className="mb-2 font-black text-slate-950" data-no-translate>{LEGAL_IDENTITY.legalName} · {LEGAL_IDENTITY.brandName}</dd>
             <dt className="font-bold text-slate-500">{copy.legalForm}</dt><dd className="mb-2 text-slate-800">{lang === "en" ? "Single-member limited company (SARL unipersonnelle), Cameroon" : `${LEGAL_IDENTITY.legalForm}, ${LEGAL_IDENTITY.country}`}</dd>
             <dt className="font-bold text-slate-500">{copy.rccm}</dt><dd className="mb-2 font-mono text-slate-900" data-no-translate>{LEGAL_IDENTITY.rccm}</dd>
@@ -186,14 +199,14 @@ export default function TrustProof() {
 
       <ServiceSection title={copy.methodTitle} introduction={copy.methodIntro}>
         <ul className="grid gap-4 md:grid-cols-2" data-testid="trust-method">
-          {TRUST_METHOD_POINTS[lang].map((point) => (
+          {TRUST_METHOD_POINTS[lang].map((point, index) => (
             <li key={point.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="flex items-center gap-2 font-black text-slate-950"><FileCheck2 className="h-5 w-5 text-blue-700" aria-hidden="true" />{point.title}</p>
+              <p className="flex items-center gap-2.5 font-black text-slate-950"><span className="carnet-title text-lg text-[#8a5a12] [font-variant-numeric:lining-nums_tabular-nums]" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><FileCheck2 className="h-5 w-5 text-[#0a2b5c]" aria-hidden="true" />{point.title}</p>
               <p className="mt-2 text-sm leading-6 text-slate-700">{point.text}</p>
             </li>
           ))}
         </ul>
-        <div className="mt-6 rounded-2xl border border-rose-100 bg-rose-50 p-5">
+        <div className="mt-6 rounded-2xl border border-rose-200 border-l-[3px] border-l-rose-700 bg-white p-5">
           <p className="flex items-center gap-2 font-black text-rose-900"><ShieldCheck className="h-5 w-5" aria-hidden="true" />{copy.neverTitle}</p>
           <ul className="mt-3 space-y-2 text-sm text-rose-950">
             {TRUST_NEVER_POINTS[lang].map((point) => <li key={point} className="flex gap-2"><XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{point}</li>)}

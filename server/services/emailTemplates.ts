@@ -40,12 +40,12 @@ export function generateVIPEvaluationEmail(data: EvaluationEmailData): string {
         <style>
           body { font-family: Arial, sans-serif; color: #0b192c; line-height: 1.6; }
           .container { max-width: 650px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
-          .header { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); padding: 30px 20px; text-align: center; color: #ffffff; }
-          .header h2 { margin: 0; font-size: 24px; font-weight: bold; }
+          .header { background-color: #071a36; border-bottom: 3px dashed #d5a84b; padding: 30px 20px; text-align: center; color: #ffffff; }
+          .header h2 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: normal; letter-spacing: 0.02em; color: #efd38a; }
           .header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.95; }
           .content { padding: 30px; background-color: #ffffff; }
           .section { margin: 25px 0; }
-          .section-title { font-size: 16px; font-weight: bold; color: #0066cc; margin-bottom: 12px; display: flex; align-items: center; }
+          .section-title { font-family: Georgia, 'Times New Roman', serif; font-size: 17px; font-weight: bold; color: #0a2b5c; margin-bottom: 12px; display: flex; align-items: center; }
           .score-box { background: linear-gradient(135deg, ${statusColor}15 0%, ${statusColor}08 100%); border-left: 4px solid ${statusColor}; padding: 20px; margin: 20px 0; border-radius: 6px; }
           .score-value { font-size: 48px; font-weight: bold; color: ${statusColor}; }
           .score-label { font-size: 14px; color: #666; margin-top: 5px; }
@@ -55,14 +55,14 @@ export function generateVIPEvaluationEmail(data: EvaluationEmailData): string {
           .document-list li:before { content: "✓"; color: #10b981; font-weight: bold; margin-right: 10px; font-size: 16px; }
           .pricing-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
           .pricing-table td { padding: 12px; border: 1px solid #e0e0e0; }
-          .pricing-table td:first-child { font-weight: bold; color: #0066cc; }
+          .pricing-table td:first-child { font-weight: bold; color: #0a2b5c; }
           .pricing-table td:last-child { text-align: right; font-weight: bold; color: #0b192c; }
-          .cta-button { display: inline-block; background-color: #0066cc; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; margin: 20px 0; text-align: center; }
-          .cta-button:hover { background-color: #0052a3; }
+          .cta-button { display: inline-block; background-color: #0a2b5c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; margin: 20px 0; text-align: center; }
+          .cta-button:hover { background-color: #061a36; }
           .footer { background-color: #f8f9fa; padding: 20px; text-align: center; font-size: 13px; color: #666; border-top: 1px solid #e0e0e0; }
           .footer p { margin: 5px 0; }
           .highlight { background-color: #fff9e6; border-left: 4px solid #d4af37; padding: 15px; margin: 20px 0; border-radius: 4px; }
-          .alert { background-color: #f0f4f8; border-left: 4px solid #0066cc; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .alert { background-color: #faf8f3; border-left: 4px solid #0a2b5c; padding: 15px; margin: 20px 0; border-radius: 4px; }
         </style>
       </head>
       <body>

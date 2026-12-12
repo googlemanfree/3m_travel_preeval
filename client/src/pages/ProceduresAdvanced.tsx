@@ -279,7 +279,7 @@ export default function ProceduresAdvanced() {
           className="absolute inset-0"
           imgClassName="h-full w-full object-cover object-center opacity-90"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/92 via-[#0a3264]/80 to-[#0e5b9f]/55" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/92 via-[#061a36]/78 to-[#061a36]/50" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/70 via-transparent to-[#061a36]/30" />
         <div className="relative z-10 mx-auto max-w-5xl">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
@@ -367,9 +367,9 @@ export default function ProceduresAdvanced() {
                   <PremiumCoverImage
                     visual={{ ...visual, alt: `${BRAND_PUBLIC_NAME} — ${entry.title}` }}
                     className="absolute inset-0"
-                    imgClassName="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    imgClassName="h-full w-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#041428]/92 via-[#0a3264]/40 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#041428]/92 via-[#061a36]/45 to-transparent" />
                   <div className="relative z-10 p-4">
                     <h2 className="text-lg font-black tracking-tight">{entry.title}</h2>
                     <p className="mt-1 text-xs leading-5 text-blue-50/90">{entry.lead}</p>
@@ -499,8 +499,8 @@ export default function ProceduresAdvanced() {
                 {["tous", "travail", "etudes", "visiteur"].map((value) => <TabsContent key={value} value={value} forceMount className="hidden" />)}
               </Tabs>
               <a href="/procedures/comparaison" className="w-full sm:w-auto shrink-0" data-testid="procedures-corridor-comparer-cta">
-                <Button className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow flex items-center justify-center gap-2">
-                  ⭐ Comparer un corridor
+                <Button className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold px-5 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-2">
+                  Comparer un corridor
                 </Button>
               </a>
             </div>
@@ -511,12 +511,10 @@ export default function ProceduresAdvanced() {
               {REGIONS.map(region => (
                 <motion.button
                   key={region}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setSelectedRegion(region)}
                   className={`px-4 py-2 rounded-full font-medium transition-all text-sm ${
                     selectedRegion === region
-                      ? 'bg-blue-600 text-white shadow-lg'
+                      ? 'bg-[#0a2b5c] text-white shadow-sm'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -628,12 +626,10 @@ export default function ProceduresAdvanced() {
               </div>
               <div className="flex gap-2">
                 <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setShowBudgetCalculator(!showBudgetCalculator)}
                   className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
                     showBudgetCalculator
-                      ? 'bg-purple-600 text-white shadow-lg'
+                      ? 'bg-[#0a2b5c] text-white shadow-sm'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -641,12 +637,10 @@ export default function ProceduresAdvanced() {
                   Budget
                 </motion.button>
                 <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setShowComparison(!showComparison)}
                   className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
                     showComparison
-                      ? 'bg-blue-600 text-white shadow-lg'
+                      ? 'bg-[#0a2b5c] text-white shadow-sm'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -665,11 +659,11 @@ export default function ProceduresAdvanced() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mb-8 bg-gradient-to-r from-purple-50 to-blue-50 rounded-2xl shadow-lg overflow-hidden border border-purple-200"
+              className="mb-8 field-note overflow-hidden shadow-sm"
             >
               <div className="p-6">
                 <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Calculator className="w-6 h-6 text-purple-600" /> Calculateur de Budget
+                  <Calculator className="w-6 h-6 text-[#8a5a12]" aria-hidden="true" /> Calculateur de Budget
                 </h2>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
@@ -705,7 +699,7 @@ export default function ProceduresAdvanced() {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mt-6 bg-white rounded-lg p-4 border-l-4 border-purple-600"
+                    className="mt-6 bg-white rounded-lg p-4 border border-slate-200"
                   >
                     <h3 className="text-lg font-bold text-slate-900 mb-4">{selectedCountryBudget.flag} {selectedCountryBudget.name}</h3>
                     <div className="grid md:grid-cols-4 gap-4">
@@ -721,9 +715,9 @@ export default function ProceduresAdvanced() {
                         <p className="text-xs text-slate-600 font-medium">Services 3M</p>
                         <p className="text-lg font-bold text-slate-900">{servicesFee}€</p>
                       </div>
-                      <div className="bg-gradient-to-br from-purple-100 to-blue-100 p-3 rounded border-2 border-purple-600">
-                        <p className="text-xs text-purple-700 font-bold">COÛT TOTAL</p>
-                        <p className="text-2xl font-bold text-purple-900">{calculateBudget(selectedCountryBudget)}€</p>
+                      <div className="rounded bg-[#0a2b5c] p-3 text-white">
+                        <p className="text-xs font-bold uppercase tracking-[0.12em] text-amber-200">Coût total</p>
+                        <p className="carnet-title text-2xl text-white">{calculateBudget(selectedCountryBudget)}€</p>
                       </div>
                     </div>
                   </motion.div>
@@ -804,15 +798,15 @@ export default function ProceduresAdvanced() {
                   <Card
                     className={`overflow-hidden transition-all hover:shadow-xl ${isSelected ? 'ring-2 ring-green-500' : ''}`}
                   >
-                    <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white">
+                    <div className="relative overflow-hidden bg-[#0a2b5c] p-4 text-white">
                       <PremiumCoverImage
                         visual={{ ...cardVisual, alt: '' }}
                         className="absolute inset-0"
                         imgClassName="absolute inset-0 h-full w-full object-cover opacity-35"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-800/90 via-blue-700/75 to-blue-600/50" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/90 via-[#061a36]/75 to-[#061a36]/45" />
                       <div className="relative z-10 flex items-center justify-between gap-2">
-                        <Link href={getPublicDestinationPath(country.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-700">
+                        <Link href={getPublicDestinationPath(country.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-white/90 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a2b5c]">
                           <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white/10 text-3xl">
                             {destinationMedia?.flagUrl ? <img src={destinationMedia.flagUrl} alt={`Drapeau de ${country.name}`} loading="lazy" decoding="async" className="h-full w-full object-contain" /> : country.flag}
                           </span>
