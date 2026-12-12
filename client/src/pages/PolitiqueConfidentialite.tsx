@@ -5,7 +5,7 @@ export default function PolitiqueConfidentialite() {
     <main className="min-h-screen bg-gray-50">
 
       {/* En-tête */}
-      <section className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-12">
+      <section className="bg-[#0a2b5c] text-white py-12">
         <div className="container mx-auto px-4">
           <h1 className="text-4xl font-bold mb-2">Politique de Confidentialité</h1>
           <p className="text-blue-100">Dernière mise à jour : 14 octobre 2026</p>

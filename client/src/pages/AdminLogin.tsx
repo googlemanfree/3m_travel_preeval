@@ -100,7 +100,7 @@ export default function AdminLogin() {
         </div>
 
         <Card className="premium-surface border-0 shadow-xl">
-          <CardHeader className="rounded-t-lg bg-gradient-to-r from-[#0a2b5c] to-[#165dff] text-white">
+          <CardHeader className="rounded-t-lg bg-3m-chart text-white">
             <CardTitle className="flex items-center gap-2 text-base">
               <Lock className="h-5 w-5" />
               Espace administrateur

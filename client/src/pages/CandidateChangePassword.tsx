@@ -39,7 +39,7 @@ export default function CandidateChangePassword() {
 
   if (!hasSession) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-4" style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 100%)" }}>
+      <main className="flex min-h-screen items-center justify-center px-4 bg-3m-chart">
         <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center">
           <h1 className="mb-2 text-xl font-bold text-gray-900">Connexion nécessaire</h1>
           <p className="mb-6 text-sm text-gray-500">Connectez-vous avec le mot de passe provisoire reçu de l'agence pour en choisir un nouveau.</p>
@@ -50,7 +50,7 @@ export default function CandidateChangePassword() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4" style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }} data-testid="candidate-change-password">
+    <main className="flex min-h-screen items-center justify-center px-4 bg-3m-chart" data-testid="candidate-change-password">
       <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="border-b border-gray-100 px-8 pb-6 pt-8 text-center">
           <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mx-auto mb-4 h-14 w-14 rounded-full bg-white object-contain" />

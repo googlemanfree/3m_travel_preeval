@@ -246,7 +246,7 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6" style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }}>
+    <main className="min-h-screen flex items-center justify-center p-6 bg-3m-chart">
       <p className="sr-only" aria-live="polite" aria-atomic="true">{modalAnnouncement}</p>
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
@@ -255,7 +255,7 @@ export default function Login() {
         className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden"
       >
         {/* Header coloré */}
-        <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] p-8 text-center text-white">
+        <div className="bg-[#0a2b5c] p-8 text-center text-white">
           <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mx-auto mb-4 h-16 w-16 rounded-full bg-white shadow-lg object-contain" />
           <h1 className="text-2xl font-black">{t("Connexion", "Sign in")}</h1>
           <p className="text-blue-200 text-sm mt-1">{t("Espace candidat — accédez à votre dossier", "Candidate space — access your case")}</p>
@@ -379,7 +379,7 @@ export default function Login() {
             <Button
               type="submit"
               disabled={loginMutation.isPending}
-              className="h-12 w-full bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold rounded-xl transition-all active:scale-[0.98]"
+              className="h-12 w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold rounded-xl transition-all active:scale-[0.98]"
             >
               {loginMutation.isPending ? (
                 <span className="flex items-center gap-2">
@@ -563,7 +563,7 @@ export default function Login() {
             className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] p-6 text-white flex items-center justify-between">
+            <div className="bg-[#0a2b5c] p-6 text-white flex items-center justify-between">
               <div>
                 <h2 id="resend-title" className="text-xl font-bold">{t("Renvoyer l’e-mail", "Resend email")}</h2>
                 <p className="text-blue-200 text-sm mt-1">{t("Nous vous enverrons un nouveau lien de vérification", "We will send you a new verification link")}</p>
@@ -613,7 +613,7 @@ export default function Login() {
                 <Button
                   type="submit"
                   disabled={resendVerificationMutation.isPending || resendCooldown.secondsLeft > 0}
-                  className="w-full bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold py-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-60"
+                  className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-60"
                 >
                   {resendVerificationMutation.isPending ? (
                     <span className="flex items-center gap-2">
@@ -669,7 +669,7 @@ export default function Login() {
             className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] p-6 text-white flex items-center justify-between">
+            <div className="bg-[#0a2b5c] p-6 text-white flex items-center justify-between">
               <div>
                 <h2 id="forgot-title" className="text-xl font-bold">{t("Mot de passe oublié", "Forgot password")}</h2>
                 <p className="text-blue-200 text-sm mt-1">{t("Nous vous enverrons un lien de réinitialisation", "We will send you a password reset link")}</p>
@@ -723,7 +723,7 @@ export default function Login() {
 
                 <Button
                   type="submit"
-                  className="w-full bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold py-3 rounded-xl transition-all active:scale-[0.98]"
+                  className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-3 rounded-xl transition-all active:scale-[0.98]"
                 >
                   <span className="flex items-center gap-2">
                     <Mail className="w-4 h-4" />

@@ -49,19 +49,19 @@ const WHATSAPP_NUMBER = "237698104832";
 
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 10 },
   visible: (i = 0) => ({
     opacity: 1, y: 0,
-    transition: { duration: 0.4, delay: i * 0.07, ease: "easeOut" as const },
+    transition: { duration: 0.32, delay: Math.min(i, 4) * 0.05, ease: "easeOut" as const },
   }),
 };
 
 // Apparition commune des blocs de la page d'accueil (une seule durée, une seule courbe).
 const sectionReveal = {
-  initial: { opacity: 0, y: 18 },
+  initial: { opacity: 0, y: 10 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.12 },
-  transition: { duration: 0.48, ease: "easeOut" as const },
+  transition: { duration: 0.36, ease: "easeOut" as const },
 };
 
 // ─── Composant principal ──────────────────────────────────────────────────────
@@ -149,7 +149,7 @@ export default function Home() {
   return (
     <main className="premium-page-shell min-h-screen font-sans" data-railway-autodeploy-test="2026-11-10">
       <div
-        className="fixed inset-x-0 top-0 z-[70] h-1 bg-white/20"
+        className="fixed inset-x-0 top-0 z-[70] h-[3px] bg-transparent"
         role="progressbar"
         aria-label="Progression du défilement de la page"
         aria-valuemin={0}
@@ -157,7 +157,7 @@ export default function Home() {
         aria-valuenow={Math.round(scrollProgress)}
         data-testid="mobile-scroll-progress"
       >
-        <div className="h-full origin-left bg-gradient-to-r from-[#d5a84b] via-[#f3c969] to-[#165dff] transition-[width] duration-150 ease-out" style={{ width: `${scrollProgress}%` }} />
+        <div className="h-full origin-left bg-[#b8892c] transition-[width] duration-150 ease-out" style={{ width: `${scrollProgress}%` }} />
       </div>
 
       {/* ─── HEADER ─────────────────────────────────────────────────────── */}
@@ -218,7 +218,7 @@ export default function Home() {
       <section
         id="home-talent-corridor"
         aria-labelledby="home-b2b-title"
-        className="section-pad-tight border-y border-indigo-100 bg-gradient-to-br from-[#071b3d] via-[#0b2f6f] to-[#1463ff]"
+        className="section-pad-tight bg-3m-chart border-y border-[#071a36]"
         data-testid="home-talent-corridor"
       >
         <div className="mx-auto max-w-6xl px-4">
@@ -234,7 +234,7 @@ export default function Home() {
             )}
           </p>
           <p className="mt-2 text-xs text-sky-200/90">
-            <a href="/verifier-une-agence" className="standalone-link font-bold underline-offset-2 hover:underline">
+            <a href="/verifier-une-agence" className="standalone-link font-bold text-sky-100 underline underline-offset-2 hover:text-white">
               {t("Comment nous vérifions une agence ou un employeur →", "How we verify an agency or employer →")}
             </a>
           </p>
@@ -267,7 +267,7 @@ export default function Home() {
         {/* B2B détaillé — après réassurance, sans saturer le premier écran. */}
         <section
           id="home-employer-b2b"
-          className="section-pad-tight border-y border-amber-100 bg-gradient-to-b from-slate-50 to-white"
+          className="section-pad-tight border-y border-[#ece6d8] bg-3m-paper"
           data-testid="home-employer-b2b"
           aria-labelledby="home-employer-deliverables-title"
         >
@@ -366,7 +366,7 @@ export default function Home() {
       <DestinationsShowcaseSection />
 
       {/* ─── ÉVALUATION MULTI-PROJETS : ACTION PRINCIPALE ──────────────────── */}
-      <section id="evaluation-multi" className="section-pad scroll-mt-24 bg-gradient-to-b from-white to-blue-50">
+      <section id="evaluation-multi" className="section-pad scroll-mt-24 bg-white">
         <div className="max-w-4xl mx-auto px-4">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="section-head">
             <p className="section-eyebrow mb-2">Gratuit · sans compte obligatoire · réponse sous 24 h ouvrées</p>
@@ -575,8 +575,7 @@ export default function Home() {
       <PricingSection />
 
 
-      <section className="section-pad relative overflow-hidden" style={{ background: "linear-gradient(135deg, #061a36 0%, #0a3264 48%, #165dff 100%)" }} data-testid="home-final-cta" aria-labelledby="home-final-cta-title">
-        <div className="fx-aurora" aria-hidden="true" />
+      <section className="section-pad bg-3m-chart relative overflow-hidden" data-testid="home-final-cta" aria-labelledby="home-final-cta-title">
         <div className="relative z-10 mx-auto max-w-4xl px-4 text-center">
           <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-2xl font-normal tracking-tight text-amber-200 sm:text-3xl">
             {INTERNATIONAL_BRAND.publicName}
@@ -587,8 +586,8 @@ export default function Home() {
             {t(INTERNATIONAL_BRAND.heroSupport.fr, INTERNATIONAL_BRAND.heroSupport.en)}
           </p>
           <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-            <a href="#evaluation-multi" data-magnetic className="w-full max-w-[22rem] sm:w-auto">
-              <Button size="lg" className="min-h-12 w-full bg-white px-8 font-bold text-[#1e3a8a] shadow-xl transition-transform hover:bg-[#dbeafe] active:scale-[0.97]">
+            <a href="#evaluation-multi" className="w-full max-w-[22rem] sm:w-auto">
+              <Button size="lg" className="min-h-12 w-full bg-white px-8 font-bold text-[#071a36] shadow-sm transition-colors hover:bg-[#faf8f3] active:translate-y-px">
                 {t(INTERNATIONAL_BRAND.cta.evaluate.fr, INTERNATIONAL_BRAND.cta.evaluate.en)} <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
               </Button>
             </a>
@@ -596,10 +595,9 @@ export default function Home() {
               href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Bonjour 3M TRAVEL AGENCY, je souhaite parler à un conseiller.")}`}
               target="_blank"
               rel="noopener noreferrer"
-              data-magnetic
               className="w-full max-w-[22rem] sm:w-auto"
             >
-              <Button size="lg" variant="outline" className="min-h-12 w-full border-white px-8 font-semibold text-white transition-transform hover:bg-white/10 active:scale-[0.97]">
+              <Button size="lg" variant="outline" className="min-h-12 w-full border-white/80 bg-transparent px-8 font-semibold text-white transition-colors hover:bg-white/10 active:translate-y-px">
                 WhatsApp conseiller
               </Button>
             </a>
@@ -627,7 +625,7 @@ export default function Home() {
           <div className="mx-auto flex max-w-lg flex-col gap-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <a
               href="#evaluation-multi"
-              className="touch-target inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-3 text-center text-sm font-black text-white shadow-md shadow-orange-900/20 transition active:scale-[0.98]"
+              className="touch-target inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-orange-700 px-3 text-center text-sm font-black text-white shadow-sm transition active:scale-[0.98]"
             >
               {t("Évaluer mon projet — gratuit", "Evaluate my project — free")}
             </a>
@@ -666,7 +664,7 @@ function PricingSection() {
       badge: null,
       title: "Règlement Intégral",
       subtitle: "Traitement accéléré",
-      color: "from-[#1e3a8a] to-[#2563eb]",
+      color: "bg-[#0a2b5c]",
       borderColor: "border-[#2563eb]/30",
       badgeBg: "",
       textAccent: "text-[#7cb9e8]",
@@ -687,7 +685,7 @@ function PricingSection() {
       badge: "Le plus choisi",
       title: "Échelonné Flexible",
       subtitle: "4 à 5 mois",
-      color: "from-[#2563eb] to-[#1d4ed8]",
+      color: "bg-[#1e3a8a]",
       borderColor: "border-[#2563eb]",
       badgeBg: "bg-yellow-400 text-yellow-900",
       textAccent: "text-yellow-300",
@@ -708,7 +706,7 @@ function PricingSection() {
       badge: "Sur éligibilité",
       title: "Paiement Différé",
       subtitle: "Part des honoraires en fin de suivi",
-      color: "from-[#059669] to-[#047857]",
+      color: "bg-[#047857]",
       borderColor: "border-emerald-500/40",
       badgeBg: "bg-emerald-400 text-emerald-900",
       textAccent: "text-emerald-300",
@@ -727,7 +725,7 @@ function PricingSection() {
   const phoneNumber = "237698104832";
 
   return (
-    <section id="tarifs" className="section-pad bg-gradient-to-b from-white to-[#f0f6ff]">
+    <section id="tarifs" className="section-pad bg-3m-paper">
       <div className="max-w-7xl mx-auto px-4">
         {/* En-tête */}
         <div className="section-head">
@@ -778,7 +776,7 @@ function PricingSection() {
               )}
 
               {/* Header coloré */}
-              <div className={`bg-gradient-to-br ${plan.color} p-7 text-white`}>
+              <div className={`${plan.color} p-7 text-white`}>
                 <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-4">
                   {plan.icon}
                 </div>

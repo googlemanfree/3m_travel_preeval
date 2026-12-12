@@ -507,12 +507,12 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
             </div>
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
-                <Button type="button" onClick={() => onChooseReturn(flight)} data-testid="choose-return-flight" className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
+                <Button type="button" onClick={() => onChooseReturn(flight)} data-testid="choose-return-flight" className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
                   <Plane className="w-4 h-4 mr-1" /> Réserver
                 </Button>
               ) : (
                 <a href={`/flight-booking/${flight.id}`} onClick={handleOpenCheckout} data-testid="flight-reserve-online">
-                  <Button className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
+                  <Button className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
                     <Plane className="w-4 h-4 mr-1" /> Réserver en ligne
                   </Button>
                 </a>
@@ -1169,7 +1169,7 @@ export default function Flights() {
                 onClick={handleSearch}
                 disabled={isSearchBusy}
                 aria-busy={isSearchBusy}
-                className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-black text-base px-12 py-4 rounded-2xl shadow-xl transition-all active:scale-[0.97] gap-3 disabled:cursor-wait"
+                className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-black text-base px-12 py-4 rounded-2xl shadow-xl transition-all active:scale-[0.97] gap-3 disabled:cursor-wait"
               >
                 {isSearchBusy ? (
                   <span className="flex items-center gap-3" role="status" aria-live="polite">
@@ -1703,7 +1703,7 @@ function ReturnFlightModal({
                     <span className="text-xs text-slate-500">{option.duration}</span>
                   </div>
                   <p className="mt-2 text-sm font-black text-blue-800">Total aller-retour : {formatXAF(option.totalPrice)}</p>
-                  <Button type="button" onClick={() => onSelect(option)} data-testid="reserve-with-return-flight" className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] font-bold text-white">
+                  <Button type="button" onClick={() => onSelect(option)} data-testid="reserve-with-return-flight" className="mt-3 w-full rounded-xl bg-[#0a2b5c] font-bold text-white">
                     <Plane className="mr-1 h-4 w-4" /> Réserver avec ce vol retour
                   </Button>
                 </div>

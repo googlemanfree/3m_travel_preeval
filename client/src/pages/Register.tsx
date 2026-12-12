@@ -325,7 +325,7 @@ export default function Register() {
   }
 
   return (
-    <main className="min-h-screen flex" style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }}>
+    <main className="min-h-screen flex bg-3m-chart">
       {/* Panneau gauche — Branding */}
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-center items-center p-12 text-white relative overflow-hidden">
         <div className="absolute inset-0 opacity-10">
@@ -775,7 +775,7 @@ export default function Register() {
                 type="submit"
                 disabled={registerMutation.isPending || duplicatePreflightMutation.isPending || isUploadingPortrait || showSuccessAnimation}
                 aria-describedby="registration-submit-help"
-                className="h-12 w-full bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1E3A8A] text-white font-bold rounded-xl transition-all active:scale-[0.98] mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-12 w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold rounded-xl transition-all active:scale-[0.98] mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {registerMutation.isPending || duplicatePreflightMutation.isPending || isUploadingPortrait ? (
                   <span className="flex items-center justify-center gap-2" role="status" aria-live="polite" aria-atomic="true">

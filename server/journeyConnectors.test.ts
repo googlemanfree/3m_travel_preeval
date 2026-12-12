@@ -15,8 +15,10 @@ describe("traits de liaison du parcours", () => {
     expect(block).not.toMatch(/opacity\s*:/);
   });
 
-  it("le reflet n'est animé que sous prefers-reduced-motion: no-preference, coupé par le réglage du site, absent à l'impression", () => {
-    expect(block).toMatch(/@media \(min-width: 1024px\) and \(prefers-reduced-motion: no-preference\) \{[\s\S]*animation: journey-glow/);
+  it("le trajet pointillé se trace une seule fois (jamais en boucle), sous prefers-reduced-motion: no-preference, coupé par le réglage du site, absent à l'impression", () => {
+    expect(block).toMatch(/@media \(min-width: 1024px\) and \(prefers-reduced-motion: no-preference\) \{[\s\S]*animation: journey-draw/);
+    expect(block).not.toContain("infinite");
+    expect(block).toContain("repeating-linear-gradient");
     expect(block).toContain("html.motion-disabled .journey-connectors");
     expect(block).toContain("@media print");
   });

@@ -13,7 +13,7 @@ describe("accueil allégé et accès CRS", () => {
     expect(home).toContain('aria-label="Retour en haut de la page"');
     expect(home).toContain("window.scrollTo({ top: 0, behavior: scrollBehavior() })");
     expect(home).toContain("card-lift");
-    expect(home).toContain("initial: { opacity: 0, y: 18 }");
+    expect(home).toContain("initial: { opacity: 0, y: 10 }");
     expect(home).toContain("whileInView: { opacity: 1, y: 0 }");
     expect(home).toContain('id="evaluation-multi"');
     expect(home).toContain("Choisissez votre prochaine étape");

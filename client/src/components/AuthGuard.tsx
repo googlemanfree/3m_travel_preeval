@@ -63,7 +63,7 @@ export default function AuthGuard({
 
   if (isRestoringSession) {
     return (
-      <div role="status" aria-live="polite" aria-label="Restauration de la session" className="min-h-screen bg-gradient-to-br from-[#07152f] via-[#102a5c] to-[#1d4ed8] px-4 py-12 text-white">
+      <div role="status" aria-live="polite" aria-label="Restauration de la session" className="min-h-screen bg-3m-chart px-4 py-12 text-white">
         <div className="mx-auto flex min-h-[60vh] max-w-4xl flex-col justify-center gap-8">
           <div className="h-10 w-48 animate-pulse rounded-xl bg-white/15" />
           <div className="grid gap-5 md:grid-cols-3">
@@ -84,8 +84,8 @@ export default function AuthGuard({
   if (autoRedirect) {
     // Afficher un écran de chargement pendant la redirection
     return (
-      <div className="min-h-screen flex items-center justify-center"
-        style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 100%)" }}>
+      <div className="min-h-screen flex items-center justify-center bg-3m-chart"
+        >
         <div className="text-white text-center">
           <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4" />
           <p>Redirection vers la connexion...</p>
@@ -96,8 +96,8 @@ export default function AuthGuard({
 
   // Écran d'accès refusé avec CTA
   return (
-    <div className="min-h-screen flex items-center justify-center px-3 py-6 sm:px-4 sm:py-10"
-      style={{ background: "linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%)" }}>
+    <div className="min-h-screen flex items-center justify-center px-3 py-6 sm:px-4 sm:py-10 bg-3m-chart"
+      >
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -106,7 +106,7 @@ export default function AuthGuard({
       >
         <div className="overflow-hidden rounded-3xl bg-white shadow-[0_24px_80px_-28px_rgba(0,0,0,0.55)] ring-1 ring-white/20">
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] px-5 py-5 text-center text-white sm:px-8 sm:py-6">
+          <div className="bg-[#0a2b5c] px-5 py-5 text-center text-white sm:px-8 sm:py-6">
             <img src={LOGO_URL} alt="Logo 3M TRAVEL AGENCY" className="mx-auto mb-3 h-12 w-12 rounded-full bg-white object-contain sm:h-14 sm:w-14" />
             <h1 className="text-lg font-black sm:text-xl">Accès Réservé aux Membres</h1>
           </div>

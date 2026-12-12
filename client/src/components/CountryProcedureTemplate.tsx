@@ -27,7 +27,7 @@ export default function CountryProcedureTemplate({ data, guide }: { data: Countr
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#061a36] via-[#0a3264] to-[#0e5b9f] px-4 py-14 text-white">
+      <div className="relative overflow-hidden bg-3m-chart px-4 py-14 text-white">
         <div className="relative z-10 mx-auto max-w-4xl text-center">
           <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-2xl font-normal tracking-tight text-amber-200 sm:text-3xl">
             {INTERNATIONAL_BRAND.publicName}

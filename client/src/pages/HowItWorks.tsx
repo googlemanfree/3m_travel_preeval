@@ -169,7 +169,7 @@ export default function HowItWorks() {
             })}
           </div>
 
-          <div className="mt-14 overflow-hidden rounded-3xl border border-blue-900/20 bg-gradient-to-br from-[#061a36] via-[#0a3264] to-[#165dff] p-8 text-center text-white shadow-xl sm:p-10">
+          <div className="mt-14 overflow-hidden rounded-3xl border border-blue-900/20 bg-3m-chart p-8 text-center text-white shadow-xl sm:p-10">
             <ShieldCheck className="mx-auto h-10 w-10 text-amber-200" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-black sm:text-3xl">Prêt à structurer votre projet international ?</h2>
             <p className="mx-auto mt-3 max-w-xl text-base leading-7 text-blue-100">

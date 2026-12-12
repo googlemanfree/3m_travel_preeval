@@ -94,13 +94,11 @@ Merci d'avoir choisi nos services !
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 via-blue-50 to-white relative overflow-hidden">
-      {/* Animation de succès */}
-      <SuccessAnimation />
-
+    <div className="min-h-screen bg-3m-paper relative overflow-hidden">
       <div className="max-w-2xl mx-auto px-4 py-12 relative z-10">
-        {/* Message principal */}
-        <div className="text-center mb-12 pt-20">
+        {/* Message principal, précédé du tampon de confirmation */}
+        <div className="text-center mb-12 pt-6">
+          <SuccessAnimation />
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             Demande Soumise avec Succès !
           </h1>

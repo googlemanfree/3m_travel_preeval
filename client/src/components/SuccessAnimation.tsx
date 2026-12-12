@@ -1,122 +1,27 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle, Gift, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 
-interface Confetti {
-  id: number;
-  left: number;
-  delay: number;
-  duration: number;
-  size: number;
-  color: string;
-}
-
+/**
+ * Confirmation d'envoi : un « tampon » rond (comme un visa apposé) qui se pose une fois, puis reste immobile.
+ * Pas de pluie de papiers colorés ni d'étoiles qui flottent : sobre, lisible, et rien ne bouge avec « réduire les animations ».
+ */
 export function SuccessAnimation() {
-  const [confetti, setConfetti] = useState<Confetti[]>([]);
-
-  useEffect(() => {
-    // Générer des confettis
-    const confettiPieces: Confetti[] = Array.from({ length: 50 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      delay: Math.random() * 0.5,
-      duration: 2 + Math.random() * 1,
-      size: 4 + Math.random() * 8,
-      color: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][Math.floor(Math.random() * 5)],
-    }));
-    setConfetti(confettiPieces);
-
-    // Nettoyer les confettis après l'animation
-    const timer = setTimeout(() => {
-      setConfetti([]);
-    }, 3500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden">
-      {/* Confettis */}
-      {confetti.map(piece => (
-        <div
-          key={piece.id}
-          className="absolute animate-pulse"
-          style={{
-            left: `${piece.left}%`,
-            top: '-10px',
-            width: `${piece.size}px`,
-            height: `${piece.size}px`,
-            backgroundColor: piece.color,
-            borderRadius: Math.random() > 0.5 ? '50%' : '0',
-            animation: `fall ${piece.duration}s linear ${piece.delay}s forwards`,
-            opacity: 0.8,
-          }}
-        />
-      ))}
-
-      {/* Animation du centre */}
-      <div className="fixed inset-0 flex items-center justify-center pointer-events-none">
-        <div className="relative w-32 h-32">
-          {/* Cercles d'expansion */}
-          <div className="absolute inset-0 rounded-full border-4 border-green-400 animate-ping" />
-          <div
-            className="absolute inset-0 rounded-full border-4 border-green-300"
-            style={{
-              animation: 'scaleOut 1.5s ease-out forwards',
-            }}
-          />
-          <div
-            className="absolute inset-0 rounded-full border-4 border-green-200"
-            style={{
-              animation: 'scaleOut 2s ease-out 0.3s forwards',
-            }}
-          />
-
-          {/* Icône centrale */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <CheckCircle className="w-24 h-24 text-green-600 animate-bounce" />
-          </div>
+    <div className="pointer-events-none mb-6 flex justify-center" aria-hidden="true">
+      <div className="success-stamp flex h-24 w-24 items-center justify-center rounded-full border-[3px] border-emerald-700/80 bg-white/90 text-emerald-700 shadow-sm">
+        <div className="flex h-[4.6rem] w-[4.6rem] items-center justify-center rounded-full border border-dashed border-emerald-700/60">
+          <Check className="h-10 w-10" strokeWidth={2.5} />
         </div>
       </div>
-
-      {/* Étoiles flottantes */}
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div
-          key={`star-${i}`}
-          className="absolute"
-          style={{
-            left: `${25 + (i % 4) * 25}%`,
-            top: `${20 + Math.floor(i / 4) * 40}%`,
-            animation: `float 3s ease-in-out ${i * 0.1}s infinite`,
-          }}
-        >
-          <Sparkles className="w-6 h-6 text-yellow-400" />
-        </div>
-      ))}
-
-      {/* Styles CSS */}
       <style>{`
-        @keyframes fall {
-          to {
-            transform: translateY(100vh) rotate(360deg);
-            opacity: 0;
-          }
+        @media (prefers-reduced-motion: no-preference) {
+          .success-stamp { animation: success-stamp-in 380ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both; }
         }
-
-        @keyframes scaleOut {
-          to {
-            transform: scale(3);
-            opacity: 0;
-          }
+        html.motion-disabled .success-stamp { animation: none !important; }
+        @keyframes success-stamp-in {
+          from { opacity: 0; transform: scale(1.18) rotate(-10deg); }
+          to { opacity: 1; transform: scale(1) rotate(-6deg); }
         }
-
-        @keyframes float {
-          0%, 100% {
-            transform: translateY(0px) rotate(0deg);
-          }
-          50% {
-            transform: translateY(-20px) rotate(180deg);
-          }
-        }
+        .success-stamp { transform: rotate(-6deg); }
       `}</style>
     </div>
   );

@@ -97,7 +97,7 @@ export default function CVAnalysisError({
           >
             <Button
               onClick={onRetry}
-              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-2 rounded-lg transition-all"
+              className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-semibold py-2 rounded-lg transition-all"
             >
               🔄 Réessayer
             </Button>

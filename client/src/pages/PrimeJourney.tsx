@@ -130,7 +130,7 @@ export default function PrimeJourney() {
   return (
     <div className="premium-page-shell min-h-screen text-slate-950">
       <main>
-        <section className="relative overflow-hidden border-b border-blue-900/30 bg-gradient-to-br from-[#061a36] via-[#0a3264] to-[#0e5b9f] text-white">
+        <section className="relative overflow-hidden border-b border-blue-900/30 bg-3m-chart text-white">
           <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-20">
             <div className="flex flex-col justify-center">
               <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl">
