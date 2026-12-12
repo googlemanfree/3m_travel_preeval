@@ -47,6 +47,7 @@ import {
   saveAgencyAgreementSignature,
 } from "../services/agencyAgreementSignature";
 import { notifyAgreementSignedWhatsApp } from "../services/clientWhatsAppNotify";
+import { loadAgreementSignedEmailStatus, saveAgreementSignedEmailStatus } from "../services/agreementSignedEmailStatus";
 import { procedureChecklistProgress } from "../../drizzle/caseTrackingSchema";
 import { getEnrichedCandidateJourney, journeyStepIndex } from "../../shared/candidateJourneyCatalog";
 import { parseClientProjectDetails } from "../../shared/dynamicForm";
@@ -2057,6 +2058,7 @@ export const candidateRouter = router({
         } catch (err) {
           console.warn("[Agreement agency] Signed protocol email failed:", err);
         }
+        await saveAgreementSignedEmailStatus(db, "agency", dossier.id, emailSent).catch((statusErr) => console.warn("[Agreement agency] email status not saved:", statusErr));
 
         // WhatsApp « au mieux » — n’écrit pas agency_dossiers.status.
         let whatsappSent = false;
@@ -2065,6 +2067,7 @@ export const candidateRouter = router({
             phone: dossier.phone || ctx.candidate.phone || null,
             candidateName: dossier.fullName,
             dossierNumber,
+            emailSent,
           });
           whatsappSent = wa.sent;
           if (wa.sent) {
@@ -2090,7 +2093,7 @@ export const candidateRouter = router({
           await notifyAdmins({
             type: "new_document",
             title: "Protocole d’accord signé (agence)",
-            message: `${dossier.fullName} a signé le protocole N°01 (${dossierNumber}).`,
+            message: `${dossier.fullName} a signé le protocole N°01 (${dossierNumber}).${emailSent ? "" : " L’e-mail avec l’exemplaire signé n’a pas pu partir : transmettez-le au client."}`,
             relatedId: dossierNumber,
           });
         } catch {
@@ -2252,6 +2255,7 @@ export const candidateRouter = router({
       } catch (err) {
         console.warn("[Agreement] Signed protocol email failed:", err);
       }
+      await saveAgreementSignedEmailStatus(db, "online", application.id, emailSent).catch((statusErr) => console.warn("[Agreement] email status not saved:", statusErr));
 
       // WhatsApp « au mieux » — n’écrit pas applications.status.
       let whatsappSent = false;
@@ -2260,6 +2264,7 @@ export const candidateRouter = router({
           phone: application.whatsappNumber || ctx.candidate.phone || null,
           candidateName: application.fullName,
           dossierNumber: application.dossierNumber,
+          emailSent,
         });
         whatsappSent = wa.sent;
         if (wa.sent) {
@@ -2285,7 +2290,7 @@ export const candidateRouter = router({
         await notifyAdmins({
           type: "new_document",
           title: "Protocole d’accord signé",
-          message: `${application.fullName} a signé le protocole N°01 (${application.dossierNumber}).`,
+          message: `${application.fullName} a signé le protocole N°01 (${application.dossierNumber}).${emailSent ? "" : " L’e-mail avec l’exemplaire signé n’a pas pu partir : transmettez-le au client."}`,
           relatedId: application.dossierNumber,
         });
       } catch {
@@ -3605,6 +3610,12 @@ export const candidateRouter = router({
       }
     }
 
+    const agreementSignedEmailSent = (Boolean(activeApp?.agreementSigned) || agencyAgreementSigned)
+      ? await loadAgreementSignedEmailStatus(db, [
+          { source: "online", id: activeApp?.agreementSigned ? activeApp.id : null },
+          { source: "agency", id: agencyAgreementSigned ? activeAgencyDossier?.id : null },
+        ]).catch(() => null)
+      : null;
     const dashboardHiddenIds = await loadHiddenMessageIds(db, candidate.id);
     const visibleMessageRows = (messageRows as Array<{ id: number; content?: string | null; attachmentUrl?: string | null; senderRole?: string | null }>).filter((message) => !dashboardHiddenIds.has(message.id) && (Boolean(message.attachmentUrl) || message.senderRole === "candidate" || !isJunkMessage(message.content))) as typeof messageRows;
     return {
@@ -3667,6 +3678,8 @@ export const candidateRouter = router({
         activationRequested: Boolean(activeApp?.activationRequestedAt) || Boolean(activeAgencyDossier && !activeApp),
         appointmentUnlocked: Boolean(activeApp?.activationRequestedAt) || Boolean(activeAgencyDossier && !activeApp),
         agreementSigned: Boolean(activeApp?.agreementSigned) || agencyAgreementSigned,
+        /** true : l’exemplaire signé est parti par e-mail ; false : échec ; null : inconnu (ne rien promettre). */
+        agreementSignedEmailSent,
         showAgreementAfterPayment: Boolean(
           (activeApp && activeApp.paymentStatus === "SUCCESS" && !activeApp.agreementSigned)
           || (!activeApp && activeAgencyDossier && activeAgencyDossier.initialPaymentStatus === "paid" && !agencyAgreementSigned)

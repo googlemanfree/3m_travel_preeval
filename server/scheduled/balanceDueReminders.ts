@@ -75,7 +75,14 @@ export async function runBalanceDueReminders(db: Db, options: { now?: Date; dryR
         continue;
       }
       // Un e-mail en échec lève une erreur : l'étape n'est pas notée et rien ne part par WhatsApp (pas de demi-relance).
-      const result = await sendBalanceReminder(db, reference, BALANCE_REMINDER_ACTOR, { step: plan.step, now, email: channels.email.send });
+      let result: Awaited<ReturnType<typeof sendBalanceReminder>>;
+      try {
+        result = await sendBalanceReminder(db, reference, BALANCE_REMINDER_ACTOR, { step: plan.step, now, email: channels.email.send });
+      } catch (sendError) {
+        // Échec visible dans le journal des relances (sinon l'équipe ne voit jamais qu'un rappel n'est pas parti).
+        await logRelance(db, { email, candidateId: dossier.candidateId, kind: "paiement", channel: "email", status: "failed", eventRef, detail: sendError instanceof Error ? sendError.message.slice(0, 250) : "échec d'envoi" }).catch(() => undefined);
+        throw sendError;
+      }
       await logRelance(db, { email, candidateId: dossier.candidateId, kind: "paiement", channel: "email", status: result.sent ? "sent" : "skipped", reason: channels.email.send ? null : channels.email.reason, eventRef, detail });
       let whatsappSent = false;
       if (channels.whatsapp.send) {

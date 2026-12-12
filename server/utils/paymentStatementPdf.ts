@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { formatDestinationLabel } from "../../shared/dossierStages";
 import { applyLetterhead, letterheadLayout, type LetterheadOptions } from "../../shared/brandLetterhead";
 import { loadBrandLogo } from "./brandLogo";
 import type { Statement } from "../../shared/paymentStatement";
@@ -31,7 +32,7 @@ export async function buildPaymentStatementPdf(input: { dossierNumber: string; f
     y += 6.5;
   };
   ink(); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9.5);
-  const intro = `Récapitulatif des paiements reçus pour le dossier ${input.dossierNumber}${input.destination ? ` (${input.destination})` : ""}, établi le ${generatedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}. Un paiement annulé sans remboursement n'y figure pas ; un paiement remboursé y figure, avec son remboursement.`;
+  const intro = `Récapitulatif des paiements reçus pour le dossier ${input.dossierNumber}${input.destination ? ` (${formatDestinationLabel(input.destination)})` : ""}, établi le ${generatedAt.toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}. Un paiement annulé sans remboursement n'y figure pas ; un paiement remboursé y figure, avec son remboursement.`;
   for (const line of pdf.splitTextToSize(intro, width) as string[]) { pdf.text(line, margin, y); y += 4.6; }
   y += 3;
   header();

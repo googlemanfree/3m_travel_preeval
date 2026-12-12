@@ -36,9 +36,15 @@ export function procedureLabelForDossier(input: {
   if (/etud|study|student|academ/.test(raw)) return "Visa études";
   if (/travail|work|emploi|job|recrut/.test(raw)) return "Visa travail";
   if (/touris|visit|schengen/.test(raw)) return "Visa tourisme / visite";
-  if (input.visaType?.trim()) return input.visaType.trim();
-  if (input.projectType?.trim()) return input.projectType.trim();
-  if (input.destination?.trim()) return input.destination.trim();
+  if (/residence.?permanente|permanent.?residen|entree.?express|express.?entry/.test(raw)) return "Résidence permanente";
+  // Jamais de snake_case ni de pays en minuscules à l’écran (« residence_permanente », « canada »).
+  const readable = (value: string) => {
+    const text = value.trim().replace(/_/g, " ");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  if (input.visaType?.trim()) return readable(input.visaType);
+  if (input.projectType?.trim()) return readable(input.projectType);
+  if (input.destination?.trim()) return readable(input.destination);
   return input.dossierNumber?.trim() || "Procédure";
 }
 

@@ -21,8 +21,9 @@ export default function ConventionSignature() {
   const [signature, setSignature] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState<string | null>(null);
+  const [doneEmailSent, setDoneEmailSent] = useState(true);
   const sign = trpc.partnerConvention.sign.useMutation({
-    onSuccess: (result) => { setDone(result.reference); setError(""); window.scrollTo({ top: 0, behavior: scrollBehavior() }); },
+    onSuccess: (result) => { setDone(result.reference); setDoneEmailSent(result.emailSent !== false); setError(""); window.scrollTo({ top: 0, behavior: scrollBehavior() }); },
     onError: (mutationError) => setError(mutationError.message),
   });
 
@@ -46,7 +47,9 @@ export default function ConventionSignature() {
         {done ? (
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950" role="status" data-testid="convention-signed">
             <p className="flex items-center gap-2 text-lg font-black"><CheckCircle2 className="h-5 w-5" aria-hidden="true" />{t("Votre signature est enregistrée.", "Your signature has been recorded.")}</p>
-            <p className="mt-2 text-sm leading-6">{t(`Référence ${done}. Vous recevez par e-mail l’exemplaire signé. La convention produit ses effets à la contresignature de 3M ; vous recevrez alors l’exemplaire signé par les deux parties.`, `Reference ${done}. You will receive the signed copy by email. The agreement takes effect when 3M countersigns; you will then receive the copy signed by both parties.`)}</p>
+            <p className="mt-2 text-sm leading-6">{doneEmailSent
+              ? t(`Référence ${done}. L’exemplaire signé vous a été envoyé par e-mail. La convention produit ses effets à la contresignature de 3M ; vous recevrez alors l’exemplaire signé par les deux parties.`, `Reference ${done}. The signed copy was sent to you by email. The agreement takes effect when 3M countersigns; you will then receive the copy signed by both parties.`)
+              : t(`Référence ${done}. Votre signature est enregistrée, mais l’e-mail avec l’exemplaire signé n’a pas pu partir : 3M vous le transmettra. La convention produit ses effets à la contresignature de 3M.`, `Reference ${done}. Your signature is recorded, but the email with the signed copy could not be sent: 3M will send it to you. The agreement takes effect when 3M countersigns.`)}</p>
           </div>
         ) : view.isLoading && token.length >= 20 ? (
           <p className="mt-6 flex items-center gap-2 text-sm text-slate-600" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t("Vérification du lien…", "Checking the link…")}</p>
@@ -93,7 +96,7 @@ export default function ConventionSignature() {
             {state === "signed" ? (
               <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950" role="status" data-testid="convention-already-signed">
                 <p className="flex items-center gap-2 font-black"><CheckCircle2 className="h-5 w-5" aria-hidden="true" />{t("Cette convention a déjà été signée.", "This agreement has already been signed.")}</p>
-                <p className="mt-1 text-sm">{t("L’exemplaire signé vous a été envoyé par e-mail.", "The signed copy was sent to you by email.")}</p>
+                <p className="mt-1 text-sm">{t("Vous n’avez pas reçu l’exemplaire signé par e-mail ? Écrivez à hello@3mtravelagency.com, 3M vous le renverra.", "Did not receive the signed copy by email? Write to hello@3mtravelagency.com and 3M will send it again.")}</p>
               </div>
             ) : (
               <form onSubmit={onSubmit} noValidate className="mt-5 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
