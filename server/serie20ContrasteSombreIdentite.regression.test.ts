@@ -37,3 +37,14 @@ describe("contrôle après publication : mesure des contrastes", () => {
     expect(check).not.toContain("await page.waitForTimeout(900);");
   });
 });
+
+describe("langage « carnet de voyage » : variantes sombres", () => {
+  it("repères de section, billets, tampons, perforations et bouton Copier ont leur variante sombre", () => {
+    expect(css).toContain(".dark .section-kicker { color: #efd38a; }");
+    expect(css).toContain(".dark .section-kicker > [data-kicker-no] { color: #f1f5f9; }");
+    expect(css).toContain(".dark .route-ticket { background: #0d1b2e;");
+    expect(css).toContain(".dark .proof-stamp { color: #fdba74;");
+    expect(css).toContain(".dark .copy-chip { background: #0d1b2e;");
+    expect(css).toContain('.dark [class*="text-[#0a2b5c]" i] { color: #bfdbfe; }');
+  });
+});

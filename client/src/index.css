@@ -2151,3 +2151,15 @@ html.motion-disabled .glass-card:active {
     .route-dash { transition: none; }
   }
 }
+
+/* Langage « carnet de voyage » : repères de section, billets de parcours, tampons de preuve, bouton Copier. Fonds et encres écrits en dur,
+   donc chacun reprend ici sa variante sombre. */
+.dark .section-kicker { color: #efd38a; }
+.dark .section-kicker > [data-kicker-no] { color: #f1f5f9; }
+.dark .route-ticket { background: #0d1b2e; border-color: rgba(148, 163, 184, 0.22); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.dark .route-ticket__perforation,
+.dark .proof-perforation { border-top-color: rgba(148, 163, 184, 0.3); }
+.dark .proof-stamp { color: #fdba74; border-color: #fdba74; box-shadow: inset 0 0 0 2px #0d1b2e, inset 0 0 0 3px rgba(253, 186, 116, 0.5); }
+.dark .copy-chip { background: #0d1b2e; color: #e2e8f0; border-color: rgba(148, 163, 184, 0.3); }
+.dark .copy-chip[data-copied="true"] { background: rgba(4, 120, 87, 0.25); color: #a7f3d0; border-color: #34d399; }
+.dark [class*="text-[#0a2b5c]" i] { color: #bfdbfe; }
