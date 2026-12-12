@@ -352,14 +352,7 @@ export const partnershipRouter = router({
     if (affected === 0) throw new TRPCError({ code: "CONFLICT", message: "Ce protocole vient d’être signé." });
     await logEvent(db, row.id, "partner_signed", `Protocole signé par ${input.signatureName}${ip ? ` (IP ${ip})` : ""}. Empreinte ${row.protocolFingerprint.slice(0, 12)}…`, row.email);
 
-    await notifyAdmins({
-      type: "new_contact_message",
-      title: "Protocole de partenariat signé : à contresigner",
-      message: `${reference} — ${partnerName} a signé. Contresignature de 3M requise.`,
-      relatedId: `partenariat-${row.id}`,
-      targetAdminType: "accompagnement",
-    });
-    await trySend("signed", row.id, {
+    const emailSent = await trySend("signed", row.id, {
       to: row.email,
       subject: `Votre protocole de partenariat signé — ${reference}`,
       html: emailShell([
@@ -369,7 +362,14 @@ export const partnershipRouter = router({
       ]),
       attachments: [{ filename: `protocole-partenariat-${reference}.pdf`, content: pdf, contentType: "application/pdf" }],
     });
-    return { signed: true as const, reference };
+    await notifyAdmins({
+      type: "new_contact_message",
+      title: "Protocole de partenariat signé : à contresigner",
+      message: `${reference} — ${partnerName} a signé. Contresignature de 3M requise.${emailSent ? "" : " L’e-mail avec l’exemplaire signé n’est pas parti : transmettez-le au partenaire."}`,
+      relatedId: `partenariat-${row.id}`,
+      targetAdminType: "accompagnement",
+    });
+    return { signed: true as const, reference, emailSent };
   })),
 
   // ───────────────────────────── Administration ─────────────────────────────

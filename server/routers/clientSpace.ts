@@ -105,7 +105,10 @@ export const clientSpaceRouter = router({
     return {
       language,
       // Étape propre à la procédure du dossier (pays + type de visa), jamais le même texte pour un e-Visa, des études ou une résidence.
-      dossierLabel: procedureStageLabel(procedure?.label ?? null, ctx.candidate.dossierStatus, language),
+      // Paiement confirmé : jamais « Pré-dossier… l'ouverture suit la confirmation de votre paiement » (statut du compte resté en retard).
+      dossierLabel: paidDossier && ["nouveau", "evaluation"].includes(String(ctx.candidate.dossierStatus ?? "nouveau"))
+        ? procedureStageLabel(procedure?.label ?? null, "documents", language)
+        : procedureStageLabel(procedure?.label ?? null, ctx.candidate.dossierStatus, language),
       procedureLabel: procedure?.label ?? null,
       teamDoing: workflowClientLabel(requests[0]?.status, language),
       lastTeamActivityAt: times.length ? new Date(Math.max(...times)).toISOString() : null,

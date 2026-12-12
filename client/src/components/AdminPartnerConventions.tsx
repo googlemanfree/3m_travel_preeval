@@ -30,8 +30,30 @@ const STATUS_TONE: Record<ConventionStatus, string> = {
 type Form = { sourceId: number | null; partyName: string; partyCountry: string; contactName: string; contactRole: string; contactEmail: string; termMonths: string; noticeDays: string; financialTerms: string; text: string };
 const EMPTY_FORM: Form = { sourceId: null, partyName: "", partyCountry: "", contactName: "", contactRole: "", contactEmail: "", termMonths: "12", noticeDays: "30", financialTerms: "", text: "" };
 
+/** Lien personnel de signature, à transmettre par l'équipe quand l'e-mail n'est pas parti. */
+function SigningLinkNotice({ link, emailSent, onClose }: { link: string; emailSent: boolean; onClose: () => void }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Lien copié");
+    } catch {
+      toast.error("Copie impossible : sélectionnez le lien à la main.");
+    }
+  };
+  return (
+    <div className={`mt-3 rounded-lg border p-3 text-sm ${emailSent ? "border-slate-200 bg-slate-50 text-slate-800" : "border-amber-300 bg-amber-50 text-amber-950"}`} role="status" data-testid="convention-signing-link">
+      <p className="font-semibold">{emailSent ? "Lien de signature envoyé au signataire." : "L'e-mail n'est pas parti : transmettez ce lien personnel au signataire (WhatsApp ou e-mail)."}</p>
+      <p className="mt-1 break-all font-mono text-xs">{link}</p>
+      <div className="mt-2 flex gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={() => void copy()}>Copier le lien</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onClose}>Masquer</Button>
+      </div>
+    </div>
+  );
+}
+
 /** Préparation et envoi d'une convention : organisation, signataire, conditions, texte relu puis envoyé au signataire. */
-function NewConvention({ sessionToken, onIssued }: Props & { onIssued: () => void }) {
+function NewConvention({ sessionToken, onIssued }: Props & { onIssued: (issued: { link: string; emailSent: boolean }) => void }) {
   const [kind, setKind] = useState<ConventionKind>("employer");
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const sources = trpc.partnerConvention.adminSources.useQuery({ sessionToken, kind }, { retry: false, refetchOnWindowFocus: false });
@@ -43,7 +65,7 @@ function NewConvention({ sessionToken, onIssued }: Props & { onIssued: () => voi
     onSuccess: (result) => {
       toast.success(`Convention ${result.reference} envoyée`, { description: result.emailSent ? "Le lien de signature a été envoyé au signataire." : "Enregistrée, mais l'e-mail n'est pas parti : renvoyez le lien depuis la liste." });
       setForm(EMPTY_FORM);
-      onIssued();
+      onIssued({ link: result.link, emailSent: result.emailSent });
     },
     onError: (error) => toast.error("Convention non envoyée", { description: error.message }),
   });
@@ -117,9 +139,25 @@ function ConventionDetail({ sessionToken, id, onChanged }: Props & { id: number;
   const [reason, setReason] = useState("");
   const done = (message: string) => () => { toast.success(message); void detail.refetch(); onChanged(); };
   const fail = (title: string) => (error: { message: string }) => toast.error(title, { description: error.message });
-  const countersign = trpc.partnerConvention.adminCountersign.useMutation({ onSuccess: done("Convention contresignée : elle est en vigueur"), onError: fail("Contresignature impossible") });
+  const [resentLink, setResentLink] = useState<{ link: string; emailSent: boolean } | null>(null);
+  const countersign = trpc.partnerConvention.adminCountersign.useMutation({
+    onSuccess: (result) => {
+      if (result.emailSent) toast.success("Convention contresignée : elle est en vigueur");
+      else toast.warning("Convention contresignée : elle est en vigueur", { description: "L'e-mail avec l'exemplaire final n'est pas parti : téléchargez le PDF et transmettez-le au partenaire." });
+      void detail.refetch(); onChanged();
+    },
+    onError: fail("Contresignature impossible"),
+  });
   const cancel = trpc.partnerConvention.adminCancel.useMutation({ onSuccess: done("Convention annulée"), onError: fail("Annulation impossible") });
-  const resend = trpc.partnerConvention.adminResendLink.useMutation({ onSuccess: done("Nouveau lien envoyé"), onError: fail("Envoi impossible") });
+  const resend = trpc.partnerConvention.adminResendLink.useMutation({
+    onSuccess: (result) => {
+      setResentLink({ link: result.link, emailSent: result.emailSent });
+      if (result.emailSent) toast.success("Nouveau lien envoyé");
+      else toast.warning("Nouveau lien créé, mais l'e-mail n'est pas parti", { description: "Copiez le lien affiché et transmettez-le au signataire." });
+      void detail.refetch(); onChanged();
+    },
+    onError: fail("Envoi impossible"),
+  });
   const openPdf = async () => {
     try {
       const result = await utils.partnerConvention.adminPdfUrl.fetch({ sessionToken, id });
@@ -142,6 +180,7 @@ function ConventionDetail({ sessionToken, id, onChanged }: Props & { id: number;
         {data.status === "issued" ? <Button type="button" size="sm" variant="outline" className="gap-1" disabled={busy} onClick={() => resend.mutate({ sessionToken, id })}><Send className="h-4 w-4" aria-hidden="true" />Renvoyer le lien</Button> : null}
         {data.hasPdf ? <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => void openPdf()}><Download className="h-4 w-4" aria-hidden="true" />Exemplaire signé (PDF)</Button> : null}
       </div>
+      {resentLink && data.status === "issued" ? <SigningLinkNotice link={resentLink.link} emailSent={resentLink.emailSent} onClose={() => setResentLink(null)} /> : null}
       {data.status === "issued" || data.status === "partner_signed" ? (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-64 flex-1"><Label htmlFor={`convention-cancel-${id}`}>Motif d'annulation</Label><Input id={`convention-cancel-${id}`} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} /></div>
@@ -161,6 +200,7 @@ export function AdminPartnerConventions({ sessionToken }: Props) {
   const [status, setStatus] = useState<ConventionStatus | "">("");
   const [open, setOpen] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  const [issuedLink, setIssuedLink] = useState<{ link: string; emailSent: boolean } | null>(null);
   const utils = trpc.useUtils();
   const list = trpc.partnerConvention.adminList.useQuery({ sessionToken, status: status || undefined }, { retry: false, refetchOnWindowFocus: false });
   const rows = useMemo(() => list.data ?? [], [list.data]);
@@ -179,7 +219,8 @@ export function AdminPartnerConventions({ sessionToken }: Props) {
           <Button type="button" size="sm" onClick={() => setCreating((value) => !value)} data-testid="convention-toggle-new">{creating ? "Fermer" : "Nouvelle convention"}</Button>
         </div>
       </div>
-      {creating ? <NewConvention sessionToken={sessionToken} onIssued={() => { setCreating(false); refresh(); }} /> : null}
+      {creating ? <NewConvention sessionToken={sessionToken} onIssued={(issued) => { setCreating(false); setIssuedLink(issued); refresh(); }} /> : null}
+      {issuedLink ? <SigningLinkNotice link={issuedLink.link} emailSent={issuedLink.emailSent} onClose={() => setIssuedLink(null)} /> : null}
       <div className="mt-4 flex items-center gap-2">
         <Label htmlFor="convention-status-filter" className="text-sm">Statut</Label>
         <select id="convention-status-filter" value={status} onChange={(event) => setStatus(event.target.value as ConventionStatus | "")} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">

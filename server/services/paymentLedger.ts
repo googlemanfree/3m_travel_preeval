@@ -297,7 +297,14 @@ export async function sendBalanceReminder(db: Db, reference: PaymentReference, a
   if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
   const step = options.step ?? "manual";
   const message = buildBalanceReminderEmail({ fullName: dossier.fullName, dossierNumber: dossier.dossierNumber, summary, dueDate: ledger.dueDate ?? null, step, today: doualaToday(now) });
-  if (options.email !== false) await sendEmail({ to: dossier.email, subject: message.subject, html: message.html });
+  if (options.email !== false) {
+    try {
+      await sendEmail({ to: dossier.email, subject: message.subject, html: message.html });
+    } catch (error) {
+      // Message clair pour le conseiller (au lieu d'une « erreur interne ») ; rien n'est noté, il peut réessayer ou relancer par WhatsApp.
+      throw new TRPCError({ code: "BAD_GATEWAY", message: `Le rappel n'a pas pu partir par e-mail (${error instanceof Error ? error.message : "échec d'envoi"}). Rien n'a été enregistré : réessayez plus tard ou relancez le client par WhatsApp.`, cause: error });
+    }
+  }
   // L'étape est notée dès l'envoi : une erreur plus loin ne provoque jamais un second e-mail identique.
   const record: BalanceReminderRecord = { step, at: now.toISOString(), dueDate: ledger.dueDate ?? null, by: actor };
   await saveLedger(db, reference, { ...ledger, remindersSent: [...(ledger.remindersSent ?? []), record].slice(-40) });

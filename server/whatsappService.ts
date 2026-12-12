@@ -33,8 +33,12 @@ export async function sendWhatsAppMessage(
       return { success: false, error: "Message WhatsApp vide" };
     }
 
-    // Si Twilio n'est pas configuré, retourner un succès simulé (dev / CI)
+    // Si Twilio n'est pas configuré : succès simulé en dev / CI uniquement.
+    // En production, on ne prétend jamais qu'un message est parti (journaux, cartes « WhatsApp envoyé »).
     if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_WHATSAPP_NUMBER) {
+      if (process.env.NODE_ENV === "production") {
+        return { success: false, error: "WhatsApp automatique non configuré (Twilio absent) : message non envoyé." };
+      }
       console.log(`[WhatsApp Mock] Message envoyé à ${formattedPhone}: ${body}`);
       return { success: true, messageId: `mock-${Date.now()}` };
     }
@@ -243,7 +247,11 @@ Sans cette signature, le traitement humain ne peut pas démarrer.
 `.trim();
 }
 
-export function buildAgreementSignedWhatsApp(params: { candidateName: string; dossierNumber: string }): string {
+export function buildAgreementSignedWhatsApp(params: { candidateName: string; dossierNumber: string; emailSent?: boolean }): string {
+  // On n’annonce l’e-mail que s’il est réellement parti (sinon le PDF reste dans l’espace client).
+  const copyLine = params.emailSent === false
+    ? "L’exemplaire PDF signé n’a pas pu vous être envoyé par e-mail pour le moment. Téléchargez-le dans votre espace :"
+    : "Un exemplaire PDF signé vous a été envoyé par e-mail. Retrouvez-le aussi dans votre espace :";
   return `
 ✅ *Protocole d’accord signé*
 
@@ -251,7 +259,7 @@ Bonjour ${params.candidateName},
 
 Votre protocole d’accord pour le dossier *${params.dossierNumber}* est bien enregistré.
 
-Un exemplaire PDF signé vous a été envoyé par e-mail. Retrouvez-le aussi dans votre espace :
+${copyLine}
 ${CLIENT_SPACE_URL}?section=documents
 
 L’équipe 3M TRAVEL AGENCY peut maintenant poursuivre le traitement de votre dossier.

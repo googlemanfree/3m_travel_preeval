@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { agreementSignedCopyText } from "@/lib/agreementSignedCopy";
+import { formatDestinationLabel } from "@shared/dossierStages";
 import {
   CheckCircle2,
   AlertCircle,
@@ -244,9 +246,12 @@ export default function EvaluationSpace() {
     enabled: isAuthenticated,
     ...clientSpacePolling(),
   });
+  const [lastAgreementEmailSent, setLastAgreementEmailSent] = useState<boolean | null>(null);
   const signAgreementMutation = trpc.candidate.signAgreementProtocol.useMutation({
     onSuccess: (result) => {
-      toast.success(result.message || "Protocole d’accord signé. Un exemplaire PDF signé vous a été envoyé par e-mail.");
+      setLastAgreementEmailSent(typeof result.emailSent === "boolean" ? result.emailSent : null);
+      const successMessage = result.message || (result.emailSent ? "Protocole d’accord signé. Un exemplaire PDF signé vous a été envoyé par e-mail." : "Protocole d’accord signé et archivé.");
+      if (result.emailSent === false) toast.warning(successMessage); else toast.success(successMessage);
       void trpcUtils.candidate.getClientDashboardSummary.invalidate();
       setAgreementAccepted(false);
       setAgreementSignatureName("");
@@ -612,7 +617,7 @@ export default function EvaluationSpace() {
       ?? "",
   );
   // Procédure du candidat (pays + type de visa) : tout ce qui est propre au travail (employeurs, partenaires, placement) ne s'affiche que pour elle.
-  const procedureForUi = [primaryDestination, journeyVisaType || journeyProcedureLabel].filter(Boolean).join(" · ");
+  const procedureForUi = [primaryDestination ? formatDestinationLabel(primaryDestination) : "", journeyVisaType || journeyProcedureLabel].filter(Boolean).join(" · ");
   const workProcedure = isWorkProcedure(journeyVisaType || journeyProcedureLabel);
   // Visa ou programme et domaine choisis dans l'évaluation : étapes, pièces et prochaines actions s'y adaptent partout de la même façon.
   const journeyProgramId: string | null = typeof latestEvaluation?.projectDetails?.programId === "string" && latestEvaluation.projectDetails.programId ? latestEvaluation.projectDetails.programId : null;
@@ -655,6 +660,8 @@ export default function EvaluationSpace() {
     window.setTimeout(reveal, 120);
     window.setTimeout(reveal, 500);
   };
+  // On ne dit « envoyé par e-mail » que si l’envoi est confirmé (résultat de la signature ou trace serveur).
+  const agreementEmailSent: boolean | null = lastAgreementEmailSent ?? ((workflow as { agreementSignedEmailSent?: boolean | null } | undefined)?.agreementSignedEmailSent ?? null);
   const agreementProtocolCard = (
               <Card id="client-agreement-card" className="scroll-mt-24 border-amber-200 bg-white shadow-sm" aria-labelledby="client-agreement-title">
                 <CardHeader>
@@ -665,7 +672,7 @@ export default function EvaluationSpace() {
                   {!agreementDossier ? (
                     <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4" role="status"><Clock className="h-5 w-5 shrink-0 text-slate-500" /><div><p className="font-semibold text-slate-800">Pas encore de dossier actif</p><p className="text-sm text-slate-600">Le protocole devient signable une fois votre dossier officiellement ouvert (après confirmation du paiement). Revenez ici à ce moment-là.</p></div></div>
                   ) : agreementDossier.agreementSigned ? (
-                    <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-700 flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center" role="status" data-testid="agreement-signature-success"><CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-700" /><div className="min-w-0 flex-1"><p className="font-semibold text-emerald-900">Protocole signé et transmis</p><p className="text-sm text-emerald-800">Votre signature est enregistrée. Un exemplaire PDF signé (en-tête et pied de page 3M TRAVEL AGENCY) vous a été envoyé par e-mail et reste disponible dans vos documents.</p></div>{signedProtocolDocument?.documentUrl && <Button asChild type="button" className="shrink-0 bg-emerald-700 text-white hover:bg-emerald-800" data-testid="download-signed-agreement"><a href={signedProtocolDocument.documentUrl} target="_blank" rel="noreferrer" download><Download className="mr-2 h-4 w-4" />Télécharger le PDF signé</a></Button>}</div>
+                    <div className="motion-safe:animate-in motion-safe:fade-in duration-500 flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center" role="status" data-testid="agreement-signature-success" data-email-sent={agreementEmailSent === null ? "unknown" : String(agreementEmailSent)}><CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-700" /><div className="min-w-0 flex-1"><p className="font-semibold text-emerald-900">{agreementEmailSent === false ? "Protocole signé et archivé" : "Protocole signé et transmis"}</p><p className="text-sm text-emerald-800">{agreementSignedCopyText(agreementEmailSent)}</p></div>{signedProtocolDocument?.documentUrl && <Button asChild type="button" className="shrink-0 bg-emerald-700 text-white hover:bg-emerald-800" data-testid="download-signed-agreement"><a href={signedProtocolDocument.documentUrl} target="_blank" rel="noreferrer" download><Download className="mr-2 h-4 w-4" />Télécharger le PDF signé</a></Button>}</div>
                   ) : (
                     <div className="space-y-4" data-testid="agency-agreement-sign-panel">
                       <div className="max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:max-h-80" tabIndex={0} aria-label="Texte du protocole d’accord"><p className="font-bold text-slate-950">Protocole d’accord — 3M GROUP SARL</p>{INITIAL_AGREEMENT_PROTOCOL.split("\n\n").map((paragraph, index) => <p key={index} className="mt-2 whitespace-pre-line">{paragraph}</p>)}</div>
@@ -1139,7 +1146,7 @@ export default function EvaluationSpace() {
                   </div>
                   <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-sm text-blue-100">
                     <span><strong className="text-white">{formerAccountReference ? "Numéro de dossier :" : "Référence de compte :"}</strong> {displayReference || "En attribution"}{formerAccountReference ? <span className="ml-2 text-xs opacity-70">(ancienne référence de compte : {formerAccountReference})</span> : null}</span>
-                    <span><strong className="text-white">Destination{preferredDestinationsList.length > 1 ? "s" : ""} :</strong> {preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).length > 0 ? preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).join(", ") : (isUnspecifiedDestination(cProfile.destination) ? "À préciser" : cProfile.destination)}</span>
+                    <span><strong className="text-white">Destination{preferredDestinationsList.length > 1 ? "s" : ""} :</strong> {preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).length > 0 ? preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).map(formatDestinationLabel).join(", ") : (isUnspecifiedDestination(cProfile.destination) ? "À préciser" : formatDestinationLabel(cProfile.destination))}</span>
                   </div>
                   <Button type="button" onClick={() => switchToSection("dossier")} className="mt-5 bg-white text-blue-950 hover:bg-blue-50"><FolderOpen className="mr-2 h-4 w-4" />Voir les étapes</Button>
                   <div className="mt-5 border-t border-white/15 pt-4" aria-label="Historique simplifié des étapes validées"><p className="text-xs font-black uppercase tracking-[0.14em] text-blue-200">Étapes validées récemment</p>{validatedSteps.length === 0 ? <p className="mt-2 text-xs text-blue-100">Aucune étape validée n’est encore enregistrée.</p> : <ol className="mt-3 space-y-2">{validatedSteps.map((entry: any) => <li key={entry.id} className="flex items-start gap-2 text-xs text-blue-50"><span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-black text-blue-950">✓</span><span><strong className="text-white">{String(entry.newStatus).replaceAll("_", " ")}</strong><span className="ml-2 text-blue-200">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</span></span></li>)}</ol>}</div>

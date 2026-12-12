@@ -148,10 +148,11 @@ export async function notifyAgreementSignedWhatsApp(input: {
   phone?: string | null;
   candidateName: string;
   dossierNumber: string;
+  emailSent?: boolean;
 }): Promise<WhatsAppNotifyResult> {
   return safeSend(
     input.phone,
-    buildAgreementSignedWhatsApp({ candidateName: input.candidateName, dossierNumber: input.dossierNumber }),
+    buildAgreementSignedWhatsApp({ candidateName: input.candidateName, dossierNumber: input.dossierNumber, emailSent: input.emailSent }),
   );
 }
 

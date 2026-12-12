@@ -4,6 +4,8 @@ import { getDb } from "../db";
 import { resolveClientDocumentUrl } from "./resolveClientDocumentUrl";
 import { buildZip, uniqueZipNames, type ZipEntry } from "./zipStore";
 import { buildArchiveSheetPdf, type ArchiveSheet, type ArchiveSheetSection } from "../utils/dossierArchiveSheetPdf";
+import { dossierStatusLabel, formatDestinationLabel } from "../../shared/dossierStages";
+import { procedureLabelForDossier } from "../../shared/clientMultiDossier";
 
 export const EXPORT_MAX_FILES = 60;
 export const EXPORT_MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -173,7 +175,8 @@ export async function buildDossierExport(
     }
   }
 
-  const reference = candidate.activeDossierNumber || `COMPTE-${candidate.id}`;
+  // Même numéro de compte que partout ailleurs (COMPTE-00001), jamais « COMPTE-1 ».
+  const reference = candidate.activeDossierNumber || `COMPTE-${String(candidate.id).padStart(5, "0")}`;
   const generatedFiles = [...extras.generated];
   const names = uniqueZipNames([...included.map((task) => task.zipName), ...generatedFiles.map((file) => file.name)]);
   const pieceNames = names.slice(0, included.length);
@@ -287,13 +290,13 @@ export async function loadArchiveExtras(candidate: ArchiveCandidate, _rows: Expo
     ...agency.map((row) => ({ source: "agency" as const, id: row.id, number: `3M-AGN-${String(row.id).padStart(4, "0")}` })),
   ];
   for (const row of online) {
-    dossierLines.push(`${row.dossierNumber} — en ligne, ${row.destination}${row.visaType ? ` (${row.visaType})` : ""}, ouvert le ${dateFr(row.createdAt)} ; étape : ${row.dossierStatus ?? "—"} ; paiement des frais : ${PAYMENT_STATUS_FR[row.paymentStatus] ?? row.paymentStatus}`);
+    dossierLines.push(`${row.dossierNumber} — en ligne, ${formatDestinationLabel(row.destination)}${row.visaType ? ` (${procedureLabelForDossier({ visaType: row.visaType })})` : ""}, ouvert le ${dateFr(row.createdAt)} ; étape : ${row.dossierStatus ? dossierStatusLabel(row.dossierStatus, `${row.destination ?? ""} ${row.visaType ?? ""}`) : "—"} ; paiement des frais : ${PAYMENT_STATUS_FR[row.paymentStatus] ?? row.paymentStatus}`);
     if (row.agreementSigned) signatureLines.push(`${row.dossierNumber} — Protocole d'accord N°01 signé électroniquement le ${dateFr(row.agreementSignedAt)}${row.agreementSignatureName ? ` par ${row.agreementSignatureName}` : ""}`);
     if (row.secondAgreementSigned) signatureLines.push(`${row.dossierNumber} — Protocole N°02 signé électroniquement le ${dateFr(row.secondAgreementSignedAt)}${row.secondAgreementSignatureName ? ` par ${row.secondAgreementSignatureName}` : ""}`);
   }
   for (const row of agency) {
     const number = `3M-AGN-${String(row.id).padStart(4, "0")}`;
-    dossierLines.push(`${number} — agence, ${row.destination}${row.visaType ? ` (${row.visaType})` : ""}, ouvert le ${dateFr(row.createdAt)} ; étape : ${row.status} ; paiement des frais : ${PAYMENT_STATUS_FR[row.initialPaymentStatus] ?? row.initialPaymentStatus}`);
+    dossierLines.push(`${number} — agence, ${formatDestinationLabel(row.destination)}${row.visaType ? ` (${procedureLabelForDossier({ visaType: row.visaType })})` : ""}, ouvert le ${dateFr(row.createdAt)} ; étape : ${row.status ? dossierStatusLabel(row.status, `${row.destination ?? ""} ${row.visaType ?? ""}`) : "—"} ; paiement des frais : ${PAYMENT_STATUS_FR[row.initialPaymentStatus] ?? row.initialPaymentStatus}`);
     const signature = agencySignatures.get(row.id);
     if (signature) signatureLines.push(`${number} — Protocole d'accord N°01 signé électroniquement le ${dateFr(signature.signedAt)} par ${signature.signatureName}${signature.empreinteSha ? ` (empreinte ${signature.empreinteSha})` : ""}`);
   }

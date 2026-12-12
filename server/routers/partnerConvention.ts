@@ -229,7 +229,8 @@ export const partnerConventionRouter = router({
       }
     }
     const emailSent = await sendSigningEmail({ ...created, conventionText: finalText, fingerprint }, token);
-    return { id, reference, emailSent };
+    // Lien rendu à l'administrateur : si l'e-mail ne part pas, il peut le transmettre lui-même (comme pour les protocoles de partenariat).
+    return { id, reference, emailSent, link: signingLink(token), expiresAt };
   })),
 
   adminList: publicProcedure.input(z.object({ sessionToken: z.string().min(32), status: z.enum(CONVENTION_STATUSES).optional() })).query(({ input }) => guarded("list", async () => {
@@ -310,8 +311,9 @@ export const partnerConventionRouter = router({
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + CONVENTION_SIGNING_VALIDITY_DAYS * 24 * 3600 * 1000);
     await updateConventionIfStatus(db, row.id, "issued", { signTokenHash: hashToken(token), signTokenExpiresAt: expiresAt });
-    await logConventionEvent(db, row.id, "link_resent", `Nouveau lien de signature envoyé à ${row.contactEmail}.`, actorOf(admin));
-    return { ok: true as const, emailSent: await sendSigningEmail(row, token, true) };
+    const emailSent = await sendSigningEmail(row, token, true);
+    await logConventionEvent(db, row.id, "link_resent", emailSent ? `Nouveau lien de signature envoyé à ${row.contactEmail}.` : `Nouveau lien de signature créé ; l'e-mail à ${row.contactEmail} n'est pas parti (lien à transmettre par l'équipe).`, actorOf(admin));
+    return { ok: true as const, emailSent, link: signingLink(token), expiresAt };
   })),
 
   /** Lien temporaire vers l'exemplaire signé (final si contresigné, sinon signé par le partenaire). */
@@ -382,14 +384,7 @@ export const partnerConventionRouter = router({
     });
     if (!updated) throw new TRPCError({ code: "CONFLICT", message: "Cette convention vient d'être signée." });
     await logConventionEvent(db, row.id, "partner_signed", `Signée par ${input.signatureName}${ip ? ` (IP ${ip})` : ""}. Empreinte ${row.fingerprint.slice(0, 12)}…`, row.contactEmail);
-    await notifyAdmins({
-      type: "new_contact_message",
-      title: "Convention de partenariat signée : à contresigner",
-      message: `${reference} — ${row.partyName} a signé. Contresignature de 3M requise.`,
-      relatedId: `convention-${row.id}`,
-      targetAdminType: "accompagnement",
-    });
-    await trySend("convention_signed", row.id, {
+    const emailSent = await trySend("convention_signed", row.id, {
       to: row.contactEmail,
       subject: `Votre convention de partenariat signée — ${reference}`,
       html: emailShell([
@@ -399,6 +394,13 @@ export const partnerConventionRouter = router({
       ]),
       attachments: [{ filename: `convention-${reference}-signee-partenaire.pdf`, content: pdf, contentType: "application/pdf" }],
     });
-    return { ok: true as const, reference };
+    await notifyAdmins({
+      type: "new_contact_message",
+      title: "Convention de partenariat signée : à contresigner",
+      message: `${reference} — ${row.partyName} a signé. Contresignature de 3M requise.${emailSent ? "" : " L’e-mail avec l’exemplaire signé n’est pas parti : transmettez-le au partenaire."}`,
+      relatedId: `convention-${row.id}`,
+      targetAdminType: "accompagnement",
+    });
+    return { ok: true as const, reference, emailSent };
   })),
 });
