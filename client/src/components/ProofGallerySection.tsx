@@ -30,6 +30,8 @@ export type ProofGallerySectionProps = {
   hideWhenEmpty?: boolean;
   /** Restreint la galerie aux preuves de ces pays (fiche pays, page Canada, page Schengen). */
   countries?: readonly string[];
+  /** Numéro de rubrique affiché dans le repère de section (accueil). */
+  kickerNo?: string;
 };
 
 /**
@@ -148,7 +150,7 @@ function ProofImage({ photo, priority = false }: { photo: (typeof PROOF_PHOTOS)[
             setLoading(false);
             setFailed(true);
           }}
-          className={`h-full w-full object-cover transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none group-hover:scale-105 ${loading ? "opacity-0" : "opacity-100"}`}
+          className={`h-full w-full object-cover transition-opacity duration-300 ease-out motion-reduce:transition-none ${loading ? "opacity-0" : "opacity-100"}`}
         />
       ) : null}
     </div>
@@ -174,6 +176,7 @@ export default function ProofGallerySection({
   className = "py-14 px-4 bg-white",
   hideWhenEmpty = false,
   countries,
+  kickerNo,
 }: ProofGallerySectionProps = {}) {
   const { language, t } = useLanguage();
   const lang = language === "en" ? "en" : "fr";
@@ -249,7 +252,7 @@ export default function ProofGallerySection({
   };
   const chipClass = (active: boolean) =>
     `rounded-full border px-4 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-      active ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+      active ? "border-[#0a2b5c] bg-[#0a2b5c] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-[#0a2b5c]/40 hover:bg-[#faf8f3]"
     }`;
   const formatObtained = (iso?: string) =>
     iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
@@ -283,8 +286,9 @@ export default function ProofGallerySection({
     >
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 text-center">
-          <p className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-blue-700">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" /> {t("Preuves et contextes documentaires", "Documentary proofs and context")}
+          <p className="section-kicker">
+            {kickerNo && <span data-kicker-no>{kickerNo}</span>}
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t("Preuves et contextes documentaires", "Documentary proofs and context")}
           </p>
           <h2 id="proof-gallery-title" className="premium-section-title mt-4 text-2xl md:text-3xl">
             {t(
@@ -307,7 +311,7 @@ export default function ProofGallerySection({
             )}
           </p>
           {!lockFilter && (
-            <p className="mt-3 text-sm font-bold text-blue-800" data-testid="proof-count" aria-live="polite">
+            <p className="mt-3 text-sm font-bold text-[#0a2b5c]" data-testid="proof-count" aria-live="polite">
               {pool.length} {t("preuves publiées", "published proofs")}
             </p>
           )}
@@ -318,7 +322,7 @@ export default function ProofGallerySection({
             <div role="group" aria-label={t("Filtrer les preuves par type de procédure", "Filter proofs by procedure type")} className="flex flex-wrap justify-center gap-2" data-testid="proof-filter-procedure">
               {filters.map((entry) => (
                 <button key={entry.filter} type="button" aria-pressed={filter === entry.filter} onClick={() => choose(entry.filter)} className={chipClass(filter === entry.filter)}>
-                  {entry.label} <span className={filter === entry.filter ? "text-blue-100" : "text-slate-500"}>({entry.count})</span>
+                  {entry.label} <span className={filter === entry.filter ? "text-white/70" : "text-slate-500"}>({entry.count})</span>
                 </button>
               ))}
             </div>
@@ -326,7 +330,7 @@ export default function ProofGallerySection({
               <div role="group" aria-label={t("Filtrer les preuves par pays", "Filter proofs by country")} className="flex flex-wrap justify-center gap-2" data-testid="proof-filter-country">
                 {countryFilters.map((entry) => (
                   <button key={entry.country} type="button" aria-pressed={country === entry.country} onClick={() => chooseCountry(entry.country)} className={chipClass(country === entry.country)}>
-                    {entry.label} <span className={country === entry.country ? "text-blue-100" : "text-slate-500"}>({entry.count})</span>
+                    {entry.label} <span className={country === entry.country ? "text-white/70" : "text-slate-500"}>({entry.count})</span>
                   </button>
                 ))}
               </div>
@@ -343,23 +347,26 @@ export default function ProofGallerySection({
                 lastFocused.current = event.currentTarget;
                 setOpenIndex(index);
               }}
-              className="group min-w-0 overflow-hidden rounded-2xl border border-slate-200 text-left shadow-sm transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-lg motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              data-testid="proof-card"
+              className="group min-w-0 overflow-hidden flex flex-col rounded-xl border border-slate-200 bg-white text-left shadow-sm transition-[border-color,box-shadow] duration-200 ease-out hover:border-[#0a2b5c]/40 hover:shadow-md motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {/* Vignettes affichées : chargement immédiat (pas de lazy) pour éviter les spinners bloqués. */}
               <ProofImage photo={photo} priority />
-              <p className="p-2.5 text-[11px] font-semibold leading-5 text-slate-700 sm:p-3 sm:text-xs">
-                {photo.kind === "context" && (
-                  <span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-amber-700">
+              <span className="proof-perforation mt-0" aria-hidden="true" />
+              <span className="flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
+                {photo.kind === "context" ? (
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-700">
                     {t("Illustration contextuelle", "Context illustration")}
                   </span>
-                )}
-                {(photo.country || photo.obtainedOn) && (
-                  <span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-slate-500" data-testid="proof-card-meta">
-                    {[photo.country, formatObtained(photo.obtainedOn)].filter(Boolean).join(" · ")}
+                ) : (photo.country || photo.obtainedOn) ? (
+                  // Tampon : pays + date d'obtention, lus sur le document publié.
+                  <span className="proof-stamp self-start" data-testid="proof-card-meta">
+                    {photo.country && <span data-stamp-main>{photo.country}</span>}
+                    {photo.obtainedOn && <span>{t("Obtenu", "Obtained")} · {formatObtained(photo.obtainedOn)}</span>}
                   </span>
-                )}
-                {proofText(photo, lang).caption}
-              </p>
+                ) : null}
+                <span className="text-[11px] font-semibold leading-5 text-slate-700 sm:text-xs">{proofText(photo, lang).caption}</span>
+              </span>
             </button>
           ))}
         </div>
@@ -370,7 +377,7 @@ export default function ProofGallerySection({
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpanded((current) => !current)}
-              className="rounded-lg border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-bold text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="rounded-lg border border-[#0a2b5c]/25 bg-white px-5 py-2.5 text-sm font-bold text-[#0a2b5c] hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {expanded ? t("Réduire la galerie", "Collapse gallery") : t(`Voir les ${hiddenCount} autres preuves`, `See ${hiddenCount} more proofs`)}
             </button>
@@ -424,6 +431,11 @@ export default function ProofGallerySection({
           <figure className="flex max-h-[90vh] max-w-full flex-col items-center" onClick={(event) => event.stopPropagation()}>
             <img src={open.src} alt={proofText(open, language === "en" ? "en" : "fr").alt} className="max-h-[80vh] max-w-full rounded-lg object-contain" />
             <figcaption className="mt-3 max-w-xl text-center text-sm text-white">
+              {(open.country || open.obtainedOn) && (
+                <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200">
+                  {[open.country, open.obtainedOn ? `${t("Obtenu", "Obtained")} ${formatObtained(open.obtainedOn)}` : ""].filter(Boolean).join(" · ")}
+                </span>
+              )}
               {proofText(open, language === "en" ? "en" : "fr").caption}{" "}
               <span className="text-white/60">
                 ({(openIndex as number) + 1}/{filtered.length})

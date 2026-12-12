@@ -22,7 +22,7 @@ export function DocumentProgressBar({
 
   const getProgressColor = () => {
     if (progressPercentage === 100) return "from-green-500 to-emerald-600";
-    if (progressPercentage >= 75) return "from-blue-500 to-indigo-600";
+    if (progressPercentage >= 75) return "from-[#0a2b5c] to-[#0a2b5c]";
     if (progressPercentage >= 50) return "from-amber-500 to-orange-600";
     return "from-red-500 to-rose-600";
   };

@@ -414,10 +414,10 @@ export default function Navbar() {
               className={`h-10 w-10 origin-center object-contain transition-[opacity,transform,filter] duration-300 ease-out motion-reduce:transition-none sm:h-12 sm:w-12 ${logoLoaded ? "opacity-100 blur-0" : "opacity-0 blur-[3px]"} group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100`}
             />
             <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-              <span className="font-[family-name:Sora,Manrope,sans-serif] text-sm font-extrabold tracking-tight text-[#071b3d] sm:text-base">
+              <span className="font-[family-name:var(--font-display)] text-sm font-semibold tracking-[0.05em] text-[#071b3d] sm:text-base">
                 3M TRAVEL
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-700/80">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a5a12]">
                 Agency
               </span>
             </span>
@@ -608,9 +608,9 @@ export default function Navbar() {
                     closeProfile();
                   }}
                   aria-label={`${copy(NAV_COPY.openSpace)} : ${candidate.fullName || copy(NAV_COPY.accountSpace)}`}
-                  className="flex items-center gap-3 rounded-2xl border border-blue-100/80 bg-gradient-to-r from-slate-50 to-blue-50/50 p-1.5 pr-3 transition-all duration-200 hover:from-blue-50 hover:to-indigo-50 hover:shadow"
+                  className="flex items-center gap-3 rounded-2xl border border-blue-100/80 bg-white p-1.5 pr-3 transition-colors duration-200 hover:bg-[#faf8f3]"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-sm font-black text-white shadow-md shadow-blue-500/20">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0a2b5c] text-sm font-black text-white shadow-sm">
                     {getInitial(candidate.fullName)}
                   </div>
                   <div className="text-left">

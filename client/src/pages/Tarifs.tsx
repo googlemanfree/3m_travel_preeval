@@ -76,7 +76,7 @@ export default function Tarifs() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/94 via-[#0a3264]/82 to-[#0e5b9f]/55" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/60 via-transparent to-[#061a36]/25" />
         <div className="relative z-10 mx-auto max-w-3xl text-center">
-          <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl">
+          <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl">
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>

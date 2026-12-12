@@ -133,7 +133,7 @@ export default function PrimeJourney() {
         <section className="relative overflow-hidden border-b border-blue-900/30 bg-3m-chart text-white">
           <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-20">
             <div className="flex flex-col justify-center">
-              <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl">
+              <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl">
                 {INTERNATIONAL_BRAND.publicName}
               </p>
               <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>

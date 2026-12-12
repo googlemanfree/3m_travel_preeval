@@ -50,7 +50,7 @@ export function ProfileCompletionBar({ completion, onEditClick }: ProfileComplet
             initial={{ width: 0 }}
             animate={{ width: `${completion.percent}%` }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600"
+            className="h-full rounded-full bg-[#0a2b5c]"
           />
         </div>
         <span className="w-12 text-right text-sm font-black text-blue-900">{completion.percent} %</span>

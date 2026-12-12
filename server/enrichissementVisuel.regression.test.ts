@@ -69,7 +69,8 @@ describe("enrichissement visuel complet", () => {
     expect(prerender).toContain("getCataloguedDestinationImage");
     expect(prerender).toContain("getServiceVisual");
     expect(gallery).toContain("proof-image-loading");
-    expect(gallery).toContain("group-hover:scale-105");
+    // Décembre 2026 : plus de zoom au survol des preuves (effet générique retiré), la carte se signale par sa bordure.
+    expect(gallery).not.toContain("group-hover:scale-105");
     expect(gallery).toContain("Illustration contextuelle");
   });
 

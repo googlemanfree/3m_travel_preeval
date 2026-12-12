@@ -14,7 +14,8 @@ const PRIMARY_PATHS = [
     href: "/etudes",
     cta: { fr: "Voir le parcours études", en: "See the studies path" },
     evalHref: buildFreeEvaluationHref("etudes"),
-    accent: "from-[#0b3a6e] to-[#1d4ed8]",
+    code: "ÉTU",
+    stubColor: "bg-[#0a2b5c]",
   },
   {
     id: "travail",
@@ -27,7 +28,8 @@ const PRIMARY_PATHS = [
     href: "/travail",
     cta: { fr: "Voir le parcours travail", en: "See the work path" },
     evalHref: buildFreeEvaluationHref("travail"),
-    accent: "from-[#0f4c3a] to-[#059669]",
+    code: "TRV",
+    stubColor: "bg-[#14532d]",
   },
   {
     id: "voyage-visa",
@@ -40,7 +42,8 @@ const PRIMARY_PATHS = [
     href: "/procedures",
     cta: { fr: "Explorer visas & destinations", en: "Browse visas & destinations" },
     evalHref: buildFreeEvaluationHref("tourisme"),
-    accent: "from-[#7c2d12] to-[#c2410c]",
+    code: "VIS",
+    stubColor: "bg-[#7c2d12]",
   },
 ] as const;
 
@@ -52,15 +55,18 @@ export default function HomePrimaryPathsSection() {
   return (
     <section
       aria-labelledby="home-primary-paths-title"
-      className="bg-gradient-to-b from-slate-50 to-white pb-4 pt-10 md:pt-12"
+      className="bg-3m-paper pb-6 pt-10 md:pt-14"
       data-testid="home-primary-paths"
     >
       <div className="mx-auto max-w-6xl px-4">
-        <div className="mb-6 text-center md:mb-8">
-          <h2 id="home-primary-paths-title" className="text-2xl font-black text-slate-950 md:text-3xl">
-            {t("Par où commencer ?", "Where do you start?")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600 md:text-base">
+        <div className="mb-6 flex flex-col gap-2 md:mb-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="section-kicker"><span data-kicker-no>01</span>{t("Votre parcours", "Your path")}</p>
+            <h2 id="home-primary-paths-title" className="mt-2 text-3xl text-slate-950 md:text-4xl">
+              {t("Par où commencer ?", "Where do you start?")}
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-6 text-slate-600 md:text-right md:text-base">
             {t(
               "Trois parcours clairs. Choisissez le vôtre — les autres services (vols, assurance, CNI…) sont plus bas.",
               "Three clear paths. Pick yours — other services (flights, insurance, ID…) come further down.",
@@ -68,25 +74,38 @@ export default function HomePrimaryPathsSection() {
           </p>
         </div>
         <ul className="grid gap-4 md:grid-cols-3">
-          {PRIMARY_PATHS.map((path) => (
+          {PRIMARY_PATHS.map((path, index) => (
             <li key={path.id}>
-              <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div className={`bg-gradient-to-br ${path.accent} px-5 py-5 text-white`}>
-                  <path.icon className="h-8 w-8 opacity-90" aria-hidden="true" />
-                  <h3 className="mt-3 text-2xl font-black tracking-tight">{path.title[lang]}</h3>
-                  <p className="mt-2 text-sm leading-6 text-white/90">{path.lead[lang]}</p>
+              {/* Billet de parcours : talon coloré avec un code à trois lettres, perforation, puis les deux actions. */}
+              <article className="route-ticket" data-testid={`home-path-${path.id}`}>
+                <div className={`route-ticket__stub ${path.stubColor}`}>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
+                      {t("Parcours", "Path")} {String(index + 1).padStart(2, "0")}
+                    </p>
+                    <h3 className="mt-1 text-2xl font-extrabold tracking-tight text-white">{path.title[lang]}</h3>
+                  </div>
+                  <span className="route-ticket__code text-white/90" aria-hidden="true">{path.code}</span>
                 </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
+                <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+                  <p className="flex items-start gap-2 text-sm leading-6 text-slate-700">
+                    <path.icon className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                    <span>{path.lead[lang]}</span>
+                  </p>
+                </div>
+                <div className="route-ticket__perforation" aria-hidden="true" />
+                <div className="flex flex-col gap-2 p-4">
                   <a
                     href={path.href}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                    className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-[#0a2b5c] px-4 py-3 text-sm font-black text-white transition-colors hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
                   >
                     {path.cta[lang]}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <span className="route-dash" aria-hidden="true" />
+                    <ArrowRight className="-ml-1.5 h-4 w-4" aria-hidden="true" />
                   </a>
                   <a
                     href={path.evalHref}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-800 transition-colors hover:border-[#0a2b5c]/40 hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                   >
                     {t("Évaluer mon projet — gratuit", "Assess my project — free")}
                   </a>

@@ -396,9 +396,9 @@ function AuthenticatedSimpleMultiProjectForm() {
 
   return (
     <motion.div className="w-full max-w-2xl mx-auto" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }}>
-      <Card className="premium-form-surface border border-slate-100 bg-white p-5 shadow-xl sm:p-8">
+      <Card className="premium-form-surface premium-surface border-t-4 border-t-[#0a2b5c] p-5 sm:p-8">
         <div className="mb-7">
-          <div className="flex items-end justify-between gap-3"><div><h2 className="premium-section-title text-2xl">Évaluation guidée</h2><p className="premium-copy mt-1 text-sm">Projet, destination, nationalité et contact. Votre espace candidat sert ensuite au suivi et aux documents confidentiels.</p></div><span className="text-sm font-bold text-blue-800">{progress}%</span></div>
+          <div className="flex items-end justify-between gap-3"><div><h2 className="premium-section-title text-2xl">Évaluation guidée</h2><p className="premium-copy mt-1 text-sm">Projet, destination, nationalité et contact. Votre espace candidat sert ensuite au suivi et aux documents confidentiels.</p></div><span className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#0a2b5c] [font-variant-numeric:lining-nums_tabular-nums]">{progress}%</span></div>
           <p
             className="mt-3 rounded-xl border border-blue-100 bg-blue-50/80 px-3 py-2 text-xs leading-5 text-blue-950"
             data-testid="evaluation-indicative-sla"
@@ -414,11 +414,11 @@ function AuthenticatedSimpleMultiProjectForm() {
             </div>
           )}
           {isPostRegistrationOnboarding && <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950" role="status"><strong>Votre compte est activé.</strong> Complétez maintenant cette évaluation préparatoire ; elle organise les informations utiles, mais ne remplace pas un formulaire consulaire officiel ni une décision.</div>}
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progression de l’évaluation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-            <motion.div className="h-full rounded-full bg-gradient-to-r from-[#0B2A52] via-blue-700 to-[#D8A928]" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: 0.32, ease: "easeOut" }} />
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-[repeating-linear-gradient(90deg,#e2dccd_0_6px,transparent_6px_10px)]" role="progressbar" aria-label="Progression de l’évaluation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+            <motion.div className="h-full rounded-full bg-[#0a2b5c]" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: 0.32, ease: "easeOut" }} />
           </div>
           <ol className="mt-4 grid grid-cols-5 gap-1" aria-label="Étapes de l’évaluation">
-            {STEPS.map((step, index) => <li key={step.label} className="text-center"><span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${index < currentStep ? "bg-emerald-700 text-white" : index === currentStep ? "bg-[#0B2A52] text-white ring-4 ring-blue-100" : "bg-slate-100 text-slate-500"}`}>{index < currentStep ? <CheckCircle2 className="h-4 w-4" /> : index + 1}</span><span className="mt-1 block text-[10px] font-bold text-slate-600 sm:text-xs">{step.label}</span></li>)}
+            {STEPS.map((step, index) => <li key={step.label} className="text-center"><span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${index < currentStep ? "bg-emerald-700 text-white" : index === currentStep ? "bg-[#0B2A52] text-white ring-4 ring-[#efd38a]/50" : "bg-slate-100 text-slate-500"}`}>{index < currentStep ? <CheckCircle2 className="h-4 w-4" /> : index + 1}</span><span className="mt-1 block text-[10px] font-bold text-slate-600 sm:text-xs">{step.label}</span></li>)}
           </ol>
         </div>
 

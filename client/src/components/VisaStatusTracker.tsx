@@ -122,7 +122,7 @@ export const VisaStatusTracker: React.FC<VisaStatusTrackerProps> = ({
         <div className="mt-4">
           <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
             <motion.div
-              className="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full"
+              className="bg-[#0a2b5c] h-full rounded-full"
               initial={{ width: 0 }}
               animate={{ width: `${dossierStatus.progressPercentage}%` }}
               transition={{ duration: 0.8, ease: 'easeOut' }}

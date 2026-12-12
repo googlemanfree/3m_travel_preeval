@@ -144,7 +144,7 @@ describe("câblage et styles", () => {
   it("monté une seule fois dans l'accueil, avant la galerie de preuves, dont l'ancre existe", () => {
     const home = read("client/src/pages/Home.tsx");
     expect(home.match(/<HomeLiveStrips \/>/g)?.length).toBe(1);
-    expect(home.indexOf("<HomeLiveStrips />")).toBeLessThan(home.indexOf("<ProofGallerySection />"));
+    expect(home.indexOf("<HomeLiveStrips />")).toBeLessThan(home.indexOf("<ProofGallerySection kickerNo=\"02\" />"));
     expect(read("client/src/components/ProofGallerySection.tsx")).toContain('id="preuves-dossiers"');
   });
 

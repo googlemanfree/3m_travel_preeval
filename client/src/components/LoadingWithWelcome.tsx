@@ -259,7 +259,7 @@ export default function LoadingWithWelcome({
             initial={{ width: '0%' }}
             animate={{ width: '100%' }}
             transition={{ duration: 3, ease: 'easeInOut' }}
-            className="h-full bg-gradient-to-r from-blue-500 to-indigo-600"
+            className="h-full bg-[#0a2b5c]"
           />
         </motion.div>
 

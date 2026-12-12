@@ -40,7 +40,7 @@ export default function EnHome() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#041428]/94 via-[#0a3264]/75 to-[#0e5b9f]/40" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#041428]/80 via-transparent to-[#041428]/35" />
         <div className="relative z-10 mx-auto flex min-h-[56vh] max-w-5xl flex-col justify-end text-center sm:min-h-[62vh]">
-          <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl lg:text-5xl">
+          <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl lg:text-5xl">
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-100/90">

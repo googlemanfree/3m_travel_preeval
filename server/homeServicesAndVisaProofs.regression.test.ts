@@ -52,8 +52,8 @@ describe("page d'accueil : « Nos services » et preuves de visas Schengen", () 
     const home = read("client/src/pages/Home.tsx");
     expect(home).toContain('import ServicesOverviewSection from "@/components/ServicesOverviewSection"');
     expect(home.indexOf("<ServicesOverviewSection />")).toBeGreaterThan(-1);
-    expect(home.indexOf("<HomePrimaryPathsSection />")).toBeLessThan(home.indexOf("<ProofGallerySection />"));
-    expect(home.indexOf("<ProofGallerySection />")).toBeLessThan(home.indexOf("<ApprovedReviewsSection />"));
+    expect(home.indexOf("<HomePrimaryPathsSection />")).toBeLessThan(home.indexOf("<ProofGallerySection kickerNo=\"02\" />"));
+    expect(home.indexOf("<ProofGallerySection kickerNo=\"02\" />")).toBeLessThan(home.indexOf("<ApprovedReviewsSection />"));
     expect(home.indexOf("<ApprovedReviewsSection />")).toBeLessThan(home.indexOf("<QuickActionsSection />"));
     expect(home.indexOf("<QuickActionsSection />")).toBeLessThan(home.indexOf("<ServicesOverviewSection />"));
     // La grille « Procédures les plus demandées » a été retirée (doublon de la vitrine des destinations).

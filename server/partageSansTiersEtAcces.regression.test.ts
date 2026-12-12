@@ -72,7 +72,7 @@ describe("polices hébergées par le site", () => {
   });
 
   it("@font-face Manrope et Sora avec font-display: swap, fichiers présents et légers", () => {
-    for (const file of ["manrope-latin", "manrope-latin-ext", "sora-latin", "sora-latin-ext"]) {
+    for (const file of ["manrope-latin", "manrope-latin-ext", "sora-latin", "sora-latin-ext", "fraunces-latin", "fraunces-latin-ext"]) {
       expect(css).toContain(`/polices/${file}.woff2`);
       const size = statSync(resolve(root, `client/public/polices/${file}.woff2`)).size;
       expect(size, file).toBeGreaterThan(5_000);
@@ -82,11 +82,12 @@ describe("polices hébergées par le site", () => {
     expect((css.match(/font-display: swap/g) ?? []).length).toBeGreaterThanOrEqual(4);
     expect(css).toMatch(/font-family: "Manrope"[^}]*font-weight: 400 800/);
     expect(css).toMatch(/font-family: "Sora"[^}]*font-weight: 600 800/);
+    expect(css).toMatch(/font-family: "Fraunces"[^}]*font-weight: 400 700/);
   });
 
   it("précharge seulement les variantes latin, avec crossorigin", () => {
     expect(html).toMatch(/<link rel="preload" as="font" type="font\/woff2" href="\/polices\/manrope-latin\.woff2" crossorigin \/>/);
-    expect(html).toMatch(/<link rel="preload" as="font" type="font\/woff2" href="\/polices\/sora-latin\.woff2" crossorigin \/>/);
+    expect(html).toMatch(/<link rel="preload" as="font" type="font\/woff2" href="\/polices\/fraunces-latin\.woff2" crossorigin \/>/);
     expect(html).not.toContain("latin-ext.woff2\" crossorigin");
   });
 });

@@ -19,8 +19,10 @@ describe("texte lisible sur les bandeaux sombres : aucune couleur forcée sur ti
   });
 
   it("la règle globale des titres h1-h3 ne déclare aucune couleur non plus", () => {
-    const body = ruleBody(".secondary-page-surface h1,\n  .secondary-page-surface h2,\n  .secondary-page-surface h3 {");
+    const body = ruleBody(".secondary-page-surface h1,\n  .secondary-page-surface h2 {");
     expect(body).not.toMatch(/(^|[;\s])color\s*:/);
+    const h3 = ruleBody(".secondary-page-surface h3 {");
+    expect(h3).not.toMatch(/(^|[;\s])color\s*:/);
   });
 
   it("le défaut sombre reste posé une seule fois, sur la surface de page", () => {

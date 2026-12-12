@@ -484,7 +484,7 @@ export default function CountryComparisonPage() {
                         </Button>
                       </a>
                       <a href={`/?destination=${country.id}#evaluation-multi`} className="block">
-                        <Button className="w-full bg-gradient-to-r from-blue-700 to-indigo-800 hover:from-blue-800 text-white font-bold py-2.5 rounded-xl text-xs shadow">
+                        <Button className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-2.5 rounded-xl text-xs shadow">
                           🚀 Lancer ma Procédure
                         </Button>
                       </a>

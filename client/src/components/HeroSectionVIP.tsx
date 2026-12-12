@@ -120,7 +120,7 @@ export default function HeroSectionVIP({
           animate="visible"
           variants={fadeIn}
           custom={0.5}
-          className="text-5xl font-extrabold uppercase tracking-tight text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.55)] [text-wrap:balance] sm:text-6xl md:text-7xl xl:text-8xl"
+          className="text-5xl font-semibold uppercase tracking-[0.03em] text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.55)] [text-wrap:balance] sm:text-6xl md:text-7xl xl:text-8xl"
           data-testid="hero-title"
         >
           {INTERNATIONAL_BRAND.publicName}
@@ -131,7 +131,7 @@ export default function HeroSectionVIP({
           animate="visible"
           variants={fadeIn}
           custom={1}
-          className="mt-3 text-3xl font-black tracking-tight text-amber-200 drop-shadow-[0_3px_12px_rgba(0,0,0,0.5)] sm:text-4xl md:text-5xl"
+          className="mt-3 font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 drop-shadow-[0_3px_12px_rgba(0,0,0,0.5)] sm:text-4xl md:text-5xl"
           data-testid="hero-tagline"
         >
           {t(INTERNATIONAL_BRAND.slogan.fr, INTERNATIONAL_BRAND.slogan.en)}

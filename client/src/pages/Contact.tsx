@@ -238,7 +238,7 @@ export default function Contact() {
             transition={{ duration: 0.6 }}
             className="text-center"
           >
-            <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl">
+            <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl">
               {INTERNATIONAL_BRAND.publicName}
             </p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">

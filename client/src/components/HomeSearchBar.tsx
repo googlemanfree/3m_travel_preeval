@@ -74,7 +74,7 @@ export default function HomeSearchBar() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-800">Recherche rapide</p>
-              <h2 id="home-search-title" className="mt-1 font-[Sora,ui-sans-serif] text-lg font-bold text-slate-950 md:text-xl">
+              <h2 id="home-search-title" className="mt-1 text-lg font-bold text-slate-950 md:text-xl">
                 Trouver une procédure par pays ou type de visa
               </h2>
             </div>

@@ -229,7 +229,7 @@ export function DossierProgressBar({
                 ? "bg-red-500"
                 : isApproved
                   ? "bg-green-500"
-                  : "bg-gradient-to-r from-blue-500 to-indigo-500"
+                  : "bg-[#0a2b5c]"
             }`}
             initial={{ width: 0 }}
             animate={{ width: `${progressPercentage}%` }}

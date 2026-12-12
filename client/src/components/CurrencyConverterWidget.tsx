@@ -30,7 +30,7 @@ export default function CurrencyConverterWidget() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Card className="bg-white text-slate-900 border border-slate-200 shadow-2xl rounded-3xl p-6 md:p-8 relative overflow-hidden">
           {/* Accent bar top */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500" />
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-[#0a2b5c]" />
 
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-8">
             <div>

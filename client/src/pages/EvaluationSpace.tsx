@@ -1121,7 +1121,7 @@ export default function EvaluationSpace() {
               ) : null}
               <ClientAdvisorWhatsApp dossierNumber={paymentDossierNumber || displayReference} fullName={cProfile.fullName} />
               <section className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]" aria-label="Résumé du dossier et documents synchronisés">
-                <Card className="border-blue-200 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 p-6 text-white shadow-lg">
+                <Card className="border-blue-200 bg-3m-chart p-6 text-white shadow-lg">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-200">Statut actuel du dossier</p>
@@ -1807,7 +1807,7 @@ export default function EvaluationSpace() {
                   </Card>
                 );
               })()}
-              <Card className="border-blue-200 bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 p-6 text-white shadow-md" aria-labelledby="document-center-title" data-testid="client-coffre-hero">
+              <Card className="border-blue-200 bg-3m-chart p-6 text-white shadow-md" aria-labelledby="document-center-title" data-testid="client-coffre-hero">
                 <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-200">Espace candidat · coffre-fort documentaire</p>
                 <h2 id="document-center-title" className="mt-2 text-2xl font-black">Votre coffre : dépôt, manquants et suivi</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Jusqu’à 16 documents par dossier. Accès sécurisé (votre compte + équipe 3M). Pièces manquantes visibles ci-dessous ; notifications dans Mon espace quand une pièce est reçue ou à corriger. Lecture seule des dossiers actifs.</p>
