@@ -51,7 +51,7 @@ export default function PageLoadingFallback() {
               <div
                 className="h-2.5 w-full overflow-hidden rounded-full border border-white/15 bg-white/10 p-[2px]"
                 role="progressbar"
-                aria-label="Temps avant récupération automatique"
+                aria-label={isRecovering ? "Temps avant récupération automatique" : "Chargement de la page"}
                 aria-valuemin={0}
                 aria-valuemax={totalSeconds}
                 aria-valuenow={secondsLeft}
@@ -61,11 +61,10 @@ export default function PageLoadingFallback() {
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <p className="text-xs leading-5 text-blue-100" aria-live="assertive">
-                <span className="sr-only">Chargement de la page… </span>
-            {isRecovering
-              ? "Le réseau ne répond pas. Récupération automatique en cours…"
-              : `Nouvelle tentative automatique dans ${secondsLeft} seconde${secondsLeft > 1 ? "s" : ""}.`}
+              <p className="text-xs leading-5 text-blue-100" aria-live="polite">
+                {isRecovering
+                  ? "Le réseau ne répond pas. Récupération automatique en cours…"
+                  : "Chargement de la page…"}
               </p>
             </div>
 
