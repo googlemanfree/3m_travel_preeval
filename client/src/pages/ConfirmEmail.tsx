@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AlertCircle, CheckCircle, Mail, Loader } from "lucide-react";
@@ -11,7 +11,8 @@ import { AlertCircle, CheckCircle, Mail, Loader } from "lucide-react";
  */
 
 export default function ConfirmEmail() {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
+  const search = useSearch();
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
   const [resendEmail, setResendEmail] = useState("");
@@ -19,7 +20,7 @@ export default function ConfirmEmail() {
   const [isResending, setIsResending] = useState(false);
 
   // Extraire le token de l'URL
-  const token = new URLSearchParams(location.split("?")[1] || "").get("token");
+  const token = new URLSearchParams(search).get("token");
 
   useEffect(() => {
     if (!token) {

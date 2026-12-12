@@ -12,7 +12,7 @@ import { describeFormError } from "@/lib/formErrors";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import React from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { REGISTER_PREFILL_KEY } from "@/lib/registerPrefill";
 import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, FileText, LoaderCircle,  MailCheck, MessageCircleMore, Pencil, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
@@ -156,9 +156,11 @@ export function visaTypeFor(project: ProjectType, country: string): string {
 }
 
 function AuthenticatedSimpleMultiProjectForm() {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
   const { isAuthenticated, candidate } = useCandidateAuth();
-  const searchParams = new URLSearchParams(location.split("?")[1] || "");
+  // useLocation() de wouter ne renvoie que le chemin : la recherche (?project=, ?destination=) se lit avec useSearch().
+  const search = useSearch();
+  const searchParams = new URLSearchParams(search);
   const rawProjectParam = searchParams.get("project");
   const projectParam = normalizePublicEvaluationProject(rawProjectParam);
   const destinationParam = searchParams.get("destination") || "";
@@ -324,6 +326,11 @@ function AuthenticatedSimpleMultiProjectForm() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // L’envoi n’a lieu que depuis le récapitulatif : la touche Entrée dans un champ (ou un clic sur « Continuer ») passe à l’étape suivante.
+    if (currentStep < STEPS.length - 1) {
+      next();
+      return;
+    }
     if (!validateStep(0) || !validateStep(1) || !validateStep(2) || !validateStep(3)) return;
     setIsSubmitting(true);
     try {
@@ -480,7 +487,7 @@ function AuthenticatedSimpleMultiProjectForm() {
                   onClick={() => {
                     // Préremplissage de l’inscription sans mettre de données personnelles dans l’URL.
                     try {
-                      sessionStorage.setItem(REGISTER_PREFILL_KEY, JSON.stringify({ fullName: formData.fullName, email: formData.email, phone: formData.whatsappPhone, dossierCode: submittedDossierCode }));
+                      sessionStorage.setItem(REGISTER_PREFILL_KEY, JSON.stringify({ fullName: formData.fullName, email: formData.email, phone: formData.whatsappPhone, nationality: formData.nationality, destination: formData.destinationCountry, dossierCode: submittedDossierCode }));
                     } catch {
                       /* stockage indisponible : l’inscription reste possible sans préremplissage */
                     }
@@ -560,7 +567,7 @@ function AuthenticatedSimpleMultiProjectForm() {
                 {currentStep === 4 && <div className="space-y-4"><div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex gap-3"><MailCheck className="mt-0.5 h-5 w-5 text-emerald-700" /><div><h4 className="font-black text-emerald-950">Vérifiez votre évaluation avant l’envoi</h4><p className="mt-1 text-sm text-emerald-900">Utilisez Modifier pour corriger une étape. Aucun résultat automatique, visa, admission ou emploi n’est garanti.</p></div></div></div><SummarySection title="Projet" onEdit={() => setCurrentStep(0)} lines={[formData.projectType === "travail" ? "Visa travail" : formData.projectType === "etudes" ? "Visa études" : "Visa visiteurs", formData.destinationCountry, COUNTRY_GUIDANCE[formData.destinationCountry] || "Orientation à confirmer"]} /><SummarySection title="Profil" onEdit={() => setCurrentStep(1)} lines={[formData.fullName, formData.email, formData.whatsappPhone, formData.nationality]} /><SummarySection title="Critères" onEdit={() => setCurrentStep(2)} lines={[formData.projectType === "travail" ? [formData.sector && `Métier : ${formData.sector}`, formData.yearsOfExperience !== undefined && formData.yearsOfExperience !== null ? `Expérience : ${formData.yearsOfExperience} an(s)` : "", formData.languages && `Langues : ${formData.languages}`] : formData.projectType === "etudes" ? [formData.educationLevel && `Niveau obtenu : ${formData.educationLevel}`, formData.studyCycle ? `Cycle visé : ${STUDY_CYCLE_LABELS[formData.studyCycle]}` : "", formData.sector && `Filière : ${formData.sector}`, formData.financialGuarantee && `Financement : ${formData.financialGuarantee}`] : [formData.visitorStatus ? `Statut : ${VISITOR_STATUS_LABELS[formData.visitorStatus]}` : "", formData.visitReason && `Motif : ${formData.visitReason}`, formData.travelHistory && `Voyages : ${formData.travelHistory}`, formData.socialTies && `Attaches : ${formData.socialTies}`], formData.franceProjectStatus, formData.belgiumRegion, formData.germanyLanguageLevel, formData.germanyRecognitionStatus, dynamicResponses.filter((response) => response.answer.trim()).length ? `${dynamicResponses.filter((response) => response.answer.trim()).length} réponse(s) complémentaire(s)` : ""].flat().filter(Boolean) as string[]} /><SummarySection title="Documents" onEdit={() => setCurrentStep(3)} lines={[`${selectedDocuments.length} pièce(s) sélectionnée(s)`, formData.projectType === "travail" && formData.cvLink ? "Lien CV indiqué" : "", formData.projectType === "etudes" && formData.transcriptAvailable ? "Relevés confirmés prêts" : "", formData.projectType === "tourisme" ? "Pièces facultatives (formulaire visiteurs)" : ""].filter(Boolean) as string[]} /><p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Après soumission, l’équipe examine les informations déclarées et les pièces séparément selon le type de visa. Seule une réponse relue et validée par un conseiller sera envoyée par e-mail et visible dans votre espace.</p></div>}
               </motion.section>
             </AnimatePresence>
-            <div className="mt-7 flex items-center justify-between gap-3 border-t border-slate-100 pt-5"><Button type="button" variant="outline" onClick={previous} disabled={currentStep === 0} className="gap-2"><ChevronLeft className="h-4 w-4" />Précédent</Button>{currentStep < STEPS.length - 1 ? <Button type="button" onClick={next} className="gap-2 bg-[#0B2A52] text-white hover:bg-[#163d73]">Continuer<ChevronRight className="h-4 w-4" /></Button> : <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} data-testid="evaluation-submit" className="gap-2 bg-[#D8A928] text-slate-950 hover:bg-[#c6971f]">{isSubmitting && <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}{isSubmitting ? (uploadProgress ? `Envoi des documents (${Math.min(uploadProgress.done + 1, uploadProgress.total)}/${uploadProgress.total})…` : "Envoi de votre évaluation…") : "Soumettre l’évaluation"}</Button>}</div>
+            <div className="mt-7 flex items-center justify-between gap-3 border-t border-slate-100 pt-5"><Button type="button" variant="outline" onClick={previous} disabled={currentStep === 0} className="gap-2"><ChevronLeft className="h-4 w-4" />Précédent</Button>{currentStep < STEPS.length - 1 ? <Button key="evaluation-next" type="button" onClick={next} className="gap-2 bg-[#0B2A52] text-white hover:bg-[#163d73]">Continuer<ChevronRight className="h-4 w-4" /></Button> : <Button key="evaluation-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting} data-testid="evaluation-submit" className="gap-2 bg-[#D8A928] text-slate-950 hover:bg-[#c6971f]">{isSubmitting && <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}{isSubmitting ? (uploadProgress ? `Envoi des documents (${Math.min(uploadProgress.done + 1, uploadProgress.total)}/${uploadProgress.total})…` : "Envoi de votre évaluation…") : "Soumettre l’évaluation"}</Button>}</div>
             <p role="status" aria-live="polite" className="sr-only" data-testid="evaluation-submit-status">{isSubmitting ? (uploadProgress ? `Envoi des documents : ${Math.min(uploadProgress.done + 1, uploadProgress.total)} sur ${uploadProgress.total}` : "Envoi de votre évaluation en cours") : ""}</p>
           </form>
         )}

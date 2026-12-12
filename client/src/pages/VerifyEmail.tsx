@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { Mail, RefreshCw, CheckCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,10 @@ import { toast } from "sonner";
 const LOGO_URL = "/logo-3m.webp";
 
 export default function VerifyEmail() {
-  const [location, navigate] = useLocation();
+  const [, navigate] = useLocation();
+  const search = useSearch();
   const { login } = useCandidateAuth();
-  const params = new URLSearchParams(location.split("?")[1] ?? "");
+  const params = new URLSearchParams(search);
   const candidateId = parseInt(params.get("id") ?? "0");
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);

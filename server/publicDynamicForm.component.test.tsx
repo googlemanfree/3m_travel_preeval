@@ -15,7 +15,7 @@ vi.mock("framer-motion", () => {
   return { motion, AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>, useReducedMotion: () => true };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn(), warning: vi.fn() } }));
-vi.mock("wouter", () => ({ useLocation: () => ["/", vi.fn()] }));
+vi.mock("wouter", () => ({ useLocation: () => ["/", vi.fn()], useSearch: () => "" }));
 // Le formulaire d'évaluation n'est exposé qu'à un candidat connecté (écran evaluation-registration-gate sinon).
 vi.mock("@/hooks/useCandidateAuth", () => ({ useCandidateAuth: () => ({ isAuthenticated: true, candidate: { id: 1, fullName: "Test Candidat", email: "test@example.test", phone: "+237670000000", nationality: "Camerounaise", preferredLanguage: "fr" } }) }));
 vi.mock("@/components/CountryPicker", () => ({

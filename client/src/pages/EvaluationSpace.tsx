@@ -7,7 +7,7 @@ import ClientProcedureCircuitCard from "@/components/ClientProcedureCircuitCard"
 import { resolveProcedureKind } from "@shared/procedureKind";
 import { scrollBehavior } from "@/lib/motion";
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,9 @@ export default function EvaluationSpace() {
   useEffect(() => {
     setPageSeo({ title: "Mon espace | 3M TRAVEL AGENCY", description: "Espace privé de suivi de votre dossier, de vos pièces, de vos rendez-vous et de vos messages avec 3M TRAVEL AGENCY." });
   }, []);
-  const searchParams = new URLSearchParams(location.split("?")[1] || "");
+  // useLocation() de wouter ne renvoie que le chemin : sans useSearch(), les liens « /mon-espace?section=… » (e-mails, cloche) ouvraient toujours la vue d’ensemble.
+  const search = useSearch();
+  const searchParams = new URLSearchParams(search);
   const section = searchParams.get("section") || "overview";
   const validSections = ["overview", "dossier", "signatures", "documents", "notifications", "profile", "messages"] as const;
   type ClientSection = (typeof validSections)[number];
@@ -368,7 +370,7 @@ export default function EvaluationSpace() {
         setActiveTab(s);
       }
     }
-  }, [location]);
+  }, [location, search]);
 
   if (!isAuthenticated) {
     return (
