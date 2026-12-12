@@ -243,7 +243,7 @@ export const oauthUserDashboardRouter = router({
         id: "evaluation-pending",
         type: "evaluation",
         title: "Évaluation en cours",
-        description: "Notre équipe analyse votre profil. Vous recevrez votre bilan dans 48 heures.",
+        description: "Notre équipe analyse votre profil. Votre bilan vous sera envoyé après relecture par un conseiller (objectif indicatif : 48 heures ouvrées).",
         urgency: "medium",
         action: { label: "Consulter mon dossier", href: "/mon-dossier" },
       });

@@ -273,7 +273,7 @@ export const evisasDatabaseComplete: EvisaDestination[] = [
     delay: "24h-48h",
     docs: "Scan Passeport haute définition (+6 mois), Photo d'identité couleur sur fond blanc",
     fee: "130 USD",
-    note: "Délivrance rapide via notre agence partenaire agréée EAU.",
+    note: "Demande transmise via une agence partenaire aux Émirats ; délai fixé par les autorités émiraties.",
     culture: "Symbole de modernité fulgurante, Dubaï combine gratte-ciels futuristes, luxe international et traditions arabes hospitalières.",
     workInfo: "Métropole mondiale très attractive pour la finance, l'immobilier, le commerce international, l'aviation et le tourisme.",
     highlights: ["Burj Khalifa", "The Palm Jumeirah", "Dubaï Marina et JBR", "Desert Safari"],

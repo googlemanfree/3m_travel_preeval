@@ -330,14 +330,14 @@ export function DossierProgressBar({
             <>
               <p>✓ Votre compte est créé et actif</p>
               <p>⏳ Votre évaluation commencera sous peu</p>
-              <p>📧 Vous recevrez les résultats par email dans 48 heures</p>
+              <p>📧 Résultats envoyés par e-mail après relecture (objectif indicatif : 48 heures ouvrées)</p>
             </>
           )}
           {status === "en_evaluation" && (
             <>
               <p>✓ Votre profil est en cours d'analyse</p>
               <p>⏳ Nos experts évaluent votre éligibilité</p>
-              <p>📧 Vous recevrez votre bilan dans 48 heures</p>
+              <p>📧 Bilan envoyé après relecture (objectif indicatif : 48 heures ouvrées)</p>
             </>
           )}
           {status === "bilan_envoye" && (

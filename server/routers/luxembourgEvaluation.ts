@@ -62,7 +62,7 @@ function buildResultEmailHtml(fullName: string, result: ReturnType<typeof comput
     : "";
 
   return `<div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color:#0a2540;">
-    <div style="background: linear-gradient(135deg, #667eea, #764ba2); padding: 24px; border-radius: 10px 10px 0 0; text-align:center;">
+    <div style="background: #071a36; padding: 24px; border-radius: 10px 10px 0 0; text-align:center;">
       <h1 style="color:#fff;margin:0;font-size:22px;">🌍 Système d'Évaluation Candidats</h1>
       <p style="color:#e5e7ff;margin:6px 0 0;">3M GROUP SARL</p>
     </div>

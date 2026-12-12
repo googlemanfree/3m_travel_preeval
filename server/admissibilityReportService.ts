@@ -57,7 +57,7 @@ function generateAdmissibilityReport(evaluation: any): string {
       <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #0a2540 0%, #0066cc 100%); color: white; padding: 20px; border-radius: 8px; text-align: center; }
+        .header { background: #071a36; color: white; padding: 20px; border-radius: 8px; text-align: center; }
         .logo { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
         .content { background: #f9fafb; padding: 20px; margin: 20px 0; border-radius: 8px; }
         .score-box { background: white; border-left: 4px solid ${scoreColor}; padding: 15px; margin: 15px 0; border-radius: 4px; }

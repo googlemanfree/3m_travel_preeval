@@ -99,7 +99,7 @@ function buildInstructionEmailHtml(input: {
 
   return `
     <div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#0f172a;">
-      <div style="background:linear-gradient(135deg,#0f2d5c 0%,#1d4ed8 100%);padding:28px 30px;color:#fff;">
+      <div style="background:#071a36;padding:28px 30px;color:#fff;">
         <p style="margin:0 0 6px;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85;">3M TRAVEL AGENCY</p>
         <h1 style="margin:0;font-size:22px;">Formulaire d’évaluation — ${safeCountry}</h1>
       </div>

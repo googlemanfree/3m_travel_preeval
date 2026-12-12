@@ -76,10 +76,11 @@ describe("carnet de voyage — pages pays, évaluation, espace candidat, pied de
     expect(trust).toContain("proof-perforation");
   });
 
-  it("l'e-mail de bilan reprend le bleu nuit et le filet doré, sans dégradé bleu", () => {
+  it("l'e-mail de bilan utilise le papier à en-tête carnet de voyage, sans dégradé bleu", () => {
     const mail = read("server/services/emailTemplates.ts");
     expect(mail).not.toContain("linear-gradient(135deg, #0066cc");
-    expect(mail).toContain("background-color: #071a36; border-bottom: 3px dashed #d5a84b");
+    expect(mail).toContain("renderBrandedEmailHtml");
+    expect(mail).toContain("emailRubric(");
   });
 });
 

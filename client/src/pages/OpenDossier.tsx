@@ -37,8 +37,8 @@ export default function OpenDossier() {
           <div className="mt-6 grid grid-cols-3 gap-3 text-center">
             {[
               { icon: "🔒", label: "Données sécurisées", desc: "Chiffrement SSL" },
-              { icon: "✅", label: "Dossier vérifié", desc: "Par nos experts" },
-              { icon: "📧", label: "Confirmation email", desc: "Immédiate" },
+              { icon: "✅", label: "Dossier relu", desc: "Par un conseiller" },
+              { icon: "📧", label: "Accusé de réception", desc: "Par e-mail" },
             ].map(g => (
               <div key={g.label} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
                 <div className="text-2xl mb-1">{g.icon}</div>

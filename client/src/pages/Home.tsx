@@ -692,7 +692,7 @@ function PricingSection() {
       icon: <Plane className="w-7 h-7" />,
       badge: null,
       title: "Règlement Intégral",
-      subtitle: "Traitement accéléré",
+      subtitle: "Honoraires en une fois",
       color: "bg-[#0a2b5c]",
       borderColor: "border-[#2563eb]/30",
       badgeBg: "",
@@ -711,7 +711,7 @@ function PricingSection() {
     {
       id: "echelonne",
       icon: <Clock className="w-7 h-7" />,
-      badge: "Le plus choisi",
+      badge: "Paiement étalé",
       title: "Échelonné Flexible",
       subtitle: "4 à 5 mois",
       color: "bg-[#1e3a8a]",

@@ -113,13 +113,13 @@ async function sendConfirmationEmail(
 ): Promise<void> {
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; color: #0a2540; padding: 20px;">
-      <h2 style="color: #0066cc;">3M TRAVEL AGENCY</h2>
+      <h2 style="color: #071a36; font-family: Georgia, 'Times New Roman', serif; font-weight: normal;">3M TRAVEL AGENCY</h2>
       <p>Bonjour <strong>${esc(fullName)}</strong>,</p>
       <p>Votre CV et votre formulaire d'évaluation ont été enregistrés sous le N° <strong>${esc(dossierNumber)}</strong>.</p>
-      <p>Votre <strong>Bilan d'Admissibilité Officiel</strong> sera publié sur votre Espace Client et envoyé par mail dans <strong>48 heures</strong>.</p>
+      <p>Votre <strong>bilan</strong> sera publié dans votre espace client et envoyé par e-mail après relecture par un conseiller (objectif indicatif : 48 heures ouvrées).</p>
       <p style="text-align: center; margin: 25px 0;">
         <a href="https://www.3mtravelagency.com/mon-espace?dossier=${encodeURIComponent(dossierNumber)}" 
-           style="background-color: #0066cc; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+           style="background-color: #071a36; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Suivre mon dossier en ligne
         </a>
       </p>
@@ -146,7 +146,7 @@ async function sendBilanEmail(
 ): Promise<void> {
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; color: #0a2540; padding: 20px;">
-      <h2 style="color: #0066cc;">3M TRAVEL AGENCY - Bilan Consulaire</h2>
+      <h2 style="color: #071a36; font-family: Georgia, 'Times New Roman', serif; font-weight: normal;">3M TRAVEL AGENCY - Bilan Consulaire</h2>
       <p>Bonjour <strong>${esc(fullName)}</strong>,</p>
       <p>L'étude de votre CV est terminée.</p>
 
@@ -172,7 +172,7 @@ async function sendBilanEmail(
 
       <p style="text-align: center; margin: 25px 0;">
         <a href="https://www.3mtravelagency.com/mon-espace?dossier=${encodeURIComponent(dossierNumber)}" 
-           style="background-color: #0066cc; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+           style="background-color: #071a36; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Consulter mon Bilan Complet
         </a>
       </p>
@@ -256,7 +256,7 @@ export const evaluationAIRouter = router({
         return {
           success: true,
           dossierNumber,
-          message: `Dossier N° ${dossierNumber} enregistré. Bilan disponible sous 48h par Mail et dans votre Espace Client.`,
+          message: `Dossier N° ${dossierNumber} enregistré. Bilan envoyé par e-mail et dans votre espace client après relecture (objectif indicatif : 48 heures ouvrées).`,
         };
       } catch (error) {
         console.error("Erreur lors de la soumission de l'évaluation:", error);
