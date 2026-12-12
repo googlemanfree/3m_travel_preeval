@@ -4,8 +4,8 @@
  * la colonne settingKey est UNIQUE, donc deux visiteurs ne peuvent jamais prendre le même emplacement (la base refuse le second).
  */
 import { and, eq, like } from "drizzle-orm";
-import { agencySettings, consultationRequests } from "../../drizzle/schema";
-import { DEFAULT_SLOTS_CONFIG, buildIcs, formatSlotLabel, generateSlots, isUpcomingAppointment, reminderDue, slotKey, validateSlotsConfig, type Slot, type SlotsConfig } from "../../shared/consultationSlots";
+import { agencySettings, candidates, consultationRequests } from "../../drizzle/schema";
+import { DEFAULT_SLOTS_CONFIG, buildAppointmentReminderMessage, buildIcs, formatSlotLabel, generateSlots, isUpcomingAppointment, reminderDue, slotKey, validateSlotsConfig, type Slot, type SlotsConfig } from "../../shared/consultationSlots";
 import type { getDb } from "../db";
 import { readDraftSetting, writeDraftSetting } from "./documentDrafts";
 
@@ -96,11 +96,23 @@ export function consultationIcs(input: { requestId: number; startsAt: string; du
 
 const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Rappels à envoyer (rendez-vous dans 20 à 28 h, une seule fois). Appelé chaque heure. */
-export async function runConsultationReminders(db: Db, now = new Date(), send?: (to: string, subject: string, html: string) => Promise<void>): Promise<number> {
+/**
+ * Rappels à envoyer (rendez-vous dans 20 à 28 h, une seule fois). Appelé chaque heure.
+ * Réglages communs des relances (shared/autoRelance) : type « rendez-vous » coupé = aucun rappel ; e-mail et WhatsApp selon les
+ * canaux ouverts et les préférences du candidat (refus WhatsApp, heures de silence). Le WhatsApp automatique ne part que si
+ * Twilio est configuré et qu'aucun agent ne l'a déjà fait (whatsappRemindedAt) ; sinon le rappel manuel de l'agenda reste là.
+ */
+export async function runConsultationReminders(db: Db, now = new Date(), send?: (to: string, subject: string, html: string) => Promise<void>, sendWhatsApp?: (phoneE164: string, message: string) => Promise<boolean>): Promise<number> {
+  const relance = await import("./autoRelanceStore");
+  const { decideRelanceChannels } = await import("../../shared/autoRelance");
+  const settings = await relance.readRelanceSettings(db);
+  if (!settings.enabled || !settings.kinds.rendez_vous) return 0;
   const config = await readSlotsConfig(db);
   const rows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, `${PREFIX}%`)).limit(3000);
   const sender = send ?? (async (to, subject, html) => { const { sendEmail } = await import("../_core/email"); await sendEmail({ to, subject, html }); });
+  const { toE164WhatsApp } = await import("../../shared/whatsappPhone");
+  const whatsappSender = sendWhatsApp ?? (async (phone: string, message: string) => { const { sendWhatsAppMessage } = await import("../whatsappService"); return Boolean((await sendWhatsAppMessage(phone, message)).success); });
+  const whatsappConfigured = sendWhatsApp ? true : await import("../whatsappService").then((module) => module.isWhatsAppConfigured()).catch(() => false);
   let sent = 0;
   for (const row of rows) {
     const startsAt = startsAtOfKey(row.key);
@@ -108,13 +120,43 @@ export async function runConsultationReminders(db: Db, now = new Date(), send?: 
     let claim: Claim;
     try { claim = JSON.parse(row.value) as Claim; } catch { continue; }
     if (claim.remindedAt || !claim.requestId) continue;
-    const [request] = await db.select({ email: consultationRequests.email, fullName: consultationRequests.fullName }).from(consultationRequests).where(eq(consultationRequests.id, claim.requestId)).limit(1);
+    const [request] = await db.select({ email: consultationRequests.email, fullName: consultationRequests.fullName, phone: consultationRequests.phone }).from(consultationRequests).where(eq(consultationRequests.id, claim.requestId)).limit(1);
     if (!request) continue;
+    const email = String(request.email ?? "").trim().toLowerCase();
+    const candidateId = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, email)).limit(1).then((found) => found[0]?.id ?? null).catch(() => null);
+    const prefs = await relance.readRelancePrefs(db, candidateId);
+    const phoneE164 = toE164WhatsApp(request.phone);
+    const channels = decideRelanceChannels({ settings, kind: "rendez_vous", prefs, sentLast7Days: 0, phoneValid: Boolean(phoneE164), whatsappConfigured: whatsappConfigured && !claim.whatsappRemindedAt, now });
+    const eventRef = `rendez_vous:${claim.requestId}:${startsAt}`;
+    const label = formatSlotLabel(startsAt, config.utcOffsetMinutes);
+    const detail = `Consultation du ${label}`;
     try {
       // marqué AVANT l'envoi : en cas d'échec d'envoi on ne répète pas indéfiniment, et un redémarrage ne double jamais le rappel
       await db.update(agencySettings).set({ settingValue: JSON.stringify({ ...claim, remindedAt: now.toISOString() }) }).where(eq(agencySettings.settingKey, row.key));
-      await sender(request.email, "Rappel : votre consultation 3M TRAVEL AGENCY demain", `<p>Bonjour <strong>${esc(request.fullName)}</strong>,</p><p>Nous vous rappelons votre rendez-vous de consultation : <strong>${esc(formatSlotLabel(startsAt, config.utcOffsetMinutes))}</strong> (heure du Cameroun).</p><p>Un conseiller 3M TRAVEL AGENCY vous contactera à ce moment. Préparez votre projet en quelques phrases, vos diplômes et expériences, et vos questions. Si ce créneau ne vous convient plus, répondez simplement à cet e-mail.</p><p>À très bientôt,<br/>L’équipe 3M TRAVEL AGENCY</p>`);
-      sent += 1;
+      let delivered = false;
+      if (channels.email.send && email) {
+        try {
+          await sender(request.email, "Rappel : votre consultation 3M TRAVEL AGENCY demain", `<p>Bonjour <strong>${esc(request.fullName)}</strong>,</p><p>Nous vous rappelons votre rendez-vous de consultation : <strong>${esc(label)}</strong> (heure du Cameroun).</p><p>Un conseiller 3M TRAVEL AGENCY vous contactera à ce moment. Préparez votre projet en quelques phrases, vos diplômes et expériences, et vos questions. Si ce créneau ne vous convient plus, répondez simplement à cet e-mail.</p><p>À très bientôt,<br/>L’équipe 3M TRAVEL AGENCY</p>`);
+          delivered = true;
+          await relance.logRelance(db, { email, candidateId, kind: "rendez_vous", channel: "email", status: "sent", eventRef, detail });
+        } catch (error) {
+          console.warn("[consultation-rappel] envoi impossible :", error instanceof Error ? error.message : error);
+          await relance.logRelance(db, { email, candidateId, kind: "rendez_vous", channel: "email", status: "failed", eventRef, detail: "échec d'envoi" });
+        }
+      } else if (!channels.email.send) {
+        await relance.logRelance(db, { email, candidateId, kind: "rendez_vous", channel: "email", status: "skipped", reason: channels.email.reason, eventRef, detail });
+      }
+      if (channels.whatsapp.send && phoneE164) {
+        const ok = await whatsappSender(phoneE164, buildAppointmentReminderMessage({ fullName: request.fullName, label })).catch(() => false);
+        if (ok) {
+          delivered = true;
+          await db.update(agencySettings).set({ settingValue: JSON.stringify({ ...claim, remindedAt: now.toISOString(), whatsappRemindedAt: now.toISOString() }) }).where(eq(agencySettings.settingKey, row.key));
+        }
+        await relance.logRelance(db, { email, candidateId, kind: "rendez_vous", channel: "whatsapp", status: ok ? "sent" : "failed", eventRef, detail: ok ? detail : "échec d'envoi" });
+      } else if (!claim.whatsappRemindedAt) {
+        await relance.logRelance(db, { email, candidateId, kind: "rendez_vous", channel: "whatsapp", status: "skipped", reason: channels.whatsapp.send ? "numero_invalide" : channels.whatsapp.reason, eventRef });
+      }
+      if (delivered) sent += 1;
     } catch (error) {
       console.warn("[consultation-rappel] envoi impossible :", error instanceof Error ? error.message : error);
     }

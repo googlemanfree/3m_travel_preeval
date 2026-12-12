@@ -11,8 +11,13 @@ import { doualaToday, planBalanceReminder, type BalanceReminderStep } from "../.
 import type { Ledger } from "../../shared/paymentLedger";
 import type { getDb } from "../db";
 import { notifyAdmins } from "../routers/adminNotifications";
-import { emailAllowed } from "../services/candidateSecurity";
 import { loadLedgerState, sendBalanceReminder } from "../services/paymentLedger";
+import { countRelancesLast7Days, logRelance, readRelancePrefs, readRelanceSettings } from "../services/autoRelanceStore";
+import { buildBalanceReminderWhatsApp, decideRelanceChannels } from "../../shared/autoRelance";
+import { formatDueDate } from "../../shared/balanceDue";
+import { formatMoney } from "../../shared/paymentLedger";
+import { toE164WhatsApp } from "../../shared/whatsappPhone";
+import { isWhatsAppConfigured, sendWhatsAppMessage } from "../whatsappService";
 import type { PaymentReference } from "../services/paymentPackage";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -21,7 +26,7 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export const BALANCE_REMINDER_DAILY_CAP = 40;
 export const BALANCE_REMINDER_ACTOR = "Relance automatique";
 
-export type BalanceReminderOutcome = { dossierNumber: string; step: BalanceReminderStep; sent: boolean; teamAlerted: boolean; error?: string };
+export type BalanceReminderOutcome = { dossierNumber: string; step: BalanceReminderStep; sent: boolean; whatsappSent?: boolean; teamAlerted: boolean; error?: string };
 
 export function parseLedgerKey(key: string): PaymentReference | null {
   const match = /^payment_ledger:(online|agency):(\d{1,9})$/.exec(key);
@@ -31,10 +36,15 @@ export function parseLedgerKey(key: string): PaymentReference | null {
 export async function runBalanceDueReminders(db: Db, options: { now?: Date; dryRun?: boolean } = {}): Promise<BalanceReminderOutcome[]> {
   const now = options.now ?? new Date();
   const today = doualaToday(now);
+  // Réglages communs des relances automatiques : interrupteur général, type « paiement », canaux, plafond hebdomadaire.
+  const settings = await readRelanceSettings(db);
+  if (!settings.enabled || !settings.kinds.paiement) return [];
+  const whatsappConfigured = isWhatsAppConfigured();
+  const siteUrl = (process.env.SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "");
   const rows = await db.select({ key: agencySettings.settingKey, value: agencySettings.settingValue }).from(agencySettings).where(like(agencySettings.settingKey, "payment_ledger:%")).limit(5000);
   const outcomes: BalanceReminderOutcome[] = [];
   for (const row of rows) {
-    if (outcomes.filter((outcome) => outcome.sent || options.dryRun).length >= BALANCE_REMINDER_DAILY_CAP) break;
+    if (outcomes.filter((outcome) => outcome.sent || outcome.whatsappSent || options.dryRun).length >= BALANCE_REMINDER_DAILY_CAP) break;
     const reference = parseLedgerKey(String(row.key));
     if (!reference) continue;
     let raw: Partial<Ledger> | null = null;
@@ -49,12 +59,34 @@ export async function runBalanceDueReminders(db: Db, options: { now?: Date; dryR
       const { dossier, ledger, summary } = await loadLedgerState(db, reference);
       const plan = planBalanceReminder({ status: summary.status, balance: summary.balance, dueDate: ledger.dueDate, autoReminders: ledger.autoReminders, sent: ledger.remindersSent ?? [], today });
       if (!plan || !dossier.email) continue;
-      if (dossier.candidateId && !(await emailAllowed(db, dossier.candidateId, now))) continue;
+      const email = dossier.email.trim().toLowerCase();
+      const prefs = await readRelancePrefs(db, dossier.candidateId);
+      const sentLast7Days = await countRelancesLast7Days(db, email, now).catch(() => 0);
+      const channels = decideRelanceChannels({ settings, kind: "paiement", prefs, sentLast7Days, phoneValid: Boolean(toE164WhatsApp(dossier.whatsapp)), whatsappConfigured, now });
+      const eventRef = `paiement:${reference.source}:${reference.id}:${plan.step}:${ledger.dueDate ?? ""}`;
+      const detail = `${dossier.dossierNumber} — ${plan.step} : solde ${formatMoney(summary.balance, summary.currency)}`;
       if (options.dryRun) {
-        outcomes.push({ dossierNumber: dossier.dossierNumber, step: plan.step, sent: false, teamAlerted: false });
+        if (channels.any) outcomes.push({ dossierNumber: dossier.dossierNumber, step: plan.step, sent: false, teamAlerted: false });
         continue;
       }
-      await sendBalanceReminder(db, reference, BALANCE_REMINDER_ACTOR, { step: plan.step, now });
+      if (!channels.any) {
+        // Étape non notée : elle repartira au prochain passage si le blocage (plafond, heures de silence) est levé.
+        await logRelance(db, { email, candidateId: dossier.candidateId, kind: "paiement", channel: "email", status: "skipped", reason: channels.email.send ? null : channels.email.reason, eventRef, detail });
+        continue;
+      }
+      // Un e-mail en échec lève une erreur : l'étape n'est pas notée et rien ne part par WhatsApp (pas de demi-relance).
+      const result = await sendBalanceReminder(db, reference, BALANCE_REMINDER_ACTOR, { step: plan.step, now, email: channels.email.send });
+      await logRelance(db, { email, candidateId: dossier.candidateId, kind: "paiement", channel: "email", status: result.sent ? "sent" : "skipped", reason: channels.email.send ? null : channels.email.reason, eventRef, detail });
+      let whatsappSent = false;
+      if (channels.whatsapp.send) {
+        const late = plan.step === "j+7" || plan.step === "j+14";
+        const message = buildBalanceReminderWhatsApp({ fullName: dossier.fullName, dossierNumber: dossier.dossierNumber, balanceLabel: formatMoney(summary.balance, summary.currency), dueLabel: ledger.dueDate ? formatDueDate(ledger.dueDate) : null, late, clientSpaceUrl: `${siteUrl}/mon-espace?section=dossier` });
+        const wa = await sendWhatsAppMessage(toE164WhatsApp(dossier.whatsapp) as string, message).catch((error: unknown) => ({ success: false, error: error instanceof Error ? error.message : "échec d'envoi" }));
+        whatsappSent = Boolean(wa.success);
+        await logRelance(db, { email, candidateId: dossier.candidateId, kind: "paiement", channel: "whatsapp", status: whatsappSent ? "sent" : "failed", eventRef, detail: whatsappSent ? detail : (wa as { error?: string }).error ?? "échec d'envoi" });
+      } else {
+        await logRelance(db, { email, candidateId: dossier.candidateId, kind: "paiement", channel: "whatsapp", status: "skipped", reason: channels.whatsapp.reason, eventRef });
+      }
       let teamAlerted = false;
       if (plan.step === "j+14") {
         await notifyAdmins({
@@ -66,7 +98,7 @@ export async function runBalanceDueReminders(db: Db, options: { now?: Date; dryR
         });
         teamAlerted = true;
       }
-      outcomes.push({ dossierNumber: dossier.dossierNumber, step: plan.step, sent: true, teamAlerted });
+      outcomes.push({ dossierNumber: dossier.dossierNumber, step: plan.step, sent: result.sent, whatsappSent, teamAlerted });
     } catch (error) {
       outcomes.push({ dossierNumber: `${reference.source}:${reference.id}`, step: "j0", sent: false, teamAlerted: false, error: error instanceof Error ? error.message : String(error) });
     }

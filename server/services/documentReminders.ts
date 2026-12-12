@@ -29,14 +29,15 @@ export type ReminderCandidate = {
 
 export type ReminderDecision = { due: boolean; stage: number; reason: string };
 
-export function planReminder(candidate: ReminderCandidate, now: Date): ReminderDecision {
+/** `schedule` et `minDaysBetween` viennent des réglages des relances automatiques (shared/autoRelance) ; par défaut J+3, J+7, J+14 et 3 jours. */
+export function planReminder(candidate: ReminderCandidate, now: Date, schedule: readonly number[] = REMINDER_SCHEDULE_DAYS, minDaysBetween: number = MIN_DAYS_BETWEEN_REMINDERS): ReminderDecision {
   if (candidate.optedOut) return { due: false, stage: 0, reason: "désinscrit" };
   if (candidate.missing + candidate.replace <= 0) return { due: false, stage: 0, reason: "rien à relancer" };
   const stageIndex = candidate.remindersSinceActivity;
-  if (stageIndex >= REMINDER_SCHEDULE_DAYS.length) return { due: false, stage: 0, reason: "relances épuisées" };
+  if (stageIndex >= schedule.length) return { due: false, stage: 0, reason: "relances épuisées" };
   const daysInactive = (now.getTime() - candidate.lastActivityAt.getTime()) / DAY_MS;
-  if (daysInactive < REMINDER_SCHEDULE_DAYS[stageIndex]) return { due: false, stage: 0, reason: "trop tôt" };
-  if (candidate.lastReminderAt && (now.getTime() - candidate.lastReminderAt.getTime()) / DAY_MS < MIN_DAYS_BETWEEN_REMINDERS) return { due: false, stage: 0, reason: "relance trop récente" };
+  if (daysInactive < schedule[stageIndex]) return { due: false, stage: 0, reason: "trop tôt" };
+  if (candidate.lastReminderAt && (now.getTime() - candidate.lastReminderAt.getTime()) / DAY_MS < minDaysBetween) return { due: false, stage: 0, reason: "relance trop récente" };
   return { due: true, stage: stageIndex + 1, reason: "à relancer" };
 }
 
@@ -69,6 +70,8 @@ export function buildDocumentReminderEmail(input: {
   whatsappNumber: string;
   whatsappDisplay: string;
   stopUrl: string;
+  /** Dernière étape du calendrier réglé (3 par défaut) : le message annonce alors le dernier rappel. */
+  finalStage?: number;
 }): { subject: string; html: string } {
   const site = input.siteUrl.replace(/\/+$/, "");
   const received = Math.max(0, input.total - input.missing - input.replace);
@@ -76,7 +79,7 @@ export function buildDocumentReminderEmail(input: {
   const headline = input.replace > 0 && input.missing === 0
     ? `${input.replace} ${plural(input.replace, "pièce est à remplacer", "pièces sont à remplacer")}`
     : `Il vous reste ${toDo} ${plural(toDo, "pièce", "pièces")} à envoyer`;
-  const intro = input.stage >= 3
+  const intro = input.stage >= (input.finalStage ?? REMINDER_SCHEDULE_DAYS.length)
     ? "C’est notre dernier rappel automatique. Votre dossier avance dès que vos pièces sont reçues : si vous rencontrez une difficulté, écrivez-nous, nous vous aidons volontiers."
     : "Votre dossier avance dès que vos pièces sont reçues. Chaque pièce s’envoie en un geste depuis votre espace client, photo du téléphone comprise.";
   const whatsappHref = `https://wa.me/${input.whatsappNumber}?text=${encodeURIComponent("Bonjour 3M TRAVEL AGENCY, j’ai besoin d’aide pour envoyer mes documents.")}`;
@@ -91,7 +94,7 @@ ${input.firstLabel ? `<p style="margin:8px 0 0;font-size:14px">Prochaine pièce 
 </div>
 <p style="text-align:center;margin:20px 0"><a href="${escapeHtml(site)}/mon-espace?section=documents" style="display:inline-block;background:#1d4ed8;color:#ffffff;padding:13px 26px;border-radius:10px;text-decoration:none;font-weight:bold">Envoyer mes documents</a></p>
 <p style="text-align:center;margin:0 0 14px"><a href="${escapeHtml(whatsappHref)}" style="color:#15803d;font-weight:bold;text-decoration:none">Besoin d’aide ? Écrivez-nous sur WhatsApp (${escapeHtml(input.whatsappDisplay)})</a></p>
-<p style="font-size:11px;color:#94a3b8;margin:16px 0 0;text-align:center">Ce message est envoyé automatiquement tant que des pièces de votre dossier manquent (3 rappels au maximum). <a href="${escapeHtml(input.stopUrl)}" style="color:#64748b">Ne plus recevoir ces rappels</a></p>
+<p style="font-size:11px;color:#94a3b8;margin:16px 0 0;text-align:center">Ce message est envoyé automatiquement tant que des pièces de votre dossier manquent (${input.finalStage ?? REMINDER_SCHEDULE_DAYS.length} rappels au maximum). <a href="${escapeHtml(input.stopUrl)}" style="color:#64748b">Ne plus recevoir ces rappels</a></p>
 </div></div>`;
   return { subject: oneLine(`${REMINDER_SUBJECT_PREFIX} — ${headline}`), html };
 }

@@ -23,7 +23,7 @@ const ADMIN_TAB_LABELS: Record<string, string> = {
   inbox: "Demandes unifiées",
   "evaluation-review": "Bilans à valider",
   "evaluation-reminders": "Bilans à relancer",
-  funnel: "Entonnoir d'inscription",
+  funnel: "Entonnoir, conversions et relances",
   "email-health": "Santé des e-mails",
   "country-grids": "Listes de pièces par pays",
   "circuit-board": "Circuit par procédure",
@@ -295,6 +295,8 @@ import { AdminWorkQueueBar } from "@/components/AdminWorkQueueBar";
 import { AdminCommunicationDesk } from "@/components/AdminCommunicationDesk";
 const AdminTasksBoard = lazyWithTimeout(() => import("@/components/AdminTasksBoard").then((module) => ({ default: module.AdminTasksBoard })));
 const AdminRegistrationFunnel = lazyWithTimeout(() => import("@/components/AdminRegistrationFunnel"));
+const AdminCountryConversions = lazyWithTimeout(() => import("@/components/AdminCountryConversions"));
+const AdminAutoRelances = lazyWithTimeout(() => import("@/components/AdminAutoRelances"));
 import AdminEmailHealth from "@/components/AdminEmailHealth";
 import AdminCountryGrids from "@/components/AdminCountryGrids";
 import AdminWeeklyReport from "@/components/AdminWeeklyReport";
@@ -3362,6 +3364,8 @@ export default function AdminDashboard() {
 
           <TabsContent value="funnel" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <AdminRegistrationFunnel sessionToken={sessionToken || ""} />
+            <AdminCountryConversions />
+            <AdminAutoRelances />
             <AdminWeeklyReport sessionToken={sessionToken || ""} />
           </Suspense></TabsContent>
 

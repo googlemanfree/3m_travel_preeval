@@ -24,6 +24,10 @@ import { runBalanceDueReminders, type BalanceReminderOutcome } from "./balanceDu
 import { fetchCheapestForAlert } from "../routers/flights";
 import { REMINDER_SUBJECT_PREFIX, buildDocumentReminderEmail, planReminder, reminderOptOutKey, signReminderStopToken, verifyReminderStopToken } from "../services/documentReminders";
 import { notifyDocumentReminderWhatsApp } from "../services/clientWhatsAppNotify";
+import { countRelancesLast7Days, logRelance, readRelancePrefs, readRelanceSettings, relanceEventsSince } from "../services/autoRelanceStore";
+import { decideRelanceChannels } from "../../shared/autoRelance";
+import { toE164WhatsApp } from "../../shared/whatsappPhone";
+import { isWhatsAppConfigured } from "../whatsappService";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -87,49 +91,87 @@ export async function assessCandidate(db: Db, candidate: typeof candidates.$infe
 export async function runDocumentReminders(db: Db, options: { now?: Date; dryRun?: boolean; limit?: number } = {}): Promise<ReminderOutcome[]> {
   const now = options.now ?? new Date();
   const outcomes: ReminderOutcome[] = [];
+  // Réglages communs des relances automatiques (interrupteurs, calendrier, plafond hebdomadaire) : coupé = rien ne part.
+  const settings = await readRelanceSettings(db);
+  if (!settings.enabled || !settings.kinds.documents) return outcomes;
   const targets = await loadCandidatesAwaitingDocuments(db, options.limit ?? 500);
+  const whatsappConfigured = isWhatsAppConfigured();
 
   for (const candidate of targets) {
     const email = candidate.email.trim().toLowerCase();
     try {
       const assessment = await assessCandidate(db, candidate);
       const { summary } = assessment;
-      const decision = planReminder({ email, fullName: candidate.fullName, lastActivityAt: assessment.lastActivityAt, remindersSinceActivity: assessment.remindersSinceActivity, lastReminderAt: assessment.lastReminderAt, missing: summary.missing, replace: summary.replace, total: summary.total, optedOut: assessment.optedOut }, now);
+      // Une relance partie seulement par WhatsApp (e-mails coupés) compte aussi : sinon elle repartirait chaque jour.
+      const journal = await relanceEventsSince(db, email, "documents", assessment.lastActivityAt).catch(() => ({ count: 0, lastAt: null }));
+      const remindersSinceActivity = Math.max(assessment.remindersSinceActivity, journal.count);
+      const lastReminderAt = [assessment.lastReminderAt, journal.lastAt].filter((date): date is Date => date instanceof Date).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+      const decision = planReminder({ email, fullName: candidate.fullName, lastActivityAt: assessment.lastActivityAt, remindersSinceActivity, lastReminderAt, missing: summary.missing, replace: summary.replace, total: summary.total, optedOut: assessment.optedOut }, now, settings.documentScheduleDays, settings.minDaysBetween);
       if (!decision.due) continue;
 
-      const message = buildDocumentReminderEmail({
-        fullName: candidate.fullName,
-        stage: decision.stage,
-        missing: summary.missing,
-        replace: summary.replace,
-        total: summary.total,
-        firstLabel: summary.firstReplaceLabel ?? summary.firstMissingLabel,
-        siteUrl: siteUrl(),
-        whatsappNumber: COMPANY_PROFILE.offices.cameroon.whatsappNumber,
-        whatsappDisplay: COMPANY_PROFILE.offices.cameroon.whatsappDisplay,
-        stopUrl: `${siteUrl()}/api/reminders/stop?e=${encodeURIComponent(email)}&t=${signReminderStopToken(email, secret())}`,
-      });
+      const prefs = await readRelancePrefs(db, candidate.id);
+      const sentLast7Days = await countRelancesLast7Days(db, email, now).catch(() => 0);
+      const channels = decideRelanceChannels({ settings, kind: "documents", prefs, sentLast7Days, phoneValid: Boolean(toE164WhatsApp(candidate.phone)), whatsappConfigured, now });
+      const eventRef = `documents:${candidate.id}:${decision.stage}:${now.toISOString().slice(0, 10)}`;
+      const detail = `Relance ${decision.stage} : ${summary.missing} pièce(s) manquante(s), ${summary.replace} à remplacer`;
       if (options.dryRun) {
-        outcomes.push({ email, stage: decision.stage, missing: summary.missing, replace: summary.replace, sent: false, whatsappSent: false });
+        if (channels.any) outcomes.push({ email, stage: decision.stage, missing: summary.missing, replace: summary.replace, sent: false, whatsappSent: false });
         continue;
       }
-      await sendEmail({ to: candidate.email, subject: message.subject, html: message.html });
-      await db.insert(emailDeliveryLogs).values({ recipientEmail: email, subject: message.subject.slice(0, 255), status: "sent" });
-      let whatsappSent = false;
-      try {
-        const wa = await notifyDocumentReminderWhatsApp({
-          phone: candidate.phone,
-          candidateName: candidate.fullName,
+      if (!channels.any) {
+        // Relance due mais bloquée (plafond, heures de silence, refus…) : tracée une fois pour que l'équipe sache pourquoi.
+        if (!channels.email.send) await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "email", status: "skipped", reason: channels.email.reason, eventRef, detail });
+        continue;
+      }
+
+      let emailSent = false;
+      if (channels.email.send) {
+        const message = buildDocumentReminderEmail({
+          fullName: candidate.fullName,
           stage: decision.stage,
+          finalStage: settings.documentScheduleDays.length,
           missing: summary.missing,
           replace: summary.replace,
+          total: summary.total,
           firstLabel: summary.firstReplaceLabel ?? summary.firstMissingLabel,
+          siteUrl: siteUrl(),
+          whatsappNumber: COMPANY_PROFILE.offices.cameroon.whatsappNumber,
+          whatsappDisplay: COMPANY_PROFILE.offices.cameroon.whatsappDisplay,
+          stopUrl: `${siteUrl()}/api/reminders/stop?e=${encodeURIComponent(email)}&t=${signReminderStopToken(email, secret())}`,
         });
-        whatsappSent = wa.sent;
-      } catch (waError) {
-        console.warn("[DocumentReminders] WhatsApp skip", { candidateId: candidate.id, waError });
+        try {
+          await sendEmail({ to: candidate.email, subject: message.subject, html: message.html });
+          await db.insert(emailDeliveryLogs).values({ recipientEmail: email, subject: message.subject.slice(0, 255), status: "sent" });
+          emailSent = true;
+          await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "email", status: "sent", eventRef, detail });
+        } catch (mailError) {
+          await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "email", status: "failed", eventRef, detail: mailError instanceof Error ? mailError.message : "échec d'envoi" });
+        }
+      } else {
+        await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "email", status: "skipped", reason: channels.email.reason, eventRef, detail });
       }
-      outcomes.push({ email, stage: decision.stage, missing: summary.missing, replace: summary.replace, sent: true, whatsappSent });
+
+      let whatsappSent = false;
+      if (channels.whatsapp.send) {
+        try {
+          const wa = await notifyDocumentReminderWhatsApp({
+            phone: candidate.phone,
+            candidateName: candidate.fullName,
+            stage: decision.stage,
+            missing: summary.missing,
+            replace: summary.replace,
+            firstLabel: summary.firstReplaceLabel ?? summary.firstMissingLabel,
+          });
+          whatsappSent = wa.sent;
+          await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "whatsapp", status: wa.sent ? "sent" : "failed", eventRef, detail: wa.sent ? detail : wa.error ?? "échec d'envoi" });
+        } catch (waError) {
+          console.warn("[DocumentReminders] WhatsApp skip", { candidateId: candidate.id, waError });
+          await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "whatsapp", status: "failed", eventRef, detail: "échec d'envoi" });
+        }
+      } else {
+        await logRelance(db, { email, candidateId: candidate.id, kind: "documents", channel: "whatsapp", status: "skipped", reason: channels.whatsapp.reason, eventRef });
+      }
+      outcomes.push({ email, stage: decision.stage, missing: summary.missing, replace: summary.replace, sent: emailSent, whatsappSent, ...(emailSent || whatsappSent ? {} : { error: "échec" }) });
     } catch (error) {
       console.error("[DocumentReminders] candidate failed", { candidateId: candidate.id, error });
       outcomes.push({ email, stage: 0, missing: 0, replace: 0, sent: false, whatsappSent: false, error: "échec" });

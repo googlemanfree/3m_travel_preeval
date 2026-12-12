@@ -289,14 +289,15 @@ export function buildBalanceReminderEmail(input: { fullName: string; dossierNumb
 }
 
 /** Rappel de solde au candidat (e-mail + message dans son espace). Refusé si rien n'est dû. Automatique : `step` = étape J-3/J/J+7/J+14. */
-export async function sendBalanceReminder(db: Db, reference: PaymentReference, actor: string, options: { step?: BalanceReminderStep; now?: Date } = {}): Promise<{ sent: boolean; balance: number }> {
+/** `email: false` (relance automatique, e-mails coupés par le candidat ou les réglages) : l'étape est notée sans e-mail, le WhatsApp part à côté. */
+export async function sendBalanceReminder(db: Db, reference: PaymentReference, actor: string, options: { step?: BalanceReminderStep; now?: Date; email?: boolean } = {}): Promise<{ sent: boolean; balance: number }> {
   const now = options.now ?? new Date();
   const { dossier, ledger, summary } = await loadLedgerState(db, reference);
   if (summary.status !== "advance" || summary.balance <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucun solde n'est dû sur ce dossier." });
   if (!dossier.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Aucune adresse e-mail client n'est disponible pour ce dossier." });
   const step = options.step ?? "manual";
   const message = buildBalanceReminderEmail({ fullName: dossier.fullName, dossierNumber: dossier.dossierNumber, summary, dueDate: ledger.dueDate ?? null, step, today: doualaToday(now) });
-  await sendEmail({ to: dossier.email, subject: message.subject, html: message.html });
+  if (options.email !== false) await sendEmail({ to: dossier.email, subject: message.subject, html: message.html });
   // L'étape est notée dès l'envoi : une erreur plus loin ne provoque jamais un second e-mail identique.
   const record: BalanceReminderRecord = { step, at: now.toISOString(), dueDate: ledger.dueDate ?? null, by: actor };
   await saveLedger(db, reference, { ...ledger, remindersSent: [...(ledger.remindersSent ?? []), record].slice(-40) });
@@ -307,9 +308,9 @@ export async function sendBalanceReminder(db: Db, reference: PaymentReference, a
   }
   await db.insert(paymentAuditLogs).values({
     adminName: actor, adminEmail: actor, action: step === "manual" ? "ledger_balance_reminder" : "ledger_balance_reminder_auto", paymentId: reference.id, candidateEmail: dossier.email,
-    amount: `${summary.balance} ${summary.currency}`, details: `Dossier ${dossier.dossierNumber} : ${step === "manual" ? "rappel de solde envoyé" : `relance automatique (${balanceReminderStepLabel(step)})`}. ${message.sentence}`,
+    amount: `${summary.balance} ${summary.currency}`, details: `Dossier ${dossier.dossierNumber} : ${step === "manual" ? "rappel de solde envoyé" : `relance automatique (${balanceReminderStepLabel(step)})${options.email === false ? ", par WhatsApp seulement" : ""}`}. ${message.sentence}`,
   });
-  return { sent: true, balance: summary.balance };
+  return { sent: options.email !== false, balance: summary.balance };
 }
 
 /** Soldes de plusieurs dossiers d'un coup (liste « Contrats & reçus ») : lit toutes les lignes de suivi et de brouillon en deux requêtes. */

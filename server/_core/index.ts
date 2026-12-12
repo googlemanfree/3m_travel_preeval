@@ -140,6 +140,10 @@ async function startServer() {
     if (!requireCronSecret(req, res)) return;
     void handlePilotageAutomationJob(req, res);
   });
+  // Compteur anonyme des ouvertures de fiches pays (tableau « Conversions par pays »), une par navigateur, pays et jour.
+  app.post("/api/track/country-visit", express.text({ type: "text/plain", limit: "2kb" }), (req, res) => {
+    void import("../services/countryVisitBeacon").then(({ handleCountryVisit }) => handleCountryVisit(req, res)).catch(() => { if (!res.headersSent) res.status(204).end(); });
+  });
   // Désinscription des rappels (lien signé dans chaque e-mail de rappel).
   app.get("/api/reminders/stop", (req, res) => {
     void handleReminderStop(req, res);

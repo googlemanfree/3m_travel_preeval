@@ -41,6 +41,7 @@ import { Heart } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePageReviewed } from "@/hooks/usePageReview";
 import { photoSrcSet } from "@/lib/responsivePhoto";
+import { trackCountryVisit } from "@/lib/countryVisit";
 
 /** Avis clients déposés en français affichés sur une page anglaise : on marque leur langue pour les lecteurs d'écran (WCAG 3.1.2). */
 const looksFrench = (text?: string | null) => /[àâçéèêëîïôûùüÿœ]|\b(je|j'|le|la|les|des|pour|avec|mon|ma|nous|vous|est|une)\b/i.test(text ?? "");
@@ -127,6 +128,11 @@ export default function CountryDetailPage() {
       });
     }
   }, [country, locale, destinationMedia?.imageUrl]);
+
+  // Compteur anonyme des ouvertures de fiche (nom français du pays, quelle que soit la langue de la page).
+  useEffect(() => {
+    if (baseCountry?.name) trackCountryVisit(baseCountry.name);
+  }, [baseCountry?.name]);
 
   useEffect(() => {
     if (countryId) {
