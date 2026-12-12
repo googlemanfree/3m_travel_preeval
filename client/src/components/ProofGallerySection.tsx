@@ -6,9 +6,13 @@ import {
   PROOF_PHOTOS,
   filterProofPhotos,
   neighbourIndex,
+  proofCountryCounts,
   proofFilterCounts,
+  proofsForCountries,
   proofText,
+  type ProofCountryFilter,
   type ProofFilter,
+  type ProofPhoto,
 } from "@/data/proofPhotos";
 
 export type ProofGallerySectionProps = {
@@ -24,6 +28,8 @@ export type ProofGallerySectionProps = {
   className?: string;
   /** N’affiche rien si aucune preuve pour le filtre (après repli). */
   hideWhenEmpty?: boolean;
+  /** Restreint la galerie aux preuves de ces pays (fiche pays, page Canada, page Schengen). */
+  countries?: readonly string[];
 };
 
 /**
@@ -150,8 +156,8 @@ function ProofImage({ photo, priority = false }: { photo: (typeof PROOF_PHOTOS)[
 }
 
 /** Si études/placements sont vides, on montre les visas (preuves de mobilité). */
-function resolveFilter(filter: ProofFilter): ProofFilter {
-  const direct = filterProofPhotos(PROOF_PHOTOS, filter);
+function resolveFilter(filter: ProofFilter, pool: readonly ProofPhoto[]): ProofFilter {
+  const direct = filterProofPhotos(pool, filter);
   if (direct.length > 0 || filter === "all") return filter;
   if (filter === "etudes" || filter === "placements") return "visas";
   return filter;
@@ -167,9 +173,14 @@ export default function ProofGallerySection({
   leadEn,
   className = "py-14 px-4 bg-white",
   hideWhenEmpty = false,
+  countries,
 }: ProofGallerySectionProps = {}) {
   const { language, t } = useLanguage();
-  const [filter, setFilter] = useState<ProofFilter>(() => resolveFilter(initialFilter));
+  const lang = language === "en" ? "en" : "fr";
+  const countriesKey = countries?.join("|") ?? "";
+  const pool = countries ? proofsForCountries(PROOF_PHOTOS, countries) : PROOF_PHOTOS;
+  const [filter, setFilter] = useState<ProofFilter>(() => resolveFilter(initialFilter, pool));
+  const [country, setCountry] = useState<ProofCountryFilter>("all");
   const [expanded, setExpanded] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [sectionInView, setSectionInView] = useState(false);
@@ -178,10 +189,11 @@ export default function ProofGallerySection({
   const lastFocused = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    setFilter(resolveFilter(initialFilter));
+    setFilter(resolveFilter(initialFilter, pool));
+    setCountry("all");
     setExpanded(false);
     setOpenIndex(null);
-  }, [initialFilter]);
+  }, [initialFilter, countriesKey]);
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -202,8 +214,10 @@ export default function ProofGallerySection({
     return () => observer.disconnect();
   }, []);
 
-  const filters = proofFilterCounts(PROOF_PHOTOS, language);
-  const filtered = filterProofPhotos(PROOF_PHOTOS, filter);
+  // Les effectifs d'un axe tiennent compte du choix fait sur l'autre (procédure × pays).
+  const filters = proofFilterCounts(filterProofPhotos(pool, "all", country), lang);
+  const countryFilters = proofCountryCounts(filterProofPhotos(pool, filter), lang);
+  const filtered = filterProofPhotos(pool, filter, country);
   const visible = expanded ? filtered : filtered.slice(0, collapsedCount);
   const hiddenCount = filtered.length - visible.length;
   const open = openIndex !== null ? filtered[openIndex] : null;
@@ -228,6 +242,17 @@ export default function ProofGallerySection({
     setExpanded(false);
     setOpenIndex(null);
   };
+  const chooseCountry = (next: ProofCountryFilter) => {
+    setCountry(next);
+    setExpanded(false);
+    setOpenIndex(null);
+  };
+  const chipClass = (active: boolean) =>
+    `rounded-full border px-4 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+      active ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+    }`;
+  const formatObtained = (iso?: string) =>
+    iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
 
   if (hideWhenEmpty && filtered.length === 0) return null;
   // Aucun cas ne remplit les conditions de publication (daté + consentement prouvé) : message honnête, pas de galerie vide ni de faux exemples.
@@ -283,26 +308,29 @@ export default function ProofGallerySection({
           </p>
           {!lockFilter && (
             <p className="mt-3 text-sm font-bold text-blue-800" data-testid="proof-count" aria-live="polite">
-              {PROOF_PHOTOS.length} {t("preuves publiées", "published proofs")}
+              {pool.length} {t("preuves publiées", "published proofs")}
             </p>
           )}
         </div>
 
         {!lockFilter && (
-          <div role="group" aria-label={t("Filtrer les preuves par type de procédure", "Filter proofs by procedure type")} className="mb-6 flex flex-wrap justify-center gap-2">
-            {filters.map((entry) => (
-              <button
-                key={entry.filter}
-                type="button"
-                aria-pressed={filter === entry.filter}
-                onClick={() => choose(entry.filter)}
-                className={`rounded-full border px-4 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                  filter === entry.filter ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50"
-                }`}
-              >
-                {entry.label} <span className={filter === entry.filter ? "text-blue-100" : "text-slate-500"}>({entry.count})</span>
-              </button>
-            ))}
+          <div className="mb-6 space-y-2">
+            <div role="group" aria-label={t("Filtrer les preuves par type de procédure", "Filter proofs by procedure type")} className="flex flex-wrap justify-center gap-2" data-testid="proof-filter-procedure">
+              {filters.map((entry) => (
+                <button key={entry.filter} type="button" aria-pressed={filter === entry.filter} onClick={() => choose(entry.filter)} className={chipClass(filter === entry.filter)}>
+                  {entry.label} <span className={filter === entry.filter ? "text-blue-100" : "text-slate-500"}>({entry.count})</span>
+                </button>
+              ))}
+            </div>
+            {countryFilters.length > 1 && (
+              <div role="group" aria-label={t("Filtrer les preuves par pays", "Filter proofs by country")} className="flex flex-wrap justify-center gap-2" data-testid="proof-filter-country">
+                {countryFilters.map((entry) => (
+                  <button key={entry.country} type="button" aria-pressed={country === entry.country} onClick={() => chooseCountry(entry.country)} className={chipClass(country === entry.country)}>
+                    {entry.label} <span className={country === entry.country ? "text-blue-100" : "text-slate-500"}>({entry.count})</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -325,7 +353,12 @@ export default function ProofGallerySection({
                     {t("Illustration contextuelle", "Context illustration")}
                   </span>
                 )}
-                {proofText(photo, language === "en" ? "en" : "fr").caption}
+                {(photo.country || photo.obtainedOn) && (
+                  <span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-slate-500" data-testid="proof-card-meta">
+                    {[photo.country, formatObtained(photo.obtainedOn)].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+                {proofText(photo, lang).caption}
               </p>
             </button>
           ))}

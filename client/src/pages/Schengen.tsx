@@ -2,6 +2,7 @@ import { BriefcaseBusiness, HeartHandshake, Landmark, Plane, Stethoscope, Ticket
 import { Link } from "wouter";
 import { ServicePageShell, ServiceSection } from "@/components/ServicePageShell";
 import ProofGallerySection from "@/components/ProofGallerySection";
+import { SCHENGEN_MEMBERS } from "@shared/schengenMembers";
 import { ChecklistSection, FaqSection } from "@/components/PageEnrichment";
 import { SCHENGEN_COMMON_ERRORS, SCHENGEN_FAQ } from "@/data/contentCampaignPages";
 import { getServiceVisual } from "@/data/premiumVisuals";
@@ -98,6 +99,8 @@ export default function Schengen() {
       <ProofGallerySection
         initialFilter="visas"
         lockFilter
+        // Seulement des preuves d'États Schengen : les lettres IRCC (Canada) n'ont pas leur place ici.
+        countries={SCHENGEN_MEMBERS}
         collapsedCount={3}
         hideWhenEmpty
         className="section-pad bg-white px-4 sm:px-6 lg:px-8"

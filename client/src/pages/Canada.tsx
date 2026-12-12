@@ -440,15 +440,16 @@ export default function Canada() {
       </ServiceSection>
 
       <ProofGallerySection
-        initialFilter="immigration"
+        initialFilter="all"
         lockFilter
+        countries={["Canada"]}
         collapsedCount={3}
         hideWhenEmpty
         className="bg-white px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
-        titleFr="Preuves liées à l’immigration"
-        titleEn="Immigration-related proofs"
-        leadFr="Extraits anonymisés de dossiers et autorisations obtenus avec l’accompagnement 3M pour des projets Canada."
-        leadEn="Redacted excerpts of cases and authorisations obtained with 3M support for Canada projects."
+        titleFr="Résultats vérifiables au Canada"
+        titleEn="Verifiable results in Canada"
+        leadFr="Documents IRCC datés reçus par des candidats accompagnés par 3M, informations personnelles masquées. Un exemple passé ne garantit ni décision ni délai."
+        leadEn="Dated IRCC documents received by candidates supported by 3M, personal information masked. A past example guarantees neither a decision nor a timeline."
       />
 
       <ServiceSection

@@ -1,3 +1,5 @@
+import { foldCountryKey } from "@shared/schengenMembers";
+
 export type ProofCategory = "visas" | "etudes" | "immigration" | "placements";
 
 /** Accord écrit du client pour publier ce cas : référence de la preuve conservée par l'agence et date de l'accord. */
@@ -11,6 +13,8 @@ export type ProofPhoto = {
   altEn?: string;
   captionEn?: string;
   category: ProofCategory;
+  /** Pays de destination du document (nom français, ex. « Canada »), lu sur le document lui-même : sert au filtre par pays. */
+  country?: string;
   kind?: "proof" | "context";
   /** Date de l'obtention du document (AAAA-MM-JJ). Obligatoire pour publier. */
   obtainedOn?: string;
@@ -80,6 +84,7 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 12 octobre 2026",
     captionEn: "Canada — temporary residence: IRCC passport request letter of October 12, 2026",
     category: "visas",
+    country: "Canada",
     obtainedOn: "2026-10-12",
     consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
   },
@@ -90,6 +95,7 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 6 juin 2026",
     captionEn: "Canada — temporary residence: IRCC passport request letter of June 6, 2026",
     category: "visas",
+    country: "Canada",
     obtainedOn: "2026-06-06",
     consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
   },
@@ -100,6 +106,7 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 27 mai 2026",
     captionEn: "Canada — temporary residence: IRCC passport request letter of May 27, 2026",
     category: "visas",
+    country: "Canada",
     obtainedOn: "2026-05-27",
     consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
   },
@@ -110,6 +117,7 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 5 mai 2026",
     captionEn: "Canada — temporary residence: IRCC passport request letter of May 5, 2026",
     category: "visas",
+    country: "Canada",
     obtainedOn: "2026-05-05",
     consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
   },
@@ -120,6 +128,7 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 9 mars 2026",
     captionEn: "Canada — temporary residence: IRCC passport request letter of March 9, 2026",
     category: "visas",
+    country: "Canada",
     obtainedOn: "2026-03-09",
     consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
   },
@@ -130,6 +139,7 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     caption: "Canada — résidence temporaire : lettre IRCC de demande de passeport du 9 février 2026",
     captionEn: "Canada — temporary residence: IRCC passport request letter of February 9, 2026",
     category: "visas",
+    country: "Canada",
     obtainedOn: "2026-02-09",
     consent: CONSENT_IRCC_PASSPORT_LETTERS_2026,
   },
@@ -138,114 +148,133 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
     alt: "Parcours d’études / mobilité France présenté sans donnée personnelle identifiable",
     caption: "Parcours études — préparation et suivi du dossier académique (extrait masqué)",
     category: "etudes",
+    country: "France",
   },
   {
     src: "/proof-photos/proof-express-entry-letter-1.jpg",
     alt: "Document de parcours d’immigration Canada avec les informations personnelles masquées",
     caption: "Immigration — exemple de document de parcours traité avec données masquées",
     category: "immigration",
+    country: "Canada",
   },
   {
     src: "/proof-photos/proof-letter-1.jpg",
     alt: "Lettre de confirmation IRCC — résidence permanente Canada, informations personnelles masquées",
     caption: "Confirmation officielle IRCC — traitement de résidence permanente",
     category: "immigration",
+    country: "Canada",
   },
   {
     src: "/proof-photos/proof-pr-letters-passports-1.jpg",
     alt: "Confirmations de résidence permanente et passeports de clients, informations personnelles masquées",
     caption: "Dossiers de résidence permanente Canada traités par 3M TRAVEL AGENCY",
     category: "immigration",
+    country: "Canada",
   },
   {
     src: "/proof-photos/proof-visas-2x2-1.jpg",
     alt: "Visas Canada approuvés dans des passeports de clients, informations personnelles masquées",
     caption: "Visas Canada obtenus par des candidats accompagnés depuis Yaoundé",
     category: "visas",
+    country: "Canada",
   },
   {
     src: "/proof-photos/proof-china-visa-1.jpg",
     alt: "Visa Chine approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa de travail Chine obtenu grâce à l'accompagnement 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Chine",
   },
   {
     src: "/proof-photos/proof-china-visa-2.jpg",
     alt: "Visa Chine approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Dossier de visa Chine traité et validé pour un candidat camerounais",
     category: "visas",
+    country: "Chine",
   },
   {
     src: "/proof-photos/proof-canada-visa-1.jpg",
     alt: "Visa Canada approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa de résident permanent Canada obtenu par un candidat accompagné",
     category: "visas",
+    country: "Canada",
   },
   {
     src: "/proof-photos/proof-china-visa-3.jpg",
     alt: "Visa Chine approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa Chine délivré à Yaoundé pour un candidat suivi par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Chine",
   },
   {
     src: "/proof-photos/proof-china-visa-4.jpg",
     alt: "Visa Chine approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Nouveau dossier de visa Chine mené à terme depuis Yaoundé",
     category: "visas",
+    country: "Chine",
   },
   {
     src: "/proof-photos/proof-china-visa-5.jpg",
     alt: "Visa Chine approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa Chine obtenu par un candidat accompagné par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Chine",
   },
   {
     src: "/proof-photos/proof-schengen-visa-1.jpg",
     alt: "Visa Schengen (Lituanie) approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa Schengen obtenu pour un candidat accompagné par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Lituanie",
   },
   {
     src: "/proof-photos/proof-schengen-visa-2.jpg",
     alt: "Visa Schengen (Lituanie) approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Dossier de visa Schengen traité et validé depuis Yaoundé",
     category: "visas",
+    country: "Lituanie",
   },
   {
     src: "/proof-photos/proof-schengen-visa-3.jpg",
     alt: "Visa Schengen (Lituanie) approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa Schengen pour travail saisonnier obtenu par un candidat suivi par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Lituanie",
   },
   {
     src: "/proof-photos/proof-schengen-visa-4.jpg",
     alt: "Visa Schengen (Lituanie) approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Nouveau dossier de visa Schengen mené à terme depuis Yaoundé",
     category: "visas",
+    country: "Lituanie",
   },
   {
     src: "/proof-photos/proof-schengen-visa-5.jpg",
     alt: "Visa Schengen (Lituanie) approuvé dans un passeport de client, informations personnelles masquées",
     caption: "Visa Schengen délivré à un candidat accompagné de bout en bout par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Lituanie",
   },
   {
     src: "/proof-photos/proof-visa-espagne-1.jpg",
     alt: "Visa Schengen Espagne approuvé, informations personnelles masquées",
     caption: "Visa Schengen Espagne obtenu pour un candidat accompagné par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "Espagne",
   },
   {
     src: "/proof-photos/proof-visa-france-2.jpg",
     alt: "Visa Schengen France (visite familiale) approuvé, informations personnelles masquées",
     caption: "Visa Schengen France — visite familiale — dossier traité par 3M TRAVEL AGENCY",
     category: "visas",
+    country: "France",
   },
   {
     src: "/proof-photos/proof-visa-france-3.jpg",
     alt: "Visa Schengen France (tourisme) approuvé, informations personnelles masquées",
     caption: "Nouveau visa Schengen France mené à terme depuis Yaoundé",
     category: "visas",
+    country: "France",
   },
 ];
 
@@ -256,9 +285,43 @@ export type ProofFilter = "all" | ProofCategory;
 
 export const PROOF_COLLAPSED_COUNT = 6;
 
-export function filterProofPhotos(photos: readonly ProofPhoto[], filter: ProofFilter): ProofPhoto[] {
-  return filter === "all" ? [...photos] : photos.filter((photo) => photo.category === filter);
+/** « all » ou un nom de pays (comparaison sans accents ni casse). */
+export type ProofCountryFilter = "all" | string;
+
+const sameCountry = (photo: ProofPhoto, country: string) => Boolean(photo.country) && foldCountryKey(photo.country) === foldCountryKey(country);
+
+export function filterProofPhotos(photos: readonly ProofPhoto[], filter: ProofFilter, country: ProofCountryFilter = "all"): ProofPhoto[] {
+  return photos.filter((photo) => (filter === "all" || photo.category === filter) && (country === "all" || sameCountry(photo, country)));
 }
+
+/**
+ * Restreint aux preuves des pays donnés (fiche pays, page Canada, page Schengen) : une lettre IRCC ne doit jamais illustrer
+ * une fiche Allemagne ou Australie. Sans liste, toutes les preuves sont gardées. Une preuve sans pays n'est jamais retenue.
+ */
+export function proofsForCountries(photos: readonly ProofPhoto[], countries?: readonly string[] | null): ProofPhoto[] {
+  if (!countries) return [...photos];
+  const keys = new Set(countries.map(foldCountryKey).filter(Boolean));
+  return photos.filter((photo) => photo.country && keys.has(foldCountryKey(photo.country)));
+}
+
+/** Effectifs par pays, du plus fourni au moins fourni (puis ordre alphabétique) ; les pays sans preuve n'apparaissent pas. */
+export function proofCountryCounts(photos: readonly ProofPhoto[], lang: "fr" | "en" = "fr"): Array<{ country: ProofCountryFilter; label: string; count: number }> {
+  const counts = new Map<string, { label: string; count: number }>();
+  for (const photo of photos) {
+    if (!photo.country) continue;
+    const key = foldCountryKey(photo.country);
+    const entry = counts.get(key) ?? { label: photo.country, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  const countries = Array.from(counts.values())
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fr"))
+    .map((entry) => ({ country: entry.label, label: (lang === "en" && PROOF_COUNTRY_LABELS_EN[foldCountryKey(entry.label)]) || entry.label, count: entry.count }));
+  return [{ country: "all", label: lang === "en" ? "Every destination" : "Toutes destinations", count: photos.length }, ...countries];
+}
+
+/** Noms anglais des pays présents dans l'archive (le reste s'affiche tel quel). */
+const PROOF_COUNTRY_LABELS_EN: Record<string, string> = { chine: "China", espagne: "Spain", lituanie: "Lithuania" };
 
 /** Effectifs par type de procédure ; les catégories vides ne sont pas proposées. */
 export function proofFilterCounts(
