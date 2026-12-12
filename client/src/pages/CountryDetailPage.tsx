@@ -275,7 +275,7 @@ export default function CountryDetailPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-800 rounded-3xl p-8 sm:p-10 text-white shadow-xl relative overflow-hidden"
+          className="bg-[#071a36] rounded-3xl p-8 sm:p-10 text-white shadow-xl relative overflow-hidden"
         >
           <picture className="absolute inset-0 block">
             {procedureMobileImage && (
@@ -297,9 +297,8 @@ export default function CountryDetailPage() {
               className="absolute inset-0 h-full w-full object-cover object-center opacity-25"
             />
           </picture>
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-950/95 via-indigo-950/80 to-blue-900/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#071a36]/95 via-[#071a36]/80 to-[#071a36]/50" />
           <div className="absolute -right-10 -top-8 text-[9rem] leading-none opacity-[0.08] grayscale pointer-events-none">{regionBadge}</div>
-          <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 min-w-0 w-full md:w-auto md:flex-1">
               <span className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-white/10 p-3 text-6xl shadow-inner backdrop-blur-md sm:h-28 sm:w-28 sm:text-7xl">
@@ -748,14 +747,14 @@ export default function CountryDetailPage() {
 
               <div className="pt-4 border-t">
                 <a href={evaluationUrl}>
-                  <Button className="w-full bg-gradient-to-r from-blue-700 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 text-white font-bold py-3.5 rounded-xl shadow-md">
+                  <Button className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-3.5 rounded-xl shadow-md">
                     {L.startMyFile}
                   </Button>
                 </a>
               </div>
             </Card>
 
-            <Card className="p-6 bg-gradient-to-br from-blue-900 to-indigo-900 text-white rounded-3xl shadow-lg space-y-4">
+            <Card className="p-6 bg-3m-chart text-white rounded-3xl shadow-lg space-y-4">
               <h4 className="font-bold text-lg">{L.needHelp} {country.name}?</h4>
               <p className="text-blue-200 text-sm">{L.needHelpBody}</p>
               <a href="https://wa.me/237698104832" target="_blank" rel="noopener noreferrer" className="block">

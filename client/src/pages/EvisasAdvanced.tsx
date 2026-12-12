@@ -42,7 +42,7 @@ export default function EvisasAdvanced() {
             <Sparkles className="w-4 h-4 text-amber-600" /> Annuaire e-Visa par pays — démarche en ligne
           </div>
           <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight">
-            Procédures <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-indigo-700">e-Visa</span> & Autorisations
+            Procédures <span className="text-[#0a2b5c]">e-Visa</span> & Autorisations
           </h1>
           <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
             Découvrez uniquement les destinations éligibles à l'e-Visa électronique sans passage en ambassade. Cliquez sur une destination pour explorer sa culture, ses photos et lancer votre procédure en toute sérénité.

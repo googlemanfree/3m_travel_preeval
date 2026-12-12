@@ -7,6 +7,11 @@
 @font-face { font-family: "Sora"; font-style: normal; font-weight: 600 800; font-display: swap; src: url("/polices/sora-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Sora"; font-style: normal; font-weight: 600 800; font-display: swap; src: url("/polices/sora-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
+/* Titres des pages publiques : Fraunces (serif éditoriale, SIL OFL), instance fixe opsz 60 / SOFT 30, graisses 400–700, sous-ensembles latin.
+   Remplace Sora sur les pages publiques (Sora reste pour l'administration) : le poids total des polices publiques ne bouge presque pas. */
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/polices/fraunces-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/polices/fraunces-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -61,6 +66,9 @@
   --brand-light:  #f3f7fd;
   --brand-gold:   #d5a84b;
   --brand-paper:  #faf8f3; /* papier ivoire : fond des pages publiques */
+  --font-display: "Fraunces", Georgia, Cambria, "Times New Roman", serif; /* titres publics (carnet de voyage) */
+  --brand-ink: #0a2b5c; /* bleu nuit des actions et repères */
+  --brand-stamp: #9a3412; /* encre de tampon (preuves obtenues) */
   /* Graticule + trajet pointillé (deux escales), pour les bandeaux sombres .bg-3m-chart. */
   --brand-chart-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1040 620'%3E%3Cg fill='none' stroke='%23d5a84b' stroke-opacity='.13' stroke-width='1.2'%3E%3Ccircle cx='520' cy='560' r='500'/%3E%3Cellipse cx='520' cy='560' rx='100' ry='500'/%3E%3Cellipse cx='520' cy='560' rx='225' ry='500'/%3E%3Cellipse cx='520' cy='560' rx='350' ry='500'/%3E%3Cellipse cx='520' cy='560' rx='450' ry='500'/%3E%3Cpath d='M520 60V1060'/%3E%3Cellipse cx='520' cy='431' rx='483' ry='77'/%3E%3Cellipse cx='520' cy='295' rx='424' ry='68'/%3E%3Cellipse cx='520' cy='177' rx='321' ry='51'/%3E%3Cellipse cx='520' cy='96' rx='187' ry='30'/%3E%3Cpath d='M20 560H1020'/%3E%3C/g%3E%3Cpath d='M250 470Q470 120 760 330' fill='none' stroke='%23e2c27a' stroke-opacity='.4' stroke-width='2' stroke-dasharray='7 9' stroke-linecap='round'/%3E%3Ccircle cx='250' cy='470' r='5' fill='%23e2c27a' fill-opacity='.6'/%3E%3Ccircle cx='760' cy='330' r='5' fill='none' stroke='%23e2c27a' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E");
 
@@ -278,7 +286,7 @@
   }
 
   .premium-brand-mark {
-    font-family: Georgia, Cambria, "Times New Roman", serif;
+    font-family: var(--font-display);
     font-weight: 400;
     letter-spacing: -0.02em;
     color: #efd38a;
@@ -320,8 +328,8 @@
   }
 
   .premium-section-title {
-    font-family: "Sora", "Manrope", sans-serif;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-weight: 600;
     letter-spacing: -0.025em;
     color: #0f1f36;
   }
@@ -1281,11 +1289,16 @@ html.text-size-xlarge {
   }
 
   .secondary-page-surface h1,
-  .secondary-page-surface h2,
+  .secondary-page-surface h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.012em;
+    line-height: 1.15;
+  }
+
   .secondary-page-surface h3 {
-    font-family: "Sora", "Manrope", sans-serif;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
+    font-family: "Manrope", "Segoe UI", sans-serif;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
   }
 
   /* AUCUNE déclaration `color` sur les titres, paragraphes et listes : la couleur vient de la classe de l'élément (text-white,
@@ -1463,7 +1476,7 @@ html.text-size-xlarge {
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #1d4ed8;
+    color: #8a5a12;
   }
 
   /* Carte cliquable : même élévation et même durée partout (survol et focus clavier). */
@@ -1941,3 +1954,200 @@ html.motion-disabled .glass-card:active {
   display: none !important;
 }
 
+
+
+/* ─── Langage « carnet de voyage » (décembre 2026) ────────────────────────────────────────────────────────────────────────
+   Titres publics en serif, repères de section numérotés, parcours présentés comme des billets, preuves comme des tampons
+   de visa. Tout est statique : aucun mouvement en boucle, aucune image ajoutée (formes CSS seulement). */
+
+/* Hors couche : les titres publics gardent la graisse éditoriale même si l'élément porte font-black / font-extrabold. */
+.secondary-page-surface :is(h1, h2):not(.keep-sans) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+
+.secondary-page-surface :is(h3, h4, h5, h6) {
+  font-family: "Manrope", "Segoe UI", sans-serif;
+}
+
+@layer components {
+  /* Repère de section : numéro d'étape + intitulé, comme une rubrique de carnet. Remplace les pastilles bleues à icône. */
+  /* Ligne de texte (pas de flex) : sur mobile, un intitulé long passe à la ligne sans détacher le numéro. */
+  .section-kicker {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8a5a12;
+  }
+
+  .section-kicker > svg {
+    display: inline-block;
+    margin-right: 0.35rem;
+    vertical-align: -0.15em;
+  }
+
+  .section-kicker > [data-kicker-no] {
+    margin-right: 0.6rem;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--brand-ink);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .section-kicker > [data-kicker-no]::after {
+    content: "";
+    display: inline-block;
+    width: 1.5rem;
+    height: 1px;
+    margin-left: 0.6rem;
+    vertical-align: middle;
+    background: repeating-linear-gradient(90deg, #b8892c 0 4px, transparent 4px 7px);
+  }
+
+  .bg-3m-chart .section-kicker,
+  .section-kicker.on-dark { color: #efd38a; }
+  .bg-3m-chart .section-kicker > [data-kicker-no],
+  .section-kicker.on-dark > [data-kicker-no] { color: #ffffff; }
+
+  /* Billet de parcours : talon à gauche (code de parcours), perforation, corps à droite. */
+  .route-ticket {
+    position: relative;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    border: 1px solid rgba(16, 35, 63, 0.14);
+    border-radius: 0.9rem;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .route-ticket:hover,
+  .route-ticket:focus-within {
+    border-color: rgba(10, 43, 92, 0.42);
+    box-shadow: 0 14px 30px -22px rgba(6, 26, 54, 0.5);
+  }
+
+  .route-ticket__stub {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-radius: 0.9rem 0.9rem 0 0;
+    padding: 1rem 1.25rem 0.9rem;
+    color: #ffffff;
+  }
+
+  .route-ticket__code {
+    font-family: var(--font-display);
+    font-size: 2.6rem;
+    font-weight: 600;
+    line-height: 0.9;
+    letter-spacing: 0.04em;
+  }
+
+  /* Perforation : deux encoches latérales + pointillés, dessinés en CSS. */
+  .route-ticket__perforation {
+    position: relative;
+    height: 0;
+    margin: 0 1.1rem;
+    border-top: 2px dashed rgba(16, 35, 63, 0.18);
+  }
+
+  .route-ticket__perforation::before,
+  .route-ticket__perforation::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--brand-paper, #faf8f3);
+    border: 1px solid rgba(16, 35, 63, 0.14);
+  }
+
+  .route-ticket__perforation::before { left: calc(-1.1rem - 9px); clip-path: inset(0 0 0 50%); }
+  .route-ticket__perforation::after { right: calc(-1.1rem - 9px); clip-path: inset(0 50% 0 0); }
+
+  /* Trajet pointillé qui s'allonge vers la flèche au survol (un seul mouvement, court, sans boucle). */
+  .route-dash {
+    display: inline-block;
+    width: 1.25rem;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+    transition: width 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  a:hover > .route-dash,
+  a:focus-visible > .route-dash,
+  .route-ticket:hover .route-dash { width: 2.25rem; }
+
+  /* Tampon de visa : cadre double, encre rouille, légère inclinaison fixe. Signale un document obtenu et daté. */
+  .proof-stamp {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.05rem;
+    border: 1.5px solid var(--brand-stamp);
+    border-radius: 0.3rem;
+    padding: 0.2rem 0.45rem;
+    box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 3px rgba(154, 52, 18, 0.55);
+    color: var(--brand-stamp);
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    transform: rotate(-1.5deg);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  @media (max-width: 639px) {
+    .proof-stamp { font-size: 0.56rem; letter-spacing: 0.05em; padding: 0.2rem 0.35rem; }
+  }
+
+  .proof-stamp > [data-stamp-main] {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  /* Séparateur perforé entre l'extrait et sa fiche (carte de preuve). */
+  .proof-perforation {
+    height: 0;
+    margin: 0 0.75rem;
+    border-top: 1.5px dashed rgba(16, 35, 63, 0.2);
+  }
+
+  /* Copie d'un identifiant officiel : retour visuel bref, sans animation. */
+  .copy-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2rem;
+    border: 1px solid rgba(16, 35, 63, 0.16);
+    border-radius: 0.45rem;
+    padding: 0.15rem 0.5rem;
+    background: #ffffff;
+    color: #10233f;
+    font-size: 0.72rem;
+    font-weight: 700;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .copy-chip:hover { border-color: rgba(10, 43, 92, 0.45); }
+  .copy-chip[data-copied="true"] { border-color: #047857; background: #ecfdf5; color: #065f46; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .route-ticket,
+    .route-dash { transition: none; }
+  }
+}

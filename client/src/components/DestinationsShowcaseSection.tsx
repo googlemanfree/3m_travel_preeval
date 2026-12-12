@@ -122,13 +122,13 @@ export default function DestinationsShowcaseSection() {
     : WORLD_DESTINATION_REGION_ORDER;
 
   return (
-    <section aria-labelledby="destinations-showcase-title" className="bg-slate-50 px-4 py-14">
+    <section aria-labelledby="destinations-showcase-title" className="bg-3m-paper px-4 py-14">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 text-center">
-          <p className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-blue-700">
-            <Globe2 className="h-4 w-4" aria-hidden="true" /> Un accompagnement, {WORLD_DESTINATION_COUNT} pays listés
+          <p className="section-kicker">
+            <Globe2 className="h-3.5 w-3.5" aria-hidden="true" /> Un accompagnement, {WORLD_DESTINATION_COUNT} pays listés
           </p>
-          <h2 id="destinations-showcase-title" className="mt-4 text-2xl font-black text-slate-950 md:text-3xl">Destinations d’accompagnement</h2>
+          <h2 id="destinations-showcase-title" className="mt-3 text-3xl text-slate-950 md:text-4xl">Destinations d’accompagnement</h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600">
             Corridors photo ci-dessous, puis l’annuaire complet des pays du monde. Chaque fiche procédure cite la source officielle consultée — la qualité se mesure au suivi traçable, pas à une promesse de visa.
           </p>

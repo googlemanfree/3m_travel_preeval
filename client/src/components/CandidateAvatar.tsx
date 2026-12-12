@@ -139,7 +139,7 @@ export default function CandidateAvatar({
   return (
     <div className="relative inline-block">
       <div
-        className={`${dimension} rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold ring-4 shadow-md ${
+        className={`${dimension} rounded-full overflow-hidden bg-[#0a2b5c] flex items-center justify-center text-white font-bold ring-4 shadow-md ${
           passportPhotoRequired ? "ring-amber-300" : "ring-white"
         }`}
         data-testid="candidate-avatar"

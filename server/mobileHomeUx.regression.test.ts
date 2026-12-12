@@ -34,7 +34,7 @@ describe("UX mobile accueil — navigation, hero et zones tactiles", () => {
     expect(hero).toContain("object-[50%_38%]");
     expect(hero).toContain("overflow-hidden rounded-full");
     expect(hero).toContain("scale-[1.08] object-contain");
-    expect(hero).toContain("text-5xl font-extrabold uppercase tracking-tight");
+    expect(hero).toContain("text-5xl font-semibold uppercase tracking-[0.03em]");
     expect(hero).toContain("sm:text-6xl md:text-7xl xl:text-8xl");
     expect(hero).toContain('data-testid="hero-support"');
     expect(hero).toContain('data-testid="hero-tagline"');

@@ -105,7 +105,7 @@ export default function ResourceCountryPage() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Bibliothèque de ressources
             </Link>
-            <p className="mt-8 font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl lg:text-5xl">
+            <p className="mt-8 font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl lg:text-5xl">
               3M TRAVEL AGENCY
             </p>
             <h1 className="mt-3 max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">

@@ -83,7 +83,7 @@ export default function PartnersHub() {
         <PremiumCoverImage visual={visual} priority className="absolute inset-0" imgClassName="h-full w-full object-cover opacity-45" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#071b3d]/70 via-[#0b2f6f]/80 to-[#0b2f6f]/95" />
         <div className="relative z-10">
-        <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-2xl font-normal tracking-tight text-amber-200 sm:text-3xl">
+        <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-amber-200 sm:text-3xl">
           {INTERNATIONAL_BRAND.publicName}
         </p>
         <p className="mt-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-sky-200">

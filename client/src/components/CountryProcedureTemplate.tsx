@@ -29,7 +29,7 @@ export default function CountryProcedureTemplate({ data, guide }: { data: Countr
     <main className="min-h-screen bg-gray-50">
       <div className="relative overflow-hidden bg-3m-chart px-4 py-14 text-white">
         <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-2xl font-normal tracking-tight text-amber-200 sm:text-3xl">
+          <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-amber-200 sm:text-3xl">
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
@@ -243,7 +243,7 @@ export default function CountryProcedureTemplate({ data, guide }: { data: Countr
 
         {/* Contacts officiels */}
         <section>
-          <Card className="p-6 bg-gradient-to-br from-blue-900 to-indigo-900 text-white text-center">
+          <Card className="p-6 bg-3m-chart text-white text-center">
             <h3 className="font-bold text-lg mb-1">3M GROUP SARL</h3>
             <div className="flex flex-wrap justify-center gap-4 mt-4 text-sm">
               <span className="flex items-center gap-1"><Phone className="w-4 h-4" /> {data.contact.phones.join(" / ")}</span>

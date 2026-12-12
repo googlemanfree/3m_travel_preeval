@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import {
   Plane,
   CheckCircle, ArrowRight,
-  Clock, Shield, ChevronUp, Info, MapPin, FileCheck, BookOpen, LayoutDashboard
+  Clock, Shield, ChevronUp, Info, MapPin, FileCheck, BookOpen, LayoutDashboard, Copy
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MobileFold from "@/components/MobileFold";
@@ -63,6 +63,31 @@ const sectionReveal = {
   viewport: { once: true, amount: 0.12 },
   transition: { duration: 0.36, ease: "easeOut" as const },
 };
+
+/** Copie un identifiant officiel (RCCM, NIU) pour le coller dans la recherche du registre ; retour « Copié » pendant 2 s. */
+function CopyIdentifierButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className="copy-chip font-sans"
+      data-copied={copied ? "true" : "false"}
+      data-testid="copy-legal-identifier"
+      aria-label={`Copier le ${label}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(value).then(() => setCopied(true), () => setCopied(false));
+      }}
+    >
+      {copied ? <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+      <span aria-live="polite">{copied ? "Copié" : "Copier"}</span>
+    </button>
+  );
+}
 
 // ─── Composant principal ──────────────────────────────────────────────────────
 export default function Home() {
@@ -200,7 +225,7 @@ export default function Home() {
 
       {/* Preuves + avis tôt : confiance avant le détail B2B. */}
       <motion.div {...sectionReveal} className="mobile-section-transition">
-        <DeferredSection minHeight={247} minHeightMobile={300}><ProofGallerySection /></DeferredSection>
+        <DeferredSection minHeight={247} minHeightMobile={300}><ProofGallerySection kickerNo="02" /></DeferredSection>
       </motion.div>
 
       <motion.div {...sectionReveal} className="mobile-section-transition">
@@ -222,7 +247,7 @@ export default function Home() {
         data-testid="home-talent-corridor"
       >
         <div className="mx-auto max-w-6xl px-4">
-          <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-2xl font-normal tracking-tight text-amber-200 sm:text-3xl">
+          <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-amber-200 sm:text-3xl">
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-sky-200">{INTERNATIONAL_BRAND.corridor}</p>
@@ -242,12 +267,12 @@ export default function Home() {
             <a href={CORRIDOR_ROUTES.partnersHub} className="group card-lift rounded-2xl border border-white/20 bg-white/95 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
               <p className="text-base font-black text-slate-950">{t("Entreprises & partenaires", "Companies & partners")}</p>
               <p className="mt-1 text-sm text-slate-600">{t("Candidat, admin 3M, agences et employeurs — un corridor traçable.", "Candidate, 3M admin, agencies and employers — one traceable corridor.")}</p>
-              <span className="mt-3 inline-flex items-center text-sm font-bold text-indigo-700">{t("Voir le corridor →", "View the corridor →")}</span>
+              <span className="mt-3 inline-flex items-center text-sm font-bold text-[#0a2b5c]">{t("Voir le corridor →", "View the corridor →")}</span>
             </a>
             <a href={CORRIDOR_ROUTES.agencies} className="group card-lift rounded-2xl border border-white/20 bg-white/95 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
               <p className="text-base font-black text-slate-950">{t("Agences de placement", "Placement agencies")}</p>
               <p className="mt-1 text-sm text-slate-600">{t("Canal documenté : recevoir des profils consentants après contrôle 3M.", "Documented channel: receive consenting profiles after a 3M check.")}</p>
-              <span className="mt-3 inline-flex items-center text-sm font-bold text-indigo-700">{t("Portail agence →", "Agency portal →")}</span>
+              <span className="mt-3 inline-flex items-center text-sm font-bold text-[#0a2b5c]">{t("Portail agence →", "Agency portal →")}</span>
             </a>
             <a href={CORRIDOR_ROUTES.employers} className="group card-lift rounded-2xl border border-white/20 bg-white/95 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
               <p className="text-base font-black text-slate-950">{t("Employeurs internationaux", "International employers")}</p>
@@ -276,7 +301,7 @@ export default function Home() {
               className="min-w-0 rounded-2xl border border-amber-200/70 bg-white p-4 shadow-sm sm:p-6 md:p-8"
               data-testid="home-employer-deliverables"
             >
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-700">{t("Pour les employeurs", "For employers")}</p>
+              <p className="section-kicker">{t("Pour les employeurs", "For employers")}</p>
               <h2 id="home-employer-deliverables-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
                 {t("Ce que vous recevez pour chaque profil", "What you receive for each profile")}
               </h2>
@@ -319,25 +344,25 @@ export default function Home() {
             </div>
 
             <div
-              className="mt-6 min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 sm:mt-8 sm:p-6 md:p-8"
+              className="mt-6 min-w-0 rounded-2xl border border-[#ece6d8] bg-white p-4 sm:mt-8 sm:p-6 md:p-8"
               data-testid="home-presentation-journey"
               aria-labelledby="home-presentation-journey-title"
             >
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-700">{PRESENTATION_JOURNEY_INTRO.badge[lang]}</p>
+              <p className="section-kicker">{PRESENTATION_JOURNEY_INTRO.badge[lang]}</p>
               <h3 id="home-presentation-journey-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
                 {PRESENTATION_JOURNEY_INTRO.title[lang]}
               </h3>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{PRESENTATION_JOURNEY_INTRO.lead[lang]}</p>
               <ol className="journey-connectors mt-5 grid gap-3 sm:mt-6 sm:grid-cols-2 lg:grid-cols-5">
                 {PRESENTATION_JOURNEY_STEPS.map((step) => (
-                  <li key={step.id} className="min-w-0 rounded-xl border border-white bg-white p-3.5 shadow-sm sm:p-4">
+                  <li key={step.id} className="min-w-0 rounded-xl border border-slate-200 bg-[#faf8f3] p-3.5 sm:p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-700 text-xs font-black text-white">{step.n}</span>
+                      <span className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-none text-[#0a2b5c] [font-variant-numeric:lining-nums]">{String(step.n).padStart(2, "0")}</span>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <button
                             type="button"
-                            className="relative z-[2] inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white text-indigo-700 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                            className="relative z-[2] inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white text-[#0a2b5c] transition hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                             aria-label={lang === "fr" ? `Explication : ${step.short.fr}` : `Explanation: ${step.short.en}`}
                           >
                             <Info className="h-4 w-4" aria-hidden="true" />
@@ -386,14 +411,14 @@ export default function Home() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.55, ease: "easeOut" }}
-        className="section-pad-tight border-y border-slate-200 bg-slate-50"
+        className="section-pad-tight border-y border-[#ece6d8] bg-3m-paper"
         aria-labelledby="home-quick-access-title"
       >
         <div className="mx-auto max-w-6xl px-4">
           <div className="mb-6 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-700">Pour aller plus loin</p>
-              <h2 id="home-quick-access-title" className="mt-1 text-2xl font-black text-slate-950 md:text-3xl">Choisissez votre prochaine étape</h2>
+              <p className="section-kicker">Pour aller plus loin</p>
+              <h2 id="home-quick-access-title" className="mt-2 text-2xl font-black text-slate-950 md:text-3xl">Choisissez votre prochaine étape</h2>
             </div>
             <a href="/procedures" className="inline-flex items-center gap-2 text-sm font-bold text-blue-700 hover:text-blue-900">
               Voir toutes les procédures <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -428,7 +453,7 @@ export default function Home() {
       <section aria-labelledby="why-3m-title" className="section-pad bg-white" data-testid="why-3m-section">
         <div className="mx-auto max-w-6xl px-4">
           <div className="mb-10 text-center md:mb-12">
-            <p className="mb-2 text-sm font-bold uppercase tracking-widest text-[#2563eb]">Pourquoi 3M TRAVEL AGENCY</p>
+            <p className="section-kicker mb-2">Pourquoi 3M TRAVEL AGENCY</p>
             <div className="premium-gold-rule mx-auto" aria-hidden="true" />
             <h2 id="why-3m-title" className="premium-section-title mb-3 mt-4 text-3xl md:text-4xl">Des preuves concrètes, pas des promesses vagues</h2>
             <p className="premium-section-lead mx-auto text-center">
@@ -444,7 +469,7 @@ export default function Home() {
             data-testid="home-legal-registration-proof"
             aria-labelledby="home-legal-registration-title"
           >
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Preuve d’enregistrement vérifiable</p>
+            <p className="section-kicker">Preuve d’enregistrement vérifiable</p>
             <h3 id="home-legal-registration-title" className="mt-2 text-lg font-black text-slate-950">
               Identité légale — {COMPANY_PROFILE.legalName}
             </h3>
@@ -459,15 +484,21 @@ export default function Home() {
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">N° RCCM</dt>
-                <dd className="mt-0.5 font-mono font-bold text-slate-900">{COMPANY_PROFILE.legalIdentifiers.registration}</dd>
+                <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-mono font-bold text-slate-900">
+                  {COMPANY_PROFILE.legalIdentifiers.registration}
+                  <CopyIdentifierButton value={COMPANY_PROFILE.legalIdentifiers.registration} label="N° RCCM" />
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">NIU</dt>
-                <dd className="mt-0.5 font-mono font-bold text-slate-900">{COMPANY_PROFILE.legalIdentifiers.taxpayerId}</dd>
+                <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-mono font-bold text-slate-900">
+                  {COMPANY_PROFILE.legalIdentifiers.taxpayerId}
+                  <CopyIdentifierButton value={COMPANY_PROFILE.legalIdentifiers.taxpayerId} label="NIU" />
+                </dd>
               </div>
             </dl>
             <p className="mt-4 text-xs leading-5 text-slate-600">
-              Vérifiez ces identifiants sur le portail RCCM-OHADA Cameroun (recherche par n° RCCM ou dénomination).
+              Copiez le numéro puis collez-le dans la recherche du portail RCCM-OHADA Cameroun (recherche par n° RCCM ou dénomination).
             </p>
             <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold">
               <a
@@ -508,7 +539,6 @@ export default function Home() {
                 desc: `Yaoundé (accueil) et Ottawa (coordination sur RDV). Canal principal : WhatsApp ${yaoundeOffice.whatsappDisplay} (messages) — fixe ${yaoundeOffice.phoneDisplay} pour les appels vocaux uniquement.`,
                 href: "/contact",
                 linkLabel: "Voir le contact",
-                color: "text-[#1e3a8a] bg-[#dbeafe]",
               },
               {
                 icon: FileCheck,
@@ -516,7 +546,6 @@ export default function Home() {
                 desc: "Extraits de dossiers publiés avec données masquées et accord des candidats — pour juger sur du concret.",
                 href: "#proof-gallery-title",
                 linkLabel: "Voir les preuves",
-                color: "text-[#2563eb] bg-[#eff6ff]",
               },
               {
                 icon: BookOpen,
@@ -524,7 +553,6 @@ export default function Home() {
                 desc: "Chaque procédure s’appuie sur les portails institutionnels : vous savez d’où viennent les exigences.",
                 href: "/sources-officielles",
                 linkLabel: "Consulter les sources",
-                color: "text-[#0369a1] bg-[#e0f2fe]",
               },
               {
                 icon: LayoutDashboard,
@@ -532,7 +560,6 @@ export default function Home() {
                 desc: "Étapes, pièces à fournir et messages de l’équipe visibles dans votre espace client sécurisé.",
                 href: "/login",
                 linkLabel: "Accéder à mon espace",
-                color: "text-[#0f766e] bg-[#ccfbf1]",
               },
             ].map((item, i) => (
               <motion.article
@@ -542,10 +569,12 @@ export default function Home() {
                 viewport={{ once: true }}
                 custom={i}
                 variants={fadeUp}
-                className="flex h-full flex-col rounded-2xl border border-slate-200 bg-slate-50/80 p-6 text-left transition-colors hover:border-blue-200 hover:bg-white"
+                className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 text-left transition-colors hover:border-[#0a2b5c]/35"
               >
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${item.color}`} aria-hidden="true">
-                  <item.icon className="h-6 w-6" />
+                <div className="flex items-center gap-3" aria-hidden="true">
+                  <span className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-none text-[#0a2b5c] [font-variant-numeric:lining-nums]">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="h-px flex-1 bg-[repeating-linear-gradient(90deg,#b8892c_0_4px,transparent_4px_7px)]" />
+                  <item.icon className="h-5 w-5 text-slate-500" />
                 </div>
                 <h3 className="mt-4 text-base font-black text-slate-950">{item.title}</h3>
                 <p className="premium-copy mt-2 flex-1 text-[0.95rem]">{item.desc}</p>
@@ -577,7 +606,7 @@ export default function Home() {
 
       <section className="section-pad bg-3m-chart relative overflow-hidden" data-testid="home-final-cta" aria-labelledby="home-final-cta-title">
         <div className="relative z-10 mx-auto max-w-4xl px-4 text-center">
-          <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-2xl font-normal tracking-tight text-amber-200 sm:text-3xl">
+          <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-amber-200 sm:text-3xl">
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>

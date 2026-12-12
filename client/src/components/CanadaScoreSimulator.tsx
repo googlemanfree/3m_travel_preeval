@@ -965,7 +965,7 @@ export default function CanadaScoreSimulator() {
 
   return (
     <Card className="border-2 border-blue-100 shadow-xl bg-white overflow-hidden">
-      <CardHeader className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-6">
+      <CardHeader className="bg-3m-chart text-white p-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <div className="p-3 bg-blue-600/30 rounded-xl">

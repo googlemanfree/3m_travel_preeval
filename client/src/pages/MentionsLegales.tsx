@@ -17,7 +17,7 @@ export default function MentionsLegales() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <section className="bg-gradient-to-r from-blue-700 to-indigo-800 py-12 text-white">
+      <section className="bg-3m-chart py-12 text-white">
         <div className="container mx-auto px-4">
           <h1 className="mb-2 text-4xl font-bold">Mentions légales</h1>
           <p className="text-blue-100">Dernière mise à jour : 17 octobre 2026</p>

@@ -1,6 +1,6 @@
 import MobileFold from "@/components/MobileFold";
 import { motion } from "framer-motion";
-import { Briefcase, Car, GraduationCap, Hotel, IdCard, Plane, ShieldCheck, Sparkles, Stamp, Users2, Globe2 } from "lucide-react";
+import { Briefcase, Car, GraduationCap, Hotel, IdCard, Plane, ShieldCheck, Stamp, Users2, Globe2 } from "lucide-react";
 // Index léger généré (mêmes compteurs que le catalogue complet, vérifiés par test) : l'accueil n'embarque pas les fiches.
 import { HOME_CATALOGUE_INDEX } from "@/data/homeCatalogueIndex.generated";
 /** Copie exacte de PUBLIC_CATALOGUE_STATS (égalité verrouillée par server/homeCatalogueIndex.test.ts). */
@@ -110,12 +110,11 @@ const ITEM_ICONS: Record<string, typeof Plane> = {
  */
 export default function ServicesOverviewSection() {
   return (
-    <section aria-labelledby="services-overview-title" className="py-14 md:py-20 bg-gradient-to-b from-white to-slate-50">
+    <section aria-labelledby="services-overview-title" className="py-14 md:py-20 bg-white">
       <div className="max-w-6xl mx-auto px-4">
         <div className="text-center mb-10 md:mb-14">
-          <p className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-blue-700">
-            <Sparkles className="h-4 w-4" aria-hidden="true" /> Accompagnement complet
-          </p>
+          <p className="section-kicker">Accompagnement complet</p>
+          <div className="premium-gold-rule mx-auto mt-3" aria-hidden="true" />
           <h2 id="services-overview-title" className="premium-section-title mt-4 text-3xl md:text-4xl">Un interlocuteur unique pour un projet international sérieux</h2>
           <p className="premium-section-lead mx-auto text-center">
             Visa, études, travail, voyage : 3M TRAVEL AGENCY structure votre dossier, clarifie les prochaines étapes et vous accompagne jusqu’au départ.

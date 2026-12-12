@@ -155,7 +155,7 @@ export default function Tourism() {
           className="absolute inset-0"
           imgClassName="h-full w-full object-cover object-center opacity-90"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-950/92 via-blue-900/80 to-indigo-900/55" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#071a36]/92 via-[#071a36]/78 to-[#071a36]/50" />
         <div className="relative z-10 mx-auto max-w-6xl px-5 py-16">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-blue-100">
             <Sparkles className="h-4 w-4" /> Tourisme sur mesure 3M

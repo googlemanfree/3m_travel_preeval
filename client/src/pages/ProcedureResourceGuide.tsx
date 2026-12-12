@@ -240,7 +240,7 @@ export default function ProcedureResourceGuide() {
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             3M TRAVEL AGENCY · Guide des procédures
           </p>
-          <h1 className="max-w-3xl font-[Sora,ui-sans-serif] text-3xl font-black tracking-tight md:text-5xl">
+          <h1 className="max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
             Bibliothèque PDF des procédures de mobilité
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-blue-50 md:text-lg">
@@ -297,7 +297,7 @@ export default function ProcedureResourceGuide() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-rose-700">À la une · Canada</p>
-              <h2 id="guide-canada-title" className="mt-1 font-[Sora,ui-sans-serif] text-xl font-bold text-slate-950 md:text-2xl">
+              <h2 id="guide-canada-title" className="mt-1 text-xl font-bold text-slate-950 md:text-2xl">
                 Guides PDF Canada (travail & études)
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
@@ -327,7 +327,7 @@ export default function ProcedureResourceGuide() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-800">Corridor prioritaire · Luxembourg</p>
-              <h2 id="guide-luxembourg-title" className="mt-1 font-[Sora,ui-sans-serif] text-xl font-bold text-slate-950 md:text-2xl">
+              <h2 id="guide-luxembourg-title" className="mt-1 text-xl font-bold text-slate-950 md:text-2xl">
                 Guides PDF Luxembourg (travail, études, visiteur)
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">

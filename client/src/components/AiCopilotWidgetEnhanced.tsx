@@ -237,7 +237,7 @@ export default function AiCopilotWidgetEnhanced() {
               aria-label="Ouvrir l’Assistant virtuel 3M (assistant automatique)"
               aria-busy={isOpening}
               data-assistant-opener="copilot"
-              className="touch-target w-11 h-11 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
+              className="touch-target w-11 h-11 md:w-14 md:h-14 rounded-full bg-[#0a2b5c] shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
             >
               {isOpening ? <Loader className="w-5 h-5 animate-spin md:w-6 md:h-6" aria-hidden="true" /> : <MessageSquare className="w-5 h-5 md:w-6 md:h-6" aria-hidden="true" />}
             </motion.button>
@@ -259,7 +259,7 @@ export default function AiCopilotWidgetEnhanced() {
             className="focus:outline-none safe-bottom-floating-panel safe-bottom-floating-chat fixed right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[70vh] max-h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 md:bottom-6 md:right-24"
           >
             {/* En-tête */}
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+            <div className="bg-[#071a36] text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5" />
                 <div>

@@ -19,7 +19,7 @@ function getScoreTheme(score: number | null) {
     return { label: "Très favorable", text: "text-emerald-700", track: "bg-emerald-100", bar: "from-emerald-500 to-green-600", ring: "ring-emerald-200" };
   }
   if (score >= 60) {
-    return { label: "Admissible", text: "text-blue-700", track: "bg-blue-100", bar: "from-blue-500 to-indigo-600", ring: "ring-blue-200" };
+    return { label: "Admissible", text: "text-blue-700", track: "bg-blue-100", bar: "from-[#0a2b5c] to-[#0a2b5c]", ring: "ring-blue-200" };
   }
   if (score >= 40) {
     return { label: "À renforcer", text: "text-amber-700", track: "bg-amber-100", bar: "from-amber-400 to-orange-500", ring: "ring-amber-200" };

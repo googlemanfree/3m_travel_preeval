@@ -283,7 +283,7 @@ export default function ProceduresAdvanced() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/70 via-transparent to-[#061a36]/30" />
         <div className="relative z-10 mx-auto max-w-5xl">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
-            <p className="font-[Georgia,Cambria,'Times_New_Roman',serif] text-3xl font-normal tracking-tight text-amber-200 sm:text-4xl">
+            <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl">
               {BRAND_PUBLIC_NAME}
             </p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">Yaoundé · Ottawa · partenaires internationaux</p>
@@ -385,7 +385,7 @@ export default function ProceduresAdvanced() {
 
         {/* Outils d’orientation : le simulateur CRS reste volontairement dans la section Canada pour éviter toute confusion. */}
         <section className="mb-12 grid gap-6 lg:grid-cols-2" aria-label="Outils de préparation du dossier">
-          <Card className="border-blue-200 !bg-gradient-to-br !from-blue-700 !to-indigo-800 p-6 text-white shadow-lg">
+          <Card className="border-blue-200 !bg-[#071a36] p-6 text-white shadow-lg">
             <div className="flex items-start gap-4"><div className="rounded-xl bg-white/15 p-3"><Calculator className="h-6 w-6" /></div><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-100">Projet Canada</p><h2 className="mt-1 text-2xl font-black">Vérifier votre score CRS</h2><p className="premium-copy-on-dark mt-2 max-w-xl text-base">Le calculateur Canada compare votre profil, les seuils historiques et les actions utiles. Il s’agit d’un repère d’orientation, non d’une décision d’immigration.</p></div></div>
               <Link href="/canada" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-black text-blue-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-50 hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-800">Ouvrir le calculateur CRS <ExternalLink className="h-4 w-4" aria-hidden="true" /></Link>
           </Card>
@@ -891,7 +891,7 @@ export default function ProceduresAdvanced() {
                         </Link>
                         <Link href={getEvaluationHref(country)} className="flex-1">
                           <Button
-                            className="w-full rounded-xl bg-gradient-to-r from-blue-700 to-indigo-800 py-2.5 text-xs font-bold text-white hover:from-blue-800 hover:to-indigo-900"
+                            className="w-full rounded-xl bg-[#0a2b5c] py-2.5 text-xs font-bold text-white hover:bg-[#061a36]"
                             aria-label={`Préparer une évaluation ${visaChecklistLabels[country.visaType as keyof typeof visaChecklistLabels] ?? country.visaType} pour ${country.name}`}
                           >
                             Préparer mon dossier

@@ -6,12 +6,12 @@ const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
 describe("lisibilité premium site-wide", () => {
-  it("charge Manrope + Sora (pas Inter) et renforce le corps de texte", () => {
+  it("charge Manrope + Fraunces (titres publics) + Sora (admin), pas Inter, et renforce le corps de texte", () => {
     const html = read("client/index.html");
     const css = read("client/src/index.css");
     // Polices hébergées par le site (plus de Google Fonts) : préchargement + @font-face.
     expect(html).toContain("/polices/manrope-latin.woff2");
-    expect(html).toContain("/polices/sora-latin.woff2");
+    expect(html).toContain("/polices/fraunces-latin.woff2");
     expect(html).not.toContain("family=Inter");
     expect(css).toContain("/polices/manrope-latin.woff2");
     expect(css).toContain("/polices/sora-latin.woff2");
