@@ -517,7 +517,7 @@ export function generateEvaluationReportHTML(app: Application, options: Evaluati
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
     .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    .header { background: linear-gradient(135deg, #0B1F4B 0%, #1E5AA8 58%, #2D8FC4 100%); color: white; padding: 28px 30px 34px; text-align: center; }
+    .header { background: #071a36; color: white; padding: 28px 30px 34px; text-align: center; }
     .brand-logo { display: block; width: 86px; height: 86px; object-fit: contain; margin: 0 auto 14px; border-radius: 50%; background: #ffffff; padding: 6px; }
     .brand-name { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #D7F3FF; font-weight: 700; }
     .header h1 { margin: 0; font-size: 24px; font-weight: 800; }

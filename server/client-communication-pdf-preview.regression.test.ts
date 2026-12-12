@@ -17,7 +17,7 @@ describe("client communication and report previews", () => {
     const service = readProjectFile("server/evaluationService.ts");
     expect(service).toContain("logo-3m-hd.webp");
     expect(service).toContain("brand-logo");
-    expect(service).toContain("#0B1F4B");
+    expect(service).toContain("#071a36");
     expect(service).toContain("3M GROUP SARL");
   });
 

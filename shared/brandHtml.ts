@@ -131,7 +131,6 @@ export function frenchDateLabel(date: Date = new Date()): string {
 export const escapeBrandHtml = (value: unknown): string =>
   String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character] ?? character));
 
-const hex = (color: readonly number[]) => `#${color.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 
 export type BrandedEmailInput = {
   /** Titre affiché sous l'en-tête (déjà en texte simple, il est échappé ici). */
@@ -152,31 +151,55 @@ export type BrandedEmailInput = {
 /** E-mail à l'identité de l'agence : même en-tête, mêmes coordonnées et mêmes mentions légales que les documents PDF. */
 export const BRAND_EMAIL_MARKER = "<!--3m-brand-->";
 
+/**
+ * Palette « carnet de voyage » des e-mails (mêmes repères que le site : papier ivoire, bleu nuit, filet doré en pointillé).
+ * Les PDF gardent BRAND_COLORS ; seuls les e-mails utilisent ces teintes.
+ */
+export const EMAIL_CARNET = {
+  navy: "#071a36",
+  paper: "#f4f0e6",
+  sheet: "#fffdf8",
+  rule: "#e4dccb",
+  gold: "#b8892c",
+  ink: "#1f2937",
+  muted: "#64748b",
+  serif: "Georgia,'Times New Roman',serif",
+  sans: "Arial,Helvetica,sans-serif",
+} as const;
+
+/** Filet « itinéraire » (point doré + pointillés) placé sous un titre d'e-mail. */
+export const emailItineraryRule = (): string =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px"><tr><td style="width:8px;height:8px;background:${EMAIL_CARNET.gold};border-radius:4px;font-size:0;line-height:0">&nbsp;</td><td style="width:84px;padding-left:6px"><div style="border-top:2px dashed ${EMAIL_CARNET.gold};font-size:0;line-height:0">&nbsp;</div></td></tr></table>`;
+
+/** Rubrique numérotée (« 01 — Votre profil ») : même langage que les sections du site. Le libellé est échappé ici. */
+export const emailRubric = (index: number, label: string): string =>
+  `<p style="margin:24px 0 8px;font:bold 11px ${EMAIL_CARNET.sans};letter-spacing:1.4px;text-transform:uppercase;color:${EMAIL_CARNET.gold}">${String(index).padStart(2, "0")} &mdash; <span style="color:${EMAIL_CARNET.navy}">${escapeBrandHtml(label)}</span></p>`;
+
+/** Note de terrain (filet doré à gauche, fond papier) : précisions, limites, mentions honnêtes. Contenu HTML déjà échappé. */
+export const emailFieldNote = (html: string): string =>
+  `<div style="margin:16px 0;padding:12px 16px;border-left:3px solid ${EMAIL_CARNET.gold};background:${EMAIL_CARNET.paper};font:14px/1.6 ${EMAIL_CARNET.sans};color:${EMAIL_CARNET.ink}">${html}</div>`;
+
 export function renderBrandedEmailHtml(input: BrandedEmailInput): string {
-  const navy = hex(BRAND_COLORS.navy);
-  const blue = hex(BRAND_COLORS.blue);
-  const light = hex(BRAND_COLORS.light);
-  const pale = hex(BRAND_COLORS.pale);
-  const ink = hex(BRAND_COLORS.ink);
-  const muted = hex(BRAND_COLORS.muted);
-  const block = (data: { title: string; lines: readonly string[] }) =>
-    `<td style="vertical-align:top;padding:0 8px 0 0;font:12px/1.5 Arial,Helvetica,sans-serif;color:${ink}"><strong style="color:${navy};font-size:11px;letter-spacing:.6px">${escapeBrandHtml(data.title)}</strong><br>${data.lines.map(escapeBrandHtml).join("<br>")}</td>`;
+  const navy = EMAIL_CARNET.navy;
+  const paper = EMAIL_CARNET.paper;
+  const ink = EMAIL_CARNET.ink;
+  const muted = EMAIL_CARNET.muted;
   const cta = input.cta
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 8px"><tr><td align="center" bgcolor="${navy}" style="background-color:${navy};border-radius:24px"><a href="${escapeBrandHtml(input.cta.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:${navy};color:#ffffff !important;padding:13px 30px;border-radius:24px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;line-height:1.25"><span style="color:#ffffff !important;text-decoration:none">${escapeBrandHtml(input.cta.label)}</span></a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 8px"><tr><td align="center" bgcolor="${navy}" style="background-color:${navy};border-radius:6px"><a href="${escapeBrandHtml(input.cta.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:${navy};color:#ffffff !important;padding:13px 28px;border-radius:6px;text-decoration:none;font-family:${EMAIL_CARNET.sans};font-size:15px;font-weight:700;line-height:1.25;border-bottom:2px dashed ${EMAIL_CARNET.gold}"><span style="color:#ffffff !important;text-decoration:none">${escapeBrandHtml(input.cta.label)}</span></a></td></tr></table>`
     : "";
-  return `${BRAND_EMAIL_MARKER}<!doctype html><html lang="fr"><body style="margin:0;padding:0;background:${pale}">
+  return `${BRAND_EMAIL_MARKER}<!doctype html><html lang="fr"><body style="margin:0;padding:0;background:${paper}">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeBrandHtml(input.preheader ?? "")}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${pale};padding:18px 8px"><tr><td align="center">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#ffffff;border-radius:10px;overflow:hidden">
-<tr><td style="padding:0;line-height:0;font-size:0"><img src="${escapeBrandHtml(BRAND.headerImageUrl)}" width="640" alt="${escapeBrandHtml(`${BRAND.commercialName} — ${headerServices(input)[0]} — ${headerServices(input)[1]}`)}" style="display:block;width:100%;height:auto;border:0"></td></tr>${input.serviceFocus?.trim() ? `<tr><td style="padding:10px 28px 0;font:12px Arial,Helvetica,sans-serif;color:${muted}">Service : <strong style="color:${navy}">${escapeBrandHtml(headerServices(input)[1])}</strong></td></tr>` : ""}
-<tr><td style="padding:22px 28px 6px;font:15px/1.65 Arial,Helvetica,sans-serif;color:${ink}">
-${input.title ? `<h1 style="margin:0 0 6px;font:bold 20px Arial,Helvetica,sans-serif;color:${navy}">${escapeBrandHtml(input.title)}</h1>` : ""}
-${input.reference ? `<p style="margin:0 0 14px;font:12px Arial,Helvetica,sans-serif;color:${muted}">Réf. : <strong style="color:${navy}">${escapeBrandHtml(input.reference)}</strong></p>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${paper};padding:18px 8px"><tr><td align="center">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:${EMAIL_CARNET.sheet};border:1px solid ${EMAIL_CARNET.rule};border-radius:8px;overflow:hidden">
+<tr><td style="padding:0;line-height:0;font-size:0"><img src="${escapeBrandHtml(BRAND.headerImageUrl)}" width="640" alt="${escapeBrandHtml(`${BRAND.commercialName} — ${headerServices(input)[0]} — ${headerServices(input)[1]}`)}" style="display:block;width:100%;height:auto;border:0"></td></tr>${input.serviceFocus?.trim() ? `<tr><td style="padding:10px 28px 0;font:12px ${EMAIL_CARNET.sans};color:${muted}">Service : <strong style="color:${navy}">${escapeBrandHtml(headerServices(input)[1])}</strong></td></tr>` : ""}
+<tr><td style="padding:22px 28px 6px;font:15px/1.65 ${EMAIL_CARNET.sans};color:${ink}">
+${input.title ? `<h1 style="margin:0;font:normal 23px/1.3 ${EMAIL_CARNET.serif};color:${navy}">${escapeBrandHtml(input.title)}</h1>${emailItineraryRule()}` : ""}
+${input.reference ? `<p style="margin:0 0 16px"><span style="display:inline-block;padding:4px 10px;border:1px dashed ${navy};border-radius:4px;font:bold 12px ${EMAIL_CARNET.sans};letter-spacing:1px;color:${navy}">Réf. ${escapeBrandHtml(input.reference)}</span></p>` : ""}
 ${input.bodyHtml}${cta}
-${input.noteHtml ? `<p style="margin:18px 0 0;font:12px/1.55 Arial,Helvetica,sans-serif;color:${muted}">${input.noteHtml}</p>` : ""}
+${input.noteHtml ? `<p style="margin:18px 0 0;padding-top:12px;border-top:1px dashed ${EMAIL_CARNET.rule};font:12px/1.55 ${EMAIL_CARNET.sans};color:${muted}">${input.noteHtml}</p>` : ""}
 </td></tr>
 <tr><td style="padding:14px 0 0;line-height:0;font-size:0"><img src="${escapeBrandHtml(BRAND.footerImageUrl)}" width="640" alt="${escapeBrandHtml([LEGAL_ENTITY, `RCCM : ${BRAND.rccm}`, `NIU : ${BRAND.niu}`, ...BRAND.cameroon.lines, ...BRAND.canada.lines, BRAND.email, BRAND.website].join(" · "))}" style="display:block;width:100%;height:auto;border:0"></td></tr>
-<tr><td style="padding:4px 28px 12px;font:11px/1.5 Arial,Helvetica,sans-serif;color:${muted};text-align:center">© ${new Date().getFullYear()} ${escapeBrandHtml(BRAND.legalName)}<br>Un message suspect ? <a href="https://${escapeBrandHtml(BRAND.website)}/alerte-arnaque" style="color:${muted};text-decoration:underline">Voir nos seuls canaux officiels</a></td></tr>
+<tr><td style="padding:4px 28px 12px;font:11px/1.5 ${EMAIL_CARNET.sans};color:${muted};text-align:center">© ${new Date().getFullYear()} ${escapeBrandHtml(BRAND.legalName)}<br>Un message suspect ? <a href="https://${escapeBrandHtml(BRAND.website)}/alerte-arnaque" style="color:${muted};text-decoration:underline">Voir nos seuls canaux officiels</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

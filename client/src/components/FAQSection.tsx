@@ -14,21 +14,21 @@ export default function FAQSection() {
     },
     {
       id: 2,
-      question: 'Quelles sont vos garanties en cas de dossier non éligible ?',
+      question: 'Que se passe-t-il si mon profil ne correspond pas aux critères ?',
       answer:
-        'Notre audit préalable identifie les risques en amont pour éviter tout dépôt infructueux. Si votre profil ne correspond pas aux critères consulaires, nous vous le communiquons avant l\'ouverture du dossier, sans frais supplémentaires.',
+        'Notre examen préalable repère les points faibles avant tout dépôt. Si votre profil ne correspond pas aux critères publiés, nous vous le disons avant l\'ouverture du dossier, sans frais supplémentaires. La décision finale appartient toujours à l\'autorité concernée.',
     },
     {
       id: 3,
       question: 'Acceptez-vous les candidats titulaires du passeport camerounais pour l\'Europe ?',
       answer:
-        'Oui, nos procédures (notamment pour la Pologne Type D) sont spécifiquement adaptées aux prérequis consulaires à Yaoundé. Nous avons une expertise reconnue auprès des ambassades et consulats européens pour les ressortissants camerounais.',
+        'Oui, nos procédures (notamment pour la Pologne Type D) sont spécifiquement adaptées aux prérequis consulaires à Yaoundé. Nous préparons régulièrement des dossiers déposés depuis Yaoundé, mais nous n\'avons aucun lien privilégié avec les ambassades : chaque demande est étudiée selon leurs règles.',
     },
     {
       id: 4,
       question: 'Combien de temps faut-il pour obtenir un visa après dépôt ?',
       answer:
-        'Les délais varient selon la destination et le type de visa. En moyenne : Pologne (3-5 mois), Canada (6-12 mois), Luxembourg (3-5 mois), France (4-6 mois). Nous vous communiquons le délai exact lors de l\'ouverture de votre dossier.',
+        'Les délais varient selon la destination, le type de visa et la période de dépôt. Nous vous indiquons le délai publié par l\'autorité concernée au moment de l\'ouverture de votre dossier ; il reste indicatif et peut changer.',
     },
   ];
 
