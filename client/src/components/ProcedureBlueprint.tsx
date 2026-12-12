@@ -154,13 +154,13 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
       </Card>
 
       <Card id="blueprint-journey" className="scroll-mt-24 space-y-5 rounded-3xl border-slate-200 bg-white p-8 shadow-sm">
-        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><ListChecks className="h-5 w-5 text-indigo-700" aria-hidden="true" /> {t.journey}</h3>
-        <ol className="space-y-4" data-testid="blueprint-steps">
+        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><ListChecks className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.journey}</h3>
+        <ol className="itinerary" data-testid="blueprint-steps">
           {blueprint.steps.map((step, index) => (
-            <li key={step.title} className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
-              <div className="flex items-start gap-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white" aria-hidden="true">{index + 1}</span>
-                <div className="min-w-0 space-y-2">
+            <li key={step.title} data-state="todo">
+              <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+              <div>
+                <div className="min-w-0 space-y-2 pt-1">
                   <h4 className="font-bold text-slate-900"><span className="sr-only">{t.stepWord} {index + 1} : </span>{step.title}</h4>
                   <p className="text-sm leading-6 text-slate-700">{step.what}</p>
                   <p className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950"><AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" /><span><strong>{t.watch} : </strong>{step.watch}</span></p>
@@ -173,7 +173,7 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
       </Card>
 
       <Card id="blueprint-documents" className="scroll-mt-24 space-y-4 rounded-3xl border-slate-200 bg-white p-8 shadow-sm">
-        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><FileText className="h-5 w-5 text-purple-700" aria-hidden="true" /> {t.documents}</h3>
+        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><FileText className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.documents}</h3>
         <p className="text-sm text-slate-600">{t.documentsNote}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {blueprint.documents.map((group) => (
@@ -181,7 +181,7 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
               <h4 className="font-bold text-slate-900">{group.group}</h4>
               <ul className="mt-2 space-y-1.5">
                 {group.items.map((item) => (
-                  <li key={item} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />{item}</li>
+                  <li key={item} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0a2b5c]" aria-hidden="true" />{item}</li>
                 ))}
               </ul>
             </div>
@@ -190,7 +190,7 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
       </Card>
 
       <Card id="blueprint-costs" className="scroll-mt-24 space-y-4 rounded-3xl border-slate-200 bg-white p-8 shadow-sm">
-        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Wallet className="h-5 w-5 text-emerald-700" aria-hidden="true" /> {t.costs}</h3>
+        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Wallet className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.costs}</h3>
         <div className="grid gap-4 md:grid-cols-3">
           {blueprint.costs.slice(0, 3).map((family) => (
             <div key={family.title} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
@@ -209,11 +209,11 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card id="blueprint-delays" className="scroll-mt-24 space-y-3 rounded-3xl border-slate-200 bg-white p-8 shadow-sm">
-          <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Hourglass className="h-5 w-5 text-sky-700" aria-hidden="true" /> {t.delays}</h3>
+          <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Hourglass className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.delays}</h3>
           <p className="text-sm text-slate-600">{t.delaysNote}</p>
           <ul className="space-y-1.5">
             {blueprint.delayFactors.map((factor) => (
-              <li key={factor} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" aria-hidden="true" />{factor}</li>
+              <li key={factor} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0a2b5c]" aria-hidden="true" />{factor}</li>
             ))}
           </ul>
         </Card>
@@ -228,21 +228,21 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
       </div>
 
       <Card id="blueprint-after" className="scroll-mt-24 space-y-4 rounded-3xl border-slate-200 bg-white p-8 shadow-sm">
-        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Scale className="h-5 w-5 text-indigo-700" aria-hidden="true" /> {t.after}</h3>
+        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Scale className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.after}</h3>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4"><h4 className="font-bold text-emerald-950">{t.approved}</h4><p className="mt-1 text-sm leading-6 text-emerald-950">{blueprint.afterApproved}</p></div>
           <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4"><h4 className="font-bold text-rose-950">{t.refused}</h4><p className="mt-1 text-sm leading-6 text-rose-950">{blueprint.afterRefused}</p></div>
         </div>
       </Card>
 
-      <Card className="space-y-4 rounded-3xl border-blue-100 bg-gradient-to-br from-white to-blue-50 p-8 shadow-sm">
-        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><ShieldCheck className="h-5 w-5 text-blue-700" aria-hidden="true" /> {t.role}</h3>
+      <Card className="field-note space-y-4 p-8 shadow-sm">
+        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><ShieldCheck className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.role}</h3>
         <div className="grid gap-4 md:grid-cols-2">
           <div><h4 className="font-bold text-slate-900">{t.does}</h4><ul className="mt-2 space-y-1.5">{t.doesList.map((item) => <li key={item} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />{item}</li>)}</ul></div>
           <div><h4 className="font-bold text-slate-900">{t.doesNot}</h4><ul className="mt-2 space-y-1.5">{t.doesNotList.map((item) => <li key={item} className="flex gap-2 text-sm text-slate-700"><span className="mt-0.5 h-4 w-4 shrink-0 text-center font-black text-rose-600" aria-hidden="true">×</span>{item}</li>)}</ul></div>
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <a href={evaluationUrl} data-testid="blueprint-cta" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-black text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">{t.cta}</a>
+          <a href={evaluationUrl} data-testid="blueprint-cta" className="inline-flex min-h-11 items-center rounded-xl bg-[#0a2b5c] px-5 py-2.5 text-sm font-black text-white hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">{t.cta}</a>
           <a href={contactHref} className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">{t.ctaHelp}</a>
           {officialUrl && (
             <a href={officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-blue-800 underline underline-offset-2"><ExternalLink className="h-4 w-4" aria-hidden="true" />{t.official}</a>

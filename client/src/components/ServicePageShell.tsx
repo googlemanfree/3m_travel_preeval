@@ -48,7 +48,7 @@ export function ServicePageShell({
   const shellCopy = SHELL_COPY[lang];
   return (
     <PremiumAtmosphere washVisual={heroVisual ?? null} washOpacity={12}>
-      <main className="min-h-screen text-slate-900">
+      <main className="carnet-rubrics min-h-screen text-slate-900">
         <section className="relative overflow-hidden page-hero-pad border-b border-blue-900/30 px-4 text-white sm:px-6 lg:px-8">
           {heroVisual ? (
             <>
@@ -58,11 +58,12 @@ export function ServicePageShell({
                 className="absolute inset-0"
                 imgClassName="h-full w-full object-cover object-center opacity-90 brightness-105 saturate-110"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/92 via-[#0a3264]/78 to-[#0e5b9f]/55" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/70 via-transparent to-[#061a36]/35" />
+              {/* Voile bleu nuit uni (plus de dégradé vers le bleu vif) : la photo reste lisible, le texte garde son contraste. */}
+              <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/92 via-[#061a36]/78 to-[#061a36]/50" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/70 via-transparent to-[#061a36]/30" />
             </>
           ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(96,165,250,.45),transparent_28%),linear-gradient(125deg,#061a36,#0a3264_55%,#0e5b9f)]" />
+            <div className="absolute inset-0 bg-3m-chart" />
           )}
           <div className="relative z-10 mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.2fr_.8fr] lg:items-end lg:gap-14">
             <div>
@@ -133,6 +134,8 @@ export function ServiceSection({ title, introduction, children, tone = "white" }
       <div className="mx-auto max-w-7xl">
         <PremiumReveal>
           <div className="max-w-3xl">
+            {/* Rubrique numérotée automatiquement (01, 02…) par le compteur CSS du <main> : repère de carnet, décoratif. */}
+            <span className="carnet-rubric-no" aria-hidden="true" />
             <h2 className="premium-section-title text-2xl sm:text-3xl md:text-4xl">{title}</h2>
             {introduction && <p className="premium-section-lead mt-4 text-base sm:text-lg">{introduction}</p>}
           </div>

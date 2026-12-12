@@ -418,7 +418,7 @@ function AuthenticatedSimpleMultiProjectForm() {
             <motion.div className="h-full rounded-full bg-[#0a2b5c]" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: 0.32, ease: "easeOut" }} />
           </div>
           <ol className="mt-4 grid grid-cols-5 gap-1" aria-label="Étapes de l’évaluation">
-            {STEPS.map((step, index) => <li key={step.label} className="text-center"><span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${index < currentStep ? "bg-emerald-700 text-white" : index === currentStep ? "bg-[#0B2A52] text-white ring-4 ring-[#efd38a]/50" : "bg-slate-100 text-slate-500"}`}>{index < currentStep ? <CheckCircle2 className="h-4 w-4" /> : index + 1}</span><span className="mt-1 block text-[10px] font-bold text-slate-600 sm:text-xs">{step.label}</span></li>)}
+            {STEPS.map((step, index) => <li key={step.label} className="text-center"><span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${index < currentStep ? "bg-emerald-700 text-white" : index === currentStep ? "bg-[#0B2A52] text-white ring-4 ring-[#efd38a]/50" : "border border-slate-300 bg-white text-slate-600"} font-[family-name:var(--font-display)] [font-variant-numeric:lining-nums]`}>{index < currentStep ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : index + 1}</span><span className="mt-1 block text-[10px] font-bold text-slate-600 sm:text-xs">{step.label}</span></li>)}
           </ol>
         </div>
 
@@ -427,8 +427,12 @@ function AuthenticatedSimpleMultiProjectForm() {
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden="true" />
             <h3 className="mt-3 text-xl font-black text-emerald-950">Votre évaluation a été transmise</h3>
             {submittedDossierCode ? (
-              <p className="mt-3 inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 font-mono text-sm font-bold text-emerald-950">
-                Réf. {submittedDossierCode}
+              <p className="mt-4">
+                {/* Tampon « enregistrée » : la référence du dossier est posée comme un visa, une fois, sans animation. */}
+                <span className="proof-stamp bg-white" data-testid="evaluation-success-stamp">
+                  <span>Évaluation enregistrée</span>
+                  <span data-stamp-main>Réf. {submittedDossierCode}</span>
+                </span>
               </p>
             ) : null}
             <p className="mt-3 text-sm leading-6 text-emerald-900">
@@ -526,7 +530,7 @@ function AuthenticatedSimpleMultiProjectForm() {
           <form onSubmit={handleSubmit} noValidate>
             <AnimatePresence mode="wait" initial={false}>
               <motion.section key={currentStep} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: "easeOut" }} aria-labelledby={`evaluation-step-${currentStep}`}>
-                <h3 id={`evaluation-step-${currentStep}`} className="mb-1 text-lg font-black text-slate-950">{STEPS[currentStep].label}</h3><p className="mb-5 text-sm text-slate-600">{STEPS[currentStep].description}</p>
+                <p className="section-kicker" data-testid="evaluation-step-kicker"><span data-kicker-no>{String(currentStep + 1).padStart(2, "0")}</span>Étape {currentStep + 1} sur {STEPS.length}</p><h3 id={`evaluation-step-${currentStep}`} className="mb-1 mt-1.5 text-lg font-black text-slate-950">{STEPS[currentStep].label}</h3><p className="mb-5 text-sm text-slate-600">{STEPS[currentStep].description}</p>
                 {currentStep === 0 && <div className="space-y-5">
                   <Field label="Type de projet *"><Select value={formData.projectType} onValueChange={(value) => {
                     const next = value as ProjectType;
