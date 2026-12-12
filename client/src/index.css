@@ -576,6 +576,36 @@
   color: #0f172a !important;
 }
 
+/* Identité 3M (papier ivoire, surfaces blanches pleines) : ces fonds sont écrits en dur, donc sans variante ils restaient clairs en thème sombre
+   sous des textes éclaircis. Le thème sombre pose son propre fond, sa surface de carte et les couleurs de titre. */
+.dark .secondary-page-surface,
+.dark .premium-page-shell,
+.dark .bg-3m-paper {
+  background: var(--background, #071426);
+  color: #e2e8f0;
+}
+.dark .premium-surface {
+  background: #0d1b2e;
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -18px rgba(0, 0, 0, 0.7);
+}
+.dark .premium-section-title { color: #f1f5f9; }
+.dark .premium-section-lead { color: #cbd5e1; }
+.dark .premium-copy { color: #cbd5e1; }
+.dark .section-eyebrow { color: #93c5fd; }
+.dark .text-slate-400 { color: #94a3b8; }
+.dark :is(.text-blue-600, .text-indigo-600, .text-sky-600) { color: #93c5fd; }
+/* Textes 950 (très foncés) posés sur les fonds pâles 50, qui deviennent translucides en thème sombre. */
+.dark :is(.text-emerald-950, .text-green-950, .text-teal-950) { color: #a7f3d0; }
+.dark :is(.text-amber-950, .text-yellow-950, .text-orange-950) { color: #fde68a; }
+.dark :is(.text-red-950, .text-rose-950) { color: #fecaca; }
+/* Couleurs en dur (valeurs arbitraires) et variantes à opacité, que les remplacements par classe ne voient pas. */
+.dark :is([class*="text-[#2563eb]" i], [class*="text-[#1d4ed8]" i]) { color: #93c5fd; }
+.dark [class*="text-[#0f6b46]" i] { color: #86efac; }
+.dark :is([class*="text-indigo-900/"], [class*="text-blue-900/"], [class*="text-violet-900/"]) { color: #c7d2fe; }
+/* Bande de section en blanc translucide : sur le fond sombre elle devenait un gris moyen sous des textes clairs. */
+.dark section[class*="bg-white/"] { background-color: rgba(13, 27, 46, 0.55); }
+
 /* Pastilles pleines (fond clair 300/400, texte foncé 900) : le thème sombre éclaircit les textes 700-900, ce qui les rendait illisibles sur ces fonds. */
 .dark :is(.bg-emerald-300, .bg-emerald-400, .bg-green-300, .bg-green-400, .bg-teal-300, .bg-teal-400):is(.text-emerald-900, .text-green-900, .text-teal-800, .text-teal-900),
 .dark :is(.bg-emerald-300, .bg-emerald-400, .bg-green-300, .bg-green-400, .bg-teal-300, .bg-teal-400) :is(.text-emerald-900, .text-green-900, .text-teal-800, .text-teal-900) {

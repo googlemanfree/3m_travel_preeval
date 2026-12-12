@@ -709,7 +709,7 @@ function PricingSection() {
       color: "bg-[#047857]",
       borderColor: "border-emerald-500/40",
       badgeBg: "bg-emerald-400 text-emerald-900",
-      textAccent: "text-emerald-300",
+      textAccent: "text-emerald-100",
       description: "Sous réserve d’éligibilité écrite, une part des honoraires peut être différée en fin de suivi. Aucun résultat consulaire n’est promis.",
       features: [
         "Critères d’éligibilité validés avant proposition",

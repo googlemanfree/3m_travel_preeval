@@ -22,6 +22,15 @@ const CACHED_IMAGE = "/photos-pays/pays-qatar-1.jpg";
 const REDUCED_PHOTO = "/photos-pays/etudes-irlande-1-480.webp";
 
 let failures = 0;
+// Les fondus d'entrée de la page font passer le texte par des gris intermédiaires : on mesure les contrastes une fois les animations finies.
+const settle = async (page) => {
+  await page.waitForTimeout(500);
+  await page.evaluate(async () => {
+    const finite = () => document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+    await Promise.race([Promise.all(finite().map((a) => a.finished.catch(() => {}))), new Promise((resolve) => setTimeout(resolve, 6000))]);
+  }).catch(() => {});
+  await page.waitForTimeout(300);
+};
 const line = (ok, label, detail = "") => { if (!ok) failures += 1; console.log(`${ok ? "✔" : "✘"} ${label}${detail ? ` — ${detail}` : ""}`); };
 const get = (path, init = {}) => fetch(base + path, { redirect: "manual", headers: { "User-Agent": "3M-post-publish-check" }, ...init });
 const meta = (html, re) => { const m = html.match(re); return m ? m[1].replace(/&amp;/g, "&") : ""; };
@@ -209,7 +218,7 @@ try {
     for (const path of ["/", "/tarifs", "/contact", "/procedures", "/procedures/france-etudes", "/evisa/madagascar", "/canada", "/canada/crs", "/vols", "/blog", "/register", "/en"]) {
       const page = await context.newPage();
       await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
-      await page.waitForTimeout(900);
+      await settle(page);
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
       for (const violation of result.violations.filter((v) => ["serious", "critical"].includes(v.impact))) found.push(`${path} : ${violation.id} ×${violation.nodes.length}`);
       await page.close();
@@ -223,7 +232,7 @@ try {
     for (const path of ["/", "/tarifs", "/contact", "/procedures", "/procedures/france-etudes", "/evisa/madagascar", "/canada", "/canada/crs", "/vols", "/blog", "/register", "/etudes"]) {
       const page = await darkContext.newPage();
       await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
-      await page.waitForTimeout(900);
+      await settle(page);
       const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
       for (const violation of result.violations.filter((v) => ["serious", "critical"].includes(v.impact))) darkFound.push(`${path} : ${violation.id} ×${violation.nodes.length}`);
       await page.close();
@@ -247,7 +256,7 @@ try {
     for (const path of ["/", "/tarifs", "/contact", "/vols", "/faq", "/destinations", "/about", "/procedures"]) {
       const page = await context.newPage();
       await page.goto(`${base}${path}?v=${Date.now()}`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
-      await page.waitForTimeout(900);
+      await settle(page);
       const found = await page.evaluate(() => [...document.querySelectorAll("a, button")].filter((element) => {
         const box = element.getBoundingClientRect();
         if (box.width < 2 || box.height === 0 || box.height >= 23) return false;
