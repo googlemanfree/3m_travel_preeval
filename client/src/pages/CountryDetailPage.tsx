@@ -872,9 +872,11 @@ export default function CountryDetailPage() {
           lockFilter
           collapsedCount={3}
           hideWhenEmpty
+          // Uniquement les preuves de CE pays : aucune lettre IRCC sur une fiche Allemagne ou Australie.
+          countries={[baseCountry?.name ?? country.name]}
           className="rounded-3xl border border-slate-200 bg-white px-4 py-10 shadow-sm"
-          titleFr="Preuves liées à ce type de dossier"
-          titleEn="Proofs related to this kind of file"
+          titleFr={`Résultats vérifiables — ${baseCountry?.name ?? country.name}`}
+          titleEn={`Verifiable results — ${country.name}`}
           leadFr="Extraits anonymisés de dossiers réellement traités — pour situer le niveau d’exigence, sans promesse de résultat."
           leadEn="Redacted excerpts from files actually handled — to illustrate requirements, without promising an outcome."
         />

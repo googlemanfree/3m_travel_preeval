@@ -4,6 +4,7 @@
  * (officialSourceCatalog) : ces listes sont un guide de préparation, à confirmer sur la source officielle avant tout dépôt.
  */
 
+import { SCHENGEN_MEMBERS } from "./schengenMembers";
 import { OFFICIAL_SOURCE_CATALOG } from "./officialSourceCatalog";
 import { resolveProcedureKind, type ProcedureKind } from "./procedureKind";
 
@@ -42,7 +43,6 @@ export const GRID_KIND_LABELS: Record<string, string> = { travail: "Travail", et
 
 const formatFrDate = (iso: string) => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? "" : `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${date.getUTCFullYear()}`; };
 
-const SCHENGEN_MEMBERS = ["allemagne", "autriche", "belgique", "bulgarie", "croatie", "danemark", "espagne", "estonie", "finlande", "france", "grece", "hongrie", "islande", "italie", "lettonie", "liechtenstein", "lituanie", "luxembourg", "malte", "norvege", "pays bas", "pologne", "portugal", "republique tcheque", "roumanie", "slovaquie", "slovenie", "suede", "suisse"];
 
 /** Pièces communes aux visas de l'espace Schengen (famille), complétées par les grilles propres à chaque pays. */
 export const SCHENGEN_FAMILY: Pick<CountryGrid, "byKind"> = {
