@@ -598,7 +598,10 @@ export default function EvaluationSpace() {
       : validatedEvaluationResponse || cProfile.evaluationReviewNote || "Un conseiller vérifie vos éléments et vous contactera si une précision est nécessaire.";
   const reviewDueAt = (latestEvaluation as any)?.reviewDeadline ?? (cProfile as any).dueAt ?? null;
   const reviewDueLabel = reviewDueAt ? new Date(reviewDueAt).toLocaleDateString("fr-FR", { dateStyle: "long" }) : null;
-  const evaluationRequired = !latestEvaluation && cProfile.evaluationDeclarationStatus !== "validated" && (Boolean(workflow?.evaluationRequired) || cProfile.evaluationDeclarationStatus === "not_declared" || cProfile.evaluationDeclarationStatus === "refused");
+  // Dossier ouvert par l'équipe (dossier agence ou 360) : l'agence instruit déjà la procédure et y dépose des pièces.
+  // Les onglets Dossier et Documents ne sont donc jamais fermés par la règle « évaluation d'abord » dans ce cas.
+  const teamOpenedDossier = Boolean((workflow as { teamOpenedDossier?: boolean } | undefined)?.teamOpenedDossier);
+  const evaluationRequired = !latestEvaluation && !teamOpenedDossier && cProfile.evaluationDeclarationStatus !== "validated" && (Boolean(workflow?.evaluationRequired) || cProfile.evaluationDeclarationStatus === "not_declared" || cProfile.evaluationDeclarationStatus === "refused");
   const agreementAfterPaymentRequired = Boolean(workflow?.showAgreementAfterPayment);
   // Projet d’évaluation d’abord — évite un parcours travail quand le candidat a choisi études / visiteurs.
   const journeyVisaType = String(

@@ -18,6 +18,7 @@ import { getDb } from "../db";
 import { buildCandidateSynthesis, candidateViewOf } from "../../shared/candidateSynthesis";
 import { COLUMN_FIELD_KEYS } from "../../shared/dynamicForm/types";
 import { parsePassportIdentity } from "../../shared/passportIdentity";
+import { adminDepositBell } from "../services/candidateDocumentBell";
 import { evaluations, users, applications, profileEvaluations, aiReportHistory, clientDocuments, candidateFiles, candidates, agencyDossiers, agencySettings, bilans, adminActivityLogs, emailDeliveryLogs, advisorAlertThresholds, emailDeliveryIncidents, incidentComments, passportVerificationAudits, cases, caseDocuments, documentRequirements, caseTasks, caseAdminNotes, caseActivityLogs, caseStatusHistory, clientNotifications, candidateMessages, adminAccounts, evaluationEmails, unifiedClientRequests, unifiedClientRequestHistory, evaluationBilanVersions, documentClarificationEvents, documentClarificationRequests, agencyDossierDocuments, agencyDossierHistory, paymentAuditLogs, paymentReceiptApprovals, placementCandidateProfiles, placementProfileSubmissions, placementOrganizations, candidatePlacementConsents } from "../../drizzle/schema";
 // (imports précédemment retirés par erreur lors d'un nettoyage — tables réellement utilisées ci-dessous, restaurées)
 import { sendEmail as sendGenericEmail, SendEmailOptions, OFFICIAL_SENDER_ADDRESS } from "../_core/email";
@@ -4275,7 +4276,16 @@ export const adminRouter = router({
           extractedData: JSON.stringify({ source: "agency_handover_receipt", sourceDocumentId: Number(insertedDocument[0]?.insertId || 0), sourceDocumentName: input.fileName }),
         });
       }
-            if (operationalCase) {
+      // Cloche dans l'espace candidat : sans elle, le client ne savait pas qu'une pièce l'attendait (dépôt en série : seul le dernier fichier prévient).
+      if (input.notify) {
+        const bell = adminDepositBell(input.fileName);
+        try {
+          await db.insert(clientNotifications).values({ candidateId: input.candidateId, caseId: operationalCase?.id ?? null, type: bell.type, title: bell.title, body: bell.body, actionUrl: bell.actionUrl, isRead: false });
+        } catch (bellError) {
+          console.warn("[uploadDocumentForCandidate] cloche candidat non créée :", bellError instanceof Error ? bellError.message : bellError);
+        }
+      }
+      if (operationalCase) {
         await db.insert(caseActivityLogs).values({ caseId: operationalCase.id, actorRole: "admin", actorId: admin.id, actionType: "document_uploaded", entityType: "candidate_file", entityId: String(Number(insertedDocument[0]?.insertId || 0)), description: `Dépôt admin ciblé · ${input.fileName} · type ${input.fileType} · ${input.mimeType} · ${buffer.length} octets · dossier ${operationalCase.caseNumber || input.candidateId}.` });
       }
       return { success: true, url: stored.url, receiptUrl };

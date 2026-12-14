@@ -62,7 +62,7 @@ import { alertStaffOfCandidateMessage } from "../services/candidateMessageEmailA
 // Messages du candidat : 20 par heure et par compte / connexion, 300 au total (chaque message alerte l'administration).
 const candidateMessageGuard = createSubmissionGuard({ perClient: { limit: 20, windowMs: 60 * 60_000 }, perEmail: { limit: 20, windowMs: 60 * 60_000 }, global: { limit: 300, windowMs: 60 * 60_000 } });
 import { getDb } from "../db";
-import { assertEvaluationCompleted } from "../services/evaluationFirstGate";
+import { assertEvaluationCompleted, evaluationFirstGateActive, hasTeamOpenedDossier } from "../services/evaluationFirstGate";
 import { publishCandidateFilesToCase } from "../services/publishCandidateFilesToCase";
 import { publicProcedure, router } from "../_core/trpc";
 import { clientKeyOf, createFixedWindowLimiter } from "../_core/publicRateLimit";
@@ -3519,6 +3519,9 @@ export const candidateRouter = router({
       onlineApplication: activeApp ? { dossierNumber: activeApp.dossierNumber, paymentStatus: activeApp.paymentStatus, paymentValidatedAt: (activeApp as any).paymentValidatedAt ?? null } : null,
     });
     const { resolveClientDocumentUrl } = await import("../services/resolveClientDocumentUrl");
+    const teamOpenedDossier = agencyDossierRows.length > 0
+      || (evaluationFirstGateActive({ declarationStatus: candidate.evaluationDeclarationStatus, hasEvaluation: evalRows.length > 0 })
+        && await hasTeamOpenedDossier(db, { id: candidate.id, email: candidate.email }).catch(() => false));
     const synchronizedAgencyDocuments = await Promise.all(agencyDocRows.map(async (document) => ({
       ...document,
       documentUrl: await resolveClientDocumentUrl(document.documentUrl),
@@ -3696,7 +3699,10 @@ export const candidateRouter = router({
             && !activeApp.secondAgreementSigned)
           || (agencySecondProtocol && !agencySecondProtocol.signed)
         ),
-        evaluationRequired: candidate.evaluationDeclarationStatus === "not_declared" || candidate.evaluationDeclarationStatus === "refused",
+        // Dossier ouvert par l'équipe (agence ou 360) : les onglets Dossier et Documents restent ouverts,
+        // sinon les pièces déposées par l'agence sont invisibles pour le client.
+        evaluationRequired: evaluationFirstGateActive({ declarationStatus: candidate.evaluationDeclarationStatus, hasEvaluation: evalRows.length > 0, teamOpenedDossier }),
+        teamOpenedDossier,
         requestedService: activeApp
           ? {
               destination: activeApp.destination || candidate.destination || null,

@@ -28,6 +28,16 @@ export function paymentReceiptSentBell(dossierNumber: string, resend: boolean): 
   };
 }
 
+/** Pièce déposée par l'équipe directement dans le compte du candidat (dépôt admin ciblé, remise en agence). */
+export function adminDepositBell(fileName: string): CandidateDocumentBell {
+  return {
+    type: "admin_document_shared",
+    title: "Un document a été ajouté à votre dossier",
+    body: `L’équipe 3M a déposé « ${fileName.slice(0, 160)} » dans votre espace. Retrouvez-le dans Documents, rubrique « Mes fichiers ».`,
+    actionUrl: "/mon-espace?section=documents",
+  };
+}
+
 export async function notifyCandidateBellByEmail(db: any, input: { email: string; caseId?: number | null; bell: CandidateDocumentBell }): Promise<boolean> {
   const email = input.email.trim();
   if (!email) return false;
