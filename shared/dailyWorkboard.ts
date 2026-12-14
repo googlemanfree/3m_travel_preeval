@@ -5,7 +5,9 @@
  * Rien n'est inventé : chaque ligne vient d'un signal déjà calculé ailleurs.
  *  - « Bloqué » : alerte de relance (pièces manquantes ou réponse d'université en attente, shared/followUpAlerts) ;
  *  - « En retard » / « Échéance » : délai indicatif de l'étape dépassé ou atteint (shared/processingDelay, repères internes) ;
- *  - « Sans responsable » : nouveau dossier ouvert qu'aucun conseiller n'a encore pris (shared/advisorWorkload).
+ *  - « Sans responsable » : nouveau dossier ouvert qu'aucun conseiller n'a encore pris (shared/advisorWorkload) ;
+ *  - « Client en attente » : le client a agi dans son espace et attend l'équipe (message sans réponse, pièce déposée à vérifier,
+ *    précision demandée sur une pièce). Sens client → équipe, ajouté le 2026-12-14 : ces gestes ne faisaient remonter aucun dossier.
  * Un dossier sans aucun de ces signaux n'est pas « à traiter aujourd'hui » et n'apparaît pas.
  *
  * Le regroupement pays × procédure réutilise la lecture de la liste (shared/dossierClassification) : mêmes pays, mêmes types.
@@ -18,11 +20,12 @@ import { FOLLOW_UP_KIND_LABELS, type FollowUpKind } from "./followUpAlerts";
 import { processingDelay } from "./processingDelay";
 import type { ProcedureKind } from "./procedureKind";
 
-export const WORKBOARD_REASONS = ["blocked", "late", "due", "unassigned"] as const;
+export const WORKBOARD_REASONS = ["blocked", "client", "late", "due", "unassigned"] as const;
 export type WorkboardReason = (typeof WORKBOARD_REASONS)[number];
 
 export const WORKBOARD_REASON_LABELS: Record<WorkboardReason, string> = {
   blocked: "Bloqué",
+  client: "Client en attente",
   late: "En retard",
   due: "Échéance aujourd’hui ou demain",
   unassigned: "Nouveau, sans responsable",
@@ -50,7 +53,41 @@ export type WorkboardDossierInput = {
   createdAt?: DateLike;
   /** Prochaine action de la liste (shared/candidateListMeta.nextActionFor), reprise telle quelle. */
   nextActionLabel?: string | null;
+  /** E-mail du dossier : relie les gestes du client (compte de l'espace client) au dossier. Comparé sans casse ni espaces. */
+  email?: string | null;
 };
+
+/** Ce que le client a fait dans son espace et qui attend l'équipe (par e-mail de compte, en minuscules). */
+export type WorkboardClientSignal = {
+  email: string;
+  /** Dernier message du fil écrit par le client, sans réponse du conseiller depuis. */
+  unansweredSince?: DateLike;
+  /** Pièces déposées par le client, pas encore vérifiées ni refusées. */
+  pendingFiles?: number;
+  /** Demandes de précision sur une pièce encore ouvertes. */
+  pendingClarifications?: number;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Phrase courte du signal client (« Message sans réponse depuis 2 j · 3 pièces à vérifier »), ou null s'il n'y a rien. */
+export function describeClientSignal(signal: WorkboardClientSignal | undefined, now: Date): { detail: string; daysWaiting: number } | null {
+  if (!signal) return null;
+  const parts: string[] = [];
+  let daysWaiting = 0;
+  const since = signal.unansweredSince ? new Date(signal.unansweredSince) : null;
+  if (since && !Number.isNaN(since.getTime())) {
+    daysWaiting = Math.max(0, Math.floor((now.getTime() - since.getTime()) / DAY_MS));
+    parts.push(daysWaiting === 0 ? "Message du client sans réponse (aujourd’hui)" : `Message du client sans réponse depuis ${daysWaiting} j`);
+  }
+  const files = Math.max(0, Math.trunc(signal.pendingFiles ?? 0));
+  if (files) parts.push(files === 1 ? "1 pièce déposée à vérifier" : `${files} pièces déposées à vérifier`);
+  const clarifications = Math.max(0, Math.trunc(signal.pendingClarifications ?? 0));
+  if (clarifications) parts.push(clarifications === 1 ? "1 précision demandée sur une pièce" : `${clarifications} précisions demandées sur des pièces`);
+  return parts.length ? { detail: parts.join(" · "), daysWaiting } : null;
+}
+
+export const normalizeWorkboardEmail = (value: string | null | undefined) => String(value ?? "").trim().toLowerCase();
 
 /** Alerte de relance déjà calculée (shared/followUpAlerts) : seuls les champs utiles au tableau. */
 export type WorkboardBlockInput = {
@@ -98,7 +135,7 @@ export type Workboard = {
   totals: Record<WorkboardReason, number> & { items: number };
 };
 
-const zeroCounts = (): Record<WorkboardReason, number> => ({ blocked: 0, late: 0, due: 0, unassigned: 0 });
+const zeroCounts = (): Record<WorkboardReason, number> => ({ blocked: 0, client: 0, late: 0, due: 0, unassigned: 0 });
 const rank = (reason: WorkboardReason) => WORKBOARD_REASONS.indexOf(reason);
 
 function countryLabelOf(destination: string | null | undefined): string {
@@ -115,8 +152,13 @@ export function inWorkboardScope(assignedTo: string | null | undefined, scope: W
   return Boolean(self) && owner === self;
 }
 
-export function buildDailyWorkboard(input: { now: Date; dossiers: WorkboardDossierInput[]; blocks: WorkboardBlockInput[]; scope?: WorkboardScope; me?: string | null }): Workboard {
+export function buildDailyWorkboard(input: { now: Date; dossiers: WorkboardDossierInput[]; blocks: WorkboardBlockInput[]; clientSignals?: WorkboardClientSignal[]; scope?: WorkboardScope; me?: string | null }): Workboard {
   const scope = input.scope ?? "all";
+  const signalsByEmail = new Map<string, WorkboardClientSignal>();
+  for (const signal of input.clientSignals ?? []) {
+    const email = normalizeWorkboardEmail(signal.email);
+    if (email) signalsByEmail.set(email, signal);
+  }
   const blocksByRef = new Map<string, WorkboardBlockInput[]>();
   for (const block of input.blocks) blocksByRef.set(block.ref, [...(blocksByRef.get(block.ref) ?? []), block]);
   const items: WorkboardItem[] = [];
@@ -138,6 +180,12 @@ export function buildDailyWorkboard(input: { now: Date; dossiers: WorkboardDossi
         details.push(`${FOLLOW_UP_KIND_LABELS[block.kind]} depuis ${block.idleDays} j`);
         daysIdle = Math.max(daysIdle, block.idleDays);
       }
+    }
+    const clientSignal = describeClientSignal(dossier.email ? signalsByEmail.get(normalizeWorkboardEmail(dossier.email)) : undefined, input.now);
+    if (clientSignal) {
+      reasons.push("client");
+      details.push(clientSignal.detail);
+      daysIdle = Math.max(daysIdle, clientSignal.daysWaiting);
     }
     const delay = processingDelay({ stage: dossier.stage, source: dossier.source, lastMovementAt: dossier.lastMovementAt ?? dossier.createdAt, now: input.now });
     daysIdle = Math.max(daysIdle, delay.daysIn);
@@ -182,7 +230,7 @@ export function buildDailyWorkboard(input: { now: Date; dossiers: WorkboardDossi
     group.items.sort((a, b) => rank(a.reasons[0]) - rank(b.reasons[0]) || b.daysIdle - a.daysIdle || a.fullName.localeCompare(b.fullName, "fr"));
   }
   sortedGroups.sort((a, b) =>
-    b.counts.blocked - a.counts.blocked || b.counts.late - a.counts.late || b.counts.due - a.counts.due || b.items.length - a.items.length
+    b.counts.blocked - a.counts.blocked || b.counts.client - a.counts.client || b.counts.late - a.counts.late || b.counts.due - a.counts.due || b.items.length - a.items.length
     || (a.countryKey === "non-precisee" ? 1 : 0) - (b.countryKey === "non-precisee" ? 1 : 0)
     || a.countryLabel.localeCompare(b.countryLabel, "fr") || PROCEDURE_KINDS.indexOf(a.procedureKind) - PROCEDURE_KINDS.indexOf(b.procedureKind));
   return { groups: sortedGroups, totals };

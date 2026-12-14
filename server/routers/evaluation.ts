@@ -13,6 +13,7 @@ import { buildAiGuidance, collectDeclaredResponses, CRS_REQUIRED_MESSAGE, missin
 import { loadFormOverrides } from "../services/formOverrides";
 import { EVALUATION_SUBMISSION_LIMITS, createSubmissionGuard } from "../_core/publicRateLimit";
 import { notifyOwner } from "../_core/notification";
+import { notifyAdmins } from "./adminNotifications";
 import { generateDossierCode } from "../utils/generateDossierCode";
 import { sendEvaluationReceptionEmail } from "../emailService";
 import { extractCVFieldsForForm, extractCVFieldsFromImage, extractCVFieldsWithStatus, extractTextFromPDF, getPdfPageCount } from "../aiEvaluationService";
@@ -390,6 +391,7 @@ export const evaluationRouter = router({
       } catch (notifErr) {
         console.warn("[MultiProjectEvaluation] Notification failed:", notifErr);
       }
+      await notifyAdmins({ type: "new_evaluation", title: `Nouvelle évaluation multi-projets : ${input.fullName}`.slice(0, 255), message: `${dossierCode} — ${projectTypeLabels[input.projectType]}${input.destinationCountry ? `, ${input.destinationCountry}` : ""}. À relire dans Évaluations.`, relatedId: `evaluation-${evaluationId}`, targetAdminType: "evaluation" });
 
       const emailSent = await sendEvaluationReceptionEmail({
         to: input.email,
@@ -631,6 +633,8 @@ export const evaluationRouter = router({
       } catch (notifErr) {
         console.warn("[Evaluation] Notification failed:", notifErr);
       }
+      // Cloche de l'équipe Évaluation (la notification ci-dessus ne va qu'au propriétaire du site).
+      await notifyAdmins({ type: "new_evaluation", title: `Nouvelle pré-évaluation : ${input.fullName}`.slice(0, 255), message: `${dossierCode} — ${visaLabels[input.visaType] || input.visaType}${input.destinationCountry ? `, ${input.destinationCountry}` : ""}${cvFileName ? " (CV joint)" : ""}. À relire dans Évaluations.`, relatedId: `evaluation-${evaluationId}`, targetAdminType: "evaluation" });
       })();
 
       const receptionEmailTask = (async () => {
