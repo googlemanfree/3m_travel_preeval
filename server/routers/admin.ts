@@ -99,6 +99,7 @@ import { procedureChecklistProgress } from "../../drizzle/caseTrackingSchema";
 
 import { loadCvToProcessEmails } from "../services/candidateListQuery";
 import { messageContentError } from "../../shared/messageContent";
+import { agencyDossierCandidateJoin, agencyEmailMatches, candidateEmailMatches, normalizeAgencyEmail } from "../services/agencyDossierEmail";
 
 /**
  * Colonnes réellement utilisées par la liste principale du tableau de bord. Avant, `select()` rapatriait les 70 colonnes et plus de chaque dossier
@@ -485,7 +486,7 @@ export async function ensureOperationalCase(db: any, reference: { source: "onlin
 
   const [dossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1);
   if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier agence introuvable." });
-  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, dossier.email)).limit(1);
+  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(sql`LOWER(TRIM(${candidates.email})) = ${normalizeAgencyEmail(dossier.email)}`, isNull(candidates.deletedAt))).limit(1);
   const caseNumber = agencyDossierReference(dossier.id);
   await db.insert(cases).values({
     caseNumber,
@@ -3100,7 +3101,8 @@ export const adminRouter = router({
 
         const result = await db.insert(agencyDossiers).values({
           fullName: input.fullName,
-          email: input.email,
+          // Même forme que le compte client (minuscules, sans espaces) : sinon le client ne retrouve pas son dossier.
+          email: normalizeAgencyEmail(input.email),
           phone: input.whatsapp,
           destination: procedure.destination,
           visaType: procedure.visaType,
@@ -3734,7 +3736,7 @@ export const adminRouter = router({
             evaluationReviewedBy?: string | null;
           } | null = null;
           if (dossier.email) {
-            const [row] = await db.select(candidateDetailsSelect).from(candidates).where(eq(candidates.email, dossier.email)).limit(1);
+            const [row] = await db.select(candidateDetailsSelect).from(candidates).where(candidateEmailMatches(dossier.email)).limit(1);
             candRec = row ?? null;
             avatarUrl = candRec?.avatarUrl || null;
           }
@@ -4556,7 +4558,7 @@ export const adminRouter = router({
         await db.transaction(async (tx) => {
           await tx.update(candidates).set({ email: input.recipientEmail }).where(eq(candidates.email, log.recipientEmail));
           await tx.update(applications).set({ email: input.recipientEmail }).where(eq(applications.email, log.recipientEmail));
-          await tx.update(agencyDossiers).set({ email: input.recipientEmail }).where(eq(agencyDossiers.email, log.recipientEmail));
+          await tx.update(agencyDossiers).set({ email: input.recipientEmail }).where(agencyEmailMatches(log.recipientEmail));
           await tx.update(emailDeliveryLogs).set({ recipientEmail: input.recipientEmail }).where(eq(emailDeliveryLogs.id, input.logId));
           await tx.insert(adminActivityLogs).values({
             adminEmail: admin.email,
@@ -5863,7 +5865,7 @@ export const adminRouter = router({
       const source = sourceRecord as any;
       const candidateId = reference.source === "online"
         ? source.candidateId
-        : (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, source.email)).limit(1))[0]?.id ?? null;
+        : (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(source.email)).limit(1))[0]?.id ?? null;
       if (!candidateId) throw new TRPCError({ code: "NOT_FOUND", message: "Compte candidat introuvable pour cette étape." });
       const destination = source.destination || "autre";
       const [linkedEvaluation] = await db
@@ -6368,7 +6370,7 @@ export const adminRouter = router({
 
       const candidateId = reference.source === "online"
         ? (sourceRecord as typeof applications.$inferSelect).candidateId
-        : (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0]?.id ?? null;
+        : (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0]?.id ?? null;
       let notificationCreated = false;
       if (candidateId && (previousWorkflowStatus !== input.workflowStatus || Boolean(input.comment))) {
         await db.insert(clientNotifications).values({
@@ -6536,7 +6538,7 @@ export const adminRouter = router({
         ? (await db.select({ email: applications.email, fullName: applications.fullName, dossierNumber: applications.dossierNumber }).from(applications).where(eq(applications.id, reference.id)).limit(1))[0]
         : (await db.select({ email: agencyDossiers.email, fullName: agencyDossiers.fullName, dossierNumber: agencyDossiers.id }).from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
       if (!sourceRecord?.email) throw new TRPCError({ code: "NOT_FOUND", message: "Adresse e-mail du candidat introuvable." });
-      const candidateRecord = (await db.select({ id: candidates.id, email: candidates.email }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0];
+      const candidateRecord = (await db.select({ id: candidates.id, email: candidates.email }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0];
       if (!candidateRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Compte candidat introuvable pour cette demande." });
       const documentLabel = input.documentLabel.replace(/\s+/g, " ").trim();
       const requestMessage = (input.details?.replace(/\s+/g, " ").trim() || `Merci de déposer la pièce « ${documentLabel} » dans votre espace candidat.`).slice(0, 1_500);
@@ -6582,7 +6584,7 @@ export const adminRouter = router({
       if (!missing.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Aucune pièce manquante à relancer pour ce dossier." });
       const record = reference.source === "online"
         ? (await db.select({ fullName: applications.fullName, email: applications.email, dossierNumber: applications.dossierNumber, candidateId: applications.candidateId }).from(applications).where(eq(applications.id, reference.id)).limit(1))[0]
-        : (await db.select({ fullName: agencyDossiers.fullName, email: agencyDossiers.email, dossierNumber: agencyDossiers.id, candidateId: candidates.id }).from(agencyDossiers).leftJoin(candidates, eq(candidates.email, agencyDossiers.email)).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
+        : (await db.select({ fullName: agencyDossiers.fullName, email: agencyDossiers.email, dossierNumber: agencyDossiers.id, candidateId: candidates.id }).from(agencyDossiers).leftJoin(candidates, agencyDossierCandidateJoin).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
       if (!record?.email) throw new TRPCError({ code: "NOT_FOUND", message: "Adresse e-mail du candidat introuvable." });
       const documentList = missing.map((item) => `<li><strong>${esc(item.documentType)}</strong>${item.adminComment ? ` — ${esc(item.adminComment)}` : ""}</li>`).join("");
       await sendGenericEmail({ to: record.email, subject: `Documents à compléter — Dossier ${String(record.dossierNumber)}`, html: `<p>Bonjour ${esc(record.fullName)},</p><p>Votre dossier nécessite encore les pièces suivantes :</p><ul>${documentList}</ul><p>Connectez-vous à votre espace 3M TRAVEL AGENCY pour déposer les documents ou répondre à votre conseiller.</p>` });
@@ -6609,7 +6611,7 @@ export const adminRouter = router({
         ? (await db.select({ email: applications.email }).from(applications).where(eq(applications.id, reference.id)).limit(1))[0]
         : (await db.select({ email: agencyDossiers.email }).from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
       const candidateRecord = sourceRecord?.email
-        ? (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0]
+        ? (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0]
         : null;
       if (!candidateRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Candidat introuvable pour cette clarification." });
       const clarification = (await db.select().from(documentClarificationRequests).where(and(
@@ -6685,7 +6687,7 @@ export const adminRouter = router({
       const evisaSnapshotJson = input.evisaSnapshots?.length
         ? createEvisaCommunicationSnapshot(input.evisaSnapshots, messageBody, admin.id)
         : null;
-      const candidateRecord = (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0];
+      const candidateRecord = (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0];
       const clarification = input.clarificationRequestId
         ? (await db.select().from(documentClarificationRequests).where(and(eq(documentClarificationRequests.id, input.clarificationRequestId), eq(documentClarificationRequests.status, "pending"))).limit(1))[0]
         : null;

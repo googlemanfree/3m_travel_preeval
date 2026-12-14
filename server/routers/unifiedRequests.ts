@@ -51,6 +51,7 @@ import { buildEvaluationReminderEmailHtml, buildEvaluationReminderEmailSubject, 
 import { resolveEvaluationProjectKind } from "../../shared/evaluationVisaCv";
 import { EVALUATION_KIND_LABELS } from "../../shared/evaluationBilanTemplates";
 import { maybeSendJustificatifsAfterBilan } from "../services/autoJustificatifsAfterBilan";
+import { agencyEmailMatches, candidateEmailMatches } from "../services/agencyDossierEmail";
 
 /** Bilans en cours d'envoi : un double clic ou une requête rejouée ne peut jamais envoyer deux e-mails pour le même dossier. */
 const evaluationSendsInProgress = new Set<number>();
@@ -228,7 +229,7 @@ export async function resolveEvaluationApplication(db: NonNullable<Awaited<Retur
       ))
       .orderBy(desc(agencyDossierDocuments.createdAt))
       .limit(1);
-    const [agencyCandidate] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, agencyDossier.email)).limit(1);
+    const [agencyCandidate] = await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(agencyDossier.email)).limit(1);
     const [candidateCvFile] = agencyCandidate
       ? await db.select({ fileUrl: candidateFiles.fileUrl, fileName: candidateFiles.fileName, status: candidateFiles.status }).from(candidateFiles).where(and(eq(candidateFiles.candidateId, agencyCandidate.id), eq(candidateFiles.fileType, "cv"), inArray(candidateFiles.status, ["uploaded", "verified"]))).orderBy(desc(candidateFiles.uploadedAt)).limit(1)
       : [undefined];
@@ -704,7 +705,7 @@ initializeEvaluationDelivery: publicProcedure
       if (input.sourceType === "agency") {
         const [agencyDossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, input.candidateId)).limit(1);
         if (!agencyDossier) throw new TRPCError({ code: "NOT_FOUND", message: "Pré-dossier agence introuvable." });
-        const [linkedCandidate] = await db.select().from(candidates).where(eq(candidates.email, agencyDossier.email)).limit(1);
+        const [linkedCandidate] = await db.select().from(candidates).where(candidateEmailMatches(agencyDossier.email)).limit(1);
         const agencyApplication = await resolveEvaluationApplication(db, agencyDossier.id, "agency");
         if (!agencyApplication) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier d’évaluation agence introuvable." });
         return { success: true, created: false, candidateId: linkedCandidate?.id ?? null, application: serializeEvaluationDeliveryApplication(agencyApplication), message: "Dossier d’évaluation agence résolu." };
@@ -713,7 +714,7 @@ initializeEvaluationDelivery: publicProcedure
       if (!candidate) throw new TRPCError({ code: "NOT_FOUND", message: "Compte candidat introuvable." });
 
       const [linkedAgencyDossier] = await db.select({ id: agencyDossiers.id }).from(agencyDossiers)
-        .where(and(isNull(agencyDossiers.deletedAt), eq(agencyDossiers.email, candidate.email)))
+        .where(and(isNull(agencyDossiers.deletedAt), agencyEmailMatches(candidate.email)))
         .orderBy(desc(agencyDossiers.createdAt)).limit(1);
       if (linkedAgencyDossier) {
         const agencyApplication = await resolveEvaluationApplication(db, linkedAgencyDossier.id, "agency");
