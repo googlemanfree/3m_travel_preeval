@@ -24,6 +24,7 @@ import {
   savedDestinationComparisons,
 } from "../../drizzle/schema";
 import type { getDb } from "../db";
+import { agencyEmailMatches } from "./agencyDossierEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -65,7 +66,7 @@ export async function assessAccountPurge(db: Db, candidateId: number, typedEmail
     return { ok: false, code: "email_mismatch", message: "L'adresse e-mail saisie ne correspond pas à celle du compte." };
   }
   const [paidOnline] = await db.select({ id: applications.id }).from(applications).where(and(eq(applications.email, account.email), eq(applications.paymentStatus, "SUCCESS"))).limit(1);
-  const [paidAgency] = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(and(eq(agencyDossiers.email, account.email), eq(agencyDossiers.initialPaymentStatus, "paid"), isNull(agencyDossiers.deletedAt))).limit(1);
+  const [paidAgency] = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(and(agencyEmailMatches(account.email), eq(agencyDossiers.initialPaymentStatus, "paid"), isNull(agencyDossiers.deletedAt))).limit(1);
   const [receipt] = await db.select({ id: paymentReceiptApprovals.id }).from(paymentReceiptApprovals).where(eq(paymentReceiptApprovals.candidateEmail, account.email)).limit(1);
   if (paidOnline || paidAgency || receipt) {
     return { ok: false, code: "paid_records", message: "Ce compte a un paiement validé : les pièces comptables sont conservées, le compte reste dans la corbeille." };

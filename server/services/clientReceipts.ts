@@ -18,6 +18,7 @@ import { balanceDueSentence, doualaToday } from "../../shared/balanceDue";
 import { loadDossier } from "./paymentPackage";
 import { generatePaymentStatementPdf } from "./paymentStatement";
 import { assignReceiptNumber, findReceiptNumbers } from "./receiptNumbers";
+import { agencyEmailMatches } from "./agencyDossierEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type ClientIdentity = { id: number; email: string };
@@ -37,7 +38,7 @@ function parseDossierId(value: string): ReceiptRef | null {
 /** Dossiers du client (en ligne rattachés à son compte, dossiers d'agence à son adresse e-mail). */
 async function clientRefs(db: Db, client: ClientIdentity): Promise<ReceiptRef[]> {
   const online = await db.select({ id: applications.id }).from(applications).where(and(eq(applications.candidateId, client.id), isNull(applications.deletedAt))).limit(20);
-  const agency = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(and(eq(agencyDossiers.email, client.email), isNull(agencyDossiers.deletedAt))).limit(20);
+  const agency = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(and(agencyEmailMatches(client.email), isNull(agencyDossiers.deletedAt))).limit(20);
   return [...online.map((row) => ({ source: "online" as const, id: row.id })), ...agency.map((row) => ({ source: "agency" as const, id: row.id }))];
 }
 

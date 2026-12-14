@@ -74,7 +74,7 @@ describe("Centre documentaire par dossier", () => {
   it("fusionne les documents agence dans l’espace client sans élargir la source de rattachement", () => {
     const candidateSource = readProjectFile("server/routers/candidate.ts");
     const clientPage = readProjectFile("client/src/pages/EvaluationSpace.tsx");
-    expect(candidateSource).toContain("where(eq(agencyDossiers.email, ctx.candidate.email))");
+    expect(candidateSource).toContain("where(agencyEmailMatches(ctx.candidate.email))");
     expect(candidateSource).toContain("where(eq(agencyDossierDocuments.dossierId, agencyDossier[0].id))");
     expect(candidateSource).toContain("agencyDocuments");
     expect(clientPage).toContain("candidateFiles, agencyDocuments, stats } = dashboardData");
