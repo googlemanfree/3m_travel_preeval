@@ -3,7 +3,8 @@
  * pays + procédure immédiatement à l’activation / import.
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { normalizeAgencyEmail } from "./agencyDossierEmail";
 import { agencyDossiers, applications, candidates } from "../../drizzle/schema";
 import { latestProgramContext } from "./evaluationProgramContext";
 import { caseActivityLogs, cases, documentRequirements } from "../../drizzle/caseTrackingSchema";
@@ -22,7 +23,7 @@ async function ensureAgencyOperationalCase(
 
   const [dossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, agencyDossierId)).limit(1);
   if (!dossier) throw new Error(`Dossier agence #${agencyDossierId} introuvable pour seed checklist.`);
-  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, dossier.email)).limit(1);
+  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(sql`LOWER(TRIM(${candidates.email})) = ${normalizeAgencyEmail(dossier.email)}`, isNull(candidates.deletedAt))).limit(1);
   const caseNumber = agencyDossierReference(agencyDossierId);
   await db.insert(cases).values({
     caseNumber,

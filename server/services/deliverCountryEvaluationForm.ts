@@ -21,6 +21,7 @@ import type { getDb } from "../db";
 import { storagePut } from "../storage";
 import { generateCountryEvaluationFormPdf } from "./generateCountryEvaluationFormPdf";
 import { loadBrandLogo } from "../utils/brandLogo";
+import { agencyEmailMatches } from "./agencyDossierEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -131,7 +132,7 @@ async function resolveAgencyDossierId(db: Db, email: string, explicit?: number |
   const [row] = await db
     .select({ id: agencyDossiers.id })
     .from(agencyDossiers)
-    .where(eq(agencyDossiers.email, email))
+    .where(agencyEmailMatches(email))
     .orderBy(desc(agencyDossiers.createdAt))
     .limit(1);
   return row?.id ?? null;

@@ -28,6 +28,7 @@ import { countRelancesLast7Days, logRelance, readRelancePrefs, readRelanceSettin
 import { decideRelanceChannels } from "../../shared/autoRelance";
 import { toE164WhatsApp } from "../../shared/whatsappPhone";
 import { isWhatsAppConfigured } from "../whatsappService";
+import { agencyEmailMatches } from "../services/agencyDossierEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -70,7 +71,7 @@ export async function assessCandidate(db: Db, candidate: typeof candidates.$infe
   const email = candidate.email.trim().toLowerCase();
   const [optOut] = await db.select({ id: agencySettings.id }).from(agencySettings).where(eq(agencySettings.settingKey, reminderOptOutKey(email))).limit(1);
   const files = await db.select({ fileType: candidateFiles.fileType, fileName: candidateFiles.fileName, status: candidateFiles.status, uploadedAt: candidateFiles.uploadedAt }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidate.id));
-  const agencyRows = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(eq(agencyDossiers.email, candidate.email)).limit(5);
+  const agencyRows = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(agencyEmailMatches(candidate.email)).limit(5);
   const agencyDocs = agencyRows.length ? await db.select({ documentType: agencyDossierDocuments.documentType, documentName: agencyDossierDocuments.documentName, verificationStatus: agencyDossierDocuments.verificationStatus, createdAt: agencyDossierDocuments.createdAt }).from(agencyDossierDocuments).where(inArray(agencyDossierDocuments.dossierId, agencyRows.map((row) => row.id))) : [];
   const clientDocs = await db.select({ documentType: clientDocuments.documentType, documentName: clientDocuments.documentName, verificationStatus: clientDocuments.verificationStatus, uploadedAt: clientDocuments.uploadedAt }).from(clientDocuments).where(eq(clientDocuments.candidateEmail, candidate.email));
   const [evaluation] = await db.select({ projectType: evaluations.projectType, projectDetailsJson: evaluations.projectDetailsJson }).from(evaluations).where(eq(evaluations.email, candidate.email)).orderBy(desc(evaluations.createdAt)).limit(1);

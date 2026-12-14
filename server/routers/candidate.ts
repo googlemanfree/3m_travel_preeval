@@ -80,6 +80,7 @@ import { duplicateConflictMessage, findPotentialDuplicates, normalizeDuplicateEm
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts } from "../loginAttemptsService";
 import { portraitVerificationTokenSchema, storedUploadUrlSchema } from "../../shared/storedFileUrl";
 import { messageContentError } from "../../shared/messageContent";
+import { agencyEmailMatches } from "../services/agencyDossierEmail";
 
 // ─── JWT helpers ─────────────────────────────────────────────────────────────
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -319,7 +320,7 @@ async function resolveCandidateProcedureContext(db: any, candidate: Candidate): 
     };
   }
   const [agencyDossier] = await db.select().from(agencyDossiers)
-    .where(eq(agencyDossiers.email, candidate.email))
+    .where(agencyEmailMatches(candidate.email))
     .orderBy(desc(agencyDossiers.createdAt))
     .limit(1);
   if (!agencyDossier) return null;
@@ -1166,7 +1167,7 @@ export const candidateRouter = router({
       await db.update(candidates).set({ email: updatedRequest.newEmail, emailVerified: true }).where(eq(candidates.id, updatedRequest.candidateId));
       await db.update(applications).set({ email: updatedRequest.newEmail }).where(eq(applications.candidateId, updatedRequest.candidateId));
       await db.update(evaluations).set({ email: updatedRequest.newEmail }).where(eq(evaluations.candidateId, updatedRequest.candidateId));
-      await db.update(agencyDossiers).set({ email: updatedRequest.newEmail }).where(eq(agencyDossiers.email, updatedRequest.currentEmail));
+      await db.update(agencyDossiers).set({ email: updatedRequest.newEmail }).where(agencyEmailMatches(updatedRequest.currentEmail));
       await db.update(candidateEmailChangeRequests)
         .set({ status: "confirmed" })
         .where(eq(candidateEmailChangeRequests.id, updatedRequest.id));
@@ -2766,7 +2767,7 @@ export const candidateRouter = router({
         if (!agencyRef) throw new TRPCError({ code: "NOT_FOUND", message: "Ce dossier ne vous est pas rattaché." });
         const [agency] = await db.select({ id: agencyDossiers.id })
           .from(agencyDossiers)
-          .where(and(eq(agencyDossiers.id, Number(agencyRef[1])), eq(agencyDossiers.email, ctx.candidate.email)))
+          .where(and(eq(agencyDossiers.id, Number(agencyRef[1])), agencyEmailMatches(ctx.candidate.email)))
           .limit(1);
         if (!agency) throw new TRPCError({ code: "NOT_FOUND", message: "Ce dossier ne vous est pas rattaché." });
       }
@@ -2830,7 +2831,7 @@ export const candidateRouter = router({
     const agencyDossiersForCandidate = await db
       .select()
       .from(agencyDossiers)
-      .where(eq(agencyDossiers.email, ctx.candidate.email))
+      .where(agencyEmailMatches(ctx.candidate.email))
       .orderBy(desc(agencyDossiers.createdAt));
     const historicalAgencyDossier = (ctx.candidate.activeDossierNumber?.startsWith("3M-AGN-")
       ? agencyDossiersForCandidate.find((row) => `3M-AGN-${row.id.toString().padStart(4, "0")}` === ctx.candidate.activeDossierNumber)
@@ -2921,7 +2922,7 @@ export const candidateRouter = router({
     const agencyDossier = await db
       .select({ id: agencyDossiers.id })
       .from(agencyDossiers)
-      .where(eq(agencyDossiers.email, ctx.candidate.email))
+      .where(agencyEmailMatches(ctx.candidate.email))
       .orderBy(desc(agencyDossiers.createdAt))
       .limit(1);
     const rawAgencyDocuments = agencyDossier[0]
@@ -3125,7 +3126,7 @@ export const candidateRouter = router({
     const [dossier] = await db
       .select({ id: agencyDossiers.id, destination: agencyDossiers.destination, status: agencyDossiers.status })
       .from(agencyDossiers)
-      .where(eq(agencyDossiers.email, ctx.candidate.email))
+      .where(agencyEmailMatches(ctx.candidate.email))
       .orderBy(desc(agencyDossiers.createdAt))
       .limit(1);
 
@@ -3415,7 +3416,7 @@ export const candidateRouter = router({
         verificationComment: agencyDossierDocuments.verificationComment,
         createdAt: agencyDossierDocuments.createdAt,
         updatedAt: agencyDossierDocuments.updatedAt,
-      }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(eq(agencyDossiers.email, candidate.email)).orderBy(desc(agencyDossierDocuments.createdAt)).limit(200),
+      }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(agencyEmailMatches(candidate.email)).orderBy(desc(agencyDossierDocuments.createdAt)).limit(200),
     ]);
 
     // Un candidat peut accumuler plusieurs lignes "applications" (nouvelle evaluation,
@@ -3430,7 +3431,7 @@ export const candidateRouter = router({
     const agencyDossierRows = await db
       .select()
       .from(agencyDossiers)
-      .where(and(eq(agencyDossiers.email, candidate.email), isNull(agencyDossiers.deletedAt)))
+      .where(and(agencyEmailMatches(candidate.email), isNull(agencyDossiers.deletedAt)))
       .orderBy(desc(agencyDossiers.createdAt))
       .limit(10);
     // Protocole signé ou non pour chaque dossier agence (une requête groupée) : la carte de dossier affiche la bonne étape.
@@ -3758,7 +3759,7 @@ export const candidateRouter = router({
           const [agency] = await db
             .select({ id: agencyDossiers.id })
             .from(agencyDossiers)
-            .where(and(eq(agencyDossiers.id, agencyId), eq(agencyDossiers.email, ctx.candidate.email), isNull(agencyDossiers.deletedAt)))
+            .where(and(eq(agencyDossiers.id, agencyId), agencyEmailMatches(ctx.candidate.email), isNull(agencyDossiers.deletedAt)))
             .limit(1);
           allowed = Boolean(agency);
         }
