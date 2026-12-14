@@ -41,7 +41,44 @@ describe("règle « évaluation d'abord » (même condition que l'espace candida
   });
 });
 
+describe("dossier ouvert par l'équipe (agence ou 360)", () => {
+  it("n'applique jamais la règle : les pièces déposées par l'agence restent visibles", () => {
+    expect(evaluationFirstGateActive({ declarationStatus: "not_declared", hasEvaluation: false, teamOpenedDossier: true })).toBe(false);
+    expect(evaluationFirstGateActive({ declarationStatus: "refused", hasEvaluation: false, teamOpenedDossier: true })).toBe(false);
+    expect(evaluationFirstGateActive({ declarationStatus: "not_declared", hasEvaluation: false, teamOpenedDossier: false })).toBe(true);
+  });
+
+  it("le tableau de bord candidat et l'écran utilisent ce drapeau", () => {
+    const router = readFileSync(resolve(import.meta.dirname, "routers/candidate.ts"), "utf8");
+    expect(router).toContain("evaluationRequired: evaluationFirstGateActive({ declarationStatus: candidate.evaluationDeclarationStatus, hasEvaluation: evalRows.length > 0, teamOpenedDossier })");
+    expect(router).toContain("teamOpenedDossier,");
+    const page = readFileSync(resolve(import.meta.dirname, "../client/src/pages/EvaluationSpace.tsx"), "utf8");
+    expect(page).toContain("const evaluationRequired = !latestEvaluation && !teamOpenedDossier &&");
+  });
+
+  it("le dépôt admin ciblé prévient le candidat par la cloche de son espace", () => {
+    const admin = readFileSync(resolve(import.meta.dirname, "routers/admin.ts"), "utf8");
+    const start = admin.indexOf("  uploadDocumentForCandidate: publicProcedure");
+    const body = admin.slice(start, admin.indexOf("  suggestDroppedDocumentMetadata:", start));
+    expect(body).toContain("adminDepositBell(input.fileName)");
+    expect(body).toContain("if (input.notify)");
+  });
+});
+
 describe("assertEvaluationCompleted", () => {
+  it("laisse passer un compte rattaché à un dossier agence (sans évaluation ni déclaration)", async () => {
+    let calls = 0;
+    state.existing = [];
+    const original = state.existing;
+    // 1re lecture : évaluations (aucune) ; 2e lecture : dossier agence (trouvé).
+    Object.defineProperty(state, "existing", { configurable: true, get: () => (calls++ === 0 ? [] : [{ id: 7 }]), set: () => {} });
+    try {
+      await expect(assertEvaluationCompleted({ id: 1, email: "a@example.com", evaluationDeclarationStatus: "not_declared" })).resolves.toBeUndefined();
+    } finally {
+      Object.defineProperty(state, "existing", { configurable: true, writable: true, value: original });
+    }
+  });
+
   it("refuse un candidat sans évaluation ni déclaration, avec un message qui dit quoi faire", async () => {
     await expect(assertEvaluationCompleted({ email: "a@example.com", evaluationDeclarationStatus: "not_declared" })).rejects.toMatchObject({ code: "FORBIDDEN", message: EVALUATION_FIRST_MESSAGE });
     expect(EVALUATION_FIRST_MESSAGE).toMatch(/évaluation/i);
