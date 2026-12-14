@@ -176,7 +176,7 @@ export const paymentRouter = router({
         }
 
         // Transition atomique vers SUCCESS uniquement après vérification externe.
-        await db
+        const transition = await db
           .update(applications)
           .set({
             paymentStatus: "SUCCESS",
@@ -185,6 +185,18 @@ export const paymentRouter = router({
             dossierStatus: application.agreementSigned && application.evaluationDeliveryStatus === "sent" ? "paye" : application.dossierStatus,
           })
           .where(and(eq(applications.id, application.id), eq(applications.paymentStatus, "PENDING")));
+        // Si cette page a fait la transition avant le webhook, c'est elle qui déclenche e-mail, reçu, activation et cloche de l'équipe
+        // (le webhook, arrivé après, ne voit plus « PENDING » et ne les déclencherait pas).
+        const header = Array.isArray(transition) ? transition[0] : transition;
+        if (Number((header as { affectedRows?: number } | undefined)?.affectedRows ?? 0) > 0) {
+          try {
+            const [fresh] = await db.select().from(applications).where(eq(applications.id, application.id)).limit(1);
+            const { runFirstOnlinePaymentSuccessEffects } = await import("./cinetpayWebhook");
+            if (fresh) await runFirstOnlinePaymentSuccessEffects(db, fresh);
+          } catch (effectsError) {
+            console.warn("[Confirm Payment] Suites du paiement non déclenchées :", effectsError);
+          }
+        }
 
         return {
           success: true,

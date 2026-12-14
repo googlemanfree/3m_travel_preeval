@@ -12,6 +12,7 @@ const GROUP_PREVIEW = 5;
 
 const REASON_CLASS: Record<WorkboardReason, string> = {
   blocked: "bg-rose-100 text-rose-900",
+  client: "bg-violet-100 text-violet-900",
   late: "bg-orange-100 text-orange-900",
   due: "bg-amber-100 text-amber-900",
   unassigned: "bg-sky-100 text-sky-900",
@@ -42,7 +43,7 @@ export default function DailyWorkboardPanel() {
     ? "Préparation de la liste du jour…"
     : query.isError ? "Tableau du jour indisponible pour le moment."
       : !totals || totals.items === 0 ? (scope === "mine" ? "Rien d’urgent dans vos dossiers aujourd’hui." : "Rien d’urgent aujourd’hui avec ce filtre.")
-        : `${totals.items} dossier(s) à traiter aujourd’hui : ${totals.blocked} bloqué(s), ${totals.late} en retard, ${totals.due} à échéance, ${totals.unassigned} sans responsable.`;
+        : `${totals.items} dossier(s) à traiter aujourd’hui : ${totals.blocked} bloqué(s), ${totals.client} client(s) en attente, ${totals.late} en retard, ${totals.due} à échéance, ${totals.unassigned} sans responsable.`;
 
   return (
     <section className="mb-6 rounded-lg border border-[#0B2A52]/20 bg-white shadow-sm" data-testid="tableau-du-jour" aria-label="Tableau du jour">
@@ -65,10 +66,11 @@ export default function DailyWorkboardPanel() {
               </Button>
             ))}
             {data && !data.blockedSourceAvailable && <span className="text-xs text-amber-800">Alertes de relance indisponibles : les blocages ne sont pas comptés.</span>}
+            {data && data.clientSourceAvailable === false && <span className="text-xs text-amber-800">Gestes des clients indisponibles : « Client en attente » n’est pas compté.</span>}
           </div>
 
           {data && data.groups.length === 0 && (
-            <p className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3 text-sm text-slate-600">Aucun dossier bloqué, en retard, à échéance ou sans responsable avec ce filtre.</p>
+            <p className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3 text-sm text-slate-600">Aucun dossier bloqué, client en attente, en retard, à échéance ou sans responsable avec ce filtre.</p>
           )}
 
           <div className="space-y-3">
@@ -140,7 +142,7 @@ export default function DailyWorkboardPanel() {
 
           <AutoAssignmentSection onApplied={() => void query.refetch()} />
 
-          <p className="mt-3 text-xs text-slate-600">Bloqué = alerte de relance (pièces manquantes ou université sans réponse depuis {data?.staleDays ?? 7} jours). En retard et échéance = délai indicatif interne de l’étape, jamais un délai officiel.</p>
+          <p className="mt-3 text-xs text-slate-600">Bloqué = alerte de relance (pièces manquantes ou université sans réponse depuis {data?.staleDays ?? 7} jours). Client en attente = le client a écrit sans réponse, déposé une pièce pas encore vérifiée ou demandé une précision sur une pièce. En retard et échéance = délai indicatif interne de l’étape, jamais un délai officiel.</p>
         </div>
       )}
     </section>

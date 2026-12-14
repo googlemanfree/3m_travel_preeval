@@ -54,23 +54,26 @@ export const dailyWorkboardRouter = router({
       const now = new Date();
       const { loadCandidateRecords } = await import("./adminCandidateManagement");
       const { loadFollowUpAlerts } = await import("../services/followUpAlertsLoader");
-      const [records, followUp, accounts] = await Promise.all([
+      const { loadWorkboardClientSignals } = await import("../services/workboardClientSignals");
+      const [records, followUp, accounts, clientSignals] = await Promise.all([
         loadCandidateRecords().then((rows) => rows.filter((row) => !row.isTest)),
         loadFollowUpAlerts(db, { staleDays: DEFAULT_FOLLOW_UP_DAYS, now, limit: 500 }).catch((error) => { console.warn("[tableau du jour] relances indisponibles :", (error as Error)?.message ?? error); return null; }),
         import("../services/autoAssignmentRunner").then(({ loadAssignmentRules }) => loadAssignmentRules(db)).then((result) => result.accounts).catch(() => [] as Array<{ email: string; fullName: string }>),
+        loadWorkboardClientSignals(db, now).catch((error) => { console.warn("[tableau du jour] gestes des clients indisponibles :", (error as Error)?.message ?? error); return null; }),
       ]);
       const names = new Map(accounts.map((account) => [account.email.toLowerCase(), account.fullName] as const));
       const dossiers: WorkboardDossierInput[] = records.map((record) => ({
         ref: record.id, reference: record.applicationNumber, fullName: record.fullName, source: record.source, stage: record.stage, statusLabel: record.statusLabel,
         destination: record.destination, visaType: record.visaType, assignedTo: record.assignedTo ?? null, lastMovementAt: record.lastMovementAt, createdAt: record.createdAt,
-        nextActionLabel: nextActionFor(record).label,
+        nextActionLabel: nextActionFor(record).label, email: record.email,
       }));
       const blocks: WorkboardBlockInput[] = (followUp?.alerts ?? []).map((alert) => ({
         ref: alert.ref, kind: alert.kind, idleDays: alert.idleDays, missingDocuments: alert.missingDocuments, fullName: alert.fullName, reference: alert.reference, statusLabel: alert.statusLabel, institutionName: alert.study?.institutionName ?? null,
       }));
       const me = admin.email.toLowerCase();
-      const board = buildDailyWorkboard({ now, dossiers, blocks, scope: input.scope, me });
-      const team = input.scope === "all" ? board : buildDailyWorkboard({ now, dossiers, blocks, scope: "all", me });
+      const signals = clientSignals ?? [];
+      const board = buildDailyWorkboard({ now, dossiers, blocks, clientSignals: signals, scope: input.scope, me });
+      const team = input.scope === "all" ? board : buildDailyWorkboard({ now, dossiers, blocks, clientSignals: signals, scope: "all", me });
       const todayByAdvisor: Record<string, { items: number; blocked: number }> = {};
       for (const item of team.groups.flatMap((group) => group.items)) {
         const key = item.assignedTo ?? "";
@@ -86,6 +89,7 @@ export const dailyWorkboardRouter = router({
         me,
         scope: input.scope,
         blockedSourceAvailable: followUp !== null,
+        clientSourceAvailable: clientSignals !== null,
         staleDays: DEFAULT_FOLLOW_UP_DAYS,
         totals: board.totals,
         groups: board.groups.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, assignedToName: item.assignedTo ? names.get(item.assignedTo) ?? item.assignedTo : null })) })),
