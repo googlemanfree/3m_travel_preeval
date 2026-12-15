@@ -7,13 +7,15 @@ const readProjectFile = (relativePath: string) =>
   readFileSync(resolve(projectRoot, relativePath), "utf8");
 
 describe("chunk recovery feedback contracts", () => {
-  it("shows a 15-second accessible countdown while a page loads", () => {
+  it("keeps page loading calm until recovery starts", () => {
     const fallback = readProjectFile("client/src/components/PageLoadingFallback.tsx");
 
     expect(fallback).toContain("LAZY_PAGE_TIMEOUT_MS");
     expect(fallback).toContain("secondsLeft");
     expect(fallback).toContain("progressbar");
     expect(fallback).toContain("Chargement de la page…");
+    expect(fallback).toContain('"En cours"');
+    expect(fallback).not.toContain("${secondsLeft} s");
     expect(fallback).not.toContain("Nouvelle tentative automatique dans");
     expect(fallback).toContain("Récupération automatique en cours");
     expect(fallback).toContain("Nous préparons votre espace");
