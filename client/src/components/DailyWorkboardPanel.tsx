@@ -6,9 +6,12 @@ import { procedureKindShortLabel } from "@shared/dossierClassification";
 import type { ProcedureKind } from "@shared/procedureKind";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/useMobile";
 
 const SCOPE_STORAGE_KEY = "3m-admin-tableau-du-jour-portee";
 const GROUP_PREVIEW = 5;
+/** Sur téléphone, deux dossiers par groupe avant « Voir les autres » : la liste complète prenait plusieurs écrans avant les dossiers. */
+const MOBILE_GROUP_PREVIEW = 2;
 
 const REASON_CLASS: Record<WorkboardReason, string> = {
   blocked: "bg-rose-100 text-rose-900",
@@ -34,6 +37,8 @@ export default function DailyWorkboardPanel() {
   const [open, setOpen] = useState(true);
   const [scope, setScope] = useState<WorkboardScope>(readScope);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const isMobile = useIsMobile();
+  const preview = isMobile ? MOBILE_GROUP_PREVIEW : GROUP_PREVIEW;
   useEffect(() => { try { window.localStorage.setItem(SCOPE_STORAGE_KEY, scope); } catch { /* stockage indisponible */ } }, [scope]);
   const query = trpc.dailyWorkboard.today.useQuery({ scope }, { staleTime: 60_000, retry: false, refetchOnWindowFocus: false });
   const data = query.data;
@@ -76,7 +81,7 @@ export default function DailyWorkboardPanel() {
           <div className="space-y-3">
             {data?.groups.map((group) => {
               const showAll = expanded[group.key];
-              const items = showAll ? group.items : group.items.slice(0, GROUP_PREVIEW);
+              const items = showAll ? group.items : group.items.slice(0, preview);
               return (
                 <div key={group.key} className="rounded-lg border border-slate-200" data-testid="tableau-du-jour-groupe" data-country={group.countryKey} data-procedure={group.procedureKind}>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2">
@@ -106,9 +111,9 @@ export default function DailyWorkboardPanel() {
                       </li>
                     ))}
                   </ul>
-                  {group.items.length > GROUP_PREVIEW && (
-                    <button type="button" className="w-full px-3 py-2 text-left text-xs font-semibold text-[#0B2A52] underline underline-offset-2" onClick={() => setExpanded((value) => ({ ...value, [group.key]: !showAll }))}>
-                      {showAll ? "Réduire" : `Voir les ${group.items.length - GROUP_PREVIEW} autre(s)`}
+                  {group.items.length > preview && (
+                    <button type="button" className="min-h-10 w-full px-3 py-2 text-left text-xs font-semibold text-[#0B2A52] underline underline-offset-2" onClick={() => setExpanded((value) => ({ ...value, [group.key]: !showAll }))}>
+                      {showAll ? "Réduire" : `Voir les ${group.items.length - preview} autre(s)`}
                     </button>
                   )}
                 </div>

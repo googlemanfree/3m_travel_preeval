@@ -26,6 +26,7 @@ import {
   FileUp,
   Gauge,
   Globe2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -61,6 +62,7 @@ import { DOSSIER_STAGES, dossierStageMeta, dossierStageOf, dossierStatusLabel, f
 import { CandidateCountryJourney } from "@/components/CandidateCountryJourney";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
+import { prefetchPolicy, type NetworkHint } from "@/lib/lazyWithTimeout";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
@@ -530,6 +532,13 @@ export default function CandidatesManager() {
   const [ageFilter, setAgeFilter] = useState<AgeFilter>(initialUrlState.ageFilter ?? "all");
   const [idleFilter, setIdleFilter] = useState<IdleFilter>(initialUrlState.idleFilter ?? "all");
   const [procedureFilter, setProcedureFilter] = useState<ProcedureFilter>(initialUrlState.procedureFilter ?? "all");
+  // Filtres repliés sur téléphone ; le compteur rappelle qu'un filtre reste actif quand le panneau est fermé (la recherche reste toujours visible).
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const mobileActiveFilterCount = [
+    cvFilter !== "all", evaluationFilter !== "all", statusFilter !== "tous", paymentFilter !== "tous", scoreFilter !== "tous",
+    destinationFilter !== "tous", channelFilter !== "tous", actionFilter !== "all", assigneeFilter !== "all", ageFilter !== "all",
+    idleFilter !== "all", procedureFilter !== "all",
+  ].filter(Boolean).length;
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [relanceOpen, setRelanceOpen] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -586,12 +595,21 @@ export default function CandidatesManager() {
   }, [debouncedSearch, statusFilter, paymentFilter, scoreFilter, destinationFilter, procedureFilter, cvFilter, evaluationFilter, channelFilter, showTestRecords, actionFilter, assigneeFilter, ageFilter, idleFilter, sortBy, page, pageSize]);
   // La liste précédente reste affichée pendant le chargement de la suivante (pas de page blanche à chaque filtre ou changement de page).
   // Actualisation automatique : toutes les 30 s tant que l'onglet est visible et qu'aucune fiche n'est ouverte ; désactivable, et mémorisée sur cet appareil.
+  // Connexion lente annoncée par le navigateur : actualisation toutes les 2 min en 3G, et désactivée par défaut en 2G ou économie de données
+  // (la liste complète est retéléchargée à chaque passage). Le choix explicite de l'utilisateur reste prioritaire.
+  const networkPolicy = React.useMemo(() => prefetchPolicy(typeof navigator !== "undefined" ? (navigator as Navigator & { connection?: NetworkHint }).connection : undefined), []);
+  const autoRefreshMs = networkPolicy === "all" ? 30_000 : 120_000;
   const [autoRefresh, setAutoRefresh] = useState<boolean>(() => {
-    try { return window.localStorage.getItem("3m_admin_candidates_autorefresh") !== "off"; } catch { return true; }
+    try {
+      const stored = window.localStorage.getItem("3m_admin_candidates_autorefresh");
+      if (stored === "off") return false;
+      if (stored === "on") return true;
+      return networkPolicy !== "none";
+    } catch { return true; }
   });
   const { data, isLoading, error, isFetching, dataUpdatedAt, refetch } = trpc.adminCandidateManagement.list.useQuery(filterInput, {
     placeholderData: (previous) => previous,
-    refetchInterval: autoRefresh && !isDetailOpen ? 30_000 : false,
+    refetchInterval: autoRefresh && !isDetailOpen ? autoRefreshMs : false,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
@@ -861,19 +879,19 @@ export default function CandidatesManager() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
+    <main className="min-h-screen bg-gray-50 px-3 py-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-8 flex justify-between items-center"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8"
         >
-          <div>
-            <h1 className="text-4xl font-bold text-gray-900">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-4xl">
               Gestion des Candidatures
             </h1>
-            <p className="text-gray-600 mt-2">
+            <p className="mt-2 hidden text-gray-600 sm:block">
               Gérez et suivez toutes les candidatures reçues
             </p>
           </div>
@@ -888,14 +906,15 @@ export default function CandidatesManager() {
         </motion.div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        {/* Deux chiffres par ligne sur téléphone (avant : quatre grandes cartes empilées, un écran entier avant le Tableau du jour). */}
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:mb-8 md:grid-cols-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500"
+            className="bg-white rounded-lg shadow p-4 sm:p-6 border-l-4 border-blue-500"
           >
             <p className="text-gray-600 text-sm">Total candidatures</p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
+            <p className="mt-1 text-2xl font-bold text-gray-900 sm:mt-2 sm:text-3xl">
               {data?.stats.scopeTotal ?? totalCandidates}
             </p>
             {(data?.stats.withoutDossierCount ?? 0) > 0 && (
@@ -906,10 +925,10 @@ export default function CandidatesManager() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.1 }}
-            className="bg-white rounded-lg shadow p-6 border-l-4 border-purple-500"
+            className="bg-white rounded-lg shadow p-4 sm:p-6 border-l-4 border-purple-500"
           >
             <p className="text-gray-600 text-sm">En évaluation</p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
+            <p className="mt-1 text-2xl font-bold text-gray-900 sm:mt-2 sm:text-3xl">
               {data?.stats.stageCounts.evaluation ?? 0}
             </p>
           </motion.div>
@@ -917,10 +936,10 @@ export default function CandidatesManager() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2 }}
-            className="bg-white rounded-lg shadow p-6 border-l-4 border-green-500"
+            className="bg-white rounded-lg shadow p-4 sm:p-6 border-l-4 border-green-500"
           >
             <p className="text-gray-600 text-sm">Approuvées</p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
+            <p className="mt-1 text-2xl font-bold text-gray-900 sm:mt-2 sm:text-3xl">
               {data?.stats.stageCounts.approuve ?? 0}
             </p>
           </motion.div>
@@ -928,10 +947,10 @@ export default function CandidatesManager() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.3 }}
-            className="bg-white rounded-lg shadow p-6 border-l-4 border-orange-500"
+            className="bg-white rounded-lg shadow p-4 sm:p-6 border-l-4 border-orange-500"
           >
             <p className="text-gray-600 text-sm">Payées</p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
+            <p className="mt-1 text-2xl font-bold text-gray-900 sm:mt-2 sm:text-3xl">
               {data?.stats.paidCount ?? 0}
             </p>
           </motion.div>
@@ -947,12 +966,13 @@ export default function CandidatesManager() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-lg shadow-md p-6 mb-8"
+          className="mb-6 rounded-lg bg-white p-4 shadow-md sm:p-6 md:mb-8"
+          data-mobile-filters={showMobileFilters ? "open" : "closed"}
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="refresh-bar">
             <p className="text-gray-600" role="status" aria-live="polite">
               {isFetching ? "Actualisation…" : dataUpdatedAt ? `À jour à ${new Date(dataUpdatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Chargement…"}
-              {autoRefresh ? " · actualisation automatique toutes les 30 s" : " · actualisation automatique désactivée"}
+              {autoRefresh ? ` · actualisation automatique toutes les ${autoRefreshMs === 30_000 ? "30 s" : "2 min (connexion lente)"}` : " · actualisation automatique désactivée"}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching} data-testid="refresh-now">
@@ -963,7 +983,12 @@ export default function CandidatesManager() {
               </Button>
             </div>
           </div>
-          <div className="mb-5" data-testid="classement-rapide" role="tablist" aria-label="Classement rapide des candidats">
+          {/* Sur téléphone, les filtres se replient derrière un bouton : la recherche reste visible et la liste arrive tout de suite. */}
+          <Button type="button" variant="outline" size="sm" className="mb-3 w-full justify-between md:hidden" onClick={() => setShowMobileFilters((value) => !value)} aria-expanded={showMobileFilters} data-testid="mobile-filters-toggle">
+            <span className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />{showMobileFilters ? "Masquer les filtres et le classement" : "Filtres et classement"}</span>
+            {mobileActiveFilterCount > 0 && <span className="rounded-full bg-[#0B2A52] px-2 py-0.5 text-xs font-bold text-white">{mobileActiveFilterCount} actif(s)</span>}
+          </Button>
+          <div className="mb-5" data-mobile-collapsible data-testid="classement-rapide" role="tablist" aria-label="Classement rapide des candidats">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Classement rapide</p>
             <div className="flex flex-wrap gap-2">
               {([
@@ -985,7 +1010,7 @@ export default function CandidatesManager() {
               })}
             </div>
           </div>
-          <div className="mb-5" data-testid="filtre-prochaine-action" role="group" aria-label="Filtrer par prochaine action">
+          <div className="mb-5" data-mobile-collapsible data-testid="filtre-prochaine-action" role="group" aria-label="Filtrer par prochaine action">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Prochaine action à mener</p>
             <div className="flex flex-wrap gap-2">
               {NEXT_ACTION_KEYS.map((key) => {
@@ -1024,7 +1049,7 @@ export default function CandidatesManager() {
               )}
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4" data-filter-grid>
             <div className="relative lg:col-span-2">
               <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
               <Input
@@ -1228,7 +1253,7 @@ export default function CandidatesManager() {
               </div>
             );
           })()}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2" data-mobile-collapsible>
             <Button type="button" variant={sortBy === "pays" ? "default" : "outline"} size="sm" aria-pressed={sortBy === "pays"} data-testid="classer-pays-procedure"
               onClick={() => { setSortBy(sortBy === "pays" ? "priorite" : "pays"); resetToFirstPage(); }}>
               <Globe2 className="w-4 h-4 mr-2" />{sortBy === "pays" ? "Masquer le classement par pays" : "Classer par pays et procédure"}
@@ -1316,7 +1341,8 @@ export default function CandidatesManager() {
             </div>
           )}
           <div className="overflow-x-auto" role="region" aria-label="Liste des candidats (défilement horizontal)" tabIndex={0}>
-            <table className="w-full">
+            {/* admin-stack-table : sous 768 px, chaque ligne devient une fiche lisible sans défilement horizontal (statut, paiement et actions visibles). */}
+            <table className="admin-stack-table w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
                   <th className="w-10 px-3 py-3">

@@ -4,6 +4,13 @@ import { getAdminSessionToken } from "@/lib/adminSession";
 import { trpc } from "@/lib/trpc";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { prefetchPolicy, type NetworkHint } from "@/lib/lazyWithTimeout";
+
+/** Sondage de la cloche : 20 s sur une bonne connexion, 60 s en 3G, 2G ou économie de données (chaque passage retélécharge la liste). */
+function bellPollingMs(): number {
+  if (typeof navigator === "undefined") return 20_000;
+  return prefetchPolicy((navigator as Navigator & { connection?: NetworkHint }).connection) === "all" ? 20_000 : 60_000;
+}
 
 const ICONS: Record<string, any> = {
   new_evaluation: FileText,
@@ -30,7 +37,7 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
 
   const { data, refetch } = trpc.adminNotifications.list.useQuery(
     { sessionToken, limit: 20 },
-    { enabled: !!sessionToken, refetchInterval: 20000 } // sondage toutes les 20s
+    { enabled: !!sessionToken, refetchInterval: bellPollingMs() }
   );
 
   const markAsRead = trpc.adminNotifications.markAsRead.useMutation({
@@ -61,7 +68,8 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      {/* Largeur bornée à l'écran : sur un petit téléphone, la liste ne sort plus à gauche. */}
+      <PopoverContent align="end" collisionPadding={8} className="w-[min(22rem,calc(100vw-1rem))] p-0">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <h3 className="font-semibold text-sm text-gray-900">Notifications</h3>
           {unreadCount > 0 && (
@@ -69,13 +77,13 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
               type="button"
               onClick={() => markAllAsRead.mutate({ sessionToken })}
               disabled={markAllAsRead.isPending}
-              className="text-xs text-blue-600 hover:underline disabled:opacity-50"
+              className="min-h-9 px-1 text-xs text-blue-700 hover:underline disabled:opacity-50"
             >
               Tout marquer comme lu
             </button>
           )}
         </div>
-        <div className="max-h-96 overflow-y-auto">
+        <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain">
           {notifications.length === 0 ? (
             <p className="text-sm text-gray-500 text-center py-8">Aucune notification pour le moment.</p>
           ) : (
@@ -100,7 +108,7 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
                       onClick={() => markAsRead.mutate({ sessionToken, notificationId: n.id })}
                       disabled={markAsRead.isPending}
                       aria-label="Marquer comme lu"
-                      className="flex-shrink-0 text-gray-300 hover:text-blue-600 disabled:opacity-50"
+                      className="-m-2 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />
                     </button>

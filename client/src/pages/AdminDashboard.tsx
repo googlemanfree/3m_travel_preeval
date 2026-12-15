@@ -193,6 +193,7 @@ import {
   UserCheck,
   Hand,
   Loader2,
+  ChevronDown,
 } from "lucide-react";
 import {
   BarChart,
@@ -982,17 +983,18 @@ export function CandidateDetailModal({
   return (
     <>
       <Dialog open={!evaluationEditorOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="h-[calc(100vh-1rem)] w-[calc(100vw-1rem)] !max-w-none overflow-y-auto rounded-2xl border-0 bg-slate-50 p-0 shadow-2xl transition-opacity duration-200 sm:h-[calc(100vh-2rem)] sm:w-[calc(100vw-2rem)] sm:!max-w-none">
+      {/* Colonne flexible (et non grille) : sur téléphone, la fiche ne déborde plus à droite et le pied « Fermer » garde sa hauteur au lieu de recouvrir le contenu. */}
+      <DialogContent data-testid="candidate360-dialog" className="flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] !max-w-none flex-col gap-0 overflow-y-auto overflow-x-hidden rounded-2xl border-0 bg-slate-50 p-0 shadow-2xl transition-opacity duration-200 [&>*]:shrink-0 sm:h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:!max-w-none">
         <DialogHeader className="sticky top-0 z-20 border-b border-slate-200 bg-white px-5 py-4 shadow-sm sm:px-7">
           <DialogTitle className="flex items-center gap-2 text-lg text-blue-950 sm:text-xl">
             <Users className="h-5 w-5" />
             Poste de pilotage dossier 360°
           </DialogTitle>
-          <p className="mt-1 text-sm text-slate-500">Gérez l’intégralité du dossier : procédure, évaluation, documents, paiements, échanges et historique.</p>
+          <p className="mt-1 hidden text-sm text-slate-500 sm:block">Gérez l’intégralité du dossier : procédure, évaluation, documents, paiements, échanges et historique.</p>
         </DialogHeader>
 
         {isLoading ? (
-          <div className="mx-auto grid max-w-[1920px] gap-6 p-4 xl:grid-cols-[minmax(0,1fr)_320px] xl:p-7" data-testid="candidate360-loading-skeleton" aria-busy="true" aria-live="polite">
+          <div className="mx-auto grid w-full max-w-[1920px] grid-cols-[minmax(0,1fr)] gap-6 p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_320px] xl:p-7" data-testid="candidate360-loading-skeleton" aria-busy="true" aria-live="polite">
             <div className="space-y-5">
               <div className="flex items-center gap-4 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5">
                 <div className="h-16 w-16 animate-pulse rounded-full bg-blue-200" />
@@ -1005,11 +1007,11 @@ export function CandidateDetailModal({
             <div className="col-span-full flex items-center justify-center gap-2 text-sm font-semibold text-blue-800"><RefreshCw className="h-4 w-4 animate-spin" />Synchronisation de la fiche 360°…</div>
           </div>
         ) : candidate ? (
-          <div className="mx-auto grid max-w-[1920px] gap-6 p-4 transition-opacity duration-200 xl:grid-cols-[minmax(0,1fr)_320px] xl:p-7">
+          <div className="mx-auto grid w-full max-w-[1920px] grid-cols-[minmax(0,1fr)] gap-6 p-3 transition-opacity duration-200 sm:p-4 xl:grid-cols-[minmax(0,1fr)_320px] xl:p-7">
             <div className="min-w-0 space-y-5">
             {/* En-tête candidat avec avatar et actions */}
-            <div className="flex items-center justify-between p-5 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 sm:flex-nowrap sm:items-center sm:p-5">
+              <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                 {candidate.avatarUrl ? (
                   <button
                     type="button"
@@ -1032,8 +1034,8 @@ export function CandidateDetailModal({
                     {candidate.fullName.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <div>
-                  <h3 className="text-lg font-bold text-blue-900">{candidate.fullName}</h3>
+                <div className="min-w-0">
+                  <h3 className="break-words text-lg font-bold text-blue-900">{candidate.fullName}</h3>
                   <p className="text-sm font-mono font-semibold text-blue-600">{candidate.folderCode}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {candidate.whatsapp && (
@@ -1128,7 +1130,7 @@ export function CandidateDetailModal({
                   </p>
                 </div>
               </div>
-              <div className="flex flex-col items-end gap-1.5">
+              <div className="flex flex-row flex-wrap items-center gap-1.5 sm:flex-col sm:items-end">
                 <StatusBadge status={candidate.status} />
                 <SourceBadge source={candidate.source} />
               </div>
@@ -2216,6 +2218,7 @@ export default function AdminDashboard() {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab")) window.setTimeout(() => document.getElementById("admin-workspace")?.scrollIntoView({ block: "start" }), 400);
   }, []);
   const [guichetMode, setGuichetMode] = useState(false);
+  const [showHeaderTools, setShowHeaderTools] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
   const [showImportModal, setShowImportModal] = useState(false);
@@ -2797,17 +2800,18 @@ export default function AdminDashboard() {
   return (
     <main data-admin-ops-mobile data-admin-guichet={guichetMode ? "true" : undefined} className="premium-page-shell min-h-screen text-slate-900 transition-colors duration-300 dark:bg-[#071426] dark:text-slate-100">
       {/* En-tête fixe */}
-      <div className="glass-admin-header sticky top-0 z-50 bg-gradient-to-r from-[#071b3d]/96 via-[#0b2f6f]/96 to-[#123c86]/96 text-white shadow-lg backdrop-blur-xl transition-colors duration-300">
+      {/* Fixe à partir de la tablette seulement : sur téléphone, l'en-tête (≈ 780 px) recouvrait tout l'écran dès le défilement. */}
+      <div data-testid="admin-dashboard-header" className="glass-admin-header relative z-40 bg-gradient-to-r md:sticky md:top-0 md:z-50 from-[#071b3d]/96 via-[#0b2f6f]/96 to-[#123c86]/96 text-white shadow-lg backdrop-blur-xl transition-colors duration-300">
         <div className="mx-auto w-full max-w-[1920px] space-y-3 px-4 py-4 sm:px-6 xl:px-8 2xl:px-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#efd38a]">Administration · 3M TRAVEL AGENCY</p>
               <h1 className="mt-1 font-[family-name:Sora,Manrope,sans-serif] text-xl font-extrabold tracking-tight sm:text-2xl">Tableau de bord Admin</h1>
-              <p className="mt-1 text-sm text-blue-100/95">Bienvenue, {adminName} — pilotage unifié des dossiers et services.</p>
+              <p className="mt-1 hidden text-sm text-blue-100/95 sm:block">Bienvenue, {adminName} — pilotage unifié des dossiers et services.</p>
             </div>
             
-            {/* Recherche globale + filtre dossiers */}
-            <div className="flex flex-1 max-w-xl items-center gap-2">
+            {/* Recherche globale + filtre dossiers (ligne entière sur téléphone : le champ ne déborde plus de l'écran) */}
+            <div className="flex max-w-xl flex-1 basis-full items-center gap-2 sm:basis-auto">
               <Button type="button" variant="outline" onClick={() => setIsGlobalSearchOpen(true)} className="shrink-0 gap-2 border-white/30 bg-white/10 text-white hover:bg-white/20" aria-label="Ouvrir la recherche globale admin">
                 <Search className="h-4 w-4" />
                 <span className="hidden lg:inline">Recherche globale</span>
@@ -2848,6 +2852,21 @@ export default function AdminDashboard() {
                     : formatAdminSyncTime(null)}
               </span>
               <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowHeaderTools((current) => !current)}
+                aria-expanded={showHeaderTools}
+                aria-controls="admin-header-tools"
+                data-testid="admin-header-tools-toggle"
+                className="gap-1.5 border-white/30 text-white hover:bg-white/10 md:hidden"
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${showHeaderTools ? "rotate-180" : ""}`} aria-hidden="true" />
+                {showHeaderTools ? "Moins d’outils" : "Plus d’outils"}
+              </Button>
+              {/* Outils occasionnels : repliés sur téléphone pour laisser la place aux dossiers. */}
+              <div id="admin-header-tools" className={`${showHeaderTools ? "flex" : "hidden"} w-full flex-wrap items-center gap-2 md:flex md:w-auto`}>
+              <Button
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("/admin/destination-media")}
@@ -2885,6 +2904,7 @@ export default function AdminDashboard() {
               >
                 <Hand className="w-4 h-4" /> {guichetMode ? "Guichet ON" : "Mode guichet"}
               </Button>
+              </div>
             </div>
             <nav aria-label="Fil d’Ariane du pilotage admin" className="flex w-full items-center gap-2 border-t border-white/15 pt-3 text-sm text-blue-100">
               <button type="button" onClick={() => setActiveAdminTab("pilotage")} className="rounded px-1 font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Administration</button>
@@ -2967,7 +2987,13 @@ export default function AdminDashboard() {
           <div className="p-4">
             <Input autoFocus value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Rechercher un espace ou un outil..." aria-label="Recherche globale administrateur" maxLength={200} className="h-11" />
             <div className="mt-3 max-h-80 space-y-1 overflow-y-auto" role="listbox" aria-label="Résultats de recherche admin">
-              {filteredGlobalSearchItems.length === 0 ? <p className="px-3 py-8 text-center text-sm text-slate-500">Aucun espace ne correspond à votre recherche.</p> : filteredGlobalSearchItems.map((item) => <button key={item.label} type="button" role="option" onClick={() => openGlobalSearchItem(item)} className="flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><Search className="h-4 w-4" /></span><span className="min-w-0"><strong className="block text-sm font-bold text-slate-950">{item.label}</strong><span className="block text-xs text-slate-600">{item.hint}</span></span></button>)}
+              {/* Un nom ou un n° de dossier tapé ici : proposer de le chercher dans les dossiers plutôt qu'un simple « aucun résultat ». */}
+              {globalSearch.trim().length >= 2 && (
+                <button type="button" data-testid="global-search-dossiers" className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-left text-sm font-semibold text-blue-900 hover:bg-blue-100" onClick={() => { setSearch(globalSearch.trim()); setIsGlobalSearchOpen(false); setGlobalSearch(""); setActiveAdminTab("candidates"); }}>
+                  <Search className="h-4 w-4 shrink-0" aria-hidden="true" />Chercher « {globalSearch.trim()} » dans les dossiers (nom, e-mail, n° de dossier)
+                </button>
+              )}
+              {filteredGlobalSearchItems.length === 0 ? <p className="px-3 py-6 text-center text-sm text-slate-500">Aucun espace ne correspond à votre recherche.</p> : filteredGlobalSearchItems.map((item) => <button key={item.label} type="button" role="option" onClick={() => openGlobalSearchItem(item)} className="flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><Search className="h-4 w-4" /></span><span className="min-w-0"><strong className="block text-sm font-bold text-slate-950">{item.label}</strong><span className="block text-xs text-slate-600">{item.hint}</span></span></button>)}
             </div>
           </div>
         </DialogContent>

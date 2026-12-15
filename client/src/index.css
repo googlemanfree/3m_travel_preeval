@@ -1651,6 +1651,53 @@ html.high-contrast .btn-submit { color: #ffffff !important; background: #082b5c 
   }
 }
 
+/* Espace équipe sur téléphone (décembre 2026) : liste des candidatures en fiches et filtres repliables.
+   Rien ne change à partir de 768 px. */
+@media (max-width: 767px) {
+  [data-mobile-filters="closed"] [data-mobile-collapsible],
+  [data-mobile-filters="closed"] [data-filter-grid] > :not(:first-child) {
+    display: none !important;
+  }
+  table.admin-stack-table,
+  table.admin-stack-table > tbody {
+    display: block;
+    width: 100%;
+  }
+  table.admin-stack-table > thead {
+    display: none;
+  }
+  table.admin-stack-table > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem 0.5rem;
+  }
+  table.admin-stack-table > tbody > tr > td {
+    display: block;
+    padding: 0 !important;
+  }
+  /* Case à cocher + identité sur la première ligne, puis destination, score, statut, paiement et actions à la suite. */
+  table.admin-stack-table > tbody > tr > td:nth-child(2) {
+    flex: 1 1 calc(100% - 2.5rem);
+    min-width: 0;
+  }
+  table.admin-stack-table > tbody > tr > td[colspan] {
+    flex: 1 1 100%;
+    padding: 0.25rem 0.5rem !important;
+  }
+  table.admin-stack-table > tbody > tr > td:last-child {
+    flex: 1 1 100%;
+  }
+  /* Fiche 360° : les libellés longs (« Téléverser le résultat et l'envoyer au candidat »…) passent à la ligne au lieu d'élargir la fiche. */
+  [data-testid="candidate360-dialog"] button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]) {
+    white-space: normal;
+    height: auto;
+    min-height: 2.25rem;
+    max-width: 100%;
+  }
+}
+
 /* Mode guichet tactile : cibles élargies (stand / tablette comptoir). */
 [data-admin-guichet="true"] [data-testid="today-priority-item"],
 [data-admin-guichet="true"] [data-testid="cockpit-open-row"],
@@ -1970,7 +2017,9 @@ html.motion-disabled .glass-card:active {
 .premium-header[data-admin-area="true"] nav.order-4,
 .premium-header[data-admin-area="true"] form.order-2,
 .premium-header[data-admin-area="true"] a[href="/register"],
-.premium-header[data-admin-area="true"] a[href="/login"] {
+.premium-header[data-admin-area="true"] a[href="/login"],
+/* Recherche de destinations du site public : inutile dans l'administration, elle prenait une ligne entière sur téléphone. */
+.premium-header[data-admin-area="true"] [data-site-mobile-search] {
   display: none !important;
 }
 
