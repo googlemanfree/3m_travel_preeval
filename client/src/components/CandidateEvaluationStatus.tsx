@@ -19,7 +19,8 @@ export type CandidateEvaluationViewData = {
   report: ClientReport | null;
   publishedAt: string | null;
   /** CV au dossier : élément clé, l'évaluation ne peut pas être finalisée sans lui. */
-  cv: { onFile: boolean; fileName: string | null };
+  /** required: false → projet sans CV obligatoire (études, visite) : aucune relance CV. */
+  cv: { onFile: boolean; fileName: string | null; required?: boolean };
 };
 
 /**
@@ -28,7 +29,8 @@ export type CandidateEvaluationViewData = {
  * dans les données reçues : le serveur ne les renvoie jamais.
  */
 export default function CandidateEvaluationStatus({ evaluationId, view, onChanged }: { evaluationId: number; view: CandidateEvaluationViewData; onChanged?: () => void }) {
-  const cvMissing = !view.cv?.onFile;
+  // Le CV n'est réclamé que s'il est obligatoire pour ce projet (visa travail) ; un candidat études ou visiteur n'est pas bloqué.
+  const cvMissing = view.cv?.required !== false && !view.cv?.onFile;
   // Le bilan automatisé peut demander une version lisible du CV (PDF avec texte) même si un fichier est déjà au dossier.
   const progressQuery = trpc.evaluationValidation.myBilanProgress.useQuery({ evaluationId }, { retry: false, refetchInterval: 60_000 });
   const needsReadableCv = progressQuery.data?.progress?.needs === "cv_lisible";
@@ -51,7 +53,7 @@ export default function CandidateEvaluationStatus({ evaluationId, view, onChange
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">{view.pendingNotice.body}</p>
             </div>
           </div>
-          <PendingProgress cvOnFile={!cvMissing} />
+          <PendingProgress cvOnFile={!cvMissing} cvStep={view.cv?.required !== false || view.cv?.onFile === true} />
         </Card>
       )}
       {view.stage !== "published" && view.stage !== "not_started" && <BilanAutoProgress evaluationId={evaluationId} />}
@@ -64,12 +66,13 @@ export default function CandidateEvaluationStatus({ evaluationId, view, onChange
 type StepState = "done" | "active" | "todo";
 
 /** Les quatre étapes de la finalisation ; sans CV, c'est lui qui est attendu et la vérification par l'équipe n'a pas commencé. */
-function pendingSteps(cvOnFile: boolean): Array<{ label: string; state: StepState }> {
+function pendingSteps(cvOnFile: boolean, cvStep = true): Array<{ label: string; state: StepState }> {
   return [
-    { label: "Dossier reçu", state: "done" },
-    { label: cvOnFile ? "CV joint" : "CV à ajouter", state: cvOnFile ? "done" : "active" },
-    { label: "Vérification par notre équipe", state: cvOnFile ? "active" : "todo" },
-    { label: "Évaluation publiée dans votre espace", state: "todo" },
+    { label: "Dossier reçu", state: "done" as StepState },
+    // Projet sans CV obligatoire (études, visite) et aucun CV déposé : pas d'étape CV.
+    ...(cvStep ? [{ label: cvOnFile ? "CV joint" : "CV à ajouter", state: (cvOnFile ? "done" : "active") as StepState }] : []),
+    { label: "Vérification par notre équipe", state: (cvOnFile ? "active" : "todo") as StepState },
+    { label: "Évaluation publiée dans votre espace", state: "todo" as StepState },
   ];
 }
 
@@ -78,11 +81,11 @@ function pendingSteps(cvOnFile: boolean): Array<{ label: string; state: StepStat
  * contenu ni de la manière dont l'évaluation est préparée ; les animations s'arrêtent si l'appareil demande de
  * réduire les mouvements.
  */
-function PendingProgress({ cvOnFile }: { cvOnFile: boolean }) {
+function PendingProgress({ cvOnFile, cvStep = true }: { cvOnFile: boolean; cvStep?: boolean }) {
   return (
     <div className="mt-5" data-testid="evaluation-progress">
       <ol aria-label="Avancement de votre évaluation" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {pendingSteps(cvOnFile).map((step) => (
+        {pendingSteps(cvOnFile, cvStep).map((step) => (
           <li
             key={step.label}
             aria-current={step.state === "active" ? "step" : undefined}

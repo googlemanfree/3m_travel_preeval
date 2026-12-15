@@ -15,7 +15,7 @@ import { CV_ACCEPT_ATTRIBUTE, CV_REQUIRED_AT_REGISTRATION, cvProblemForFile } fr
 import { evaluationRequiresCv } from "@shared/evaluationVisaCv";
 import { DestinationPicker } from "@/components/CountryPicker";
 import { preloadFaceModel } from "@/lib/portraitVerification";
-import { readRegisterPrefill } from "@/lib/registerPrefill";
+import { readRegisterPrefill, registrationProjectTypeFromEvaluation } from "@/lib/registerPrefill";
 
 const LOGO_URL = "/logo-3m.webp";
 const REGISTER_DRAFT_KEY = "3m_register_draft";
@@ -74,7 +74,8 @@ export default function Register() {
     evaluationAlreadyCompleted: (evaluationPrefill.email ? "yes" : "no") as "yes" | "no",
     // Destination : paramètre « ?destination= » d’abord, sinon le pays choisi dans l’évaluation gratuite.
     preferredDestinations: ((): string[] => { const wanted = (new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("destination") || evaluationPrefill.destination)?.trim(); return wanted && getCandidateDestinationOption(wanted) ? [getCandidateDestinationOption(wanted)!.name] : []; })(),
-    visaType: "",
+    // Projet déjà choisi dans l'évaluation gratuite (études, travail, visite) : repris pour ne pas le redemander.
+    visaType: registrationProjectTypeFromEvaluation(evaluationPrefill.projectType),
     educationLevel: "",
     employmentStatus: "",
     languageLevel: "",

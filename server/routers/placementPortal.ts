@@ -55,6 +55,7 @@ import { ensureSummaryAccessTables, recordSummaryDownload } from "../services/cv
 import { loadCoherenceReport } from "../services/justificatifCoherenceStore";
 import { COHERENCE_OVERRIDE_MIN_CHARS, coherenceBlockingMessage, type CoherenceReport } from "../../shared/justificatifCoherence";
 import { agencyEmailMatches } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 const employerSessionHours = 24;
 export const hashToken = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -163,7 +164,7 @@ async function loadSummarySources(db: SummaryDb, candidateId: number) {
     // Pièces des dossiers suivis dans la fiche 360 (dont celles déposées par l'administration) : avant, absentes de la fiche.
     optionalRows(db.select({ type: caseDocuments.documentType, name: caseDocuments.fileName, status: caseDocuments.reviewStatus }).from(caseDocuments).where(eq(caseDocuments.candidateId, candidateId)).limit(200), [] as Array<{ type: string; name: string; status: string }>),
     // Bilan le plus récent : complète secteur, expérience, langues, intitulé, parcours et formation quand la fiche dit « À préciser ».
-    optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
+    optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), evaluationEmailMatches(candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
   ]);
   const rawBase = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs, ...caseDocs] });
   const enriched = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);

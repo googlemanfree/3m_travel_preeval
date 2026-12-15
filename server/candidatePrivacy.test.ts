@@ -77,7 +77,7 @@ describe("export de mes données", () => {
     const section = source.slice(source.indexOf("myDataExport: candidateProcedure"), source.indexOf("requestDeletion:"));
     expect(section).toContain("eq(applications.candidateId, ctx.candidate.id)");
     expect(section).toContain("agencyEmailMatches(ctx.candidate.email)");
-    expect(section).toContain("eq(evaluations.email, ctx.candidate.email)");
+    expect(section).toContain("evaluationEmailMatches(ctx.candidate.email)");
     expect(section).toContain("eq(flightBookingRequests.candidateId, ctx.candidate.id)");
     expect(section).toContain("eq(customerReviews.email, ctx.candidate.email)");
   });

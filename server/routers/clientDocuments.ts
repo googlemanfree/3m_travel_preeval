@@ -15,9 +15,10 @@ import { notifyDocumentSubmission } from "../services/documentSubmissionNotifica
 import { randomBytes } from "node:crypto";
 import { candidateProcedure } from "./candidate";
 import { storedUploadUrlSchema } from "../../shared/storedFileUrl";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 async function assertOwnedEvaluation(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, evaluationId: number, candidateId: number, candidateEmail: string) {
-  const owned = await db.select({ id: evaluations.id }).from(evaluations).where(and(eq(evaluations.id, evaluationId), or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidateEmail)))).limit(1);
+  const owned = await db.select({ id: evaluations.id }).from(evaluations).where(and(eq(evaluations.id, evaluationId), or(eq(evaluations.candidateId, candidateId), evaluationEmailMatches(candidateEmail)))).limit(1);
   if (!owned.length) throw new TRPCError({ code: "NOT_FOUND", message: "Évaluation introuvable ou non autorisée" });
 }
 

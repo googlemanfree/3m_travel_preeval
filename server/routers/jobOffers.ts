@@ -44,6 +44,7 @@ import { adminLabel } from "../services/partnerProfiles";
 import { recordPrivacyEvent } from "../services/privacyAudit";
 import { requireValidAdminSession } from "./adminAuth";
 import { candidateProcedure } from "./candidate";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const WORLD_CODES = new Set(WORLD_COUNTRY_ROWS.map((row) => row[0]));
@@ -79,7 +80,7 @@ async function audit(db: Db, admin: { id: number; email?: string | null }, actio
 /** Profil minimal pour l'employeur et pour le pré-contrôle : jamais de nom, de coordonnées ni de photo. */
 async function loadMinimalProfile(db: Db, candidate: { id: number; email?: string | null }) {
   const [byId] = await db.select().from(evaluations).where(eq(evaluations.candidateId, candidate.id)).orderBy(desc(evaluations.createdAt)).limit(1);
-  const row = byId ?? (candidate.email ? (await db.select().from(evaluations).where(eq(evaluations.email, candidate.email)).orderBy(desc(evaluations.createdAt)).limit(1))[0] : undefined);
+  const row = byId ?? (candidate.email ? (await db.select().from(evaluations).where(evaluationEmailMatches(candidate.email)).orderBy(desc(evaluations.createdAt)).limit(1))[0] : undefined);
   return {
     jobTitle: row?.currentJobTitle ?? null,
     yearsOfExperience: row?.yearsOfExperience ?? null,
@@ -228,7 +229,7 @@ export const jobOffersRouter = router({
     }
     const email = input.email.toLowerCase();
     const campaign = `${JOB_OFFER_CAMPAIGN_PREFIX}${offer.reference}`;
-    const [already] = await db.select({ id: evaluations.id, referenceCode: evaluations.referenceCode }).from(evaluations).where(and(eq(evaluations.email, email), eq(evaluations.acquisitionCampaign, campaign))).limit(1);
+    const [already] = await db.select({ id: evaluations.id, referenceCode: evaluations.referenceCode }).from(evaluations).where(and(evaluationEmailMatches(email), eq(evaluations.acquisitionCampaign, campaign))).limit(1);
     if (already) return { success: true as const, duplicate: true as const, evaluationId: already.id, dossierCode: already.referenceCode ?? "", documentUploadToken: createEvaluationUploadToken(already.id, email), emailSent: false };
     const answers = await checkedAnswers(db, offer.id, input.answers);
 

@@ -452,6 +452,8 @@ export default function EvaluationSpace() {
   }
 
   const { candidate: rawCProfile, activeDossier, onlineDossiers, favoriteFlights, evaluations, messages, candidateFiles, agencyDocuments, stats } = dashboardData;
+  // Pièces jointes à l'évaluation gratuite : déjà transmises, elles comptent comme dépôts du candidat.
+  const evaluationUploads = ((dashboardData as { evaluationUploads?: Array<Record<string, unknown>> }).evaluationUploads ?? []) as any[];
   const activeTreatmentDossierNumber =
     (dashboardData as { activeTreatmentDossierNumber?: string | null }).activeTreatmentDossierNumber
     || activeDossier?.dossierNumber
@@ -531,6 +533,7 @@ export default function EvaluationSpace() {
   const checklistDocuments = [
     ...(agencyDocuments ?? []),
     ...(candidateFiles ?? []),
+    ...evaluationUploads,
     ...caseVaultDocuments.map((document) => ({
       documentType: document.documentType,
       documentName: document.fileName,
@@ -550,7 +553,7 @@ export default function EvaluationSpace() {
     void refetch();
   };
   const agencyDocumentCount = (agencyDocuments ?? []).length + agencyDepositedDocuments(caseTrackingData?.cases).length;
-  const candidateDocumentCount = (candidateFiles ?? []).length;
+  const candidateDocumentCount = (candidateFiles ?? []).length + evaluationUploads.length;
   // Même libellé que les e-mails et les notifications : source unique dans shared/dossierProgress.ts.
   const currentDossierStatusLabel = clientStatusLabel(cProfile.dossierStatus);
   const latestEvaluation = (evaluations[0] as any) ?? (activeDossier?.evaluationDeliveryStatus === "sent" ? {
@@ -760,7 +763,8 @@ export default function EvaluationSpace() {
     evaluationRequired,
     evaluationStage: structuredStage,
     evaluationReference: evaluationCaseNumber || displayReference || null,
-    cvOnFile: structuredEvaluation?.available ? structuredEvaluation.view.cv.onFile : undefined,
+    // CV non obligatoire (études, visite) : pas de relance « Ajoutez votre CV ».
+    cvOnFile: structuredEvaluation?.available ? (structuredEvaluation.view.cv.onFile || structuredEvaluation.view.cv.required === false) : undefined,
     paymentDue,
     paymentHref,
     agreementSignatureRequired: agreementAfterPaymentRequired,
@@ -1472,12 +1476,12 @@ export default function EvaluationSpace() {
                     <FileText className="w-5 h-5 text-blue-600" />
                     Derniers documents joints
                   </h3>
-                  {agencyDocuments.length === 0 && candidateFiles.length === 0 ? (
+                  {agencyDocuments.length === 0 && candidateFiles.length === 0 && evaluationUploads.length === 0 ? (
                     <p className="text-sm text-gray-500">Aucun document téléversé pour le moment.</p>
                   ) : (
                     <div className="space-y-3">
-                      {[...agencyDocuments, ...candidateFiles].slice(0, 3).map((doc: any) => (
-                        <div key={doc.id} className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between">
+                      {[...agencyDocuments, ...candidateFiles, ...evaluationUploads].slice(0, 3).map((doc: any) => (
+                        <div key={`${doc.source ?? "doc"}-${doc.id}`} className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between">
                           <div className="truncate">
                             <p className="font-semibold text-gray-900 truncate">{doc.documentName || doc.fileName}</p>
                             <p className="text-xs text-gray-500">{doc.documentType || doc.fileType}</p>
@@ -1524,7 +1528,7 @@ export default function EvaluationSpace() {
                 evaluationReportPdfUrl={(activeDossier as any)?.evaluationReportPdfUrl ?? null}
                 activationRequested={Boolean((activeDossier as any)?.activationRequestedAt) || Boolean(workflow?.activationRequested)}
                 paymentConfirmed={procedurePaymentConfirmed}
-                documents={[...(agencyDocuments ?? []), ...(candidateFiles ?? [])].map((document: any) => ({ documentName: document.documentName ?? document.fileName, documentType: document.documentType ?? document.fileType, documentUrl: document.documentUrl ?? document.url, verificationStatus: document.verificationStatus }))}
+                documents={[...(agencyDocuments ?? []), ...(candidateFiles ?? []), ...evaluationUploads].map((document: any) => ({ documentName: document.documentName ?? document.fileName, documentType: document.documentType ?? document.fileType, documentUrl: document.documentUrl ?? document.url, verificationStatus: document.verificationStatus }))}
               />
               {evaluationRequired && (
                 <Card className="border-2 border-[#0a2b5c]/25 bg-[#fffdf7] p-6 shadow-sm" role="region" aria-labelledby="dossier-evaluation-title">
@@ -1839,6 +1843,7 @@ export default function EvaluationSpace() {
                 zipName="mes-documents-3m"
                 rows={[
                   ...((candidateFiles ?? []) as any[]).map((file) => ({ ...file, explorerKey: `cf-${file.id}` })),
+                  ...evaluationUploads.map((document) => ({ ...document, explorerKey: `ev-${document.id}` })),
                   ...((agencyDocuments ?? []) as any[]).map((document) => ({ ...document, source: document.source ?? "agency_scan", explorerKey: `ad-${document.id}` })),
                   ...caseVaultDocuments.map((document) => ({ id: document.id, explorerKey: `cv-${document.id}`, fileName: document.fileName, documentType: document.documentType, reviewStatus: document.reviewStatus, uploadedAt: (document as any).uploadedAt ?? (document as any).createdAt })),
                 ]}
@@ -1857,7 +1862,7 @@ export default function EvaluationSpace() {
               </Dialog>
 
               <section aria-label="Statut de vos dépôts">
-                <ClientUploadedDocumentsStatus documents={[...(candidateFiles ?? []), ...(agencyDocuments ?? []), ...caseVaultDocuments.map((document) => ({ documentName: document.fileName, documentType: document.documentType, verificationStatus: document.reviewStatus, status: document.reviewStatus }))] as any[]} />
+                <ClientUploadedDocumentsStatus documents={[...(candidateFiles ?? []), ...evaluationUploads, ...(agencyDocuments ?? []), ...caseVaultDocuments.map((document) => ({ documentName: document.fileName, documentType: document.documentType, verificationStatus: document.reviewStatus, status: document.reviewStatus }))] as any[]} />
               </section>
 
               <DocumentClarificationHistoryPanel clarifications={documentClarifications as any[]} onUpload={setUploadClarification} />

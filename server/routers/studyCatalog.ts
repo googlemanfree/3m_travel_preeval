@@ -61,6 +61,7 @@ import { recordPrivacyEvent } from "../services/privacyAudit";
 import { requireValidAdminSession } from "./adminAuth";
 import { candidateProcedure } from "./candidate";
 import { emailStudyTeam, relayStudyToCandidate } from "../services/studyApplicationRelay";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const WORLD_CODES = new Set(WORLD_COUNTRY_ROWS.map((row) => row[0]));
@@ -423,7 +424,7 @@ export const studyCatalogRouter = router({
     }
     const email = input.email.toLowerCase();
     const campaign = admissionCampaign(intake.id);
-    const [already] = await db.select({ id: evaluations.id, referenceCode: evaluations.referenceCode }).from(evaluations).where(and(eq(evaluations.email, email), eq(evaluations.acquisitionCampaign, campaign))).limit(1);
+    const [already] = await db.select({ id: evaluations.id, referenceCode: evaluations.referenceCode }).from(evaluations).where(and(evaluationEmailMatches(email), eq(evaluations.acquisitionCampaign, campaign))).limit(1);
     if (already) return { success: true as const, duplicate: true as const, evaluationId: already.id, dossierCode: already.referenceCode ?? "", documentUploadToken: createEvaluationUploadToken(already.id, email), emailSent: false };
 
     const countryName = COUNTRY_NAMES.get(institution.countryCode) ?? institution.countryCode;

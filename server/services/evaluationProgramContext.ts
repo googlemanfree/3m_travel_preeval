@@ -2,6 +2,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { evaluations } from "../../drizzle/schema";
 import { getProgram } from "../../shared/dynamicForm";
 import type { getDb } from "../db";
+import { evaluationEmailMatches } from "./evaluationEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -25,7 +26,7 @@ export function programContextFromDetails(json: string | null | undefined): Eval
 export async function latestProgramContext(db: Db, email: string | null | undefined): Promise<EvaluationProgramContext> {
   if (!email) return { programId: null, domainId: null };
   try {
-    const [row] = await db.select({ json: evaluations.projectDetailsJson }).from(evaluations).where(eq(evaluations.email, email)).orderBy(desc(evaluations.createdAt)).limit(1);
+    const [row] = await db.select({ json: evaluations.projectDetailsJson }).from(evaluations).where(evaluationEmailMatches(email)).orderBy(desc(evaluations.createdAt)).limit(1);
     return programContextFromDetails(row?.json);
   } catch {
     return { programId: null, domainId: null };

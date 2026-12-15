@@ -179,7 +179,8 @@ export type EvaluationContext = {
   cvFileUrl: string | null;
 };
 
-export type CandidateCv = { onFile: boolean; fileName: string | null };
+/** `required: false` : projet sans CV obligatoire (études, visite…) — le candidat ne doit pas être relancé pour un CV. */
+export type CandidateCv = { onFile: boolean; fileName: string | null; required?: boolean };
 
 export interface ValidationStore {
   loadEvaluationContext(evaluationId: number): Promise<EvaluationContext | null>;
@@ -883,7 +884,7 @@ export async function attachCandidateCv(deps: ValidationDeps, evaluationId: numb
  */
 export function buildCandidateView(input: { latest: ValidationCase | null; latestPublished: ValidationCase | null; cv: CandidateCv }): CandidateEvaluationView {
   const { latest, latestPublished } = input;
-  const cv: CandidateCv = { onFile: input.cv.onFile === true, fileName: input.cv.onFile === true ? (input.cv.fileName ?? null) : null };
+  const cv: CandidateCv = { onFile: input.cv.onFile === true, fileName: input.cv.onFile === true ? (input.cv.fileName ?? null) : null, required: input.cv.required !== false };
   if (!latest) return { stage: "not_started", pendingNotice: null, infoRequest: null, report: null, publishedAt: null, cv };
 
   const visibility = candidateVisibility(latest.workflowStatus, latestPublished?.publishedReport != null);

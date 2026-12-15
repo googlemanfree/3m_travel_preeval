@@ -12,6 +12,7 @@ import { notifyAdmins } from "./adminNotifications";
 import { candidateProcedure } from "./candidate";
 import { buildDeletionRequestAckEmail, buildDeletionRequestHandledEmail } from "../services/privacyEmails";
 import { agencyEmailMatches } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -34,7 +35,7 @@ export const candidatePrivacyRouter = router({
     const { passwordHash: _profileHash, ...profileWithoutSecret } = (profile ?? ctx.candidate) as Record<string, unknown> & { passwordHash?: unknown };
     const onlineApplications = await db.select().from(applications).where(eq(applications.candidateId, ctx.candidate.id)).limit(200);
     const agencyDossierRows = await db.select().from(agencyDossiers).where(agencyEmailMatches(ctx.candidate.email)).limit(200);
-    const evaluationRows = await db.select().from(evaluations).where(eq(evaluations.email, ctx.candidate.email)).limit(200);
+    const evaluationRows = await db.select().from(evaluations).where(evaluationEmailMatches(ctx.candidate.email)).limit(200);
     const flightRequests = await db.select().from(flightBookingRequests).where(eq(flightBookingRequests.candidateId, ctx.candidate.id)).limit(200);
     const reviews = await db.select().from(customerReviews).where(eq(customerReviews.email, ctx.candidate.email)).limit(50);
     return {

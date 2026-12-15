@@ -29,6 +29,7 @@ import { decideRelanceChannels } from "../../shared/autoRelance";
 import { toE164WhatsApp } from "../../shared/whatsappPhone";
 import { isWhatsAppConfigured } from "../whatsappService";
 import { agencyEmailMatches } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -74,7 +75,7 @@ export async function assessCandidate(db: Db, candidate: typeof candidates.$infe
   const agencyRows = await db.select({ id: agencyDossiers.id }).from(agencyDossiers).where(agencyEmailMatches(candidate.email)).limit(5);
   const agencyDocs = agencyRows.length ? await db.select({ documentType: agencyDossierDocuments.documentType, documentName: agencyDossierDocuments.documentName, verificationStatus: agencyDossierDocuments.verificationStatus, createdAt: agencyDossierDocuments.createdAt }).from(agencyDossierDocuments).where(inArray(agencyDossierDocuments.dossierId, agencyRows.map((row) => row.id))) : [];
   const clientDocs = await db.select({ documentType: clientDocuments.documentType, documentName: clientDocuments.documentName, verificationStatus: clientDocuments.verificationStatus, uploadedAt: clientDocuments.uploadedAt }).from(clientDocuments).where(eq(clientDocuments.candidateEmail, candidate.email));
-  const [evaluation] = await db.select({ projectType: evaluations.projectType, projectDetailsJson: evaluations.projectDetailsJson }).from(evaluations).where(eq(evaluations.email, candidate.email)).orderBy(desc(evaluations.createdAt)).limit(1);
+  const [evaluation] = await db.select({ projectType: evaluations.projectType, projectDetailsJson: evaluations.projectDetailsJson }).from(evaluations).where(evaluationEmailMatches(candidate.email)).orderBy(desc(evaluations.createdAt)).limit(1);
 
   const documents: ChecklistDocument[] = [
     ...files.map((file) => ({ documentType: file.fileType, documentName: file.fileName, status: file.status })),
