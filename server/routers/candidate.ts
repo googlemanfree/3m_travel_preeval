@@ -58,6 +58,7 @@ import { resolveActiveDossierNumber } from "../../shared/activeDossier";
 import { createSubmissionGuard } from "../_core/publicRateLimit";
 import { notifyAdmins } from "./adminNotifications";
 import { alertStaffOfCandidateMessage } from "../services/candidateMessageEmailAlert";
+import { alertStaffOfClientAction } from "../services/clientActionAlert";
 
 // Messages du candidat : 20 par heure et par compte / connexion, 300 au total (chaque message alerte l'administration).
 const candidateMessageGuard = createSubmissionGuard({ perClient: { limit: 20, windowMs: 60 * 60_000 }, perEmail: { limit: 20, windowMs: 60 * 60_000 }, global: { limit: 300, windowMs: 60 * 60_000 } });
@@ -1420,6 +1421,7 @@ export const candidateRouter = router({
           }],
         },
       }).where(eq(clientDocuments.id, input.documentId));
+      await alertStaffOfClientAction({ kind: "passport_reply", candidateId: candidate.id, fullName: candidate.fullName, detail: `« ${input.message.trim().slice(0, 140)} »` });
       return { success: true };
     }),
 
@@ -1560,6 +1562,7 @@ export const candidateRouter = router({
           candidateMessageId,
         });
       }
+      await alertStaffOfClientAction({ kind: "clarification", candidateId: ctx.candidate.id, fullName: ctx.candidate.fullName, detail: `${documentLabel} : ${requestMessage}` });
       return { success: true, requestId: requestId || null };
     }),
 
@@ -2402,6 +2405,7 @@ export const candidateRouter = router({
         } catch (err) {
           console.warn("[Agreement02 agence] Signed protocol email failed:", err);
         }
+        await alertStaffOfClientAction({ kind: "second_protocol_signed", candidateId: ctx.candidate.id, fullName: dossier.fullName, reference: dossierNumber, detail: `${input.formulaChosen ? `formule ${input.formulaChosen}` : "formule non précisée"}${sent ? "" : " ; l’e-mail avec l’exemplaire signé n’a pas pu partir : transmettez-le au client"}` });
         return {
           success: true,
           emailSent: sent,
@@ -2572,6 +2576,7 @@ export const candidateRouter = router({
       } catch (err) {
         console.warn("[Agreement02] Signed protocol email failed:", err);
       }
+      await alertStaffOfClientAction({ kind: "second_protocol_signed", candidateId: ctx.candidate.id, fullName: application.fullName, reference: application.dossierNumber, detail: `${input.formulaChosen ? `formule ${input.formulaChosen}` : "formule non précisée"}${emailSent ? "" : " ; l’e-mail avec l’exemplaire signé n’a pas pu partir : transmettez-le au client"}` });
 
       return {
         success: true,
@@ -2671,7 +2676,7 @@ export const candidateRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const [application] = await db.select({ id: applications.id, paymentStatus: applications.paymentStatus })
+      const [application] = await db.select({ id: applications.id, paymentStatus: applications.paymentStatus, fullName: applications.fullName, dossierNumber: applications.dossierNumber })
         .from(applications)
         .where(eq(applications.candidateId, ctx.candidate.id))
         .orderBy(desc(applications.createdAt))
@@ -2680,6 +2685,8 @@ export const candidateRouter = router({
       if (application.paymentStatus === "SUCCESS") throw new TRPCError({ code: "BAD_REQUEST", message: "Ce paiement est déjà validé." });
       const codeHash = createHash("sha256").update(input.code.trim(), "utf8").digest("hex");
       await db.update(applications).set({ paymentSecretCodeHash: codeHash, paymentSecretCodeSubmittedAt: new Date() }).where(eq(applications.id, application.id));
+      // Le code lui-même n'apparaît jamais dans la cloche.
+      await alertStaffOfClientAction({ kind: "payment_code", candidateId: ctx.candidate.id, fullName: application.fullName ?? ctx.candidate.fullName, reference: application.dossierNumber });
       return { success: true, message: "Code secret transmis. L’administration peut maintenant vérifier le paiement." };
     }),
 
@@ -2749,6 +2756,10 @@ export const candidateRouter = router({
       paymentOpeningRequestedAt: application.paymentOpeningRequestedAt ?? now,
       dossierStatus: "en_attente_paiement",
     }).where(eq(applications.id, application.id));
+    // Une seule cloche : la première demande (un nouveau clic ne réalerte pas l'équipe).
+    if (!application.activationRequestedAt) {
+      await alertStaffOfClientAction({ kind: "activation_request", candidateId: ctx.candidate.id, fullName: application.fullName, reference: application.dossierNumber, detail: application.destination ? `destination ${application.destination}` : null });
+    }
     return { success: true, paymentRequested: true, appointmentUnlocked: true, message: "Demande d’activation enregistrée. Le paiement d’ouverture et la prise de rendez-vous sont maintenant disponibles." };
   }),
 

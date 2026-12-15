@@ -11,8 +11,8 @@ import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { getDb } from "../db";
 import { adminNotifications } from "../../drizzle/schema";
-import { eq, desc, or, isNull, and, gte } from "drizzle-orm";
-import { requireValidAdminSession } from "./adminAuth";
+import { eq, desc, or, isNull, and, gte, sql } from "drizzle-orm";
+import { isSuperAdminEmail, requireValidAdminSession } from "./adminAuth";
 import { logger } from "../_core/logger";
 
 /**
@@ -42,6 +42,16 @@ export async function notifyAdmins(input: {
     // à cause d'un souci de notification.
     logger.error("admin_notifications.create_failed", { type: input.type }, err);
   }
+}
+
+/**
+ * Notifications visibles par un compte : celles de son type d'équipe et celles sans cible.
+ * Le super administrateur voit toutes les cloches (messages et pièces des clients visent l'équipe accompagnement,
+ * qu'il pilote quel que soit le type de son propre compte).
+ */
+export function visibleTo(admin: { email?: string | null; adminType: "evaluation" | "accompagnement" | "procedures" }) {
+  if (isSuperAdminEmail(admin.email)) return sql`1 = 1`;
+  return or(isNull(adminNotifications.targetAdminType), eq(adminNotifications.targetAdminType, admin.adminType));
 }
 
 export const adminNotificationsRouter = router({
@@ -98,21 +108,14 @@ export const adminNotificationsRouter = router({
       const db = await getDb();
       if (!db) return { notifications: [], unreadCount: 0 };
 
-      const rows = await db
-        .select()
-        .from(adminNotifications)
-        .where(
-          or(
-            isNull(adminNotifications.targetAdminType),
-            eq(adminNotifications.targetAdminType, admin.adminType)
-          )
-        )
-        .orderBy(desc(adminNotifications.createdAt))
-        .limit(input.limit);
+      const visible = visibleTo(admin);
+      const [rows, [unread]] = await Promise.all([
+        db.select().from(adminNotifications).where(visible).orderBy(desc(adminNotifications.createdAt)).limit(input.limit),
+        // Compté en base : avant, seules les `limit` dernières étaient comptées (le badge plafonnait et cachait les non-lues plus anciennes).
+        db.select({ total: sql<number>`count(*)` }).from(adminNotifications).where(and(visible, eq(adminNotifications.isRead, false))),
+      ]);
 
-      const unreadCount = rows.filter((n) => !n.isRead).length;
-
-      return { notifications: rows, unreadCount };
+      return { notifications: rows, unreadCount: Number(unread?.total ?? rows.filter((n) => !n.isRead).length) };
     }),
 
   /**
@@ -146,12 +149,7 @@ export const adminNotificationsRouter = router({
       await db
         .update(adminNotifications)
         .set({ isRead: true })
-        .where(
-          or(
-            isNull(adminNotifications.targetAdminType),
-            eq(adminNotifications.targetAdminType, admin.adminType)
-          )
-        );
+        .where(visibleTo(admin));
 
       return { success: true };
     }),
