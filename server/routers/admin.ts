@@ -100,6 +100,7 @@ import { procedureChecklistProgress } from "../../drizzle/caseTrackingSchema";
 import { loadCvToProcessEmails } from "../services/candidateListQuery";
 import { messageContentError } from "../../shared/messageContent";
 import { agencyDossierCandidateJoin, agencyEmailMatches, candidateEmailMatches, normalizeAgencyEmail } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 /**
  * Colonnes réellement utilisées par la liste principale du tableau de bord. Avant, `select()` rapatriait les 70 colonnes et plus de chaque dossier
@@ -4925,7 +4926,7 @@ export const adminRouter = router({
         candidateRecord ? safeCollection(db.select().from(documentClarificationEvents).where(eq(documentClarificationEvents.candidateId, candidateRecord.id)).orderBy(asc(documentClarificationEvents.createdAt)).limit(150), [], "clarificationEvents") : Promise.resolve([]),
         safeCollection(db.select({ id: adminAccounts.id, fullName: adminAccounts.fullName, email: adminAccounts.email, adminType: adminAccounts.adminType }).from(adminAccounts).where(eq(adminAccounts.status, "active")).orderBy(asc(adminAccounts.fullName)).limit(50), [], "advisors"),
         safeCollection(db.select().from(unifiedClientRequestHistory).where(eq(unifiedClientRequestHistory.requestId, operationalCase.id)).orderBy(desc(unifiedClientRequestHistory.createdAt)).limit(30), [], "requestHistory"),
-        safeCollection(db.select().from(evaluations).where(eq(evaluations.email, email)).orderBy(desc(evaluations.createdAt)).limit(1), [], "evaluations"),
+        safeCollection(db.select().from(evaluations).where(evaluationEmailMatches(email)).orderBy(desc(evaluations.createdAt)).limit(1), [], "evaluations"),
       ]);
       const agencyDocuments = await agencyDocumentsPromise;
       const progressCandidateId = progressCandidateIdEarly;
@@ -6085,7 +6086,7 @@ export const adminRouter = router({
           secondReviewRequired: evaluations.secondReviewRequired,
           secondReviewedAt: evaluations.secondReviewedAt,
           status: evaluations.status,
-        }).from(evaluations).where(eq(evaluations.email, email)).orderBy(desc(evaluations.createdAt)).limit(3),
+        }).from(evaluations).where(evaluationEmailMatches(email)).orderBy(desc(evaluations.createdAt)).limit(3),
         db.select({
           id: paymentReceiptApprovals.id,
           approvedAt: paymentReceiptApprovals.approvedAt,

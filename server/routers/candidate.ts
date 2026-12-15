@@ -82,6 +82,7 @@ import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts } from "../
 import { portraitVerificationTokenSchema, storedUploadUrlSchema } from "../../shared/storedFileUrl";
 import { messageContentError } from "../../shared/messageContent";
 import { agencyEmailMatches } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 // ─── JWT helpers ─────────────────────────────────────────────────────────────
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -632,7 +633,7 @@ export const candidateRouter = router({
         ? await db.select({ reviewedAt: evaluations.reviewedAt })
           .from(evaluations)
           .where(and(
-            eq(evaluations.email, normalizedEmail),
+            evaluationEmailMatches(normalizedEmail),
             eq(evaluations.status, "reviewed"),
             isNotNull(evaluations.reviewedAt),
             isNotNull(evaluations.finalResponseSentAt),
@@ -3411,7 +3412,7 @@ export const candidateRouter = router({
     ] = await Promise.all([
       db.select().from(applications).where(eq(applications.candidateId, candidate.id)).orderBy(desc(applications.createdAt)).limit(20),
       db.select().from(favoriteFlights).where(eq(favoriteFlights.userId, candidate.id)).orderBy(desc(favoriteFlights.createdAt)).limit(50),
-      db.select().from(evaluations).where(eq(evaluations.email, candidate.email)).orderBy(desc(evaluations.createdAt)).limit(20),
+      db.select().from(evaluations).where(evaluationEmailMatches(candidate.email)).orderBy(desc(evaluations.createdAt)).limit(20),
       db.select().from(candidateMessages).where(eq(candidateMessages.candidateId, candidate.id)).orderBy(desc(candidateMessages.createdAt)).limit(200),
       db.select().from(candidateFiles).where(eq(candidateFiles.candidateId, candidate.id)).orderBy(desc(candidateFiles.uploadedAt)).limit(200),
       db.select({
@@ -3429,6 +3430,29 @@ export const candidateRouter = router({
         updatedAt: agencyDossierDocuments.updatedAt,
       }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(agencyEmailMatches(candidate.email)).orderBy(desc(agencyDossierDocuments.createdAt)).limit(200),
     ]);
+
+    // Pièces jointes à l'évaluation gratuite (avant même la création du compte) : elles comptent dans le coffre et la checklist,
+    // sinon le candidat voit « Diplômes : à fournir » et renvoie une pièce déjà transmise.
+    const evaluationIds = evalRows.map((evaluation) => evaluation.id);
+    const evaluationUploads = evaluationIds.length
+      ? await db.select({
+          id: clientDocuments.id,
+          evaluationId: clientDocuments.evaluationId,
+          documentType: clientDocuments.documentType,
+          documentName: clientDocuments.documentName,
+          documentUrl: clientDocuments.documentUrl,
+          fileSize: clientDocuments.fileSize,
+          verificationStatus: clientDocuments.verificationStatus,
+          verificationComment: clientDocuments.verificationComment,
+          status: clientDocuments.status,
+          createdAt: clientDocuments.createdAt,
+        }).from(clientDocuments)
+          .where(and(inArray(clientDocuments.evaluationId, evaluationIds), eq(clientDocuments.source, "online"), isNull(clientDocuments.uploadedByAdmin)))
+          .orderBy(desc(clientDocuments.createdAt))
+          .limit(50)
+          .then((rows) => rows.map((row) => ({ ...row, source: "candidate_evaluation" as const })))
+          .catch(() => [])
+      : [];
 
     // Un candidat peut accumuler plusieurs lignes "applications" (nouvelle evaluation,
     // nouveau projet, etc.). Si l'une d'elles est payee, c'est elle qui doit rester
@@ -3736,11 +3760,12 @@ export const candidateRouter = router({
       // Messages vides ou de test : masqués côté candidat (jamais supprimés, l'équipe les voit toujours).
       messages: visibleMessageRows,
       candidateFiles: fileRows,
+      evaluationUploads,
       agencyDocuments: synchronizedAgencyDocuments,
       stats: {
         totalEvaluations: clientEvaluations.length,
         totalFavoriteFlights: favFlights.length,
-        totalDocuments: fileRows.length + agencyDocRows.length,
+        totalDocuments: fileRows.length + agencyDocRows.length + evaluationUploads.length,
         unreadMessages: visibleMessageRows.filter((m: any) => m.senderRole === "advisor" && !m.isRead).length,
         profileCompletionPercent: profileCompletion.percent,
       },

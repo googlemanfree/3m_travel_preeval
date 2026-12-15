@@ -30,6 +30,18 @@ import { getCandidateBilanProgress, getPublishedBilanPdfUrl, triggerBilanAuto } 
 import { buildDefaultDeps, runAiDraft, type AiDraftRunOptions } from "../services/structuredEvaluationPipeline";
 import { requireValidAdminSession } from "./adminAuth";
 import type { candidateProcedure as CandidateProcedure } from "./candidate";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
+import { evaluationRequiresCv } from "../../shared/evaluationVisaCv";
+
+function programIdOf(projectDetailsJson: string | null | undefined): string | null {
+  if (!projectDetailsJson) return null;
+  try {
+    const parsed = JSON.parse(projectDetailsJson) as { programId?: unknown };
+    return typeof parsed?.programId === "string" ? parsed.programId.slice(0, 80) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Évaluation à validation administrateur obligatoire.
@@ -87,7 +99,7 @@ export type ValidationRouterPorts = {
   aiRun?: AiDraftRunOptions;
 };
 
-const ownedBy = (candidate: CandidateIdentity) => and(eq(evaluations.email, candidate.email), or(isNull(evaluations.candidateId), eq(evaluations.candidateId, candidate.id)));
+const ownedBy = (candidate: CandidateIdentity) => and(evaluationEmailMatches(candidate.email), or(isNull(evaluations.candidateId), eq(evaluations.candidateId, candidate.id)));
 
 export const productionPorts: ValidationRouterPorts = {
   async resolveDeps() {
@@ -100,14 +112,16 @@ export const productionPorts: ValidationRouterPorts = {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
     const [row] = await db
-      .select({ id: evaluations.id, referenceCode: evaluations.referenceCode, cvFileUrl: evaluations.cvFileUrl, cvFileName: evaluations.cvFileName })
+      .select({ id: evaluations.id, referenceCode: evaluations.referenceCode, cvFileUrl: evaluations.cvFileUrl, cvFileName: evaluations.cvFileName, visaType: evaluations.visaType, projectType: evaluations.projectType, projectDetailsJson: evaluations.projectDetailsJson })
       .from(evaluations)
       .where(ownedBy(candidate))
       .orderBy(desc(evaluations.createdAt))
       .limit(1);
     if (!row) return null;
     const onFile = Boolean(row.cvFileUrl?.trim());
-    return { id: row.id, referenceCode: row.referenceCode, cv: { onFile, fileName: onFile ? (row.cvFileName?.trim() || null) : null } };
+    // Le CV n'est exigé que pour un projet travail : un candidat études ou visiteur n'est pas relancé pour un CV.
+    const required = evaluationRequiresCv(row.visaType, row.projectType, programIdOf(row.projectDetailsJson));
+    return { id: row.id, referenceCode: row.referenceCode, cv: { onFile, fileName: onFile ? (row.cvFileName?.trim() || null) : null, required } };
   },
   async storeCv(file) {
     const { url } = await storagePut(`cv-uploads/${file.evaluationId}_${Date.now()}_${safeCvFileName(file.fileName)}`, Buffer.from(file.bytes), file.mimeType);
@@ -338,7 +352,7 @@ export function createEvaluationValidationRouter(ports: ValidationRouterPorts, c
           await submitCandidateReply(deps, input.evaluationId, { answers: input.answers, note: input.note });
           triggerBilanAuto(input.evaluationId);
           const [latest, latestPublished, context] = await Promise.all([deps.store.getLatestCase(input.evaluationId), deps.store.getLatestPublishedCase(input.evaluationId), deps.store.loadEvaluationContext(input.evaluationId)]);
-          return { view: buildCandidateView({ latest, latestPublished, cv: { onFile: context?.cvOnFile === true, fileName: context?.cvFileName ?? null } }) };
+          return { view: buildCandidateView({ latest, latestPublished, cv: { onFile: context?.cvOnFile === true, fileName: context?.cvFileName ?? null, required: context ? evaluationRequiresCv(context.visaType, context.projectType, context.programId) : true } }) };
         }),
       ),
   });

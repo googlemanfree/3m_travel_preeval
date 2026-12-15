@@ -3,6 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { agencyDossiers, evaluations } from "../../drizzle/schema";
 import { cases } from "../../drizzle/caseTrackingSchema";
 import { getDb } from "../db";
+import { evaluationEmailMatches } from "./evaluationEmail";
 
 /**
  * Règle « évaluation d'abord » : tant qu'un candidat n'a ni évaluation envoyée ni évaluation déclarée et
@@ -59,7 +60,7 @@ export async function assertEvaluationCompleted(candidate: { id?: number | null;
   if (candidate.evaluationDeclarationStatus === "validated" || candidate.evaluationDeclarationStatus === "pending_validation") return;
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-  const [existing] = await db.select({ id: evaluations.id }).from(evaluations).where(eq(evaluations.email, candidate.email)).limit(1);
+  const [existing] = await db.select({ id: evaluations.id }).from(evaluations).where(evaluationEmailMatches(candidate.email)).limit(1);
   if (!evaluationFirstGateActive({ declarationStatus: candidate.evaluationDeclarationStatus, hasEvaluation: Boolean(existing) })) return;
   if (await hasTeamOpenedDossier(db, candidate)) return;
   throw new TRPCError({ code: "FORBIDDEN", message: EVALUATION_FIRST_MESSAGE });
