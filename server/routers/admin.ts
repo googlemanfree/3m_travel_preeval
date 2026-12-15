@@ -18,6 +18,7 @@ import { getDb } from "../db";
 import { buildCandidateSynthesis, candidateViewOf } from "../../shared/candidateSynthesis";
 import { COLUMN_FIELD_KEYS } from "../../shared/dynamicForm/types";
 import { parsePassportIdentity } from "../../shared/passportIdentity";
+import { adminDepositBell } from "../services/candidateDocumentBell";
 import { evaluations, users, applications, profileEvaluations, aiReportHistory, clientDocuments, candidateFiles, candidates, agencyDossiers, agencySettings, bilans, adminActivityLogs, emailDeliveryLogs, advisorAlertThresholds, emailDeliveryIncidents, incidentComments, passportVerificationAudits, cases, caseDocuments, documentRequirements, caseTasks, caseAdminNotes, caseActivityLogs, caseStatusHistory, clientNotifications, candidateMessages, adminAccounts, evaluationEmails, unifiedClientRequests, unifiedClientRequestHistory, evaluationBilanVersions, documentClarificationEvents, documentClarificationRequests, agencyDossierDocuments, agencyDossierHistory, paymentAuditLogs, paymentReceiptApprovals, placementCandidateProfiles, placementProfileSubmissions, placementOrganizations, candidatePlacementConsents } from "../../drizzle/schema";
 // (imports précédemment retirés par erreur lors d'un nettoyage — tables réellement utilisées ci-dessous, restaurées)
 import { sendEmail as sendGenericEmail, SendEmailOptions, OFFICIAL_SENDER_ADDRESS } from "../_core/email";
@@ -98,6 +99,8 @@ import { procedureChecklistProgress } from "../../drizzle/caseTrackingSchema";
 
 import { loadCvToProcessEmails } from "../services/candidateListQuery";
 import { messageContentError } from "../../shared/messageContent";
+import { agencyDossierCandidateJoin, agencyEmailMatches, candidateEmailMatches, normalizeAgencyEmail } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 /**
  * Colonnes réellement utilisées par la liste principale du tableau de bord. Avant, `select()` rapatriait les 70 colonnes et plus de chaque dossier
@@ -484,7 +487,7 @@ export async function ensureOperationalCase(db: any, reference: { source: "onlin
 
   const [dossier] = await db.select().from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1);
   if (!dossier) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier agence introuvable." });
-  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, dossier.email)).limit(1);
+  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(sql`LOWER(TRIM(${candidates.email})) = ${normalizeAgencyEmail(dossier.email)}`, isNull(candidates.deletedAt))).limit(1);
   const caseNumber = agencyDossierReference(dossier.id);
   await db.insert(cases).values({
     caseNumber,
@@ -2960,7 +2963,7 @@ export const adminRouter = router({
 
             const htmlContent = `
               <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
-                <div style="background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); padding: 32px 24px; text-align: center;">
+                <div style="background: #071a36; padding: 32px 24px; text-align: center;">
                   <h1 style="color: #fff; font-size: 22px; margin: 0;">3M TRAVEL AGENCY</h1>
                   <p style="color: #bfdbfe; font-size: 13px; margin: 6px 0 0;">Mise à jour du statut de votre document</p>
                 </div>
@@ -3099,7 +3102,8 @@ export const adminRouter = router({
 
         const result = await db.insert(agencyDossiers).values({
           fullName: input.fullName,
-          email: input.email,
+          // Même forme que le compte client (minuscules, sans espaces) : sinon le client ne retrouve pas son dossier.
+          email: normalizeAgencyEmail(input.email),
           phone: input.whatsapp,
           destination: procedure.destination,
           visaType: procedure.visaType,
@@ -3180,7 +3184,7 @@ export const adminRouter = router({
           try {
             const htmlContent = `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <div style="background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); padding: 32px 24px; text-align: center;">
+              <div style="background: #071a36; padding: 32px 24px; text-align: center;">
                 <h1 style="color: #fff; font-size: 22px; margin: 0;">3M TRAVEL AGENCY</h1>
                 <p style="color: #bfdbfe; font-size: 13px; margin: 6px 0 0;">Votre partenaire mobilité internationale</p>
               </div>
@@ -3733,7 +3737,7 @@ export const adminRouter = router({
             evaluationReviewedBy?: string | null;
           } | null = null;
           if (dossier.email) {
-            const [row] = await db.select(candidateDetailsSelect).from(candidates).where(eq(candidates.email, dossier.email)).limit(1);
+            const [row] = await db.select(candidateDetailsSelect).from(candidates).where(candidateEmailMatches(dossier.email)).limit(1);
             candRec = row ?? null;
             avatarUrl = candRec?.avatarUrl || null;
           }
@@ -4275,7 +4279,16 @@ export const adminRouter = router({
           extractedData: JSON.stringify({ source: "agency_handover_receipt", sourceDocumentId: Number(insertedDocument[0]?.insertId || 0), sourceDocumentName: input.fileName }),
         });
       }
-            if (operationalCase) {
+      // Cloche dans l'espace candidat : sans elle, le client ne savait pas qu'une pièce l'attendait (dépôt en série : seul le dernier fichier prévient).
+      if (input.notify) {
+        const bell = adminDepositBell(input.fileName);
+        try {
+          await db.insert(clientNotifications).values({ candidateId: input.candidateId, caseId: operationalCase?.id ?? null, type: bell.type, title: bell.title, body: bell.body, actionUrl: bell.actionUrl, isRead: false });
+        } catch (bellError) {
+          console.warn("[uploadDocumentForCandidate] cloche candidat non créée :", bellError instanceof Error ? bellError.message : bellError);
+        }
+      }
+      if (operationalCase) {
         await db.insert(caseActivityLogs).values({ caseId: operationalCase.id, actorRole: "admin", actorId: admin.id, actionType: "document_uploaded", entityType: "candidate_file", entityId: String(Number(insertedDocument[0]?.insertId || 0)), description: `Dépôt admin ciblé · ${input.fileName} · type ${input.fileType} · ${input.mimeType} · ${buffer.length} octets · dossier ${operationalCase.caseNumber || input.candidateId}.` });
       }
       return { success: true, url: stored.url, receiptUrl };
@@ -4546,7 +4559,7 @@ export const adminRouter = router({
         await db.transaction(async (tx) => {
           await tx.update(candidates).set({ email: input.recipientEmail }).where(eq(candidates.email, log.recipientEmail));
           await tx.update(applications).set({ email: input.recipientEmail }).where(eq(applications.email, log.recipientEmail));
-          await tx.update(agencyDossiers).set({ email: input.recipientEmail }).where(eq(agencyDossiers.email, log.recipientEmail));
+          await tx.update(agencyDossiers).set({ email: input.recipientEmail }).where(agencyEmailMatches(log.recipientEmail));
           await tx.update(emailDeliveryLogs).set({ recipientEmail: input.recipientEmail }).where(eq(emailDeliveryLogs.id, input.logId));
           await tx.insert(adminActivityLogs).values({
             adminEmail: admin.email,
@@ -4913,7 +4926,7 @@ export const adminRouter = router({
         candidateRecord ? safeCollection(db.select().from(documentClarificationEvents).where(eq(documentClarificationEvents.candidateId, candidateRecord.id)).orderBy(asc(documentClarificationEvents.createdAt)).limit(150), [], "clarificationEvents") : Promise.resolve([]),
         safeCollection(db.select({ id: adminAccounts.id, fullName: adminAccounts.fullName, email: adminAccounts.email, adminType: adminAccounts.adminType }).from(adminAccounts).where(eq(adminAccounts.status, "active")).orderBy(asc(adminAccounts.fullName)).limit(50), [], "advisors"),
         safeCollection(db.select().from(unifiedClientRequestHistory).where(eq(unifiedClientRequestHistory.requestId, operationalCase.id)).orderBy(desc(unifiedClientRequestHistory.createdAt)).limit(30), [], "requestHistory"),
-        safeCollection(db.select().from(evaluations).where(eq(evaluations.email, email)).orderBy(desc(evaluations.createdAt)).limit(1), [], "evaluations"),
+        safeCollection(db.select().from(evaluations).where(evaluationEmailMatches(email)).orderBy(desc(evaluations.createdAt)).limit(1), [], "evaluations"),
       ]);
       const agencyDocuments = await agencyDocumentsPromise;
       const progressCandidateId = progressCandidateIdEarly;
@@ -5853,7 +5866,7 @@ export const adminRouter = router({
       const source = sourceRecord as any;
       const candidateId = reference.source === "online"
         ? source.candidateId
-        : (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, source.email)).limit(1))[0]?.id ?? null;
+        : (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(source.email)).limit(1))[0]?.id ?? null;
       if (!candidateId) throw new TRPCError({ code: "NOT_FOUND", message: "Compte candidat introuvable pour cette étape." });
       const destination = source.destination || "autre";
       const [linkedEvaluation] = await db
@@ -6073,7 +6086,7 @@ export const adminRouter = router({
           secondReviewRequired: evaluations.secondReviewRequired,
           secondReviewedAt: evaluations.secondReviewedAt,
           status: evaluations.status,
-        }).from(evaluations).where(eq(evaluations.email, email)).orderBy(desc(evaluations.createdAt)).limit(3),
+        }).from(evaluations).where(evaluationEmailMatches(email)).orderBy(desc(evaluations.createdAt)).limit(3),
         db.select({
           id: paymentReceiptApprovals.id,
           approvedAt: paymentReceiptApprovals.approvedAt,
@@ -6358,7 +6371,7 @@ export const adminRouter = router({
 
       const candidateId = reference.source === "online"
         ? (sourceRecord as typeof applications.$inferSelect).candidateId
-        : (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0]?.id ?? null;
+        : (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0]?.id ?? null;
       let notificationCreated = false;
       if (candidateId && (previousWorkflowStatus !== input.workflowStatus || Boolean(input.comment))) {
         await db.insert(clientNotifications).values({
@@ -6526,7 +6539,7 @@ export const adminRouter = router({
         ? (await db.select({ email: applications.email, fullName: applications.fullName, dossierNumber: applications.dossierNumber }).from(applications).where(eq(applications.id, reference.id)).limit(1))[0]
         : (await db.select({ email: agencyDossiers.email, fullName: agencyDossiers.fullName, dossierNumber: agencyDossiers.id }).from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
       if (!sourceRecord?.email) throw new TRPCError({ code: "NOT_FOUND", message: "Adresse e-mail du candidat introuvable." });
-      const candidateRecord = (await db.select({ id: candidates.id, email: candidates.email }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0];
+      const candidateRecord = (await db.select({ id: candidates.id, email: candidates.email }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0];
       if (!candidateRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Compte candidat introuvable pour cette demande." });
       const documentLabel = input.documentLabel.replace(/\s+/g, " ").trim();
       const requestMessage = (input.details?.replace(/\s+/g, " ").trim() || `Merci de déposer la pièce « ${documentLabel} » dans votre espace candidat.`).slice(0, 1_500);
@@ -6572,7 +6585,7 @@ export const adminRouter = router({
       if (!missing.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Aucune pièce manquante à relancer pour ce dossier." });
       const record = reference.source === "online"
         ? (await db.select({ fullName: applications.fullName, email: applications.email, dossierNumber: applications.dossierNumber, candidateId: applications.candidateId }).from(applications).where(eq(applications.id, reference.id)).limit(1))[0]
-        : (await db.select({ fullName: agencyDossiers.fullName, email: agencyDossiers.email, dossierNumber: agencyDossiers.id, candidateId: candidates.id }).from(agencyDossiers).leftJoin(candidates, eq(candidates.email, agencyDossiers.email)).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
+        : (await db.select({ fullName: agencyDossiers.fullName, email: agencyDossiers.email, dossierNumber: agencyDossiers.id, candidateId: candidates.id }).from(agencyDossiers).leftJoin(candidates, agencyDossierCandidateJoin).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
       if (!record?.email) throw new TRPCError({ code: "NOT_FOUND", message: "Adresse e-mail du candidat introuvable." });
       const documentList = missing.map((item) => `<li><strong>${esc(item.documentType)}</strong>${item.adminComment ? ` — ${esc(item.adminComment)}` : ""}</li>`).join("");
       await sendGenericEmail({ to: record.email, subject: `Documents à compléter — Dossier ${String(record.dossierNumber)}`, html: `<p>Bonjour ${esc(record.fullName)},</p><p>Votre dossier nécessite encore les pièces suivantes :</p><ul>${documentList}</ul><p>Connectez-vous à votre espace 3M TRAVEL AGENCY pour déposer les documents ou répondre à votre conseiller.</p>` });
@@ -6599,7 +6612,7 @@ export const adminRouter = router({
         ? (await db.select({ email: applications.email }).from(applications).where(eq(applications.id, reference.id)).limit(1))[0]
         : (await db.select({ email: agencyDossiers.email }).from(agencyDossiers).where(eq(agencyDossiers.id, reference.id)).limit(1))[0];
       const candidateRecord = sourceRecord?.email
-        ? (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0]
+        ? (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0]
         : null;
       if (!candidateRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Candidat introuvable pour cette clarification." });
       const clarification = (await db.select().from(documentClarificationRequests).where(and(
@@ -6675,7 +6688,7 @@ export const adminRouter = router({
       const evisaSnapshotJson = input.evisaSnapshots?.length
         ? createEvisaCommunicationSnapshot(input.evisaSnapshots, messageBody, admin.id)
         : null;
-      const candidateRecord = (await db.select({ id: candidates.id }).from(candidates).where(eq(candidates.email, sourceRecord.email)).limit(1))[0];
+      const candidateRecord = (await db.select({ id: candidates.id }).from(candidates).where(candidateEmailMatches(sourceRecord.email)).limit(1))[0];
       const clarification = input.clarificationRequestId
         ? (await db.select().from(documentClarificationRequests).where(and(eq(documentClarificationRequests.id, input.clarificationRequestId), eq(documentClarificationRequests.status, "pending"))).limit(1))[0]
         : null;
@@ -6786,21 +6799,21 @@ export const adminRouter = router({
 // ─── Générateurs HTML des modèles ─────────────────────────────────────────────
 
 function generateVerificationEmailHtml(fullName: string, verifyUrl: string): string {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto',sans-serif;background:linear-gradient(135deg,#0f2460 0%,#1e3a8a 50%,#2563eb 100%);margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 50%,#3B82F6 100%);padding:40px 32px;text-align:center;color:#fff}.header h1{font-size:28px;margin:12px 0 0;font-weight:900}.body{padding:40px 32px}.greeting{font-size:16px;color:#1f2937;margin-bottom:24px;line-height:1.6}.cta-section{background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%);border-left:4px solid #2563EB;padding:20px;border-radius:8px;margin:28px 0}.cta-text{color:#1f2937;font-size:15px;line-height:1.6;margin-bottom:16px}.btn{display:inline-block;background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 100%);color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-weight:700;font-size:15px}.btn-center{text-align:center}.security-badge{background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 16px;border-radius:6px;margin:20px 0;font-size:13px;color:#92400e}.footer{background:linear-gradient(to bottom,#f9fafb,#f3f4f6);padding:32px 32px;text-align:center;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Votre partenaire mobilité internationale</p></div><div class="body"><p class="greeting">Bonjour <strong>${fullName}</strong>,</p><p class="cta-text">Bienvenue dans votre <strong>Espace Candidat 3M TRAVEL AGENCY</strong> ! 🎉</p><p class="cta-text">Pour finaliser votre inscription, confirmez votre email :</p><div class="cta-section"><div class="btn-center"><a href="${verifyUrl}" class="btn">✓ Confirmer mon email</a></div></div><div class="security-badge">🔒 <strong>Sécurité :</strong> Ce lien est personnel et valable 24 heures.</div><p class="cta-text">Cordialement,<br><strong>L'équipe 3M TRAVEL AGENCY</strong></p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY. Tous droits réservés.</p></div></div></div></body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto',sans-serif;background:#071a36;margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:#071a36;padding:40px 32px;text-align:center;color:#fff}.header h1{font-size:28px;margin:12px 0 0;font-weight:900}.body{padding:40px 32px}.greeting{font-size:16px;color:#1f2937;margin-bottom:24px;line-height:1.6}.cta-section{background:#f4f0e6;border-left:4px solid #2563EB;padding:20px;border-radius:8px;margin:28px 0}.cta-text{color:#1f2937;font-size:15px;line-height:1.6;margin-bottom:16px}.btn{display:inline-block;background:#071a36;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-weight:700;font-size:15px}.btn-center{text-align:center}.security-badge{background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 16px;border-radius:6px;margin:20px 0;font-size:13px;color:#92400e}.footer{background:#fffdf8;padding:32px 32px;text-align:center;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Votre partenaire mobilité internationale</p></div><div class="body"><p class="greeting">Bonjour <strong>${fullName}</strong>,</p><p class="cta-text">Bienvenue dans votre <strong>Espace Candidat 3M TRAVEL AGENCY</strong> ! 🎉</p><p class="cta-text">Pour finaliser votre inscription, confirmez votre email :</p><div class="cta-section"><div class="btn-center"><a href="${verifyUrl}" class="btn">✓ Confirmer mon email</a></div></div><div class="security-badge">🔒 <strong>Sécurité :</strong> Ce lien est personnel et valable 24 heures.</div><p class="cta-text">Cordialement,<br><strong>L'équipe 3M TRAVEL AGENCY</strong></p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY. Tous droits réservés.</p></div></div></div></body></html>`;
 }
 
 function generateOtpEmailHtml(fullName: string, otp: string): string {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(135deg,#0f2460 0%,#1e3a8a 50%,#2563eb 100%);margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 50%,#3B82F6 100%);padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.otp-box{background:#eff6ff;border:2px dashed #2563EB;border-radius:12px;padding:20px;text-align:center;margin:24px 0}.otp-code{font-size:40px;font-weight:900;color:#1E3A8A;letter-spacing:12px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Code de Vérification</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>Voici votre code de vérification :</p><div class="otp-box"><div class="otp-code">${otp}</div><div style="font-size:13px;color:#6b7280;margin-top:8px;">Ce code expire dans 15 minutes</div></div><p style="font-size:13px;color:#6b7280;">Pour votre sécurité, ne partagez jamais ce code.</p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#071a36;margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:#071a36;padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.otp-box{background:#eff6ff;border:2px dashed #2563EB;border-radius:12px;padding:20px;text-align:center;margin:24px 0}.otp-code{font-size:40px;font-weight:900;color:#1E3A8A;letter-spacing:12px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Code de Vérification</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>Voici votre code de vérification :</p><div class="otp-box"><div class="otp-code">${otp}</div><div style="font-size:13px;color:#6b7280;margin-top:8px;">Ce code expire dans 15 minutes</div></div><p style="font-size:13px;color:#6b7280;">Pour votre sécurité, ne partagez jamais ce code.</p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
 }
 
 function generatePasswordResetEmailHtml(fullName: string, resetUrl: string): string {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(135deg,#0f2460 0%,#1e3a8a 50%,#2563eb 100%);margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 50%,#3B82F6 100%);padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.btn{display:inline-block;background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 100%);color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-weight:700}.btn-center{text-align:center}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Réinitialisation de Mot de Passe</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>Vous avez demandé la réinitialisation de votre mot de passe. Cliquez ci-dessous :</p><div class="btn-center" style="margin:24px 0"><a href="${resetUrl}" class="btn">🔑 Réinitialiser mon mot de passe</a></div><p style="font-size:13px;color:#6b7280;">Ce lien est valable 1 heure.</p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#071a36;margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:#071a36;padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.btn{display:inline-block;background:#071a36;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-weight:700}.btn-center{text-align:center}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Réinitialisation de Mot de Passe</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>Vous avez demandé la réinitialisation de votre mot de passe. Cliquez ci-dessous :</p><div class="btn-center" style="margin:24px 0"><a href="${resetUrl}" class="btn">🔑 Réinitialiser mon mot de passe</a></div><p style="font-size:13px;color:#6b7280;">Ce lien est valable 1 heure.</p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
 }
 
 function generateWelcomeEmailHtml(fullName: string, destination: string): string {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(135deg,#0f2460 0%,#1e3a8a 50%,#2563eb 100%);margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 50%,#3B82F6 100%);padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.btn{display:inline-block;background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 100%);color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-weight:700}.btn-center{text-align:center}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Bienvenue!</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>🎉 Votre compte 3M TRAVEL AGENCY est maintenant <strong>activé</strong> !</p><p>Vous pouvez maintenant :</p><ul style="margin:16px 0;padding-left:20px;color:#374151;line-height:2"><li>📁 Uploader vos documents</li><li>💬 Contacter votre conseiller</li><li>📊 Suivre votre dossier</li></ul><div class="btn-center" style="margin:24px 0"><a href="https://3mtravelagency.com/dashboard" class="btn">🚀 Accéder à mon espace</a></div></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#071a36;margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:#071a36;padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.btn{display:inline-block;background:#071a36;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-weight:700}.btn-center{text-align:center}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Bienvenue!</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>🎉 Votre compte 3M TRAVEL AGENCY est maintenant <strong>activé</strong> !</p><p>Vous pouvez maintenant :</p><ul style="margin:16px 0;padding-left:20px;color:#374151;line-height:2"><li>📁 Uploader vos documents</li><li>💬 Contacter votre conseiller</li><li>📊 Suivre votre dossier</li></ul><div class="btn-center" style="margin:24px 0"><a href="https://3mtravelagency.com/dashboard" class="btn">🚀 Accéder à mon espace</a></div></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
 }
 
 function generateDossierConfirmationEmailHtml(fullName: string, dossierNumber: string, destination: string, amount: number): string {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(135deg,#0f2460 0%,#1e3a8a 50%,#2563eb 100%);margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 50%,#3B82F6 100%);padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.dossier-box{background:#f0fdf4;border:2px solid #16a34a;border-radius:12px;padding:20px;text-align:center;margin:24px 0}.dossier-number{font-size:32px;font-weight:900;color:#15803d;letter-spacing:6px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Confirmation de Dossier</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>✅ Votre dossier a été <strong>créé avec succès</strong> !</p><div class="dossier-box"><div style="font-size:13px;color:#6b7280;margin-bottom:6px">NUMÉRO DE DOSSIER</div><div class="dossier-number">${dossierNumber}</div></div><table style="width:100%;border-collapse:collapse;margin:16px 0"><tr><td style="padding:8px;background:#f8faff;font-size:13px;color:#6b7280">Destination</td><td style="padding:8px;font-weight:700">${destination}</td></tr><tr><td style="padding:8px;background:#f8faff;font-size:13px;color:#6b7280">Montant</td><td style="padding:8px;font-weight:700">${amount.toLocaleString("fr-FR")} FCFA</td></tr></table><p style="font-size:13px;color:#6b7280">Un conseiller vous contactera sous 24h.</p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#071a36;margin:0;padding:20px}.wrapper{max-width:600px;margin:0 auto}.container{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,0.2)}.header{background:#071a36;padding:40px 32px;text-align:center;color:#fff}.body{padding:40px 32px}.dossier-box{background:#f0fdf4;border:2px solid #16a34a;border-radius:12px;padding:20px;text-align:center;margin:24px 0}.dossier-number{font-size:32px;font-weight:900;color:#15803d;letter-spacing:6px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb}</style></head><body><div class="wrapper"><div class="container"><div class="header"><h1>3M TRAVEL AGENCY</h1><p>Confirmation de Dossier</p></div><div class="body"><p>Bonjour <strong>${fullName}</strong>,</p><p>✅ Votre dossier a été <strong>créé avec succès</strong> !</p><div class="dossier-box"><div style="font-size:13px;color:#6b7280;margin-bottom:6px">NUMÉRO DE DOSSIER</div><div class="dossier-number">${dossierNumber}</div></div><table style="width:100%;border-collapse:collapse;margin:16px 0"><tr><td style="padding:8px;background:#f8faff;font-size:13px;color:#6b7280">Destination</td><td style="padding:8px;font-weight:700">${destination}</td></tr><tr><td style="padding:8px;background:#f8faff;font-size:13px;color:#6b7280">Montant</td><td style="padding:8px;font-weight:700">${amount.toLocaleString("fr-FR")} FCFA</td></tr></table><p style="font-size:13px;color:#6b7280">Un conseiller vous contactera (objectif indicatif : 24 heures ouvrées).</p></div><div class="footer"><p>© ${new Date().getFullYear()} 3M TRAVEL AGENCY</p></div></div></div></body></html>`;
 }

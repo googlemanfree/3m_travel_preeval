@@ -25,9 +25,9 @@ export function getConfirmationEmailHTML(params: ConfirmationEmailParams): strin
   <style>
     body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; background: #f9f9f9; padding: 20px; border-radius: 8px; }
-    .header { background: linear-gradient(135deg, #0a2540 0%, #0066cc 100%); color: white; padding: 20px; border-radius: 4px; text-align: center; }
+    .header { background: #071a36; color: white; padding: 20px; border-radius: 4px; text-align: center; }
     .content { background: white; padding: 20px; margin-top: 20px; border-radius: 4px; }
-    .dossier-box { background: #f0f7ff; border-left: 4px solid #ff9800; padding: 15px; margin: 15px 0; }
+    .dossier-box { background: #f4f0e6; border-left: 4px solid #ff9800; padding: 15px; margin: 15px 0; }
     .dossier-code { font-size: 20px; font-weight: bold; color: #0a2540; font-family: monospace; }
     .footer { text-align: center; margin-top: 20px; font-size: 12px; color: #666; }
   </style>
@@ -54,12 +54,12 @@ export function getConfirmationEmailHTML(params: ConfirmationEmailParams): strin
       
       <h3>Prochaines étapes :</h3>
       <ol>
-        <li>Notre équipe analysera votre dossier dans les 24-48 heures</li>
+        <li>Notre équipe étudie votre dossier (objectif indicatif : 24 à 48 heures ouvrées)</li>
         <li>Vous recevrez un bilan d'admissibilité détaillé par email</li>
         <li>Nous vous contacterons pour fixer un rendez-vous</li>
       </ol>
       
-      <p style="background: #f0f7ff; padding: 10px; border-radius: 4px; font-size: 14px;">
+      <p style="background: #f4f0e6; padding: 10px; border-radius: 4px; font-size: 14px;">
         <strong>Besoin d'aide ?</strong><br>
         📧 Email : hello@3mtravelagency.com<br>
         💬 WhatsApp : +237 698 104 832
@@ -93,7 +93,7 @@ NUMÉRO DE DOSSIER : ${params.dossierCode}
 Type de projet : ${projectTypeLabel}
 
 PROCHAINES ÉTAPES :
-1. Notre équipe analysera votre dossier dans les 24-48 heures
+1. Notre équipe étudie votre dossier (objectif indicatif : 24 à 48 heures ouvrées)
 2. Vous recevrez un bilan d'admissibilité détaillé par email
 3. Nous vous contacterons pour fixer un rendez-vous
 

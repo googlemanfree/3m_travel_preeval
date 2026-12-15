@@ -166,7 +166,9 @@ export function documentsForRequirement(requirement: Requirement, documents: Che
   const aliases = target.includes("passeport") ? ["passport", "passeport"]
     : target.includes("photo") ? ["photo", "identite"]
     : target.includes("cv") ? ["cv", "professional", "experience"]
-    : target.includes("diplome") || target.includes("releve") || target.includes("qualification") ? ["diplome", "diploma", "certificate", "releve", "transcript"]
+    // Relevés et diplômes sont deux pièces distinctes : un diplôme seul ne coche pas « Relevés de notes » (et inversement).
+    : target.includes("releve") ? ["releve", "transcript", "bulletin"]
+    : target.includes("diplome") || target.includes("qualification") ? ["diplome", "diploma", "certificate"]
     : target.includes("financement") || target.includes("ressource") ? ["bank", "financ", "ressource"]
     : target.includes("admission") || target.includes("acceptation") ? ["admission", "acceptance", "candidature"]
     : target.includes("employeur") || target.includes("emploi") ? ["employment", "employeur", "contrat", "offre", "professional"]

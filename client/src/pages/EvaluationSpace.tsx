@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { agreementSignedCopyText } from "@/lib/agreementSignedCopy";
 import { formatDestinationLabel } from "@shared/dossierStages";
 import {
+  ClipboardList,
   CheckCircle2,
   AlertCircle,
   Clock,
@@ -31,7 +32,6 @@ import {
   MessageSquare,
   ShieldCheck,
   RefreshCw,
-  Sparkles,
   Bell,
   Building2,
   MessageCircle,
@@ -379,7 +379,7 @@ export default function EvaluationSpace() {
 
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 flex items-center justify-center">
+      <main className="min-h-screen bg-3m-paper p-4 flex items-center justify-center">
         <Card className="max-w-md w-full p-8 text-center shadow-xl">
           <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
             🔒
@@ -410,7 +410,7 @@ export default function EvaluationSpace() {
 
   if (isLoading && !loadingTimeoutReached) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 flex items-center justify-center" aria-busy="true" aria-live="polite">
+      <main className="min-h-screen bg-3m-paper p-4 flex items-center justify-center" aria-busy="true" aria-live="polite">
         <Card className="w-full max-w-md p-8 text-center shadow-xl">
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
             <Loader2 className="h-9 w-9 animate-spin" aria-hidden="true" />
@@ -435,7 +435,7 @@ export default function EvaluationSpace() {
   if (isError || !dashboardData) {
     const errorMessage = error instanceof Error ? error.message : "La synchronisation de votre dossier n’a pas abouti.";
     return (
-      <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 flex items-center justify-center">
+      <main className="min-h-screen bg-3m-paper p-4 flex items-center justify-center">
         <Card className="max-w-md w-full p-8 text-center shadow-xl">
           <AlertCircle className="w-12 h-12 text-amber-600 mx-auto mb-4" aria-hidden="true" />
           <h2 className="text-xl font-bold text-gray-900 mb-2">Votre espace ne répond pas encore</h2>
@@ -452,6 +452,8 @@ export default function EvaluationSpace() {
   }
 
   const { candidate: rawCProfile, activeDossier, onlineDossiers, favoriteFlights, evaluations, messages, candidateFiles, agencyDocuments, stats } = dashboardData;
+  // Pièces jointes à l'évaluation gratuite : déjà transmises, elles comptent comme dépôts du candidat.
+  const evaluationUploads = ((dashboardData as { evaluationUploads?: Array<Record<string, unknown>> }).evaluationUploads ?? []) as any[];
   const activeTreatmentDossierNumber =
     (dashboardData as { activeTreatmentDossierNumber?: string | null }).activeTreatmentDossierNumber
     || activeDossier?.dossierNumber
@@ -531,6 +533,7 @@ export default function EvaluationSpace() {
   const checklistDocuments = [
     ...(agencyDocuments ?? []),
     ...(candidateFiles ?? []),
+    ...evaluationUploads,
     ...caseVaultDocuments.map((document) => ({
       documentType: document.documentType,
       documentName: document.fileName,
@@ -550,7 +553,7 @@ export default function EvaluationSpace() {
     void refetch();
   };
   const agencyDocumentCount = (agencyDocuments ?? []).length + agencyDepositedDocuments(caseTrackingData?.cases).length;
-  const candidateDocumentCount = (candidateFiles ?? []).length;
+  const candidateDocumentCount = (candidateFiles ?? []).length + evaluationUploads.length;
   // Même libellé que les e-mails et les notifications : source unique dans shared/dossierProgress.ts.
   const currentDossierStatusLabel = clientStatusLabel(cProfile.dossierStatus);
   const latestEvaluation = (evaluations[0] as any) ?? (activeDossier?.evaluationDeliveryStatus === "sent" ? {
@@ -598,7 +601,10 @@ export default function EvaluationSpace() {
       : validatedEvaluationResponse || cProfile.evaluationReviewNote || "Un conseiller vérifie vos éléments et vous contactera si une précision est nécessaire.";
   const reviewDueAt = (latestEvaluation as any)?.reviewDeadline ?? (cProfile as any).dueAt ?? null;
   const reviewDueLabel = reviewDueAt ? new Date(reviewDueAt).toLocaleDateString("fr-FR", { dateStyle: "long" }) : null;
-  const evaluationRequired = !latestEvaluation && cProfile.evaluationDeclarationStatus !== "validated" && (Boolean(workflow?.evaluationRequired) || cProfile.evaluationDeclarationStatus === "not_declared" || cProfile.evaluationDeclarationStatus === "refused");
+  // Dossier ouvert par l'équipe (dossier agence ou 360) : l'agence instruit déjà la procédure et y dépose des pièces.
+  // Les onglets Dossier et Documents ne sont donc jamais fermés par la règle « évaluation d'abord » dans ce cas.
+  const teamOpenedDossier = Boolean((workflow as { teamOpenedDossier?: boolean } | undefined)?.teamOpenedDossier);
+  const evaluationRequired = !latestEvaluation && !teamOpenedDossier && cProfile.evaluationDeclarationStatus !== "validated" && (Boolean(workflow?.evaluationRequired) || cProfile.evaluationDeclarationStatus === "not_declared" || cProfile.evaluationDeclarationStatus === "refused");
   const agreementAfterPaymentRequired = Boolean(workflow?.showAgreementAfterPayment);
   // Projet d’évaluation d’abord — évite un parcours travail quand le candidat a choisi études / visiteurs.
   const journeyVisaType = String(
@@ -638,12 +644,12 @@ export default function EvaluationSpace() {
   // candidat n'a ni pays précis validé ni base pour une checklist ou un suivi réels. On bloque
   // réellement l'accès (pas une simple incitation) plutôt que d'afficher un espace vide ou générique.
   const evaluationGateCard = (
-    <Card className="border-2 border-violet-300 bg-violet-50 p-8 text-center shadow-sm" role="region" aria-labelledby="evaluation-gate-title">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-sm"><Sparkles className="h-7 w-7" aria-hidden="true" /></span>
-      <p className="mt-4 text-xs font-black uppercase tracking-[0.16em] text-violet-700">Étape obligatoire</p>
+    <Card className="border-2 border-[#0a2b5c]/25 bg-[#fffdf7] p-8 text-center shadow-sm" role="region" aria-labelledby="evaluation-gate-title">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0a2b5c] text-white shadow-sm"><ClipboardList className="h-7 w-7" aria-hidden="true" /></span>
+      <p className="section-kicker mt-4">Étape obligatoire</p>
       <h3 id="evaluation-gate-title" className="mt-1 text-xl font-black text-slate-950">Terminez d'abord votre évaluation</h3>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-violet-900">Cette section s'ouvre une fois votre évaluation soumise : c'est elle qui précise votre destination et votre projet, et sans laquelle il n'y a ni pièces à demander ni dossier à suivre.</p>
-      <Button type="button" onClick={openEvaluation} className="mt-5 h-12 bg-violet-700 px-6 text-white hover:bg-violet-800"><Sparkles className="mr-2 h-4 w-4" />Faire mon évaluation</Button>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-700">Cette section s'ouvre une fois votre évaluation soumise : c'est elle qui précise votre destination et votre projet, et sans laquelle il n'y a ni pièces à demander ni dossier à suivre.</p>
+      <Button type="button" onClick={openEvaluation} className="mt-5 h-12 bg-[#0a2b5c] px-6 text-white hover:bg-[#061a36]"><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Faire mon évaluation</Button>
     </Card>
   );
   const switchToSection = (nextSection: typeof activeTab) => {
@@ -757,7 +763,8 @@ export default function EvaluationSpace() {
     evaluationRequired,
     evaluationStage: structuredStage,
     evaluationReference: evaluationCaseNumber || displayReference || null,
-    cvOnFile: structuredEvaluation?.available ? structuredEvaluation.view.cv.onFile : undefined,
+    // CV non obligatoire (études, visite) : pas de relance « Ajoutez votre CV ».
+    cvOnFile: structuredEvaluation?.available ? (structuredEvaluation.view.cv.onFile || structuredEvaluation.view.cv.required === false) : undefined,
     paymentDue,
     paymentHref,
     agreementSignatureRequired: agreementAfterPaymentRequired,
@@ -797,7 +804,7 @@ export default function EvaluationSpace() {
         : nextStep.id.includes("passport") ? Camera
           : nextStep.id.includes("clarification") || nextStep.id.includes("document") || nextStep.id.includes("checklist") ? FileText
             : nextStep.id.includes("payment") ? FolderOpen
-              : nextStep.id.includes("evaluation") || nextStep.id.includes("cv") ? Sparkles
+              : nextStep.id.includes("evaluation") || nextStep.id.includes("cv") ? ClipboardList
                 : nextStep.id.includes("agreement") ? ShieldCheck
                   : CheckCircle2;
   const actOnNextStep = (step: NextStep) => {
@@ -847,10 +854,10 @@ export default function EvaluationSpace() {
               />
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Espace client · 3M TRAVEL AGENCY</p>
+              <p className="section-kicker">Espace client · 3M TRAVEL AGENCY</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <h1 className="premium-section-title text-xl sm:text-2xl" data-testid="client-display-name">{displayPersonName(cProfile.fullName)}</h1>
-                <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+                <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-slate-800">
                   {formerAccountReference ? "Dossier" : "Compte"} {displayReference}
                 </span>
               </div>
@@ -908,7 +915,7 @@ export default function EvaluationSpace() {
                   aria-pressed={isSelected}
                   aria-label={`${dossierSwitcherLabel(dossier)} : ${status.label}${isSelected ? " — dossier actif" : ""}`}
                   className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    isSelected ? "border-blue-700 bg-blue-700 text-white shadow-sm" : "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    isSelected ? "border-[#0a2b5c] bg-[#0a2b5c] text-white shadow-sm" : "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                   data-testid={isSelected ? "client-active-dossier-tab" : undefined}
                 >
@@ -950,10 +957,10 @@ export default function EvaluationSpace() {
         </div>
       )}
       {onlineDossiers.length > 0 && (
-        <Card className="premium-surface mt-4 border-blue-100/80 bg-gradient-to-r from-blue-50 via-white to-indigo-50 p-5" aria-labelledby="global-dossiers-summary-title">
+        <Card className="premium-surface mt-4 border-slate-200 bg-white p-5" aria-labelledby="global-dossiers-summary-title">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Vue globale</p>
+              <p className="section-kicker">Vue globale</p>
               <h2 id="global-dossiers-summary-title" className="premium-section-title mt-1 text-lg sm:text-xl">Résumé de vos dossiers ouverts</h2>
               <p className="premium-copy mt-1 text-sm">{onlineDossiers.length} dossier{onlineDossiers.length > 1 ? "s" : ""} suivi{onlineDossiers.length > 1 ? "s" : ""} par 3M TRAVEL AGENCY{onlineDossiers.length > 1 ? " — un dossier = un paiement distinct" : " — votre dossier actif n’est pas modifié par cet écran"}. Prochaine action affichée pour chaque dossier.</p>
             </div>
@@ -971,9 +978,9 @@ export default function EvaluationSpace() {
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {onlineDossiers.map((dossier) => {
               const status = summaryFor(dossier);
-              return <button key={`summary-${dossier.dossierNumber ?? dossierSwitcherLabel(dossier)}`} type="button" onClick={() => activateDossier(dossier.dossierNumber)} className="rounded-2xl border border-white bg-white/90 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+              return <button key={`summary-${dossier.dossierNumber ?? dossierSwitcherLabel(dossier)}`} type="button" onClick={() => activateDossier(dossier.dossierNumber)} className="rounded-2xl border border-slate-200 bg-[#fffdf7] p-4 text-left shadow-sm transition hover:border-[#0a2b5c]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
                 <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-black text-slate-900">{dossierSwitcherLabel(dossier)}</p><p className="mt-1 font-mono text-[11px] text-slate-500">{dossier.dossierNumber}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-black ${status.tone}`}>{status.label}</span></div>
-                <div className="mt-3 flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all duration-300" style={{ width: `${status.progress}%` }} /></div><span className="text-xs font-black text-blue-800">{status.progress}%</span></div>
+                <div className="mt-3 flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#0a2b5c] transition-all duration-300" style={{ width: `${status.progress}%` }} /></div><span className="text-xs font-black text-blue-800">{status.progress}%</span></div>
                 <p className="mt-2 text-xs font-semibold text-slate-600">Prochaine action : <span className="text-slate-900">{status.nextAction}</span></p>
               </button>;
             })}
@@ -1059,17 +1066,17 @@ export default function EvaluationSpace() {
               <ClientCaseHero enabled={isAuthenticated} />
               <ProcedureToConfirmNotice destination={primaryDestination} procedure={journeyVisaType || journeyProcedureLabel} whatsappHref={advisorWhatsAppUrl} onEvaluation={() => setLocation("/evaluation?source=client-space")} />
               {evaluationRequired && (
-                <Card className="border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-white to-amber-50 p-6 shadow-md" role="region" aria-labelledby="quick-evaluation-title">
+                <Card className="border-2 border-[#0a2b5c]/25 bg-[#fffdf7] p-6 shadow-sm" role="region" aria-labelledby="quick-evaluation-title">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-4">
-                      <span className="rounded-2xl bg-violet-600 p-3 text-white shadow-sm"><Sparkles className="h-6 w-6" aria-hidden="true" /></span>
+                      <span className="rounded-2xl bg-[#0a2b5c] p-3 text-white shadow-sm"><ClipboardList className="h-6 w-6" aria-hidden="true" /></span>
                       <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Étape obligatoire</p>
+                        <p className="section-kicker">Étape obligatoire</p>
                         <h2 id="quick-evaluation-title" className="mt-1 text-xl font-black text-slate-950">Évaluation rapide à compléter</h2>
                         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">Votre dossier ne peut pas avancer avant la soumission et la validation humaine de votre évaluation. Commencez maintenant depuis votre espace.</p>
                       </div>
                     </div>
-                    <Button type="button" onClick={openEvaluation} className="h-12 shrink-0 bg-violet-700 px-5 text-white hover:bg-violet-800"><Sparkles className="mr-2 h-4 w-4" />Faire mon évaluation</Button>
+                    <Button type="button" onClick={openEvaluation} className="h-12 shrink-0 bg-[#0a2b5c] px-5 text-white hover:bg-[#061a36]"><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Faire mon évaluation</Button>
                   </div>
                 </Card>
               )}
@@ -1131,8 +1138,8 @@ export default function EvaluationSpace() {
                 <Card className="border-blue-200 bg-3m-chart p-6 text-white shadow-lg">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-200">Statut actuel du dossier</p>
-                      <h2 className="mt-2 text-2xl font-black">{currentDossierStatusLabel}</h2>
+                      <p className="section-kicker on-dark">Statut actuel du dossier</p>
+                      <h2 className="mt-2 text-2xl text-white">{currentDossierStatusLabel}</h2>
                       {journeyProgress.stepNumber !== null && (
                         <div className="mt-3" data-testid="journey-progress">
                           <p className="text-sm font-bold text-white">Étape {journeyProgress.stepNumber} sur {journeyProgress.stepCount} : {journeyProgress.stepLabel}</p>
@@ -1149,7 +1156,7 @@ export default function EvaluationSpace() {
                     <span><strong className="text-white">Destination{preferredDestinationsList.length > 1 ? "s" : ""} :</strong> {preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).length > 0 ? preferredDestinationsList.filter((item) => !isUnspecifiedDestination(item)).map(formatDestinationLabel).join(", ") : (isUnspecifiedDestination(cProfile.destination) ? "À préciser" : formatDestinationLabel(cProfile.destination))}</span>
                   </div>
                   <Button type="button" onClick={() => switchToSection("dossier")} className="mt-5 bg-white text-blue-950 hover:bg-blue-50"><FolderOpen className="mr-2 h-4 w-4" />Voir les étapes</Button>
-                  <div className="mt-5 border-t border-white/15 pt-4" aria-label="Historique simplifié des étapes validées"><p className="text-xs font-black uppercase tracking-[0.14em] text-blue-200">Étapes validées récemment</p>{validatedSteps.length === 0 ? <p className="mt-2 text-xs text-blue-100">Aucune étape validée n’est encore enregistrée.</p> : <ol className="mt-3 space-y-2">{validatedSteps.map((entry: any) => <li key={entry.id} className="flex items-start gap-2 text-xs text-blue-50"><span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-black text-blue-950">✓</span><span><strong className="text-white">{String(entry.newStatus).replaceAll("_", " ")}</strong><span className="ml-2 text-blue-200">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</span></span></li>)}</ol>}</div>
+                  <div className="mt-5 border-t border-white/15 pt-4" aria-label="Historique simplifié des étapes validées"><p className="section-kicker on-dark">Étapes validées récemment</p>{validatedSteps.length === 0 ? <p className="mt-2 text-xs text-blue-100">Aucune étape validée n’est encore enregistrée.</p> : <ol className="mt-3 space-y-2">{validatedSteps.map((entry: any) => <li key={entry.id} className="flex items-start gap-2 text-xs text-blue-50"><span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[10px] font-black text-blue-950">✓</span><span><strong className="text-white">{String(entry.newStatus).replaceAll("_", " ")}</strong><span className="ml-2 text-blue-200">{new Date(entry.createdAt).toLocaleDateString("fr-FR")}</span></span></li>)}</ol>}</div>
                 </Card>
                 <Card className="border-emerald-200 bg-emerald-50/70 p-6 shadow-sm" role="region" aria-labelledby="agency-sync-title">
                   <div className="flex items-start justify-between gap-3">
@@ -1291,7 +1298,7 @@ export default function EvaluationSpace() {
                     </Card>
                   )}
                   {translationRequests && translationRequests.length > 0 && (
-                    <Card className="border-violet-100 bg-white p-5 shadow-sm" data-testid="client-translation-requests">
+                    <Card className="border-slate-200 bg-white p-5 shadow-sm" data-testid="client-translation-requests">
                       <h3 className="text-base font-bold text-slate-950">Mes traductions</h3>
                       <div className="mt-3 space-y-2">
                         {translationRequests.slice(0, 5).map((item) => (
@@ -1340,22 +1347,22 @@ export default function EvaluationSpace() {
               <CandidateStudyApplications enabled={isAuthenticated} />
               <ClientOpportunities destination={primaryDestination} projectType={latestEvaluation?.projectType} visaType={latestEvaluation?.visaType ?? activeDossier?.visaType ?? activeAgencyDossier?.visaType} />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="p-5 border-violet-100 bg-white shadow-sm" data-testid="client-evaluation-status-card">
+                <Card className="p-5 border-slate-200 bg-white shadow-sm" data-testid="client-evaluation-status-card">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Évaluation</p>
                       <h3 className="mt-1 text-base font-bold text-gray-900">{evaluationStatusLabel}</h3>
                     </div>
-                    <div className="rounded-xl bg-violet-50 p-3 text-violet-700"><Sparkles className="h-6 w-6" /></div>
+                    <div className="rounded-xl bg-[#f3efe4] p-3 text-[#0a2b5c]"><ClipboardList className="h-6 w-6" aria-hidden="true" /></div>
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-violet-800">{evaluationStatusDetail}</p>
+                  <p className="mt-3 text-xs leading-5 text-slate-700">{evaluationStatusDetail}</p>
                   {evaluationCaseNumber ? (
-                    <p className="mt-2 font-mono text-xs font-bold text-violet-950">Réf. {evaluationCaseNumber}</p>
+                    <p className="mt-2 font-mono text-xs font-bold text-slate-900">Réf. {evaluationCaseNumber}</p>
                   ) : null}
-                  {reviewDueLabel && <p className="mt-2 text-xs font-semibold text-violet-900">Revue estimée au plus tard le {reviewDueLabel}</p>}
+                  {reviewDueLabel && <p className="mt-2 text-xs font-semibold text-slate-800">Revue estimée au plus tard le {reviewDueLabel}</p>}
                   {validatedEvaluationResponse && <p className="mt-2 text-xs font-semibold text-emerald-800">Réponse validée par l’agence.</p>}
                   {evaluationRequired ? (
-                    <Button type="button" onClick={openEvaluation} className="mt-3 h-10 bg-violet-700 text-white hover:bg-violet-800">Faire mon évaluation</Button>
+                    <Button type="button" onClick={openEvaluation} className="mt-3 h-10 bg-[#0a2b5c] text-white hover:bg-[#061a36]">Faire mon évaluation</Button>
                   ) : latestEvaluation && !validatedEvaluationResponse ? (
                     <p className="mt-3 text-[11px] leading-5 text-slate-600">Suivi actif : e-mail + notifications dans cet espace dès qu’une réponse est publiée.</p>
                   ) : null}
@@ -1469,12 +1476,12 @@ export default function EvaluationSpace() {
                     <FileText className="w-5 h-5 text-blue-600" />
                     Derniers documents joints
                   </h3>
-                  {agencyDocuments.length === 0 && candidateFiles.length === 0 ? (
+                  {agencyDocuments.length === 0 && candidateFiles.length === 0 && evaluationUploads.length === 0 ? (
                     <p className="text-sm text-gray-500">Aucun document téléversé pour le moment.</p>
                   ) : (
                     <div className="space-y-3">
-                      {[...agencyDocuments, ...candidateFiles].slice(0, 3).map((doc: any) => (
-                        <div key={doc.id} className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between">
+                      {[...agencyDocuments, ...candidateFiles, ...evaluationUploads].slice(0, 3).map((doc: any) => (
+                        <div key={`${doc.source ?? "doc"}-${doc.id}`} className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between">
                           <div className="truncate">
                             <p className="font-semibold text-gray-900 truncate">{doc.documentName || doc.fileName}</p>
                             <p className="text-xs text-gray-500">{doc.documentType || doc.fileType}</p>
@@ -1521,13 +1528,13 @@ export default function EvaluationSpace() {
                 evaluationReportPdfUrl={(activeDossier as any)?.evaluationReportPdfUrl ?? null}
                 activationRequested={Boolean((activeDossier as any)?.activationRequestedAt) || Boolean(workflow?.activationRequested)}
                 paymentConfirmed={procedurePaymentConfirmed}
-                documents={[...(agencyDocuments ?? []), ...(candidateFiles ?? [])].map((document: any) => ({ documentName: document.documentName ?? document.fileName, documentType: document.documentType ?? document.fileType, documentUrl: document.documentUrl ?? document.url, verificationStatus: document.verificationStatus }))}
+                documents={[...(agencyDocuments ?? []), ...(candidateFiles ?? []), ...evaluationUploads].map((document: any) => ({ documentName: document.documentName ?? document.fileName, documentType: document.documentType ?? document.fileType, documentUrl: document.documentUrl ?? document.url, verificationStatus: document.verificationStatus }))}
               />
               {evaluationRequired && (
-                <Card className="border-2 border-violet-300 bg-violet-50 p-6 shadow-sm" role="region" aria-labelledby="dossier-evaluation-title">
+                <Card className="border-2 border-[#0a2b5c]/25 bg-[#fffdf7] p-6 shadow-sm" role="region" aria-labelledby="dossier-evaluation-title">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Prochaine étape</p><h3 id="dossier-evaluation-title" className="mt-1 text-xl font-black text-violet-950">Compléter l’évaluation rapide</h3><p className="mt-2 text-sm leading-6 text-violet-900">Cette étape doit être terminée avant l’examen des documents et la poursuite du dossier.</p></div>
-                    <Button type="button" onClick={openEvaluation} className="h-12 shrink-0 bg-violet-700 text-white hover:bg-violet-800"><Sparkles className="mr-2 h-4 w-4" />Ouvrir l’évaluation</Button>
+                    <div><p className="section-kicker">Prochaine étape</p><h3 id="dossier-evaluation-title" className="mt-1 text-xl font-black text-slate-950">Compléter l’évaluation rapide</h3><p className="mt-2 text-sm leading-6 text-slate-700">Cette étape doit être terminée avant l’examen des documents et la poursuite du dossier.</p></div>
+                    <Button type="button" onClick={openEvaluation} className="h-12 shrink-0 bg-[#0a2b5c] text-white hover:bg-[#061a36]"><ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />Ouvrir l’évaluation</Button>
                   </div>
                 </Card>
               )}
@@ -1618,7 +1625,7 @@ export default function EvaluationSpace() {
               )}
 
               {/* Suivi e-Visa en direct */}
-              <Card className="p-6 border-blue-200 bg-gradient-to-r from-blue-50/60 to-indigo-50/60 shadow-sm">
+              <Card className="p-6 border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-bold text-blue-900 flex items-center gap-2">
                     <Plane className="w-5 h-5 text-blue-600" />
@@ -1783,7 +1790,7 @@ export default function EvaluationSpace() {
                 const first = evaluationFormDocs[0];
                 const destinationLabel = primaryDestination || activeDossier?.destination || "votre destination";
                 return (
-                  <Card className="border-teal-200 bg-gradient-to-br from-teal-50 via-white to-cyan-50 p-5 shadow-sm" data-testid="country-evaluation-form-note">
+                  <Card className="field-note p-5 shadow-sm" data-testid="country-evaluation-form-note">
                     <p className="text-xs font-black uppercase tracking-[0.14em] text-teal-800">Formulaire à remplir — {destinationLabel}</p>
                     <h3 className="mt-1 text-lg font-bold text-slate-950">Votre formulaire d’évaluation préliminaire est dans le coffre</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-700">
@@ -1815,8 +1822,8 @@ export default function EvaluationSpace() {
                 );
               })()}
               <Card className="border-blue-200 bg-3m-chart p-6 text-white shadow-md" aria-labelledby="document-center-title" data-testid="client-coffre-hero">
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-200">Espace candidat · coffre-fort documentaire</p>
-                <h2 id="document-center-title" className="mt-2 text-2xl font-black">Votre coffre : dépôt, manquants et suivi</h2>
+                <p className="section-kicker on-dark">Espace candidat · coffre-fort documentaire</p>
+                <h2 id="document-center-title" className="mt-2 text-2xl text-white">Votre coffre : dépôt, manquants et suivi</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Jusqu’à 16 documents par dossier. Accès sécurisé (votre compte + équipe 3M). Pièces manquantes visibles ci-dessous ; notifications dans Mon espace quand une pièce est reçue ou à corriger. Lecture seule des dossiers actifs.</p>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-xl bg-white/10 p-3"><p className="text-[11px] font-semibold text-blue-200">Pièces reçues</p><p className="mt-1 text-xl font-black tabular-nums">{checklistReceived}<span className="text-sm font-semibold text-blue-200">/{checklistSummary.total}</span></p></div>
@@ -1836,6 +1843,7 @@ export default function EvaluationSpace() {
                 zipName="mes-documents-3m"
                 rows={[
                   ...((candidateFiles ?? []) as any[]).map((file) => ({ ...file, explorerKey: `cf-${file.id}` })),
+                  ...evaluationUploads.map((document) => ({ ...document, explorerKey: `ev-${document.id}` })),
                   ...((agencyDocuments ?? []) as any[]).map((document) => ({ ...document, source: document.source ?? "agency_scan", explorerKey: `ad-${document.id}` })),
                   ...caseVaultDocuments.map((document) => ({ id: document.id, explorerKey: `cv-${document.id}`, fileName: document.fileName, documentType: document.documentType, reviewStatus: document.reviewStatus, uploadedAt: (document as any).uploadedAt ?? (document as any).createdAt })),
                 ]}
@@ -1854,11 +1862,11 @@ export default function EvaluationSpace() {
               </Dialog>
 
               <section aria-label="Statut de vos dépôts">
-                <ClientUploadedDocumentsStatus documents={[...(candidateFiles ?? []), ...(agencyDocuments ?? []), ...caseVaultDocuments.map((document) => ({ documentName: document.fileName, documentType: document.documentType, verificationStatus: document.reviewStatus, status: document.reviewStatus }))] as any[]} />
+                <ClientUploadedDocumentsStatus documents={[...(candidateFiles ?? []), ...evaluationUploads, ...(agencyDocuments ?? []), ...caseVaultDocuments.map((document) => ({ documentName: document.fileName, documentType: document.documentType, verificationStatus: document.reviewStatus, status: document.reviewStatus }))] as any[]} />
               </section>
 
               <DocumentClarificationHistoryPanel clarifications={documentClarifications as any[]} onUpload={setUploadClarification} />
-              {uploadClarification && <Card className="border-violet-200 bg-violet-50/40 p-6 shadow-sm"><div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-bold text-slate-950">Déposer la pièce après clarification</h3><p className="mt-1 text-sm text-slate-600">La pièce sera liée à l’échange « {uploadClarification.documentLabel} » et restera en vérification jusqu’au contrôle humain.</p></div><Button type="button" variant="outline" size="sm" onClick={() => setUploadClarification(null)}>Fermer</Button></div><DocumentUploader dossierNumber={cProfile.dossierNumber} clarificationRequestId={uploadClarification.id} clarificationDocumentLabel={uploadClarification.documentLabel} singleFile onUploadSuccess={() => { setUploadClarification(null); void Promise.all([trpcUtils.candidate.getDocumentClarifications.invalidate(), trpcUtils.candidate.getMyAgencyDocuments.invalidate(), refetchCaseTracking(), refetch()]); }} /></Card>}
+              {uploadClarification && <Card className="field-note p-6 shadow-sm"><div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-bold text-slate-950">Déposer la pièce après clarification</h3><p className="mt-1 text-sm text-slate-600">La pièce sera liée à l’échange « {uploadClarification.documentLabel} » et restera en vérification jusqu’au contrôle humain.</p></div><Button type="button" variant="outline" size="sm" onClick={() => setUploadClarification(null)}>Fermer</Button></div><DocumentUploader dossierNumber={cProfile.dossierNumber} clarificationRequestId={uploadClarification.id} clarificationDocumentLabel={uploadClarification.documentLabel} singleFile onUploadSuccess={() => { setUploadClarification(null); void Promise.all([trpcUtils.candidate.getDocumentClarifications.invalidate(), trpcUtils.candidate.getMyAgencyDocuments.invalidate(), refetchCaseTracking(), refetch()]); }} /></Card>}
 
               <section aria-label="Documents synchronisés agence et client">
                 <CaseDocumentsPanel documents={caseVaultDocuments} onDownload={(documentId) => { void downloadCaseDocument(documentId); }} />

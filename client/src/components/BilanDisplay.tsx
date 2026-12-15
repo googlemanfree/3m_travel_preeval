@@ -114,7 +114,7 @@ export function BilanDisplay({
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Votre bilan d'admissibilité sera disponible dans 48 heures après la soumission de votre dossier.
+              Votre bilan sera disponible après relecture par un conseiller (objectif indicatif : 48 heures ouvrées après la soumission).
               Vous recevrez une notification par email dès qu'il sera prêt.
             </AlertDescription>
           </Alert>

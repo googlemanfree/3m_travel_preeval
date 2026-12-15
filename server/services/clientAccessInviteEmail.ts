@@ -28,7 +28,7 @@ export async function sendClientAccessInviteEmail(input: {
     subject: `${input.isResend ? "Rappel — " : ""}Votre espace client ${input.dossierNumber} — 3M TRAVEL AGENCY`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); padding: 32px 24px; text-align: center; color: #fff;">
+        <div style="background: #071a36; padding: 32px 24px; text-align: center; color: #fff;">
           <h1 style="margin: 0; font-size: 22px;">3M TRAVEL AGENCY</h1>
           <p style="margin: 8px 0 0; color: #bfdbfe; font-size: 13px;">${esc(headline)}</p>
         </div>

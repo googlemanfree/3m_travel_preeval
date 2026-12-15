@@ -58,11 +58,12 @@ import { resolveActiveDossierNumber } from "../../shared/activeDossier";
 import { createSubmissionGuard } from "../_core/publicRateLimit";
 import { notifyAdmins } from "./adminNotifications";
 import { alertStaffOfCandidateMessage } from "../services/candidateMessageEmailAlert";
+import { alertStaffOfClientAction } from "../services/clientActionAlert";
 
 // Messages du candidat : 20 par heure et par compte / connexion, 300 au total (chaque message alerte l'administration).
 const candidateMessageGuard = createSubmissionGuard({ perClient: { limit: 20, windowMs: 60 * 60_000 }, perEmail: { limit: 20, windowMs: 60 * 60_000 }, global: { limit: 300, windowMs: 60 * 60_000 } });
 import { getDb } from "../db";
-import { assertEvaluationCompleted } from "../services/evaluationFirstGate";
+import { assertEvaluationCompleted, evaluationFirstGateActive, hasTeamOpenedDossier } from "../services/evaluationFirstGate";
 import { publishCandidateFilesToCase } from "../services/publishCandidateFilesToCase";
 import { publicProcedure, router } from "../_core/trpc";
 import { clientKeyOf, createFixedWindowLimiter } from "../_core/publicRateLimit";
@@ -80,6 +81,8 @@ import { duplicateConflictMessage, findPotentialDuplicates, normalizeDuplicateEm
 import { checkLoginAttempts, recordFailedAttempt, resetLoginAttempts } from "../loginAttemptsService";
 import { portraitVerificationTokenSchema, storedUploadUrlSchema } from "../../shared/storedFileUrl";
 import { messageContentError } from "../../shared/messageContent";
+import { agencyEmailMatches } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 // ─── JWT helpers ─────────────────────────────────────────────────────────────
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -319,7 +322,7 @@ async function resolveCandidateProcedureContext(db: any, candidate: Candidate): 
     };
   }
   const [agencyDossier] = await db.select().from(agencyDossiers)
-    .where(eq(agencyDossiers.email, candidate.email))
+    .where(agencyEmailMatches(candidate.email))
     .orderBy(desc(agencyDossiers.createdAt))
     .limit(1);
   if (!agencyDossier) return null;
@@ -630,7 +633,7 @@ export const candidateRouter = router({
         ? await db.select({ reviewedAt: evaluations.reviewedAt })
           .from(evaluations)
           .where(and(
-            eq(evaluations.email, normalizedEmail),
+            evaluationEmailMatches(normalizedEmail),
             eq(evaluations.status, "reviewed"),
             isNotNull(evaluations.reviewedAt),
             isNotNull(evaluations.finalResponseSentAt),
@@ -1166,7 +1169,7 @@ export const candidateRouter = router({
       await db.update(candidates).set({ email: updatedRequest.newEmail, emailVerified: true }).where(eq(candidates.id, updatedRequest.candidateId));
       await db.update(applications).set({ email: updatedRequest.newEmail }).where(eq(applications.candidateId, updatedRequest.candidateId));
       await db.update(evaluations).set({ email: updatedRequest.newEmail }).where(eq(evaluations.candidateId, updatedRequest.candidateId));
-      await db.update(agencyDossiers).set({ email: updatedRequest.newEmail }).where(eq(agencyDossiers.email, updatedRequest.currentEmail));
+      await db.update(agencyDossiers).set({ email: updatedRequest.newEmail }).where(agencyEmailMatches(updatedRequest.currentEmail));
       await db.update(candidateEmailChangeRequests)
         .set({ status: "confirmed" })
         .where(eq(candidateEmailChangeRequests.id, updatedRequest.id));
@@ -1419,6 +1422,7 @@ export const candidateRouter = router({
           }],
         },
       }).where(eq(clientDocuments.id, input.documentId));
+      await alertStaffOfClientAction({ kind: "passport_reply", candidateId: candidate.id, fullName: candidate.fullName, detail: `« ${input.message.trim().slice(0, 140)} »` });
       return { success: true };
     }),
 
@@ -1468,7 +1472,7 @@ export const candidateRouter = router({
         id: "evaluation-pending",
         type: "evaluation",
         title: "Évaluation en cours",
-        description: "Notre équipe analyse votre profil. Vous recevrez votre bilan dans 48 heures.",
+        description: "Notre équipe analyse votre profil. Votre bilan vous sera envoyé après relecture par un conseiller (objectif indicatif : 48 heures ouvrées).",
         urgency: "medium",
         action: {
           label: "Consulter mon dossier",
@@ -1559,6 +1563,7 @@ export const candidateRouter = router({
           candidateMessageId,
         });
       }
+      await alertStaffOfClientAction({ kind: "clarification", candidateId: ctx.candidate.id, fullName: ctx.candidate.fullName, detail: `${documentLabel} : ${requestMessage}` });
       return { success: true, requestId: requestId || null };
     }),
 
@@ -2401,6 +2406,7 @@ export const candidateRouter = router({
         } catch (err) {
           console.warn("[Agreement02 agence] Signed protocol email failed:", err);
         }
+        await alertStaffOfClientAction({ kind: "second_protocol_signed", candidateId: ctx.candidate.id, fullName: dossier.fullName, reference: dossierNumber, detail: `${input.formulaChosen ? `formule ${input.formulaChosen}` : "formule non précisée"}${sent ? "" : " ; l’e-mail avec l’exemplaire signé n’a pas pu partir : transmettez-le au client"}` });
         return {
           success: true,
           emailSent: sent,
@@ -2571,6 +2577,7 @@ export const candidateRouter = router({
       } catch (err) {
         console.warn("[Agreement02] Signed protocol email failed:", err);
       }
+      await alertStaffOfClientAction({ kind: "second_protocol_signed", candidateId: ctx.candidate.id, fullName: application.fullName, reference: application.dossierNumber, detail: `${input.formulaChosen ? `formule ${input.formulaChosen}` : "formule non précisée"}${emailSent ? "" : " ; l’e-mail avec l’exemplaire signé n’a pas pu partir : transmettez-le au client"}` });
 
       return {
         success: true,
@@ -2670,7 +2677,7 @@ export const candidateRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
-      const [application] = await db.select({ id: applications.id, paymentStatus: applications.paymentStatus })
+      const [application] = await db.select({ id: applications.id, paymentStatus: applications.paymentStatus, fullName: applications.fullName, dossierNumber: applications.dossierNumber })
         .from(applications)
         .where(eq(applications.candidateId, ctx.candidate.id))
         .orderBy(desc(applications.createdAt))
@@ -2679,6 +2686,8 @@ export const candidateRouter = router({
       if (application.paymentStatus === "SUCCESS") throw new TRPCError({ code: "BAD_REQUEST", message: "Ce paiement est déjà validé." });
       const codeHash = createHash("sha256").update(input.code.trim(), "utf8").digest("hex");
       await db.update(applications).set({ paymentSecretCodeHash: codeHash, paymentSecretCodeSubmittedAt: new Date() }).where(eq(applications.id, application.id));
+      // Le code lui-même n'apparaît jamais dans la cloche.
+      await alertStaffOfClientAction({ kind: "payment_code", candidateId: ctx.candidate.id, fullName: application.fullName ?? ctx.candidate.fullName, reference: application.dossierNumber });
       return { success: true, message: "Code secret transmis. L’administration peut maintenant vérifier le paiement." };
     }),
 
@@ -2748,6 +2757,10 @@ export const candidateRouter = router({
       paymentOpeningRequestedAt: application.paymentOpeningRequestedAt ?? now,
       dossierStatus: "en_attente_paiement",
     }).where(eq(applications.id, application.id));
+    // Une seule cloche : la première demande (un nouveau clic ne réalerte pas l'équipe).
+    if (!application.activationRequestedAt) {
+      await alertStaffOfClientAction({ kind: "activation_request", candidateId: ctx.candidate.id, fullName: application.fullName, reference: application.dossierNumber, detail: application.destination ? `destination ${application.destination}` : null });
+    }
     return { success: true, paymentRequested: true, appointmentUnlocked: true, message: "Demande d’activation enregistrée. Le paiement d’ouverture et la prise de rendez-vous sont maintenant disponibles." };
   }),
 
@@ -2766,7 +2779,7 @@ export const candidateRouter = router({
         if (!agencyRef) throw new TRPCError({ code: "NOT_FOUND", message: "Ce dossier ne vous est pas rattaché." });
         const [agency] = await db.select({ id: agencyDossiers.id })
           .from(agencyDossiers)
-          .where(and(eq(agencyDossiers.id, Number(agencyRef[1])), eq(agencyDossiers.email, ctx.candidate.email)))
+          .where(and(eq(agencyDossiers.id, Number(agencyRef[1])), agencyEmailMatches(ctx.candidate.email)))
           .limit(1);
         if (!agency) throw new TRPCError({ code: "NOT_FOUND", message: "Ce dossier ne vous est pas rattaché." });
       }
@@ -2830,7 +2843,7 @@ export const candidateRouter = router({
     const agencyDossiersForCandidate = await db
       .select()
       .from(agencyDossiers)
-      .where(eq(agencyDossiers.email, ctx.candidate.email))
+      .where(agencyEmailMatches(ctx.candidate.email))
       .orderBy(desc(agencyDossiers.createdAt));
     const historicalAgencyDossier = (ctx.candidate.activeDossierNumber?.startsWith("3M-AGN-")
       ? agencyDossiersForCandidate.find((row) => `3M-AGN-${row.id.toString().padStart(4, "0")}` === ctx.candidate.activeDossierNumber)
@@ -2921,7 +2934,7 @@ export const candidateRouter = router({
     const agencyDossier = await db
       .select({ id: agencyDossiers.id })
       .from(agencyDossiers)
-      .where(eq(agencyDossiers.email, ctx.candidate.email))
+      .where(agencyEmailMatches(ctx.candidate.email))
       .orderBy(desc(agencyDossiers.createdAt))
       .limit(1);
     const rawAgencyDocuments = agencyDossier[0]
@@ -3125,7 +3138,7 @@ export const candidateRouter = router({
     const [dossier] = await db
       .select({ id: agencyDossiers.id, destination: agencyDossiers.destination, status: agencyDossiers.status })
       .from(agencyDossiers)
-      .where(eq(agencyDossiers.email, ctx.candidate.email))
+      .where(agencyEmailMatches(ctx.candidate.email))
       .orderBy(desc(agencyDossiers.createdAt))
       .limit(1);
 
@@ -3399,7 +3412,7 @@ export const candidateRouter = router({
     ] = await Promise.all([
       db.select().from(applications).where(eq(applications.candidateId, candidate.id)).orderBy(desc(applications.createdAt)).limit(20),
       db.select().from(favoriteFlights).where(eq(favoriteFlights.userId, candidate.id)).orderBy(desc(favoriteFlights.createdAt)).limit(50),
-      db.select().from(evaluations).where(eq(evaluations.email, candidate.email)).orderBy(desc(evaluations.createdAt)).limit(20),
+      db.select().from(evaluations).where(evaluationEmailMatches(candidate.email)).orderBy(desc(evaluations.createdAt)).limit(20),
       db.select().from(candidateMessages).where(eq(candidateMessages.candidateId, candidate.id)).orderBy(desc(candidateMessages.createdAt)).limit(200),
       db.select().from(candidateFiles).where(eq(candidateFiles.candidateId, candidate.id)).orderBy(desc(candidateFiles.uploadedAt)).limit(200),
       db.select({
@@ -3415,8 +3428,31 @@ export const candidateRouter = router({
         verificationComment: agencyDossierDocuments.verificationComment,
         createdAt: agencyDossierDocuments.createdAt,
         updatedAt: agencyDossierDocuments.updatedAt,
-      }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(eq(agencyDossiers.email, candidate.email)).orderBy(desc(agencyDossierDocuments.createdAt)).limit(200),
+      }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(agencyEmailMatches(candidate.email)).orderBy(desc(agencyDossierDocuments.createdAt)).limit(200),
     ]);
+
+    // Pièces jointes à l'évaluation gratuite (avant même la création du compte) : elles comptent dans le coffre et la checklist,
+    // sinon le candidat voit « Diplômes : à fournir » et renvoie une pièce déjà transmise.
+    const evaluationIds = evalRows.map((evaluation) => evaluation.id);
+    const evaluationUploads = evaluationIds.length
+      ? await db.select({
+          id: clientDocuments.id,
+          evaluationId: clientDocuments.evaluationId,
+          documentType: clientDocuments.documentType,
+          documentName: clientDocuments.documentName,
+          documentUrl: clientDocuments.documentUrl,
+          fileSize: clientDocuments.fileSize,
+          verificationStatus: clientDocuments.verificationStatus,
+          verificationComment: clientDocuments.verificationComment,
+          status: clientDocuments.status,
+          createdAt: clientDocuments.createdAt,
+        }).from(clientDocuments)
+          .where(and(inArray(clientDocuments.evaluationId, evaluationIds), eq(clientDocuments.source, "online"), isNull(clientDocuments.uploadedByAdmin)))
+          .orderBy(desc(clientDocuments.createdAt))
+          .limit(50)
+          .then((rows) => rows.map((row) => ({ ...row, source: "candidate_evaluation" as const })))
+          .catch(() => [])
+      : [];
 
     // Un candidat peut accumuler plusieurs lignes "applications" (nouvelle evaluation,
     // nouveau projet, etc.). Si l'une d'elles est payee, c'est elle qui doit rester
@@ -3430,7 +3466,7 @@ export const candidateRouter = router({
     const agencyDossierRows = await db
       .select()
       .from(agencyDossiers)
-      .where(and(eq(agencyDossiers.email, candidate.email), isNull(agencyDossiers.deletedAt)))
+      .where(and(agencyEmailMatches(candidate.email), isNull(agencyDossiers.deletedAt)))
       .orderBy(desc(agencyDossiers.createdAt))
       .limit(10);
     // Protocole signé ou non pour chaque dossier agence (une requête groupée) : la carte de dossier affiche la bonne étape.
@@ -3519,6 +3555,9 @@ export const candidateRouter = router({
       onlineApplication: activeApp ? { dossierNumber: activeApp.dossierNumber, paymentStatus: activeApp.paymentStatus, paymentValidatedAt: (activeApp as any).paymentValidatedAt ?? null } : null,
     });
     const { resolveClientDocumentUrl } = await import("../services/resolveClientDocumentUrl");
+    const teamOpenedDossier = agencyDossierRows.length > 0
+      || (evaluationFirstGateActive({ declarationStatus: candidate.evaluationDeclarationStatus, hasEvaluation: evalRows.length > 0 })
+        && await hasTeamOpenedDossier(db, { id: candidate.id, email: candidate.email }).catch(() => false));
     const synchronizedAgencyDocuments = await Promise.all(agencyDocRows.map(async (document) => ({
       ...document,
       documentUrl: await resolveClientDocumentUrl(document.documentUrl),
@@ -3696,7 +3735,10 @@ export const candidateRouter = router({
             && !activeApp.secondAgreementSigned)
           || (agencySecondProtocol && !agencySecondProtocol.signed)
         ),
-        evaluationRequired: candidate.evaluationDeclarationStatus === "not_declared" || candidate.evaluationDeclarationStatus === "refused",
+        // Dossier ouvert par l'équipe (agence ou 360) : les onglets Dossier et Documents restent ouverts,
+        // sinon les pièces déposées par l'agence sont invisibles pour le client.
+        evaluationRequired: evaluationFirstGateActive({ declarationStatus: candidate.evaluationDeclarationStatus, hasEvaluation: evalRows.length > 0, teamOpenedDossier }),
+        teamOpenedDossier,
         requestedService: activeApp
           ? {
               destination: activeApp.destination || candidate.destination || null,
@@ -3718,11 +3760,12 @@ export const candidateRouter = router({
       // Messages vides ou de test : masqués côté candidat (jamais supprimés, l'équipe les voit toujours).
       messages: visibleMessageRows,
       candidateFiles: fileRows,
+      evaluationUploads,
       agencyDocuments: synchronizedAgencyDocuments,
       stats: {
         totalEvaluations: clientEvaluations.length,
         totalFavoriteFlights: favFlights.length,
-        totalDocuments: fileRows.length + agencyDocRows.length,
+        totalDocuments: fileRows.length + agencyDocRows.length + evaluationUploads.length,
         unreadMessages: visibleMessageRows.filter((m: any) => m.senderRole === "advisor" && !m.isRead).length,
         profileCompletionPercent: profileCompletion.percent,
       },
@@ -3752,7 +3795,7 @@ export const candidateRouter = router({
           const [agency] = await db
             .select({ id: agencyDossiers.id })
             .from(agencyDossiers)
-            .where(and(eq(agencyDossiers.id, agencyId), eq(agencyDossiers.email, ctx.candidate.email), isNull(agencyDossiers.deletedAt)))
+            .where(and(eq(agencyDossiers.id, agencyId), agencyEmailMatches(ctx.candidate.email), isNull(agencyDossiers.deletedAt)))
             .limit(1);
           allowed = Boolean(agency);
         }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useRoute } from 'wouter';
 import { motion } from 'framer-motion';
-import { MapPin, Clock, DollarSign, Download, ArrowLeft, CheckCircle2, FileText, Briefcase, Globe, Award, Sparkles, ExternalLink, ShieldCheck, AlertTriangle, CalendarDays, HelpCircle, MessageCircle, Facebook, Quote, Star } from 'lucide-react';
+import { MapPin, Clock, DollarSign, Download, ArrowLeft, CheckCircle2, FileText, Briefcase, Globe, Award, Compass, ExternalLink, ShieldCheck, AlertTriangle, CalendarDays, HelpCircle, MessageCircle, Facebook, Quote, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -308,7 +308,7 @@ export default function CountryDetailPage() {
               </span>
               <div className="min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
-                  <Badge className="bg-blue-500/30 text-blue-200 border border-blue-400/30 uppercase tracking-wider text-xs max-w-full whitespace-normal">
+                  <Badge className="bg-white/10 text-amber-100 border border-amber-200/35 uppercase tracking-wider text-xs max-w-full whitespace-normal">
                     {country.region}
                   </Badge>
                   <Badge className={`text-xs ${getDifficultyColor(country.difficulty)} font-bold max-w-full whitespace-normal`}>
@@ -485,27 +485,27 @@ export default function CountryDetailPage() {
         {/* Indicateurs clés */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="p-5 border-slate-200 shadow-sm bg-white rounded-2xl">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{L.processingSteps}</p>
+            <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#8a5a12]">{L.processingSteps}</p>
             <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Clock className="w-5 h-5 shrink-0 text-blue-600" /> {L.processingStepsValue}
+              <Clock className="w-5 h-5 shrink-0 text-[#0a2b5c]" aria-hidden="true" /> {L.processingStepsValue}
             </p>
           </Card>
           <Card className="p-5 border-slate-200 shadow-sm bg-white rounded-2xl">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{L.officialFees}</p>
+            <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#8a5a12]">{L.officialFees}</p>
             <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <DollarSign className="w-5 h-5 shrink-0 text-emerald-600" /> {L.officialFeesValue}
+              <DollarSign className="w-5 h-5 shrink-0 text-[#0a2b5c]" aria-hidden="true" /> {L.officialFeesValue}
             </p>
           </Card>
           <Card className="p-5 border-slate-200 shadow-sm bg-white rounded-2xl">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{L.projectConditions}</p>
+            <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#8a5a12]">{L.projectConditions}</p>
             <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Briefcase className="w-5 h-5 shrink-0 text-indigo-600" /> {L.projectConditionsValue}
+              <Briefcase className="w-5 h-5 shrink-0 text-[#0a2b5c]" aria-hidden="true" /> {L.projectConditionsValue}
             </p>
           </Card>
           <Card className="p-5 border-slate-200 shadow-sm bg-white rounded-2xl">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{L.support3M}</p>
+            <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#8a5a12]">{L.support3M}</p>
             <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 shrink-0 text-amber-600" /> {L.support3MValue}
+              <Compass className="w-5 h-5 shrink-0 text-[#0a2b5c]" aria-hidden="true" /> {L.support3MValue}
             </p>
           </Card>
         </div>
@@ -517,7 +517,7 @@ export default function CountryDetailPage() {
             {/* Description détaillée */}
             <Card className="p-8 border-slate-200 shadow-sm bg-white rounded-3xl space-y-4">
               <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <FileText className="w-6 h-6 text-blue-700" /> {L.overviewTitle}
+                <FileText className="w-6 h-6 text-[#8a5a12]" aria-hidden="true" /> {L.overviewTitle}
               </h2>
               <p className="text-slate-700 leading-relaxed text-base">{country.description}</p>
               <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 text-slate-700 leading-relaxed text-sm">
@@ -556,14 +556,14 @@ export default function CountryDetailPage() {
             {/* Procédure étape par étape */}
             <Card className="p-8 border-slate-200 shadow-sm bg-white rounded-3xl space-y-6">
               <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <Clock className="w-6 h-6 text-indigo-700" /> {L.stepsTitle} {country.name}
+                <Clock className="w-6 h-6 text-[#8a5a12]" aria-hidden="true" /> {L.stepsTitle} {country.name}
               </h2>
               <p
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-2 text-xs text-slate-700"
+                className="field-note flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs text-slate-700"
                 data-testid="procedure-steps-control-stamp"
                 role="status"
               >
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sky-700" aria-hidden="true" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#8a5a12]" aria-hidden="true" />
                 <span>
                   {sourceVerifiedAt || officialVerifiedAt
                     ? `${L.sourceVerifiedOn} ${sourceVerifiedAt || officialVerifiedAt}`
@@ -587,7 +587,7 @@ export default function CountryDetailPage() {
               </p>
               {institutionalSource && locale === 'fr' && institutionalSource.preparationPoints.length > 0 ? (
                 <div
-                  className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-5 space-y-3"
+                  className="field-note p-5 space-y-3"
                   data-testid="procedure-official-prep-main"
                 >
                   <div className="flex items-start gap-2">
@@ -620,19 +620,16 @@ export default function CountryDetailPage() {
                   <p className="break-all text-xs font-medium text-sky-900">{institutionalSource.officialUrl}</p>
                 </div>
               ) : null}
-              <div className="space-y-4">
+              {/* Itinéraire : une escale numérotée par étape, reliées par un trajet pointillé (carnet de voyage). */}
+              <ol className="itinerary" aria-label={`${L.stepsTitle} ${country.name}`} data-testid="procedure-steps-itinerary">
                 {country.steps.map((step, idx) => (
-                  <div key={idx} className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                    <div className="w-8 h-8 rounded-full bg-blue-700 text-white font-bold flex items-center justify-center shrink-0 text-sm">
-                      {idx + 1}
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm">{L.stepLabel} {idx + 1}</h4>
-                      <p className="text-slate-600 text-sm mt-0.5">{step}</p>
-                    </div>
-                  </div>
+                  <li key={idx} data-state="todo">
+                    <span className="itinerary__stop" aria-hidden="true">{idx + 1}</span>
+                    <h4 className="pt-1 text-sm font-bold text-slate-900">{L.stepLabel} {idx + 1}</h4>
+                    <p className="mt-0.5 text-sm leading-6 text-slate-700">{step}</p>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </Card>
 
             {formationDestination ? <FormationTravailHighlights destination={formationDestination} /> : null}
@@ -651,7 +648,7 @@ export default function CountryDetailPage() {
             {/* FAQ */}
             <Card className="p-8 border-slate-200 shadow-sm bg-white rounded-3xl">
               <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2 mb-2">
-                <HelpCircle className="w-6 h-6 text-blue-700" /> {L.faqTitle}
+                <HelpCircle className="w-6 h-6 text-[#8a5a12]" aria-hidden="true" /> {L.faqTitle}
               </h2>
               <Accordion type="single" collapsible className="mt-2">
                 {[...getProcedureFaqItems(country, locale), ...formationFaqItems].map((item, idx) => (
@@ -692,7 +689,7 @@ export default function CountryDetailPage() {
           <div className="space-y-6">
             <Card className="p-6 border-slate-200 shadow-sm bg-white rounded-3xl space-y-6">
               <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-purple-700" /> {L.requiredDocuments}
+                <FileText className="w-5 h-5 text-[#8a5a12]" aria-hidden="true" /> {L.requiredDocuments}
               </h3>
               <p
                 className="rounded-xl border border-amber-100 bg-amber-50/80 px-3 py-2 text-xs leading-5 text-amber-950"

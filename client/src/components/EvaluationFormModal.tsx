@@ -135,7 +135,7 @@ export function EvaluationFormModal({ isOpen, onClose }: EvaluationFormModalProp
               Votre dossier <strong>{successDossier}</strong> a été enregistré.
             </p>
             <p className="text-sm text-gray-500 mb-6">
-              Votre bilan sera disponible dans 48 heures.
+              Votre bilan vous sera envoyé après relecture par un conseiller (objectif indicatif : 48 heures ouvrées).
             </p>
             <Button
               onClick={() => {

@@ -88,7 +88,7 @@ function buildResultEmailHtml(fullName: string, result: ReturnType<typeof comput
     <tr><td style="padding:6px 0;">${label}</td><td style="padding:6px 0;text-align:right;font-weight:bold;color:#2563eb;">${val}/${max}</td></tr>`).join("");
 
   return `<div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color:#0a2540;">
-    <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); padding: 24px; border-radius: 10px 10px 0 0; text-align:center;">
+    <div style="background: #071a36; padding: 24px; border-radius: 10px 10px 0 0; text-align:center;">
       <h1 style="color:#fff;margin:0;font-size:22px;">🎓 Évaluation Visa Études</h1>
       <p style="color:#dbeafe;margin:6px 0 0;">3M GROUP SARL</p>
     </div>

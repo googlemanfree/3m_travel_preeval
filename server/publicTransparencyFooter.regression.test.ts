@@ -47,8 +47,8 @@ describe("transparence publique et footer consolidé", () => {
     expect(footer).toContain("motion-reduce:transition-none");
     expect(footer).toContain('role="tooltip"');
     expect(footer).toContain("aria-describedby");
-    expect(footer).toContain("useReducedMotion");
-    expect(footer).toContain("enableSocialMotion");
+    // Réseaux sociaux : plus de ressort au survol (carnet de voyage, décembre 2026), seulement un changement de couleur.
+    expect(footer).not.toContain("whileHover");
     expect(footer).toContain("useLanguage");
     expect(footer).toContain("footerEngagement.record.useMutation");
     expect(footer).toContain("surface: \"footer_shortcut\"");

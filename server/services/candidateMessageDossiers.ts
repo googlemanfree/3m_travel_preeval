@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { agencyDossiers, applications, candidateMessages } from "../../drizzle/schema";
 import { inheritedDossierRef, normalizeDossierRef } from "../../shared/messageDossierThreads";
 import type { getDb } from "../db";
+import { agencyEmailMatches } from "./agencyDossierEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -32,7 +33,7 @@ export type CandidateMessageDossier = { ref: string; destination: string | null;
 /** Dossiers du candidat (non supprimés) : dossiers en ligne (son compte) et dossiers ouverts en agence (son e-mail). */
 export async function candidateMessageDossierOptions(db: Db, candidate: { id: number; email: string }): Promise<CandidateMessageDossier[]> {
   const online = await db.select({ ref: applications.dossierNumber, destination: applications.destination, visaType: applications.visaType }).from(applications).where(and(eq(applications.candidateId, candidate.id), isNull(applications.deletedAt))).orderBy(desc(applications.createdAt)).limit(30);
-  const agency = await db.select({ id: agencyDossiers.id, destination: agencyDossiers.destination, visaType: agencyDossiers.visaType }).from(agencyDossiers).where(and(eq(agencyDossiers.email, candidate.email), isNull(agencyDossiers.deletedAt))).orderBy(desc(agencyDossiers.createdAt)).limit(30);
+  const agency = await db.select({ id: agencyDossiers.id, destination: agencyDossiers.destination, visaType: agencyDossiers.visaType }).from(agencyDossiers).where(and(agencyEmailMatches(candidate.email), isNull(agencyDossiers.deletedAt))).orderBy(desc(agencyDossiers.createdAt)).limit(30);
   const seen = new Set<string>();
   const result: CandidateMessageDossier[] = [];
   // Référence d'un dossier agence : même forme que dans l'espace client (3M-AGN-0042).

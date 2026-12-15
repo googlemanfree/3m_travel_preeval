@@ -16,6 +16,7 @@ import { accountReference, agencyDossierReference, resolveClientReference } from
 import { sendClientNotificationEmail } from "../emailService";
 import type { getDb } from "../db";
 import { composeDynamicRelance, buildWhatsAppUrlFromBody } from "./dynamicRelance";
+import { agencyEmailMatches, candidateEmailMatches } from "./agencyDossierEmail";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -67,7 +68,7 @@ export async function deliverDynamicRelance(
     candidateRow = row;
     // Un compte dont le dossier est activé s'adresse par son numéro « 3M-… », jamais par « COMPTE-… » (cohérence avec l'espace client).
     const [activated] = await db.select({ id: agencyDossiers.id, status: agencyDossiers.status, initialPaymentStatus: agencyDossiers.initialPaymentStatus }).from(agencyDossiers)
-      .where(and(eq(agencyDossiers.email, row.email), isNull(agencyDossiers.deletedAt))).orderBy(desc(agencyDossiers.createdAt)).limit(1);
+      .where(and(agencyEmailMatches(row.email), isNull(agencyDossiers.deletedAt))).orderBy(desc(agencyDossiers.createdAt)).limit(1);
     reference = resolveClientReference({ candidateId: row.id, agencyDossier: activated ?? null }).reference;
     destination = row.destination || null;
     visaType = row.visaType || null;
@@ -87,7 +88,7 @@ export async function deliverDynamicRelance(
     const id = Number(agencyMatch[1]);
     const [dossier] = await db.select().from(agencyDossiers).where(and(eq(agencyDossiers.id, id), isNull(agencyDossiers.deletedAt))).limit(1);
     if (!dossier) return { sent: false, alreadySent: false, emailSent: false, skipped: "agence_introuvable", stage: input.stage, reference: null };
-    const [row] = await db.select().from(candidates).where(eq(candidates.email, dossier.email)).limit(1);
+    const [row] = await db.select().from(candidates).where(candidateEmailMatches(dossier.email)).limit(1);
     if (!row) return { sent: false, alreadySent: false, emailSent: false, skipped: "compte_lie_introuvable", stage: input.stage, reference: agencyDossierReference(dossier.id) };
     candidateRow = row;
     reference = agencyDossierReference(dossier.id);

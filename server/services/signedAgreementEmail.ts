@@ -48,7 +48,7 @@ export function buildSignedAgreementEmail(input: {
 <body style="margin:0;padding:0;background:#eef2f7;">
 <div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;background:#eef2f7;padding:24px;">
   <div style="background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(15,36,96,0.12);">
-    <div style="background:linear-gradient(135deg,#0f2460 0%,#1E3A8A 55%,#2563EB 100%);padding:36px 30px 28px;text-align:center;">
+    <div style="background:#071a36;padding:36px 30px 28px;text-align:center;">
       <img src="${escapeHtml(logoUrl)}" alt="3M TRAVEL AGENCY" width="72" height="72" style="width:72px;height:72px;border-radius:50%;background:#ffffff;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,0.25);" />
       <p style="display:inline-block;margin:18px 0 0;background:rgba(255,255,255,0.15);color:#dbeafe;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border-radius:999px;">Protocole d’accord N°01 — signé</p>
       <h1 style="color:#ffffff;font-size:24px;margin:14px 0 0;">3M TRAVEL AGENCY</h1>
@@ -65,7 +65,7 @@ export function buildSignedAgreementEmail(input: {
       </div>
       ${signatureBlock}
       <div style="text-align:center;margin-top:24px;">
-        <a href="${escapeHtml(site)}/mon-espace" style="background:linear-gradient(135deg,#0f2460,#2563EB);color:#ffffff;text-decoration:none;padding:14px 34px;border-radius:10px;font-weight:bold;font-size:15px;display:inline-block;box-shadow:0 6px 16px rgba(37,99,235,0.35);">Ouvrir mon espace client</a>
+        <a href="${escapeHtml(site)}/mon-espace" style="background:#071a36;color:#ffffff;text-decoration:none;padding:14px 34px;border-radius:10px;font-weight:bold;font-size:15px;display:inline-block;box-shadow:0 6px 16px rgba(37,99,235,0.35);">Ouvrir mon espace client</a>
       </div>
       <p style="font-size:12px;color:#64748b;margin-top:22px;line-height:1.6;">Conservez ce document. Vous pouvez aussi le télécharger depuis votre espace client (Documents). Une question ? Répondez à ce message ou WhatsApp +237 698 104 832.</p>
     </div>

@@ -13,6 +13,7 @@ import { buildAiGuidance, collectDeclaredResponses, CRS_REQUIRED_MESSAGE, missin
 import { loadFormOverrides } from "../services/formOverrides";
 import { EVALUATION_SUBMISSION_LIMITS, createSubmissionGuard } from "../_core/publicRateLimit";
 import { notifyOwner } from "../_core/notification";
+import { notifyAdmins } from "./adminNotifications";
 import { generateDossierCode } from "../utils/generateDossierCode";
 import { sendEvaluationReceptionEmail } from "../emailService";
 import { extractCVFieldsForForm, extractCVFieldsFromImage, extractCVFieldsWithStatus, extractTextFromPDF, getPdfPageCount } from "../aiEvaluationService";
@@ -24,6 +25,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { candidateProcedure } from "./candidate";
 import { requireValidAdminSession } from "./adminAuth";
 import { loadStoredCvBuffer } from "../services/cvTextLoader";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 /** Freine l'envoi en rafale et l'usage des formulaires publics pour écrire à des tiers (e-mail de réception). */
 export const evaluationSubmissionGuard = createSubmissionGuard(EVALUATION_SUBMISSION_LIMITS);
@@ -93,7 +95,7 @@ export function verifyEvaluationUploadToken(token: string, evaluationId: number,
 const evaluationInput = z.object({
   // État civil & famille
   fullName: z.string().min(2, "Le nom complet est requis").max(255),
-  email: z.string().email("Email invalide").max(320),
+  email: z.string().trim().toLowerCase().email("Email invalide").max(320),
   phone: z.string().min(8, "Numéro de téléphone invalide").max(50),
   dateOfBirth: z.string().max(20).optional(),
   nationality: z.string().max(100).optional(),
@@ -148,7 +150,7 @@ const evaluationInput = z.object({
 const multiProjectEvaluationInput = z.object({
   // Étape 1 : Infos générales
   fullName: z.string().min(2, "Le nom complet est requis").max(255),
-  email: z.string().email("Email invalide").max(320),
+  email: z.string().trim().toLowerCase().email("Email invalide").max(320),
   whatsappPhone: z.string().min(8, "Numéro WhatsApp invalide").max(50),
   age: z.number().int().min(16).max(100).optional(),
   currentCity: z.string().max(100).optional(),
@@ -390,6 +392,7 @@ export const evaluationRouter = router({
       } catch (notifErr) {
         console.warn("[MultiProjectEvaluation] Notification failed:", notifErr);
       }
+      await notifyAdmins({ type: "new_evaluation", title: `Nouvelle évaluation multi-projets : ${input.fullName}`.slice(0, 255), message: `${dossierCode} — ${projectTypeLabels[input.projectType]}${input.destinationCountry ? `, ${input.destinationCountry}` : ""}. À relire dans Évaluations.`, relatedId: `evaluation-${evaluationId}`, targetAdminType: "evaluation" });
 
       const emailSent = await sendEvaluationReceptionEmail({
         to: input.email,
@@ -419,11 +422,11 @@ export const evaluationRouter = router({
       return { success: true, evaluationId, documentUploadToken: createEvaluationUploadToken(evaluationId, input.email), message: "Votre évaluation est reçue et placée en revue humaine.", dossierCode, reviewDeadline, emailSent };
     }),
 
-  uploadSupportingDocument: publicProcedure.input(z.object({ evaluationId: z.number().int().positive(), email: z.string().email().max(320), uploadToken: z.string().min(30), documentType: evaluationDocumentTypeEnum, fileName: z.string().min(1).max(180), mimeType: z.string().refine((value) => ALLOWED_EVALUATION_DOCUMENT_MIME_TYPES.has(value), "Format non autorisé."), sizeBytes: z.number().int().positive().max(MAX_EVALUATION_DOCUMENT_BYTES), fileBase64: z.string().min(8) })).mutation(async ({ input }) => {
+  uploadSupportingDocument: publicProcedure.input(z.object({ evaluationId: z.number().int().positive(), email: z.string().trim().toLowerCase().email().max(320), uploadToken: z.string().min(30), documentType: evaluationDocumentTypeEnum, fileName: z.string().min(1).max(180), mimeType: z.string().refine((value) => ALLOWED_EVALUATION_DOCUMENT_MIME_TYPES.has(value), "Format non autorisé."), sizeBytes: z.number().int().positive().max(MAX_EVALUATION_DOCUMENT_BYTES), fileBase64: z.string().min(8) })).mutation(async ({ input }) => {
     verifyEvaluationUploadToken(input.uploadToken, input.evaluationId, input.email);
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données non disponible." });
-    const [evaluation] = await db.select({ id: evaluations.id }).from(evaluations).where(and(eq(evaluations.id, input.evaluationId), eq(evaluations.email, input.email))).limit(1);
+    const [evaluation] = await db.select({ id: evaluations.id }).from(evaluations).where(and(eq(evaluations.id, input.evaluationId), evaluationEmailMatches(input.email))).limit(1);
     if (!evaluation) throw new TRPCError({ code: "NOT_FOUND", message: "Évaluation introuvable." });
     const base64 = input.fileBase64.includes(",") ? input.fileBase64.split(",")[1] : input.fileBase64;
     const buffer = Buffer.from(base64, "base64");
@@ -452,7 +455,7 @@ export const evaluationRouter = router({
       if (legacyDestination.corrections.length > 0) logger.info("evaluation.destination_normalized", { corrections: legacyDestination.corrections });
 
       // Règle des 2 évaluations gratuites maximum, par adresse email.
-      const previousCount = await db.select().from(evaluations).where(eq(evaluations.email, input.email)).limit(3);
+      const previousCount = await db.select().from(evaluations).where(evaluationEmailMatches(input.email)).limit(3);
       if (previousCount.length >= 2) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -631,6 +634,8 @@ export const evaluationRouter = router({
       } catch (notifErr) {
         console.warn("[Evaluation] Notification failed:", notifErr);
       }
+      // Cloche de l'équipe Évaluation (la notification ci-dessus ne va qu'au propriétaire du site).
+      await notifyAdmins({ type: "new_evaluation", title: `Nouvelle pré-évaluation : ${input.fullName}`.slice(0, 255), message: `${dossierCode} — ${visaLabels[input.visaType] || input.visaType}${input.destinationCountry ? `, ${input.destinationCountry}` : ""}${cvFileName ? " (CV joint)" : ""}. À relire dans Évaluations.`, relatedId: `evaluation-${evaluationId}`, targetAdminType: "evaluation" });
       })();
 
       const receptionEmailTask = (async () => {
@@ -680,7 +685,7 @@ export const evaluationRouter = router({
     if (!db) throw new Error("Base de données non disponible");
 
     const rows = await db.select().from(evaluations)
-      .where(eq(evaluations.email, ctx.candidate.email))
+      .where(evaluationEmailMatches(ctx.candidate.email))
       .orderBy(evaluations.createdAt)
       .limit(10);
 

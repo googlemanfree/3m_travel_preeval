@@ -869,7 +869,7 @@ export const flightsRouter = router({
       const subject = `✈️ Récapitulatif de votre sélection de vol — ${flightDetails.origin} → ${flightDetails.destination}`;
       const html = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f9fafb; padding: 20px; border-radius: 16px;">
-          <div style="background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); padding: 30px; text-align: center; color: white; border-radius: 12px 12px 0 0;">
+          <div style="background: #071a36; padding: 30px; text-align: center; color: white; border-radius: 12px 12px 0 0;">
             <h1 style="margin: 0; font-size: 24px;">3M TRAVEL AGENCY</h1>
             <p style="margin: 8px 0 0; font-size: 14px; opacity: 0.9;">Récapitulatif de votre sélection de vol</p>
           </div>

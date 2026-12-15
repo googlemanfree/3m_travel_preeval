@@ -115,6 +115,22 @@ function formatReviewDate(value: Review["createdAt"], language: "fr" | "en") {
   return date.toLocaleDateString(language === "en" ? "en-GB" : "fr-FR");
 }
 
+function reviewContentKey(review: Review) {
+  const name = (review.displayName || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const text = (review.reviewText || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return `${name}::${text}`;
+}
+
+function dedupeReviews(reviews: Review[]) {
+  const seen = new Set<string>();
+  return reviews.filter((review) => {
+    const key = reviewContentKey(review);
+    if (!key || key === "::" || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const REVIEWS_LOAD_TIMEOUT_MS = 2_500;
 
 export default function ApprovedReviewsSection() {
@@ -140,7 +156,7 @@ export default function ApprovedReviewsSection() {
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [loadTimedOut, setLoadTimedOut] = useState(false);
 
-  const approvedReviews = useMemo(() => (reviews ?? []) as Review[], [reviews]);
+  const approvedReviews = useMemo(() => dedupeReviews((reviews ?? []) as Review[]), [reviews]);
   // Skeleton court uniquement ; dès timeout / erreur / données reçues → avis ou état vide transparent.
   const showLoadingSkeleton = isLoading && !isError && !isFetched && !loadTimedOut;
 
@@ -495,7 +511,7 @@ export default function ApprovedReviewsSection() {
               const review = approvedReviews[carouselIndex % approvedReviews.length];
               return <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                 <div className="max-w-3xl"><Quote className="h-9 w-9 text-amber-300" aria-hidden="true" /><p className="mt-4 text-lg font-semibold leading-8 md:text-2xl">“{review.reviewText}”</p><div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-blue-100"><span className="font-black text-white">{review.displayName}</span>{review.destinationCountry && <span>· {review.destinationCountry}</span>}<span className="flex gap-0.5" role="img" aria-label={`${review.rating ?? 0} / 5`}>{Array.from({ length: 5 }).map((_, index) => <Star key={index} className={`h-4 w-4 ${index < (review.rating ?? 0) ? "fill-amber-300 text-amber-300" : "text-white/30"}`} aria-hidden="true" />)}</span></div></div>
-                <div className="flex shrink-0 items-center gap-2"><button type="button" onClick={() => setCarouselIndex((current) => (current - 1 + approvedReviews.length) % approvedReviews.length)} aria-label="Témoignage précédent" className="rounded-full border border-white/30 p-3 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowLeft className="h-5 w-5" /></button><span className="min-w-12 text-center text-sm font-bold" aria-live="polite">{carouselIndex + 1}/{approvedReviews.length}</span><button type="button" onClick={() => setCarouselIndex((current) => (current + 1) % approvedReviews.length)} aria-label="Témoignage suivant" className="rounded-full border border-white/30 p-3 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowRight className="h-5 w-5" /></button></div>
+                <div className="flex shrink-0 items-center gap-2"><button type="button" onClick={() => setCarouselIndex((current) => (current - 1 + approvedReviews.length) % approvedReviews.length)} aria-label="Témoignage précédent" className="rounded-full border border-white/30 p-3 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowLeft className="h-5 w-5" /></button><span className="min-w-12 text-center text-sm font-bold" aria-live="polite"><span className="sr-only">{language === "en" ? "Testimonial " : "Témoignage "}</span>{carouselIndex + 1} {language === "en" ? "of" : "sur"} {approvedReviews.length}</span><button type="button" onClick={() => setCarouselIndex((current) => (current + 1) % approvedReviews.length)} aria-label="Témoignage suivant" className="rounded-full border border-white/30 p-3 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><ArrowRight className="h-5 w-5" /></button></div>
               </div>;
             })()}
           </div>

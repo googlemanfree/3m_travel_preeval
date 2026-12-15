@@ -46,26 +46,23 @@ export default function PageLoadingFallback() {
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between gap-4 text-xs font-semibold text-blue-100">
                 <span className="flex items-center gap-2"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_12px_rgba(253,224,71,.95)]" />Chargement sécurisé</span>
-                <span className="tabular-nums text-amber-100">{isRecovering ? "Vérification" : `${secondsLeft} s`}</span>
+                <span className="tabular-nums text-amber-100">{isRecovering ? "Vérification" : "En cours"}</span>
               </div>
               <div
                 className="h-2.5 w-full overflow-hidden rounded-full border border-white/15 bg-white/10 p-[2px]"
                 role="progressbar"
-                aria-label="Temps avant récupération automatique"
-                aria-valuemin={0}
-                aria-valuemax={totalSeconds}
-                aria-valuenow={secondsLeft}
+                aria-label={isRecovering ? "Temps avant récupération automatique" : "Chargement de la page"}
+                {...(isRecovering ? { "aria-valuemin": 0, "aria-valuemax": totalSeconds, "aria-valuenow": secondsLeft } : {})}
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-200 to-blue-300 shadow-[0_0_16px_rgba(244,185,66,.85)] transition-[width] duration-200 ease-out"
-                  style={{ width: `${progress}%` }}
+                  className={`h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-200 to-blue-300 shadow-[0_0_16px_rgba(244,185,66,.85)] ${isRecovering ? "transition-[width] duration-200 ease-out" : "w-1/3 motion-safe:animate-pulse"}`}
+                  style={isRecovering ? { width: `${progress}%` } : undefined}
                 />
               </div>
-              <p className="text-xs leading-5 text-blue-100" aria-live="assertive">
-                <span className="sr-only">Chargement de la page… </span>
+              <p className="text-xs leading-5 text-blue-100" aria-live="polite">
             {isRecovering
               ? "Le réseau ne répond pas. Récupération automatique en cours…"
-              : `Nouvelle tentative automatique dans ${secondsLeft} seconde${secondsLeft > 1 ? "s" : ""}.`}
+              : "Chargement de la page…"}
               </p>
             </div>
 

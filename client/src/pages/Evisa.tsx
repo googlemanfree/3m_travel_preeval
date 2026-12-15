@@ -405,7 +405,7 @@ export default function Evisa() {
             <div>
               <h3 className="mb-2 font-black text-slate-950">Contrôle de conformité 3M TRAVEL AGENCY</h3>
               <p className="premium-copy text-[0.95rem]">
-                Nos experts vérifient la qualité de votre scan de passeport, la conformité de votre photo et l’exactitude de vos dates avant la soumission officielle, afin de limiter tout risque de rejet.
+                Nos experts vérifient la qualité de votre scan de passeport, la conformité de votre photo et l’exactitude de vos dates avant la soumission officielle, afin de limiter les erreurs qui peuvent entraîner un rejet. La décision reste celle de l’autorité qui délivre l’e-Visa.
               </p>
             </div>
           </Card>

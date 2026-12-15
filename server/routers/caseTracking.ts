@@ -4,6 +4,7 @@ import { z } from "zod";
 import { digitalServiceRequests, insuranceRequests } from "../../drizzle/schema";
 import { caseActivityLogs, caseDocuments, cases, caseStatusHistory, clientNotifications, documentRequirements } from "../../drizzle/caseTrackingSchema";
 import { getDb } from "../db";
+import { linkOrphanCasesToCandidate } from "../services/linkCandidateCases";
 import { storageGetSignedUrl } from "../storage";
 import { router } from "../_core/trpc";
 import { candidateProcedure } from "./candidate";
@@ -12,19 +13,25 @@ export const caseTrackingRouter = router({
   getMyCases: candidateProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+    // Dossier ouvert par l'équipe avant la création du compte (ou e-mail saisi avec une autre casse) : on le rattache ici.
+    await linkOrphanCasesToCandidate(db, { id: ctx.candidate.id, email: ctx.candidate.email }).catch((error) => {
+      console.warn("[caseTracking.getMyCases] rattachement des dossiers impossible :", error instanceof Error ? error.message : error);
+    });
     const ownedCases = await db.select().from(cases).where(eq(cases.candidateId, ctx.candidate.id)).orderBy(desc(cases.updatedAt)).limit(50);
-    if (!ownedCases.length) return { cases: [], notifications: [], unreadNotifications: 0 };
+    // Les notifications sont lues même sans dossier 360 : une cloche (document déposé, reçu, protocole) peut précéder son ouverture.
+    const notifications = await db.select().from(clientNotifications).where(eq(clientNotifications.candidateId, ctx.candidate.id)).orderBy(desc(clientNotifications.createdAt)).limit(200);
+    const unreadNotifications = notifications.filter(item => !item.isRead && !item.isArchived).length;
+    if (!ownedCases.length) return { cases: [], notifications, unreadNotifications };
     const ids = ownedCases.map(item => item.id);
-    const [requirements, documents, history, notifications] = await Promise.all([
+    const [requirements, documents, history] = await Promise.all([
       db.select().from(documentRequirements).where(inArray(documentRequirements.caseId, ids)).limit(500),
       db.select().from(caseDocuments).where(inArray(caseDocuments.caseId, ids)).limit(500),
       db.select().from(caseStatusHistory).where(inArray(caseStatusHistory.caseId, ids)).orderBy(desc(caseStatusHistory.createdAt)).limit(500),
-      db.select().from(clientNotifications).where(eq(clientNotifications.candidateId, ctx.candidate.id)).orderBy(desc(clientNotifications.createdAt)).limit(200),
     ]);
     return {
       cases: ownedCases.map(item => ({ ...item, requirements: requirements.filter(x => x.caseId === item.id), documents: documents.filter(x => x.caseId === item.id), history: history.filter(x => x.caseId === item.id) })),
       notifications,
-      unreadNotifications: notifications.filter(item => !item.isRead && !item.isArchived).length,
+      unreadNotifications,
     };
   }),
 

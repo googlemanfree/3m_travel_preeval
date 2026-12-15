@@ -11,7 +11,7 @@ describe("footer premium — lisibilité et contrats publics", () => {
     expect(footer).toContain('data-testid="footer-fraud-notice"');
     expect(footer).toContain('data-testid="footer-newsletter"');
     expect(footer).toContain("Nos bureaux");
-    expect(footer).toContain("radial-gradient");
+    expect(footer).toContain("bg-3m-chart");
   });
 
   it("conserve les raccourcis accessibles et le tracking d’engagement", () => {

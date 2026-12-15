@@ -14,6 +14,7 @@ import { sendPaymentConfirmationEmail } from "../emailService";
 import { CINETPAY_VALIDATOR, finalizeOnlineOpeningPaymentAfterCinetPay } from "../services/openingPaymentAutomation";
 import { proposedOpeningFee } from "../../shared/openingFee";
 import { confirmFlightOnlinePaymentByTransactionId } from "./cinetpayFlightPayment";
+import { alertStaffOfClientAction } from "../services/clientActionAlert";
 
 interface CinetPayWebhookBody {
   cpm_trans_id?: string;
@@ -165,7 +166,10 @@ export function registerCinetPayWebhook(app: Express): void {
         return;
       }
 
-      const isFirstSuccessfulTransition = paymentStatus === "SUCCESS" && application.paymentStatus === "PENDING";
+      // La page de retour (payment.confirmPayment) peut avoir écrit SUCCESS juste avant : seul celui qui fait réellement passer
+      // PENDING → SUCCESS déclenche e-mail, reçu, activation et cloche (jamais deux fois, jamais zéro fois).
+      const isFirstSuccessfulTransition = paymentStatus === "SUCCESS" && application.paymentStatus === "PENDING"
+        && await claimOnlinePaymentSuccess(db, application.id);
       const validatedAt = paymentStatus === "SUCCESS" ? (application.paymentValidatedAt ?? new Date()) : application.paymentValidatedAt;
       const validatedBy =
         paymentStatus === "SUCCESS"
@@ -191,40 +195,7 @@ export function registerCinetPayWebhook(app: Express): void {
         .where(and(eq(applications.id, application.id), eq(applications.paymentTransactionId, transactionId)));
 
       // Un email, le pack reçu+protocole et la purge EVAL partent à la première transition PENDING → SUCCESS.
-      if (isFirstSuccessfulTransition) {
-        try {
-          await sendPaymentConfirmationEmail(
-            application.email,
-            application.fullName,
-            application.dossierNumber,
-            application.paymentAmount ?? proposedOpeningFee(application.visaType),
-            application.paymentCurrency ?? "XAF"
-          );
-        } catch (emailErr) {
-          console.warn("[CinetPay Webhook] Email send failed:", emailErr);
-        }
-        if (application.candidateId) {
-          try {
-            await db.insert(clientNotifications).values({
-              candidateId: application.candidateId,
-              type: "payment_confirmed",
-              title: "Votre paiement a été confirmé",
-              body: `Votre paiement de ${(application.paymentAmount ?? proposedOpeningFee(application.visaType)).toLocaleString("fr-FR")} XAF a été reçu. Votre dossier ${application.dossierNumber} est maintenant débloqué pour le dépôt de documents.`,
-              actionUrl: "/mon-espace?section=documents",
-            });
-          } catch (notifErr) {
-            console.warn("[CinetPay Webhook] Notification insert failed:", notifErr);
-          }
-        }
-        try {
-          const automation = await finalizeOnlineOpeningPaymentAfterCinetPay(db, application.id);
-          if (automation.packageError) {
-            console.warn("[CinetPay Webhook] Pack reçu+protocole:", automation.packageError);
-          }
-        } catch (packErr) {
-          console.warn("[CinetPay Webhook] Automatisation ouverture échouée:", packErr);
-        }
-      }
+      if (isFirstSuccessfulTransition) await runFirstOnlinePaymentSuccessEffects(db, application);
 
       console.log(`[CinetPay Webhook] Transaction ${transactionId} → ${paymentStatus}`);
       res.status(200).json({ message: "OK" });
@@ -232,5 +203,63 @@ export function registerCinetPayWebhook(app: Express): void {
       console.error("[CinetPay Webhook] Error:", err);
       res.status(500).json({ error: "Internal error" });
     }
+  });
+}
+
+type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+type OnlineApplication = typeof applications.$inferSelect;
+
+/** Passe PENDING → SUCCESS de façon conditionnelle ; vrai seulement pour l'appel qui a réellement fait la transition. */
+export async function claimOnlinePaymentSuccess(db: Db, applicationId: number): Promise<boolean> {
+  const result = await db.update(applications).set({ paymentStatus: "SUCCESS" }).where(and(eq(applications.id, applicationId), eq(applications.paymentStatus, "PENDING")));
+  const header = Array.isArray(result) ? result[0] : result;
+  return Number((header as { affectedRows?: number } | undefined)?.affectedRows ?? 0) > 0;
+}
+
+/**
+ * Effets de la première confirmation d'un paiement d'ouverture en ligne, quel que soit le chemin qui l'a constatée
+ * (webhook CinetPay ou page de retour du client) : e-mail, cloche du client, pack reçu + protocole, activation, cloche de l'équipe.
+ * Avant 2026-12-14, si la page de retour confirmait la première, le webhook ne voyait plus « PENDING » et rien de tout cela ne partait.
+ */
+export async function runFirstOnlinePaymentSuccessEffects(db: Db, application: OnlineApplication): Promise<void> {
+  try {
+    await sendPaymentConfirmationEmail(
+      application.email,
+      application.fullName,
+      application.dossierNumber,
+      application.paymentAmount ?? proposedOpeningFee(application.visaType),
+      application.paymentCurrency ?? "XAF"
+    );
+  } catch (emailErr) {
+    console.warn("[CinetPay Webhook] Email send failed:", emailErr);
+  }
+  if (application.candidateId) {
+    try {
+      await db.insert(clientNotifications).values({
+        candidateId: application.candidateId,
+        type: "payment_confirmed",
+        title: "Votre paiement a été confirmé",
+        body: `Votre paiement de ${(application.paymentAmount ?? proposedOpeningFee(application.visaType)).toLocaleString("fr-FR")} XAF a été reçu. Votre dossier ${application.dossierNumber} est maintenant débloqué pour le dépôt de documents.`,
+        actionUrl: "/mon-espace?section=documents",
+      });
+    } catch (notifErr) {
+      console.warn("[CinetPay Webhook] Notification insert failed:", notifErr);
+    }
+  }
+  try {
+    const automation = await finalizeOnlineOpeningPaymentAfterCinetPay(db, application.id);
+    if (automation.packageError) {
+      console.warn("[CinetPay Webhook] Pack reçu+protocole:", automation.packageError);
+    }
+  } catch (packErr) {
+    console.warn("[CinetPay Webhook] Automatisation ouverture échouée:", packErr);
+  }
+  const amount = application.paymentAmount ?? proposedOpeningFee(application.visaType);
+  await alertStaffOfClientAction({
+    kind: "online_payment",
+    candidateId: application.candidateId,
+    fullName: application.fullName,
+    reference: application.dossierNumber,
+    detail: `${amount.toLocaleString("fr-FR")} ${application.paymentCurrency ?? "XAF"}`,
   });
 }

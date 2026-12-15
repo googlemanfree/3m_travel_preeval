@@ -355,11 +355,11 @@ describe("CV : élément clé de la finalisation", () => {
     const without = setup({ withoutCv: true });
     await openedCase(without);
     const missing = await without.caller.myEvaluation();
-    expect(missing.view.cv).toEqual({ onFile: false, fileName: null });
+    expect(missing.view.cv).toEqual({ onFile: false, fileName: null, required: true });
     const present = setup();
     await openedCase(present);
     const view = (await present.caller.myEvaluation()).view;
-    expect(view.cv).toEqual({ onFile: true, fileName: "cv-aicha-nkolo.pdf" });
+    expect(view.cv).toEqual({ onFile: true, fileName: "cv-aicha-nkolo.pdf", required: true });
     expect(JSON.stringify(view)).not.toContain("files.example.com");
   });
 
@@ -370,7 +370,7 @@ describe("CV : élément clé de la finalisation", () => {
     expect(s.stored).toEqual([{ evaluationId: 1, fileName: "mon_CV__final_.pdf", mimeType: "application/pdf", size: Buffer.from(PDF_BASE64, "base64").length }]);
     await s.caller.attachCv({ evaluationId: 1, fileName: "scan.png", base64: PNG_BASE64 });
     expect(s.stored.at(-1)).toMatchObject({ fileName: "scan.png", mimeType: "image/png" });
-    expect((await s.caller.myEvaluation()).view.cv).toEqual({ onFile: true, fileName: "scan.png" }); // remplacement possible tant que rien n'est publié
+    expect((await s.caller.myEvaluation()).view.cv).toEqual({ onFile: true, fileName: "scan.png", required: true }); // remplacement possible tant que rien n'est publié
   });
 
   it("refuse un fichier dont le contenu n'est pas un PDF, un JPEG ou un PNG, même si le nom dit le contraire", async () => {

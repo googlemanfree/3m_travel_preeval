@@ -3,10 +3,11 @@ import { ArrowRight, CheckCircle2, Clock, Compass, MessageCircle } from "lucide-
 import { Button } from "@/components/ui/button";
 import type { NextStep } from "@/lib/nextStep";
 
-const TONES: Record<NextStep["tone"], { card: string; badge: string; icon: React.ReactNode }> = {
-  action: { card: "border-blue-300 bg-gradient-to-r from-blue-50 via-white to-indigo-50", badge: "text-blue-800", icon: <Compass className="h-6 w-6" aria-hidden="true" /> },
-  info: { card: "border-slate-200 bg-white", badge: "text-slate-600", icon: <Clock className="h-6 w-6" aria-hidden="true" /> },
-  done: { card: "border-emerald-200 bg-emerald-50/60", badge: "text-emerald-800", icon: <CheckCircle2 className="h-6 w-6" aria-hidden="true" /> },
+/** Talon du billet selon l'état : bleu nuit (action), ardoise (attente), vert forêt (terminé). Couleurs pleines, pas de dégradé. */
+const TONES: Record<NextStep["tone"], { stub: string; icon: React.ReactNode }> = {
+  action: { stub: "bg-[#0a2b5c]", icon: <Compass className="h-7 w-7" aria-hidden="true" /> },
+  info: { stub: "bg-[#334155]", icon: <Clock className="h-7 w-7" aria-hidden="true" /> },
+  done: { stub: "bg-[#14532d]", icon: <CheckCircle2 className="h-7 w-7" aria-hidden="true" /> },
 };
 
 /** Avancement du dossier affiché au-dessus de l'action : mêmes étapes et même calcul que « Étape N sur M » (shared/dossierProgress). */
@@ -27,10 +28,10 @@ function ProgressStrip({ progress }: { progress: NextStepProgress }) {
   const current = progress.stepNumber;
   const labels = progress.stepLabels && progress.stepLabels.length === progress.stepCount ? progress.stepLabels : null;
   return (
-    <div className="mb-4 border-b border-slate-200/80 pb-4" data-testid="next-step-progress">
+    <div className="px-5 pt-4" data-testid="next-step-progress">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-black text-slate-950">Votre dossier : étape {current} sur {progress.stepCount}{progress.stepLabel ? <span className="font-semibold text-slate-700"> · {progress.stepLabel}</span> : null}</p>
-        <p className="text-xs font-bold text-blue-800">{progress.percent} % des étapes terminées</p>
+        <p className="text-xs font-bold text-[#0a2b5c]">{progress.percent} % des étapes terminées</p>
       </div>
       <ol className="mt-2 flex gap-1" role="progressbar" aria-label="Avancement de votre dossier" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-valuetext={`Étape ${current} sur ${progress.stepCount}`}>
         {Array.from({ length: progress.stepCount }, (_, index) => {
@@ -39,7 +40,7 @@ function ProgressStrip({ progress }: { progress: NextStepProgress }) {
           const label = labels?.[index] ?? `Étape ${number}`;
           return (
             <li key={number} className="flex-1" title={`${number}. ${label}`} data-state={state}>
-              <span className={`block h-2 rounded-full ${state === "done" ? "bg-emerald-500" : state === "current" ? "bg-blue-700" : "bg-slate-200"}`} />
+              <span className={`block h-2 rounded-full ${state === "done" ? "bg-emerald-500" : state === "current" ? "bg-[#0a2b5c]" : "bg-slate-200"}`} />
               <span className="sr-only">{`${number}. ${label} — ${state === "done" ? "terminée" : state === "current" ? "en cours" : "à venir"}`}</span>
             </li>
           );
@@ -57,31 +58,42 @@ function ProgressStrip({ progress }: { progress: NextStepProgress }) {
 export default function NextStepCard({ step, onAct, progress }: { step: NextStep; onAct: (step: NextStep) => void; progress?: NextStepProgress | null }) {
   const tone = TONES[step.tone];
   const isWhatsApp = step.action.kind === "link" && /wa\.me\//i.test(step.action.href);
+  const hasStep = Boolean(progress && progress.stepNumber !== null && progress.stepCount > 0);
   return (
-    <section className={`rounded-2xl border-2 p-5 shadow-sm ${tone.card}`} aria-label={`Prochaine étape : ${step.title}`} data-testid="next-step-card" data-step={step.id}>
-      {progress ? <ProgressStrip progress={progress} /> : null}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
-          <span className={`rounded-2xl bg-white p-3 shadow-sm ${tone.badge}`}>{tone.icon}</span>
-          <div>
-            <p className={`text-xs font-black uppercase tracking-[0.16em] ${tone.badge}`}>À faire maintenant · {step.eyebrow}</p>
-            <h2 id="next-step-title" className="mt-1 text-xl font-black text-slate-950">{step.title}</h2>
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-700">{step.description}</p>
-          </div>
+    // Billet « prochaine étape » : talon (titre + numéro d'étape façon code de vol), avancement, perforation, puis l'action.
+    <section className="route-ticket" aria-label={`Prochaine étape : ${step.title}`} data-testid="next-step-card" data-step={step.id}>
+      <div className={`route-ticket__stub ${tone.stub}`}>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/75">{/^à faire maintenant/i.test(step.eyebrow) ? step.eyebrow : `À faire maintenant · ${step.eyebrow}`}</p>
+          <h2 id="next-step-title" className="mt-1 text-xl text-white sm:text-2xl">{step.title}</h2>
         </div>
-        {step.actionLabel && (
-          <Button
-            type="button"
-            onClick={() => onAct(step)}
-            className={`h-12 shrink-0 px-5 text-white ${isWhatsApp ? "bg-emerald-700 hover:bg-emerald-800" : "bg-blue-800 hover:bg-blue-900"}`}
-            data-testid="next-step-action"
-          >
-            {isWhatsApp ? <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" /> : null}
-            {step.actionLabel}
-            {!isWhatsApp ? <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /> : null}
-          </Button>
+        {hasStep && progress ? (
+          <span className="route-ticket__code shrink-0 text-white/90" aria-hidden="true">
+            {String(progress.stepNumber).padStart(2, "0")}<span className="text-base text-white/60">/{String(progress.stepCount).padStart(2, "0")}</span>
+          </span>
+        ) : (
+          <span className="shrink-0 text-white/85">{tone.icon}</span>
         )}
       </div>
+      {progress ? <ProgressStrip progress={progress} /> : null}
+      <p className="px-5 pb-4 pt-3 text-sm leading-6 text-slate-700">{step.description}</p>
+      {step.actionLabel && (
+        <>
+          <div className="route-ticket__perforation" aria-hidden="true" />
+          <div className="flex p-4 sm:justify-end">
+            <Button
+              type="button"
+              onClick={() => onAct(step)}
+              className={`h-12 w-full shrink-0 px-5 text-white sm:w-auto ${isWhatsApp ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#0a2b5c] hover:bg-[#061a36]"}`}
+              data-testid="next-step-action"
+            >
+              {isWhatsApp ? <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" /> : null}
+              {step.actionLabel}
+              {!isWhatsApp ? <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /> : null}
+            </Button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

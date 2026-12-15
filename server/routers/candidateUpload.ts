@@ -12,6 +12,7 @@ import { getDb } from "../db";
 import { agencyDossierDocuments, agencyDossierHistory, agencyDossiers, candidateFiles, candidates, documentClarificationEvents, documentClarificationRequests } from "../../drizzle/schema";
 import { notifyDocumentSubmission } from "../services/documentSubmissionNotification";
 import { notifyAdmins } from "./adminNotifications";
+import { alertStaffOfClientAction } from "../services/clientActionAlert";
 import { imageSize } from "image-size";
 import { createPortraitProof } from "../portraitVerification";
 import { assertClarificationUploadEligibility } from "../../shared/documentClarification";
@@ -357,7 +358,7 @@ export function registerCandidateUploadRoute(app: import("express").Express) {
       if (documentType === "photo_identite") validatePortrait(file);
       const db = await getDb();
       if (!db) throw new Error("Base de données indisponible");
-      const [candidate] = await db.select({ email: candidates.email, dossierStatus: candidates.dossierStatus }).from(candidates).where(eq(candidates.id, candidateId)).limit(1);
+      const [candidate] = await db.select({ email: candidates.email, dossierStatus: candidates.dossierStatus, fullName: candidates.fullName }).from(candidates).where(eq(candidates.id, candidateId)).limit(1);
       if (!candidate) throw new Error("Candidat introuvable");
       const clarificationRequestId = parseClarificationRequestId(req.body.clarificationRequestId);
       const clarification = clarificationRequestId
@@ -436,6 +437,17 @@ export function registerCandidateUploadRoute(app: import("express").Express) {
       }).catch((notificationError) => {
         console.error("[CandidateUpload] Notification document non envoyée:", notificationError);
       });
+      if (documentType !== "payment_proof") {
+        // Cloche de l'équipe (la preuve de paiement a déjà la sienne) : les dépôts rapprochés d'un même client sont regroupés.
+        const pieceLabel = String(req.body.requirementLabel ?? "").trim() || safeName;
+        await alertStaffOfClientAction({
+          kind: "document",
+          candidateId,
+          fullName: candidate.fullName,
+          reference: dossierNumber,
+          detail: clarification ? `réponse à la précision « ${clarification.documentLabel} »` : pieceLabel,
+        });
+      }
       res.json({ fileUrl: url, fileKey: key, fileName: storedName, fileSizeBytes: file.size, mimeType: file.mimetype, documentId: candidateFileId, synchronized: true, agencySynchronized: Boolean(agencyDossier), clarification: clarification ? { id: clarification.id, documentLabel: clarification.documentLabel } : null });
     } catch (error) {
       console.error("[CandidateUpload] Error:", error);

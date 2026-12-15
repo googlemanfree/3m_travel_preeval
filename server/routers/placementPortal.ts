@@ -54,6 +54,8 @@ import { summaryDownloads } from "../../drizzle/cvthequeSummaryAccessSchema";
 import { ensureSummaryAccessTables, recordSummaryDownload } from "../services/cvthequeSummaryAccessStore";
 import { loadCoherenceReport } from "../services/justificatifCoherenceStore";
 import { COHERENCE_OVERRIDE_MIN_CHARS, coherenceBlockingMessage, type CoherenceReport } from "../../shared/justificatifCoherence";
+import { agencyEmailMatches } from "../services/agencyDossierEmail";
+import { evaluationEmailMatches } from "../services/evaluationEmail";
 
 const employerSessionHours = 24;
 export const hashToken = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -158,11 +160,11 @@ async function loadSummarySources(db: SummaryDb, candidateId: number) {
   const consent = (await db.select().from(candidatePlacementConsents).where(eq(candidatePlacementConsents.candidateId, candidateId)).limit(1))[0];
   const [candidateDocs, agencyDocs, caseDocs, latestEvaluation] = await Promise.all([
     db.select({ type: candidateFiles.fileType, name: candidateFiles.fileName, status: candidateFiles.status, comment: candidateFiles.rejectionReason }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)).limit(200),
-    db.select({ type: agencyDossierDocuments.documentType, name: agencyDossierDocuments.documentName, status: agencyDossierDocuments.verificationStatus, comment: agencyDossierDocuments.verificationComment }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(eq(agencyDossiers.email, candidate.email)).limit(200),
+    db.select({ type: agencyDossierDocuments.documentType, name: agencyDossierDocuments.documentName, status: agencyDossierDocuments.verificationStatus, comment: agencyDossierDocuments.verificationComment }).from(agencyDossierDocuments).innerJoin(agencyDossiers, eq(agencyDossierDocuments.dossierId, agencyDossiers.id)).where(agencyEmailMatches(candidate.email)).limit(200),
     // Pièces des dossiers suivis dans la fiche 360 (dont celles déposées par l'administration) : avant, absentes de la fiche.
     optionalRows(db.select({ type: caseDocuments.documentType, name: caseDocuments.fileName, status: caseDocuments.reviewStatus }).from(caseDocuments).where(eq(caseDocuments.candidateId, candidateId)).limit(200), [] as Array<{ type: string; name: string; status: string }>),
     // Bilan le plus récent : complète secteur, expérience, langues, intitulé, parcours et formation quand la fiche dit « À préciser ».
-    optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), eq(evaluations.email, candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
+    optionalRows(db.select().from(evaluations).where(or(eq(evaluations.candidateId, candidateId), evaluationEmailMatches(candidate.email))).orderBy(desc(evaluations.createdAt)).limit(1), [] as Array<typeof evaluations.$inferSelect>).then((rows) => rows[0] ?? null),
   ]);
   const rawBase = buildPlacementSummaryDraft({ fullName: candidate.fullName || "Candidat", destination: profile.targetDestination, procedure: profile.targetProcedure, sector: profile.sector, yearsExperience: profile.yearsExperience, languages: profile.languagesSummary, profileSummary: profile.summary, documents: [...candidateDocs, ...agencyDocs, ...caseDocs] });
   const enriched = enrichDraftFromEvaluation(rawBase, latestEvaluation as EvaluationProfileColumns | null);
@@ -234,7 +236,7 @@ async function resolveAdminCandidateRef(
     .orderBy(desc(applications.createdAt)).limit(1))[0];
   if (byEmail) return `online_${byEmail.id}`;
   const agency = (await db.select({ id: agencyDossiers.id }).from(agencyDossiers)
-    .where(and(eq(agencyDossiers.email, candidate.email), isNull(agencyDossiers.deletedAt)))
+    .where(and(agencyEmailMatches(candidate.email), isNull(agencyDossiers.deletedAt)))
     .orderBy(desc(agencyDossiers.createdAt)).limit(1))[0];
   if (agency) return `agency_${agency.id}`;
   return null;

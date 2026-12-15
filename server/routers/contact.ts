@@ -25,7 +25,7 @@ const sendContactEmailInput = z.object({
 });
 
 /** Réponse renvoyée aux robots : identique à un succès, pour ne leur laisser aucun signal. */
-export const CONTACT_SUCCESS_MESSAGE = "Votre demande a ete envoyee avec succes. Vous recevrez une reponse dans les 24 heures.";
+export const CONTACT_SUCCESS_MESSAGE = "Votre demande a ete envoyee avec succes. Notre objectif est de vous repondre sous 24 heures ouvrees.";
 
 const sendMessageInput = z.object({
   visitorName: z.string().min(2, "Le nom est requis").max(200).trim(),

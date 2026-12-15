@@ -46,5 +46,6 @@ describe("langage « carnet de voyage » : variantes sombres", () => {
     expect(css).toContain(".dark .proof-stamp { color: #fdba74;");
     expect(css).toContain(".dark .copy-chip { background: #0d1b2e;");
     expect(css).toContain('.dark [class*="text-[#0a2b5c]" i] { color: #bfdbfe; }');
+    expect(css).toContain('.dark [class*="text-[#8a5a12]" i] { color: #efd38a; }');
   });
 });
