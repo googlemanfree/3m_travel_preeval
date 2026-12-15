@@ -13,7 +13,8 @@ describe("chunk recovery feedback contracts", () => {
     expect(fallback).toContain("LAZY_PAGE_TIMEOUT_MS");
     expect(fallback).toContain("secondsLeft");
     expect(fallback).toContain("progressbar");
-    expect(fallback).toContain("Nouvelle tentative automatique dans");
+    expect(fallback).toContain("Chargement de la page…");
+    expect(fallback).not.toContain("Nouvelle tentative automatique dans");
     expect(fallback).toContain("Récupération automatique en cours");
     expect(fallback).toContain("Nous préparons votre espace");
     expect(fallback).toContain("3M TRAVEL AGENCY");
@@ -40,7 +41,6 @@ describe("chunk recovery feedback contracts", () => {
     expect(notice).toContain("problème réseau");
     expect(app).toContain("<ChunkReloadNotice />");
   });
-});
 
   it("offers explicit recovery actions after the countdown expires", () => {
     const fallback = readProjectFile("client/src/components/PageLoadingFallback.tsx");
@@ -50,3 +50,4 @@ describe("chunk recovery feedback contracts", () => {
     expect(fallback).toContain("window.location.reload");
     expect(fallback).toContain('window.location.href = "/"');
   });
+});
