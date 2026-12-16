@@ -18,6 +18,7 @@ import { adminLoginUrl, clearAdminSession, getAdminSessionToken, isAdminSessionE
 import { API_NETWORK_ERROR_EVENT } from "./components/ApiConnectionFallback";
 import { captureAcquisition } from "./lib/acquisition";
 import "./index.css";
+import "./styles/carnetPalette.css";
 import { registerQueryClient } from "./lib/queryClientRegistry";
 
 captureAcquisition();

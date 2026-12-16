@@ -52,17 +52,24 @@ function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: s
 
 function OfferCard({ offer }: { offer: PublicJobOffer }) {
   return (
-    <li className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300" data-testid={`public-job-offer-${offer.reference}`}>
-      <p className="text-xs font-bold uppercase tracking-wide text-teal-800">{offer.contractLabel} · {jobOfferLocationLabel(offer)}</p>
-      <h3 className="mt-1 text-lg font-black text-slate-950">
-        <Link href={offer.path} onClick={() => trackEvent("job_offer_click", { offer_reference: offer.reference, country: offer.countryCode, page_path: PUBLIC_JOB_OFFERS_PATH })} className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">{offer.title}</Link>
-      </h3>
-      <p className="mt-1 text-sm text-slate-600">{offer.employer} · {offer.visaLabel}</p>
-      {offer.salaryLabel ? <p className="mt-1 text-sm font-semibold text-slate-800">{offer.salaryLabel}</p> : null}
-      <p className="mt-2 line-clamp-3 text-sm text-slate-700">{offer.description}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Link href={offer.path} onClick={() => trackEvent("job_offer_click", { offer_reference: offer.reference, country: offer.countryCode, page_path: PUBLIC_JOB_OFFERS_PATH })} className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 text-sm font-black text-white hover:bg-blue-900">Voir le poste et postuler</Link>
-        {offer.applicationDeadline ? <span className="text-xs text-slate-500">Candidatures jusqu'au {formatDay(offer.applicationDeadline)}</span> : null}
+    <li className="route-ticket" data-testid={`public-job-offer-${offer.reference}`}>
+      <div className="route-ticket__stub bg-[#071a36]">
+        <span className="route-ticket__code" aria-hidden="true">{offer.countryCode.toUpperCase()}</span>
+        <span className="text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[#efd38a]">{offer.contractLabel}<span className="block font-semibold normal-case tracking-normal text-white/80">{jobOfferLocationLabel(offer)}</span></span>
+      </div>
+      <div className="route-ticket__perforation" aria-hidden="true" />
+      <div className="flex flex-1 flex-col p-5">
+        <p className="sr-only">{offer.contractLabel} · {jobOfferLocationLabel(offer)}</p>
+        <h3 className="text-lg font-black text-slate-950">
+          <Link href={offer.path} onClick={() => trackEvent("job_offer_click", { offer_reference: offer.reference, country: offer.countryCode, page_path: PUBLIC_JOB_OFFERS_PATH })} className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">{offer.title}</Link>
+        </h3>
+        <p className="mt-1 text-sm text-slate-600">{offer.employer} · {offer.visaLabel}</p>
+        {offer.salaryLabel ? <p className="mt-1 text-sm font-semibold text-slate-800">{offer.salaryLabel}</p> : null}
+        <p className="mt-2 line-clamp-3 flex-1 text-sm text-slate-700">{offer.description}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Link href={offer.path} onClick={() => trackEvent("job_offer_click", { offer_reference: offer.reference, country: offer.countryCode, page_path: PUBLIC_JOB_OFFERS_PATH })} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-800 px-4 text-sm font-black text-white hover:bg-blue-900">Voir le poste et postuler<span className="route-dash" aria-hidden="true" /></Link>
+          {offer.applicationDeadline ? <span className="text-xs text-slate-500">Candidatures jusqu'au {formatDay(offer.applicationDeadline)}</span> : null}
+        </div>
       </div>
     </li>
   );
@@ -102,7 +109,7 @@ export default function JobOffersPublic() {
           {offers.isLoading ? <p className="mt-4 text-sm text-slate-600" aria-live="polite">Chargement des offres…</p> : null}
           {offers.error ? <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">Les offres ne peuvent pas être affichées pour le moment. Réessayez dans quelques instants ou écrivez-nous sur WhatsApp.</p> : null}
           {!offers.isLoading && !offers.error && shown.length === 0 ? (
-            <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+            <div className="field-note mt-4 rounded-xl p-4 text-sm text-slate-700" data-testid="job-offers-empty">
               <p className="font-semibold text-slate-900">Aucun poste ouvert pour le moment.</p>
               <p className="mt-1">De nouveaux postes sont publiés après vérification de chaque employeur. En attendant, faites évaluer votre profil : votre conseiller vous propose les postes qui vous correspondent dès leur ouverture.</p>
               <a href="/?project=travail#evaluation-multi" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 text-sm font-black text-white hover:bg-blue-900">Faire évaluer mon profil gratuitement</a>
@@ -114,10 +121,10 @@ export default function JobOffersPublic() {
         </div>
       </ServiceSection>
       <ServiceSection title="Comment ça se passe">
-        <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
-          <li>Vous choisissez un poste et remplissez le court formulaire (nom, WhatsApp, métier, expérience), avec votre CV si vous l'avez.</li>
-          <li>Votre candidature arrive chez un conseiller 3M, qui vérifie votre profil au regard du poste et vous recontacte.</li>
-          <li>Si votre profil correspond, 3M le présente à l'employeur sans vos coordonnées, puis organise la suite avec vous (entretien, pièces, visa).</li>
+        <ol className="carnet-steps text-sm text-slate-700">
+          <li><span>Vous choisissez un poste et remplissez le court formulaire (nom, WhatsApp, métier, expérience), avec votre CV si vous l'avez.</span></li>
+          <li><span>Votre candidature arrive chez un conseiller 3M, qui vérifie votre profil au regard du poste et vous recontacte.</span></li>
+          <li><span>Si votre profil correspond, 3M le présente à l'employeur sans vos coordonnées, puis organise la suite avec vous (entretien, pièces, visa).</span></li>
         </ol>
       </ServiceSection>
     </ServicePageShell>

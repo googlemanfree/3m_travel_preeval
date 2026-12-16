@@ -380,16 +380,15 @@ export default function About() {
           <div>
             <p className="text-xs font-black uppercase tracking-[.18em] text-blue-700">Notre manière de travailler</p>
             <h2 id="process-heading" className="mt-3 text-3xl font-black tracking-tight text-slate-950">Un accompagnement clair, étape par étape</h2>
-            <ol className="mt-8 space-y-4">
-              {PROCESS.map((step, index) => (
-                <li key={step} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-700 text-xs font-black text-white">{index + 1}</span>
+            <ol className="carnet-steps mt-8">
+              {PROCESS.map((step) => (
+                <li key={step}>
                   <span className="text-sm leading-6 text-slate-700">{step}</span>
                 </li>
               ))}
             </ol>
           </div>
-          <Card className="border-blue-100 bg-blue-950 p-8 text-white shadow-xl">
+          <Card className="bg-3m-chart border-[#e2c27a]/30 p-8 text-white shadow-xl">
             <h2 className="text-2xl font-black">Engagement de transparence</h2>
             <p className="mt-4 text-sm leading-7 text-blue-100">
               Nous ne présentons pas de certification, agrément, partenariat institutionnel, volume de dossiers, note client ou taux de réussite sans source vérifiable et autorisation adaptée. Les autorités consulaires, établissements et fournisseurs conservent leurs décisions indépendantes.
