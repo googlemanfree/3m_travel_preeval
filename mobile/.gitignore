@@ -1,0 +1,14 @@
+node_modules/
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/
+# Secrets de signature : ne JAMAIS les committer
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+*.p12
+*.mobileprovision
+*.p8
