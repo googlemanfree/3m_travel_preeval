@@ -215,7 +215,8 @@ const SERVICE_THEME_SLUG: Record<string, string> = {
   securite: "__mobility__",
   // Pôles / catégories accueil
   mobilite: "canada",
-  travel: "__mobility__",
+  // Distinct de « mobilite » (Canada) : deux cartes voisines de l’accueil ne montrent plus la même ville.
+  travel: "emirats",
   services: "maroc",
   "visa-etudes": "france",
   schengen: "__schengen__",

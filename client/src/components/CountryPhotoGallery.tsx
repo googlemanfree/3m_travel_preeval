@@ -15,6 +15,8 @@ type SortMode = "position" | "place";
 type Props = {
   photos: CountryPhoto[];
   country: string;
+  /** Visuel d'en-tête (fiche pays) : affiché à côté de la photo principale, en mosaïque, au lieu d'être empilé au-dessus. */
+  lead?: React.ReactNode;
 };
 
 function PhotoSkeleton({ className = "" }: { className?: string }) {
@@ -87,7 +89,7 @@ function PhotoCredits({ photos, country }: { photos: CountryPhoto[]; country: st
  * Galerie des photos d’une fiche pays. La première photo sert généralement d’en-tête ; les suivantes sont
  * proposées ici avec chargement différé, filtres, crédits complets et visionneuse tactile.
  */
-export function CountryPhotoGallery({ photos, country }: Props) {
+export function CountryPhotoGallery({ photos, country, lead }: Props) {
   const feature = photos[1];
   const [placeFilter, setPlaceFilter] = useState("all");
   const [sortMode, setSortMode] = useState<SortMode>("position");
@@ -156,14 +158,25 @@ export function CountryPhotoGallery({ photos, country }: Props) {
 
   return (
     <>
-      <figure className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900" data-testid="country-photo-gallery">
-        <div className="relative aspect-[16/9] w-full bg-slate-100">
-          <ProgressivePhoto photo={feature} priority />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-slate-950/75 to-transparent p-4 pt-12 text-white">
-            <span className="text-sm font-semibold drop-shadow">{feature.place}</span>
-            <span className="inline-flex items-center gap-1 text-xs text-white/90"><ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> {galleryPhotos.length} photo{galleryPhotos.length > 1 ? "s" : ""}</span>
-          </div>
-        </div>
+      <figure className={`${lead ? "" : "mt-8 "}overflow-hidden rounded-2xl border border-slate-200 bg-slate-900`} data-testid="country-photo-gallery">
+        {(() => {
+          const featurePanel = (
+            <div className={`relative w-full bg-slate-100 ${lead ? "h-full" : "aspect-[16/9]"}`}>
+              <ProgressivePhoto photo={feature} priority={!lead} />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-slate-950/75 to-transparent p-4 pt-12 text-white">
+                <span className="text-sm font-semibold drop-shadow">{feature.place}</span>
+                <span className="inline-flex items-center gap-1 text-xs text-white/90"><ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> {galleryPhotos.length} photo{galleryPhotos.length > 1 ? "s" : ""}</span>
+              </div>
+            </div>
+          );
+          // Mosaïque : le visuel d'en-tête et la photo principale partagent une rangée de même hauteur.
+          return lead ? (
+            <div className="photo-mosaic bg-slate-950 p-2" data-testid="country-photo-mosaic">
+              <div className="overflow-hidden rounded-xl">{lead}</div>
+              <div className="overflow-hidden rounded-xl">{featurePanel}</div>
+            </div>
+          ) : featurePanel;
+        })()}
 
         {showControls && (
           <div className="border-t border-white/10 bg-slate-950 px-4 py-4 sm:px-5" data-testid="country-photo-controls">

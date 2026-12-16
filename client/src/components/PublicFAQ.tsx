@@ -7,14 +7,14 @@ export function PublicFAQ() {
     <section aria-labelledby="faq-title" className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div>
-          <p className="text-xs font-black uppercase tracking-[.18em] text-blue-700">Réponses claires</p>
+          <p className="section-kicker">Réponses claires</p>
           <h2 id="faq-title" className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
             Les réponses utiles avant de commencer
           </h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
             Nous privilégions des informations vérifiables et un accompagnement humain plutôt que des promesses automatiques.
           </p>
-          <PublicEvaluationCTA className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+          <PublicEvaluationCTA className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-700 px-5 py-3 text-sm font-black text-white transition hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2">
             Commencer l’évaluation gratuite
           </PublicEvaluationCTA>
         </div>

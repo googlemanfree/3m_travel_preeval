@@ -201,16 +201,16 @@ export default function Home() {
         aria-label={t("Accès rapides mobile", "Mobile quick links")}
         className="sticky top-0 z-30 flex gap-2 overflow-x-auto border-b border-slate-200 bg-white/95 px-4 py-2 shadow-sm backdrop-blur sm:hidden"
       >
-        <a href="#quick-actions-title" className="touch-target inline-flex shrink-0 items-center rounded-full bg-blue-900 px-4 text-xs font-bold text-white transition-transform active:scale-[0.97]">
+        <a href="#quick-actions-title" className="touch-target inline-flex shrink-0 items-center rounded-full bg-[#0a2b5c] px-4 text-xs font-bold text-white transition-transform active:scale-[0.97]">
           {t("Démarrer", "Start")}
         </a>
-        <a href="#approved-reviews-title" className="touch-target inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-800">
+        <a href="#approved-reviews-title" className="touch-target inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition-colors hover:border-[#0a2b5c]/40 hover:text-[#0a2b5c]">
           {t("Avis clients", "Reviews")}
         </a>
-        <a href="#home-search" className="touch-target inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-800">
+        <a href="#home-search" className="touch-target inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition-colors hover:border-[#0a2b5c]/40 hover:text-[#0a2b5c]">
           {t("Rechercher", "Search")}
         </a>
-        <a href="/procedures" className="touch-target inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-800">
+        <a href="/procedures" className="touch-target inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 transition-colors hover:border-[#0a2b5c]/40 hover:text-[#0a2b5c]">
           {t("Procédures", "Procedures")}
         </a>
       </nav>
@@ -220,8 +220,9 @@ export default function Home() {
         <HomePrimaryPathsSection />
       </motion.div>
 
-      {/* Bandeaux défilants : actualités, procédures accompagnées, visas et dossiers obtenus (preuves masquées). */}
-      <HomeLiveStrips />
+      {/* Bandeaux défilants : actualités et procédures accompagnées. Les preuves ne défilent pas ici : la galerie juste dessous
+          les montre déjà en entier (un seul endroit, plus lisible, et moins d'images à charger sur mobile). */}
+      <HomeLiveStrips bands={["news", "procedures"]} />
 
       {/* Preuves + avis tôt : confiance avant le détail B2B. */}
       <motion.div {...sectionReveal} className="mobile-section-transition">
@@ -420,30 +421,30 @@ export default function Home() {
               <p className="section-kicker">Pour aller plus loin</p>
               <h2 id="home-quick-access-title" className="mt-2 text-2xl font-black text-slate-950 md:text-3xl">Choisissez votre prochaine étape</h2>
             </div>
-            <a href="/procedures" className="inline-flex items-center gap-2 text-sm font-bold text-blue-700 hover:text-blue-900">
+            <a href="/procedures" className="inline-flex items-center gap-2 text-sm font-bold text-[#0a2b5c] hover:text-[#061a36]">
               Voir toutes les procédures <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="/canada#simulateur-crs-canada" className="group card-lift rounded-xl border border-blue-200 bg-white p-4 hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <a href="/canada#simulateur-crs-canada" className="group card-lift rounded-xl border border-[#b8892c]/40 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Canada · Simulateur CRS</p>
               <p className="premium-copy mt-1.5 text-sm">Score indicatif et estimation rapide — sans remplacer l’évaluation guidée.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700">Ouvrir le simulateur CRS Canada <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Ouvrir le simulateur CRS Canada <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/procedures" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <a href="/procedures" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Procédures par destination</p>
               <p className="premium-copy mt-1.5 text-sm">Comparer les pays, visas et sources officielles.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700">Explorer les destinations <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Explorer les destinations <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/guide-procedures" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600" data-testid="home-guide-procedures">
+            <a href="/guide-procedures" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]" data-testid="home-guide-procedures">
               <p className="text-sm font-black text-slate-950">Guide PDF des procédures</p>
               <p className="premium-copy mt-1.5 text-sm">Bibliothèque travail / études / visiteur — même source que le traitement admin.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700">Ouvrir le guide des procédures <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Ouvrir le guide des procédures <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/contact" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <a href="/contact" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Services et accompagnement</p>
               <p className="premium-copy mt-1.5 text-sm">Parler à l’agence pour un besoin précis.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700">Nous contacter <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Nous contacter <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
           </div>
         </div>
@@ -580,7 +581,7 @@ export default function Home() {
                 <p className="premium-copy mt-2 flex-1 text-[0.95rem]">{item.desc}</p>
                 <a
                   href={item.href}
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#0a2b5c] hover:text-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]"
                 >
                   {item.linkLabel} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
@@ -589,11 +590,11 @@ export default function Home() {
           </div>
           <p className="premium-copy mx-auto mt-8 max-w-2xl text-center text-base">
             Besoin d’échanger avant de démarrer ?{" "}
-            <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Bonjour 3M TRAVEL AGENCY, je souhaite en savoir plus sur votre accompagnement.")}`} target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline-offset-4 hover:underline">
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Bonjour 3M TRAVEL AGENCY, je souhaite en savoir plus sur votre accompagnement.")}`} target="_blank" rel="noopener noreferrer" className="font-bold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-4 hover:decoration-[#0a2b5c]">
               Écrire sur WhatsApp
             </a>
             {" · "}
-            <a href="#evaluation-multi" className="font-bold text-blue-700 underline-offset-4 hover:underline">
+            <a href="#evaluation-multi" className="font-bold text-orange-800 underline decoration-orange-700/50 underline-offset-4 hover:decoration-orange-800">
               Évaluer mon projet gratuitement
             </a>
           </p>
@@ -616,7 +617,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
             <a href="#evaluation-multi" className="w-full max-w-[22rem] sm:w-auto">
-              <Button size="lg" className="min-h-12 w-full bg-white px-8 font-bold text-[#071a36] shadow-sm transition-colors hover:bg-[#faf8f3] active:translate-y-px">
+              <Button size="lg" className="min-h-12 w-full bg-orange-700 px-8 font-bold text-white shadow-sm transition-colors hover:bg-orange-800 active:translate-y-px">
                 {t(INTERNATIONAL_BRAND.cta.evaluate.fr, INTERNATIONAL_BRAND.cta.evaluate.en)} <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
               </Button>
             </a>
@@ -693,10 +694,10 @@ function PricingSection() {
       badge: null,
       title: "Règlement Intégral",
       subtitle: "Honoraires en une fois",
+      code: "INT",
       color: "bg-[#0a2b5c]",
-      borderColor: "border-[#2563eb]/30",
       badgeBg: "",
-      textAccent: "text-[#7cb9e8]",
+      textAccent: "text-sky-100",
       description: "Honoraires d’agence réglés en une fois pour la préparation et le suivi. Prestations, échéance unique et éventuel remboursement en cas d’arrêt sont confirmés par écrit avant paiement.",
       features: [
         "Prestations incluses listées avant engagement",
@@ -714,10 +715,10 @@ function PricingSection() {
       badge: "Paiement étalé",
       title: "Échelonné Flexible",
       subtitle: "4 à 5 mois",
-      color: "bg-[#1e3a8a]",
-      borderColor: "border-[#2563eb]",
-      badgeBg: "bg-yellow-400 text-yellow-900",
-      textAccent: "text-yellow-300",
+      code: "ÉCH",
+      color: "bg-[#071a36]",
+      badgeBg: "border border-amber-200/70 bg-[#071a36] text-amber-100",
+      textAccent: "text-amber-200",
       description: "Honoraires d’agence échelonnés (souvent 4 à 5 mois). Éligibilité, calendrier, prestations et conséquences d’un arrêt de dossier sont fixés dans le protocole avant le 1er paiement.",
       features: [
         "Échéancier écrit avant le 1er règlement",
@@ -735,9 +736,9 @@ function PricingSection() {
       badge: "Sur éligibilité",
       title: "Paiement Différé",
       subtitle: "Part des honoraires en fin de suivi",
-      color: "bg-[#047857]",
-      borderColor: "border-emerald-500/40",
-      badgeBg: "bg-emerald-400 text-emerald-900",
+      code: "DIF",
+      color: "bg-[#14532d]",
+      badgeBg: "border border-emerald-100/60 bg-[#14532d] text-emerald-50",
       textAccent: "text-emerald-100",
       description: "Sous réserve d’éligibilité écrite, une part des honoraires peut être différée en fin de suivi. Aucun résultat consulaire n’est promis.",
       features: [
@@ -762,7 +763,7 @@ function PricingSection() {
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="section-eyebrow mb-2"
+            className="section-kicker mb-2"
           >
             Nos formules
           </motion.p>
@@ -771,7 +772,7 @@ function PricingSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
-            className="premium-section-title mb-4 text-3xl md:text-4xl text-[#1e3a8a]"
+            className="premium-section-title mb-4 text-3xl md:text-4xl"
           >
             Honoraires d’agence — en toute clarté
           </motion.h2>
@@ -786,64 +787,61 @@ function PricingSection() {
           </motion.p>
         </div>
 
-        {/* Cards */}
-        <div className="grid md:grid-cols-3 gap-6 items-stretch">
+        {/* Formules en billets : talon de couleur avec un code à trois lettres (même langage que les parcours de l'accueil),
+            perforation, puis le détail. La formule mise en avant est signalée par un liseré doré, sans agrandissement ni halo. */}
+        <div className="grid items-stretch gap-6 md:grid-cols-3">
           {plans.map((plan, i) => (
-            <motion.div
+            <motion.article
               key={plan.id}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: i * 0.12, duration: 0.5 }}
-              className={`relative rounded-3xl border-2 ${plan.borderColor} flex flex-col overflow-hidden shadow-lg ${plan.highlight ? "shadow-2xl ring-2 ring-[#2563eb]/40 md:scale-[1.03]" : ""}`}
+              transition={{ delay: i * 0.06, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className={`route-ticket ${plan.highlight ? "formula-ticket--featured" : ""}`}
+              data-testid={`home-formula-${plan.id}`}
             >
-              {/* Badge */}
-              {plan.badge && (
-                <div className={`absolute top-4 right-4 text-xs font-bold px-3 py-1 rounded-full ${plan.badgeBg}`}>
-                  {plan.badge}
+              <div className={`route-ticket__stub ${plan.color}`}>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Formule {String(i + 1).padStart(2, "0")}</p>
+                  <h3 className="mt-1 text-xl font-extrabold tracking-tight text-white">{plan.title}</h3>
+                  <p className={`mt-0.5 text-sm font-semibold ${plan.textAccent}`}>{plan.subtitle}</p>
                 </div>
-              )}
-
-              {/* Header coloré */}
-              <div className={`${plan.color} p-7 text-white`}>
-                <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-4">
-                  {plan.icon}
-                </div>
-                <h3 className="text-xl font-extrabold mb-1">{plan.title}</h3>
-                <p className={`text-sm font-semibold ${plan.textAccent}`}>{plan.subtitle}</p>
+                <span className="route-ticket__code text-white/85" aria-hidden="true">{plan.code}</span>
               </div>
-
-              {/* Corps */}
-              <div className="bg-white flex flex-col flex-1 p-7">
-                <p className="premium-copy mb-6 text-[0.95rem]">{plan.description}</p>
-
-                {/* Features */}
-                <ul className="space-y-3 mb-8 flex-1">
+              {plan.badge && (
+                <p className="px-5 pt-4">
+                  <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${plan.badgeBg}`}>{plan.badge}</span>
+                </p>
+              )}
+              <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+                <p className="premium-copy text-[0.95rem]">{plan.description}</p>
+                <ul className="mt-5 flex-1 space-y-2.5">
                   {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-sm text-gray-700">
-                      <CheckCircle className="w-4 h-4 text-[#2563eb] flex-shrink-0 mt-0.5" />
+                    <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
+                      <CheckCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#b8892c]" aria-hidden="true" />
                       <span>{f}</span>
                     </li>
                   ))}
                 </ul>
-
-                {/* CTA */}
+              </div>
+              <div className="route-ticket__perforation" aria-hidden="true" />
+              <div className="p-4">
                 <a
                   href={`https://wa.me/${phoneNumber}?text=${encodeURIComponent(`Bonjour 3M TRAVEL AGENCY ! Je suis intéressé(e) par la formule "${plan.title}". Pouvez-vous me donner plus d'informations ?`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`w-full py-3 rounded-xl font-bold text-sm text-center transition-all active:scale-[0.97] block ${
-                    plan.highlight
-                      ? "bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-lg shadow-blue-200"
-                      : plan.id === "differe"
-                      ? "bg-emerald-700 hover:bg-emerald-800 text-white"
-                      : "bg-[#1e3a8a] hover:bg-[#1e40af] text-white"
+                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-center text-sm font-black text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                    plan.id === "differe"
+                      ? "bg-[#14532d] hover:bg-[#0f3d21] focus-visible:ring-emerald-700"
+                      : "bg-[#0a2b5c] hover:bg-[#061a36] focus-visible:ring-[#0a2b5c]"
                   }`}
                 >
-                  {plan.cta} →
+                  {plan.cta}
+                  <span className="route-dash" aria-hidden="true" />
+                  <ArrowRight className="-ml-1.5 h-4 w-4" aria-hidden="true" />
                 </a>
               </div>
-            </motion.div>
+            </motion.article>
           ))}
         </div>
 
@@ -857,9 +855,9 @@ function PricingSection() {
         >
           <Info className="mr-1 inline h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
           Honoraires 3M = accompagnement et suivi. Frais tiers = autorités / prestataires externes. Montants, échéances, éligibilité, remboursement et arrêt de dossier : conditions écrites avant paiement (voir aussi{" "}
-          <a href="/conditions-utilisation" className="font-semibold text-blue-700 underline-offset-2 hover:underline">CGU</a>
+          <a href="/conditions-utilisation" className="font-semibold text-[#0a2b5c] underline-offset-2 hover:underline">CGU</a>
           ). La décision de visa n’appartient qu’aux autorités.{" "}
-          <a href="/tarifs" className="font-semibold text-blue-700 underline-offset-2 hover:underline">Page tarifs</a>
+          <a href="/tarifs" className="font-semibold text-[#0a2b5c] underline-offset-2 hover:underline">Page tarifs</a>
         </motion.p>
       </div>
     </section>
