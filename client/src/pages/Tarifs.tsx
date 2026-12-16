@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { CommitmentsSection } from "@/components/PageEnrichment";
 import { TARIFS_CONCRETE_BLOCKS, TARIFS_COST_PARTS, TARIFS_FEE_EXAMPLES, TARIFS_SAMPLE_DEVIS } from "@/data/pageEnrichment";
 import { CheckCircle2, CircleHelp, Info, MessageCircle } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PublicEvaluationCTA } from "@/components/PublicEvaluationCTA";
 import { digitalWhatsAppUrl } from "@/lib/companyContacts";
@@ -20,21 +19,39 @@ const SERVICE_OPTIONS = [
     name: "Évaluation gratuite",
     detail: "Première orientation sur votre projet par un conseiller 3M, à partir d’un formulaire rapide.",
     points: ["Sans engagement de procédure", "Envoi sans compte obligatoire", "Réponse indicative sous 24 h ouvrées"],
-    accent: "border-blue-200 bg-blue-50",
+    code: "ÉVA",
+    stub: "bg-[#0a2b5c]",
   },
   {
     name: "Ouverture de dossier — dès 65 000 FCFA",
     detail: "Frais d’ouverture indicatifs selon le profil ; montant exact confirmé par écrit avant tout paiement, avec reçu officiel.",
     points: ["À partir de 65 000 FCFA", "Périmètre et checklist confirmés", "Suivi administratif après validation du règlement"],
-    accent: "border-slate-200 bg-white",
+    code: "OUV",
+    stub: "bg-[#071a36]",
   },
   {
     name: "Accompagnement sur mesure",
     detail: "Honoraires d’accompagnement (intégral, échelonné ou différé) selon destination et prestations — fourchettes indicatives ci-dessous, devis écrit avant engagement.",
     points: ["Fourchettes publiées à titre indicatif", "Devis écrit avant engagement", "Frais tiers (consulat, biométrie, etc.) exclus"],
-    accent: "border-emerald-200 bg-emerald-50",
+    code: "SUR",
+    stub: "bg-[#14532d]",
   },
 ];
+
+/** « 65 000 – 150 000 FCFA » → montant + devise, pour que la fourchette ne se coupe plus au milieu d'un nombre. */
+function splitCurrency(range: string): { amount: string; currency: string } {
+  const match = range.match(/^(.*?)\s*(FCFA|XAF|€|EUR|CAD)$/);
+  return match ? { amount: match[1], currency: match[2] } : { amount: range, currency: "" };
+}
+
+function SectionKicker({ no, children }: { no: string; children: React.ReactNode }) {
+  return (
+    <p className="section-kicker mb-2">
+      <span data-kicker-no>{no}</span>
+      {children}
+    </p>
+  );
+}
 
 function TechnicalTerm({ label, explanation }: { label: string; explanation: string }) {
   return (
@@ -92,31 +109,45 @@ export default function Tarifs() {
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
 
         <section className="mb-12" aria-labelledby="tarifs-fee-examples-title" data-testid="tarifs-fee-examples">
+          <SectionKicker no="01">Repères</SectionKicker>
           <h2 id="tarifs-fee-examples-title" className="premium-section-title text-2xl">Fourchettes par type de service</h2>
           <p className="premium-copy mt-3 max-w-3xl text-base">
             Montants d’honoraires d’agence pour vous situer avant le contact. Le devis écrit confirme le périmètre ; les frais consulaires, biométrie, traductions et scolarité restent exclus.
           </p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-            {TARIFS_FEE_EXAMPLES.map((example) => (
-              <article key={example.label} className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/80 to-white p-5 sm:p-6">
-                <h3 className="text-sm font-black uppercase tracking-wide text-blue-900">{example.label}</h3>
-                <p className="mt-3 text-xl font-black tabular-nums leading-tight text-slate-950 sm:text-2xl" data-testid="tarifs-fee-range">{example.range}</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{example.detail}</p>
-                {example.note && <p className="mt-2 text-xs font-semibold leading-5 text-blue-900" data-testid="tarifs-fee-note">{example.note}</p>}
-              </article>
-            ))}
+            {TARIFS_FEE_EXAMPLES.map((example) => {
+              const { amount, currency } = splitCurrency(example.range);
+              return (
+                // Étiquette de prix : œillet en haut, montant en caractères de carnet, devise à part.
+                <article key={example.label} className="price-tag" data-testid="tarifs-price-tag">
+                  <h3 className="price-tag__label">{example.label}</h3>
+                  <p className="price-tag__amount" data-testid="tarifs-fee-range">
+                    <span className="sr-only">{example.range}</span>
+                    <span aria-hidden="true">{amount.replace(/(\d) (?=\d)/g, "$1\u00a0")}</span>
+                    {currency && <span className="price-tag__currency" aria-hidden="true">{currency}</span>}
+                  </p>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">{example.detail}</p>
+                  {example.note && <p className="price-tag__note" data-testid="tarifs-fee-note">{example.note}</p>}
+                </article>
+              );
+            })}
           </div>
         </section>
 
-        <section className="mb-12 overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-labelledby="tarifs-sample-devis-title" data-testid="tarifs-sample-devis">
-          <div className="border-b border-slate-100 bg-slate-50 px-5 py-4 sm:px-6">
-            <h2 id="tarifs-sample-devis-title" className="text-lg font-black text-slate-950 sm:text-xl">{TARIFS_SAMPLE_DEVIS.title}</h2>
-            <p className="mt-1 text-sm text-slate-600">{TARIFS_SAMPLE_DEVIS.subtitle}</p>
+        <SectionKicker no="02">Exemple chiffré</SectionKicker>
+        <section className="carnet-bordereau mb-12" aria-labelledby="tarifs-sample-devis-title" data-testid="tarifs-sample-devis">
+          <div className="carnet-bordereau__head">
+            <div className="min-w-0">
+              <p className="carnet-bordereau__ref">Bordereau d’exemple · non contractuel</p>
+              <h2 id="tarifs-sample-devis-title" className="mt-1 text-lg font-black text-slate-950 sm:text-xl">{TARIFS_SAMPLE_DEVIS.title}</h2>
+              <p className="mt-1 text-sm text-slate-600">{TARIFS_SAMPLE_DEVIS.subtitle}</p>
+            </div>
+            <span className="carnet-bordereau__specimen" aria-hidden="true">Spécimen</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[320px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500">
+                <tr className="text-xs font-bold uppercase tracking-wide text-slate-500">
                   <th scope="col" className="px-5 py-3 sm:px-6">Poste</th>
                   <th scope="col" className="px-5 py-3 sm:px-6">Montant</th>
                   <th scope="col" className="hidden px-5 py-3 sm:table-cell sm:px-6">Détail</th>
@@ -124,7 +155,7 @@ export default function Tarifs() {
               </thead>
               <tbody>
                 {TARIFS_SAMPLE_DEVIS.lines.map((line) => (
-                  <tr key={line.poste} className="border-b border-slate-50">
+                  <tr key={line.poste} className="carnet-bordereau__line">
                     <td className="px-5 py-3 font-semibold text-slate-900 sm:px-6">
                       {line.poste}
                       <p className="mt-0.5 text-xs font-normal text-slate-500 sm:hidden">{line.note}</p>
@@ -135,19 +166,19 @@ export default function Tarifs() {
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-blue-50/60">
+                <tr className="carnet-bordereau__total">
                   <th scope="row" className="px-5 py-4 text-base font-black text-slate-950 sm:px-6">Total honoraires (exemple)</th>
-                  <td className="whitespace-nowrap px-5 py-4 text-lg font-black tabular-nums text-blue-900 sm:px-6" colSpan={2}>{TARIFS_SAMPLE_DEVIS.total}</td>
+                  <td className="carnet-bordereau__sum whitespace-nowrap px-5 py-4 sm:px-6" colSpan={2}>{TARIFS_SAMPLE_DEVIS.total}</td>
                 </tr>
               </tfoot>
             </table>
           </div>
-          <p className="border-t border-slate-100 px-5 py-4 text-xs leading-5 text-slate-500 sm:px-6">{TARIFS_SAMPLE_DEVIS.disclaimer}</p>
+          <p className="carnet-bordereau__foot px-5 py-4 text-xs leading-5 text-slate-600 sm:px-6">{TARIFS_SAMPLE_DEVIS.disclaimer}</p>
         </section>
 
         <section className="mb-12 grid gap-4 sm:grid-cols-2" aria-label="Tarifs concrets avant contact" data-testid="tarifs-concrete">
           {TARIFS_CONCRETE_BLOCKS.map((block) => (
-            <article key={block.title} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <article key={block.title} className="field-note p-5 sm:p-6">
               <h2 className="text-base font-black text-slate-950 sm:text-lg">{block.title}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">{block.text}</p>
             </article>
@@ -155,23 +186,31 @@ export default function Tarifs() {
         </section>
 
         <section
-          className="mb-12 grid gap-4 lg:grid-cols-2"
+          className="mb-12 grid items-start gap-4 lg:grid-cols-2"
           aria-labelledby="tarifs-payment-cancel-title"
           data-testid="tarifs-payment-cancel"
         >
-          <article className="rounded-2xl border border-blue-100 bg-blue-50/50 p-5 sm:p-6">
+          <article className="carnet-paper p-5 sm:p-6">
             <h2 id="tarifs-payment-cancel-title" className="text-base font-black text-slate-950 sm:text-lg">
               Étapes de paiement
             </h2>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
-              <li>Évaluation gratuite — aucun paiement exigé.</li>
-              <li>Devis / périmètre écrit (honoraires + frais tiers connus).</li>
-              <li>Signature du protocole d’accord avant le premier règlement.</li>
-              <li>Paiement via canaux officiels 3M uniquement (en ligne ou en agence) → reçu.</li>
-              <li>Traitement et suivi dans Mon espace selon le périmètre payé.</li>
+            {/* Escales numérotées : le paiement n'arrive qu'à la quatrième, après devis et protocole signés (aucune escale « en cours » : c'est un repère général). */}
+            <ol className="itinerary mt-4 text-sm leading-6 text-slate-700" data-testid="tarifs-payment-steps">
+              {[
+                "Évaluation gratuite — aucun paiement exigé.",
+                "Devis / périmètre écrit (honoraires + frais tiers connus).",
+                "Signature du protocole d’accord avant le premier règlement.",
+                "Paiement via canaux officiels 3M uniquement (en ligne ou en agence) → reçu.",
+                "Traitement et suivi dans Mon espace selon le périmètre payé.",
+              ].map((step, index) => (
+                <li key={step} data-state="todo">
+                  <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+                  <p className="pt-1">{step}</p>
+                </li>
+              ))}
             </ol>
           </article>
-          <article className="rounded-2xl border border-amber-100 bg-amber-50/60 p-5 sm:p-6">
+          <article className="field-note p-5 sm:p-6">
             <h2 className="text-base font-black text-slate-950 sm:text-lg">Annulation et remboursement</h2>
             <p className="mt-2 text-sm leading-6 text-slate-700">
               <strong>Pas de remboursement automatique.</strong> Le protocole signé avant paiement précise votre cas ;
@@ -197,22 +236,34 @@ export default function Tarifs() {
         <section className="grid gap-6 md:grid-cols-3 md:gap-8" aria-label="Repères tarifaires">
           {SERVICE_OPTIONS.map((option, index) => (
             <PremiumReveal key={option.name} delay={index * 0.06}>
-              <Card className={`flex h-full flex-col border p-7 shadow-sm sm:p-8 ${option.accent}`}>
-                <h2 className="premium-section-title text-xl">{option.name}</h2>
-                <p className="premium-copy mt-3 text-[0.95rem]">{option.detail}</p>
-                <ul className="mt-6 flex-1 space-y-3">
-                  {option.points.map((point) => (
-                    <li key={point} className="flex gap-2 text-base leading-7 text-slate-700"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-blue-700" />{point}</li>
-                  ))}
-                </ul>
-                <PublicEvaluationCTA
-                  hint={index === 0}
-                  hintClassName="text-center text-xs leading-5 text-slate-600"
-                  className="mt-8 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-3 text-sm font-black !text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                >
-                  Demander une orientation
-                </PublicEvaluationCTA>
-              </Card>
+              {/* Billet de parcours (même gabarit que l'accueil) : talon avec code, perforation, puis l'action. */}
+              <article className="route-ticket" data-testid="tarifs-option-ticket">
+                <div className={`route-ticket__stub md:min-h-[6.75rem] ${option.stub}`}>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Formule {String(index + 1).padStart(2, "0")}</p>
+                    <h2 className="mt-1 text-xl font-extrabold leading-tight tracking-tight text-white">{option.name}</h2>
+                  </div>
+                  <span className="route-ticket__code text-white/90" aria-hidden="true">{option.code}</span>
+                </div>
+                <div className="flex flex-1 flex-col px-6 pb-5 pt-5">
+                  <p className="premium-copy text-[0.95rem]">{option.detail}</p>
+                  <ul className="mt-5 flex-1 space-y-3">
+                    {option.points.map((point) => (
+                      <li key={point} className="flex gap-2 text-base leading-7 text-slate-700"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#14532d]" />{point}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="route-ticket__perforation" aria-hidden="true" />
+                <div className="p-4">
+                  <PublicEvaluationCTA
+                    hint={index === 0}
+                    hintClassName="mt-2 text-center text-xs leading-5 text-slate-600"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-orange-700 px-4 py-3 text-sm font-black !text-white transition-colors hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2"
+                  >
+                    Demander une orientation
+                  </PublicEvaluationCTA>
+                </div>
+              </article>
             </PremiumReveal>
           ))}
         </section>
@@ -244,6 +295,7 @@ export default function Tarifs() {
 
         <PremiumReveal className="mt-12" delay={0.08}>
           <section className="rounded-2xl border border-slate-200 bg-white p-7 sm:p-8" aria-labelledby="tarifs-questions">
+            <SectionKicker no="03">Avant de payer</SectionKicker>
             <h2 id="tarifs-questions" className="premium-section-title text-2xl">Questions fréquentes</h2>
             <Accordion type="single" collapsible className="mt-6 divide-y divide-slate-200">
               <AccordionItem value="frais-confirms"><AccordionTrigger className="text-left text-base font-bold text-slate-900">Les frais sont-ils définitifs&nbsp;?</AccordionTrigger><AccordionContent className="premium-copy text-base">Les honoraires d’agence sont confirmés par écrit pour le service retenu. Les frais de tiers — administration, consulat, biométrie, assurance, traduction ou fournisseur — peuvent évoluer selon leurs propres règles et sont distingués avant paiement.</AccordionContent></AccordionItem>
