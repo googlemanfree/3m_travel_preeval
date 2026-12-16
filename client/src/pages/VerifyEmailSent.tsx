@@ -118,9 +118,11 @@ export default function VerifyEmailSent() {
       >
         <Card className="p-8 bg-white shadow-xl">
           {/* Icon */}
+          {/* Enveloppe immobile : elle palpitait en boucle tant que la page restait ouverte. */}
           <motion.div
-            animate={{ scale: [1, 1.1, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, delay: 0.1 }}
             className="flex justify-center mb-6"
           >
             <div className="bg-blue-100 p-4 rounded-full">

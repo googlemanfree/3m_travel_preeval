@@ -20,7 +20,8 @@ describe("chunk recovery feedback contracts", () => {
     expect(fallback).toContain("Récupération automatique en cours");
     expect(fallback).toContain("Nous préparons votre espace");
     expect(fallback).toContain("3M TRAVEL AGENCY");
-    expect(fallback).toContain("motion-safe:animate-pulse");
+    expect(fallback).toContain("route-loader");
+    expect(fallback).not.toMatch(/blur-3xl|animate-pulse|shadow-\[0_0_/);
   });
 
   it("offers a manual retry on the error screen and marks the reload reason", () => {

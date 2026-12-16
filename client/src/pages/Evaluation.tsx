@@ -10,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle2, Loader, AlertCircle, Sparkles, FileText, Upload, X, ExternalLink } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { motion } from 'framer-motion';
+import { SuccessAnimation } from '@/components/SuccessAnimation';
+import { EASE_OUT, MOTION_DURATION } from '@/lib/motionTokens';
 import { DestinationAutocomplete } from '@/components/DestinationAutocomplete';
 import { PremiumCoverImage } from '@/components/PremiumCoverImage';
 import Cropper, { type Area } from 'react-easy-crop';
@@ -596,20 +598,14 @@ export default function Evaluation() {
     return (
       <main className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-b from-blue-50 to-white">
         <motion.div
-          initial={{ opacity: 0, y: 18, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.32, ease: 'easeOut' }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}
           className="w-full max-w-lg"
         >
           <Card className="p-8 text-center shadow-lg">
-            <motion.div
-              initial={{ scale: 0.5, rotate: -12 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.12 }}
-              className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100"
-            >
-              <CheckCircle2 className="h-10 w-10 text-green-600" aria-hidden="true" />
-            </motion.div>
+            {/* Même « tampon » posé une fois que l'évaluation gratuite de l'accueil (pas de ressort ni de rotation). */}
+            <SuccessAnimation />
             <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-green-700">Confirmation reçue</p>
             <h2 className="mb-3 text-2xl font-bold text-gray-900">Votre évaluation a bien été envoyée</h2>
             <p className="text-sm leading-6 text-gray-600">
@@ -705,16 +701,16 @@ export default function Evaluation() {
             aria-valuenow={progressPercent}
           >
             <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-blue-600"
-              initial={{ width: 0 }}
+              className="absolute inset-y-0 left-0 rounded-full bg-[#0a2b5c]"
+              initial={false}
               animate={{ width: `${progressPercent}%` }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
+              transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}
             />
           </div>
           <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${progressSteps.length}, minmax(0, 1fr))` }} aria-hidden="true" data-testid="progress-steps">
             {progressSteps.map((step) => (
               <div key={step.label} className="text-center">
-                <div className={`mx-auto mb-1 h-1.5 rounded-full ${step.done ? "bg-blue-600" : "bg-slate-200"}`} />
+                <div className={`mx-auto mb-1 h-1.5 rounded-full transition-colors duration-300 ${step.done ? "bg-[#0a2b5c]" : "bg-slate-200"}`} />
                 <span className={`hidden text-[10px] font-medium leading-tight sm:block ${step.done ? "text-blue-700" : "text-slate-500"}`}>{step.label}</span>
               </div>
             ))}

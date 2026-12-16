@@ -178,15 +178,14 @@ export const SmartFlightAssistant = () => {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.92 }}
+            whileTap={{ scale: 0.96 }}
             onClick={() => setIsOpen(true)}
             className="touch-target relative bg-[#0a2b5c] text-white p-3 md:p-4 rounded-full shadow-2xl flex items-center justify-center border-2 border-white/25 cursor-pointer group"
             aria-label="Assistant virtuel de vol"
             data-assistant-opener="flight"
           >
-            <Plane className="w-5 h-5 md:w-6 md:h-6 animate-pulse" />
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white animate-ping" />
+            <Plane className="w-5 h-5 md:w-6 md:h-6" />
+            <span aria-hidden="true" className="attention-ring-twice pointer-events-none absolute inset-0 rounded-full border-2 border-[#d5a84b]/70" />
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white" />
             <span className="absolute right-full mr-3 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-xl shadow-lg border border-slate-200 dark:border-white/10 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
               {t.tooltip}
@@ -217,7 +216,7 @@ export const SmartFlightAssistant = () => {
                 <div>
                   <h4 className="font-bold text-sm">{t.title}</h4>
                   <p className="text-[11px] text-blue-200 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" /> {t.subtitle}
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> {t.subtitle}
                   </p>
                 </div>
               </div>
@@ -261,10 +260,10 @@ export const SmartFlightAssistant = () => {
                   <div className="w-7 h-7 rounded-full bg-[#1E3A8A] text-white flex items-center justify-center text-xs shrink-0">
                     <Bot className="w-3.5 h-3.5" />
                   </div>
-                  <div className="bg-white dark:bg-slate-800 px-4 py-3 rounded-2xl rounded-bl-none border border-slate-200 dark:border-white/10 shadow-sm flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <div className="bg-white dark:bg-slate-800 px-4 py-3 rounded-2xl rounded-bl-none border border-slate-200 dark:border-white/10 shadow-sm flex items-center gap-1.5 text-[#0a2b5c] dark:text-slate-300" aria-label="L’assistant écrit…">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
                   </div>
                 </div>
               )}

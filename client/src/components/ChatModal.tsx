@@ -162,10 +162,10 @@ export function ChatModal({ isOpen, onClose }: ChatModalProps) {
               className="flex justify-start"
             >
               <div className="bg-gray-200 text-gray-900 px-4 py-2 rounded-lg rounded-bl-none">
-                <div className="flex gap-1">
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" />
+                <div className="flex gap-1 py-1.5 text-gray-500" aria-label="Réponse en cours…">
+                  <span className="typing-dot" />
+                  <span className="typing-dot" />
+                  <span className="typing-dot" />
                 </div>
               </div>
             </motion.div>

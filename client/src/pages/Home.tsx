@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { lazyWithTimeout } from "@/lib/lazyWithTimeout";
 import { DeferredSection } from "@/components/DeferredSection";
 import { motion } from "framer-motion";
+import { fadeRise, revealOnView } from "@/lib/motionTokens";
 import {
   Plane,
   CheckCircle, ArrowRight,
@@ -48,21 +49,9 @@ const yaoundeOffice = COMPANY_PROFILE.offices.cameroon;
 const WHATSAPP_NUMBER = "237698104832";
 
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 10 },
-  visible: (i = 0) => ({
-    opacity: 1, y: 0,
-    transition: { duration: 0.32, delay: Math.min(i, 4) * 0.05, ease: "easeOut" as const },
-  }),
-};
-
-// Apparition commune des blocs de la page d'accueil (une seule durée, une seule courbe).
-const sectionReveal = {
-  initial: { opacity: 0, y: 10 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.12 },
-  transition: { duration: 0.36, ease: "easeOut" as const },
-};
+// Apparitions de la page d'accueil : mêmes durée et courbe que le reste du site (lib/motionTokens.ts).
+const fadeUp = fadeRise;
+const sectionReveal = revealOnView;
 
 /** Copie un identifiant officiel (RCCM, NIU) pour le coller dans la recherche du registre ; retour « Copié » pendant 2 s. */
 function CopyIdentifierButton({ value, label }: { value: string; label: string }) {

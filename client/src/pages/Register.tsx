@@ -780,17 +780,8 @@ export default function Register() {
               >
                 {registerMutation.isPending || duplicatePreflightMutation.isPending || isUploadingPortrait ? (
                   <span className="flex items-center justify-center gap-2" role="status" aria-live="polite" aria-atomic="true">
-                    <motion.span
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                      aria-hidden="true"
-                    >
-                      <Loader className="w-4 h-4" />
-                    </motion.span>
-                    <motion.span
-                      animate={{ opacity: [0.55, 1, 0.55] }}
-                      transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
-                    >{duplicatePreflightMutation.isPending ? "Vérification des doublons..." : isUploadingPortrait ? "Vérification et envoi du portrait..." : "Création de votre espace en cours..."}</motion.span>
+                    <Loader className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>{duplicatePreflightMutation.isPending ? "Vérification des doublons..." : isUploadingPortrait ? "Vérification et envoi du portrait..." : "Création de votre espace en cours..."}</span>
                   </span>
                 ) : (
                   <span className="flex items-center justify-center gap-2">
@@ -806,21 +797,15 @@ export default function Register() {
               <AnimatePresence initial={false}>
                 {(registerMutation.isPending || isUploadingPortrait) && (
                   <motion.div
-                    initial={{ opacity: 0, scaleX: 0.7 }}
-                    animate={{ opacity: 1, scaleX: 1 }}
-                    exit={{ opacity: 0, scaleX: 0.7 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="mt-2 h-1 origin-left overflow-hidden rounded-full bg-blue-100"
+                    className="route-loader route-loader--on-light mt-2"
                     role="progressbar"
                     aria-label="Création du compte en cours"
                     aria-valuetext={isUploadingPortrait ? "Vérification du portrait et envoi en cours" : "Création de l’espace client en cours"}
-                  >
-                    <motion.div
-                      className="h-full w-2/5 rounded-full bg-gradient-to-r from-[#7CB9E8] via-[#2563EB] to-[#1E3A8A]"
-                      animate={{ x: ["-120%", "280%"] }}
-                      transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
-                    />
-                  </motion.div>
+                   />
                 )}
               </AnimatePresence>
               {(registerMutation.isPending || isUploadingPortrait) && <p className="mt-2 text-center text-xs text-slate-500" aria-live="polite">Veuillez patienter sans actualiser la page.</p>}

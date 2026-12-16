@@ -190,7 +190,6 @@ export function FloatingToolsDock() {
           aria-label={expanded ? "Masquer les assistants" : "Afficher WhatsApp, l’Assistant virtuel 3M et l’assistant de vol"}
           title={expanded ? "Masquer les assistants" : "Ouvrir WhatsApp, l’Assistant virtuel 3M et l’assistant de vol"}
           onClick={toggleDock}
-          whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
           className="touch-target flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#0b2f6f] to-[#1e4a9a] text-white shadow-lg shadow-blue-950/30 ring-2 ring-white/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 focus-visible:ring-offset-2"
           data-testid="floating-tools-toggle"

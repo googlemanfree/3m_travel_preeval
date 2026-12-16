@@ -40,21 +40,14 @@ export function FloatingActionMenu() {
         rel="noopener noreferrer"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
         whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
         aria-label="Contacter 3M TRAVEL AGENCY sur WhatsApp"
         data-testid="floating-whatsapp"
         className="touch-target group relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-lg shadow-green-900/20 ring-2 ring-white/90 transition-shadow hover:shadow-xl focus-visible:ring-4 focus-visible:ring-emerald-200 focus-visible:ring-offset-2 md:h-14 md:w-14"
       >
         <MessageCircle className="relative z-10 h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
-        {!prefersReducedMotion && (
-          <motion.span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full border border-emerald-200/50"
-            animate={{ scale: [1, 1.22, 1], opacity: [0.45, 0, 0.45] }}
-            transition={{ duration: 2.8, repeat: Infinity, ease: "easeOut" }}
-          />
-        )}
+        {/* Anneau d'invitation : deux fois à l'arrivée, puis immobile (il pulsait sans fin sur toutes les pages). */}
+        <span aria-hidden="true" className="attention-ring-twice pointer-events-none absolute inset-0 rounded-full border-2 border-emerald-200/70" />
         <span
           className={`pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-lg transition-opacity ${
             isHovered ? "opacity-100" : "opacity-0 md:group-focus-visible:opacity-100"

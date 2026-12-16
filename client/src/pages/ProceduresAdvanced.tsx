@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 const PROCEDURES_PAGE_SIZE = 18;
 
 import { motion, AnimatePresence } from 'framer-motion';
+import { EASE_OUT, MOTION_DURATION } from '@/lib/motionTokens';
 import { Link } from 'wouter';
 import { Search, Filter, MapPin, Clock, Star, Eye, EyeOff, ArrowUpDown, Calculator, CheckSquare, MessageCircle, ExternalLink, X, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -282,7 +283,7 @@ export default function ProceduresAdvanced() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/92 via-[#061a36]/78 to-[#061a36]/50" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#061a36]/70 via-transparent to-[#061a36]/30" />
         <div className="relative z-10 mx-auto max-w-5xl">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+          <motion.div initial={{ y: 10 }} animate={{ y: 0 }} transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}>
             <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl">
               {BRAND_PUBLIC_NAME}
             </p>
@@ -354,10 +355,10 @@ export default function ProceduresAdvanced() {
             return (
               <motion.div
                 key={entry.key}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-20px' }}
-                transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.2) }}
+                transition={{ duration: MOTION_DURATION.enter, delay: Math.min(index, 4) * 0.05, ease: EASE_OUT }}
               >
                 <Link
                   href={entry.href}
@@ -463,7 +464,7 @@ export default function ProceduresAdvanced() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
+          transition={{ duration: MOTION_DURATION.enter, delay: 0.08, ease: EASE_OUT }}
           className="mb-8"
         >
           <div className="bg-white rounded-2xl shadow-lg p-6 space-y-4">
@@ -699,6 +700,7 @@ export default function ProceduresAdvanced() {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}
                     className="mt-6 bg-white rounded-lg p-4 border border-slate-200"
                   >
                     <h3 className="text-lg font-bold text-slate-900 mb-4">{selectedCountryBudget.flag} {selectedCountryBudget.name}</h3>
@@ -789,11 +791,12 @@ export default function ProceduresAdvanced() {
                 <motion.div
                   key={country.id}
                   data-testid="procedure-card"
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.3 }}
+                  // Filtrer la liste : les fiches apparaissent en fondu court, sans rétrécir ni réorganiser la grille en
+                  // animation (« layout » sur des dizaines de cartes saccadait sur les téléphones modestes).
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                  transition={{ duration: MOTION_DURATION.step, ease: EASE_OUT }}
                 >
                   <Card
                     className={`overflow-hidden transition-all hover:shadow-xl ${isSelected ? 'ring-2 ring-green-500' : ''}`}

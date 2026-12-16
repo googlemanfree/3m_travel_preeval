@@ -15,7 +15,7 @@ export default function OpenDossier() {
           {/* En-tête de la page */}
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-sm font-semibold mb-4">
-              <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+              <span className="w-2 h-2 bg-blue-500 rounded-full" />
               Constitution de dossier officiel
             </div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">

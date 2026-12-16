@@ -1,5 +1,6 @@
 import { CORRIDOR_ROUTES } from "@shared/talentCorridor";
 import { motion, useReducedMotion } from "framer-motion";
+import { EASE_OUT } from "@/lib/motionTokens";
 import { useAnimationPreferences } from "@/contexts/AnimationPreferencesContext";
 import { ChevronDown } from "lucide-react";
 import { useRef } from "react";
@@ -38,9 +39,15 @@ export default function HeroSectionVIP({
         : {
             duration: 0.3,
             delay: 0.04 + i * 0.05,
-            ease: [0.22, 1, 0.36, 1] as const,
+            ease: EASE_OUT,
           },
     }),
+  };
+  // Le titre est l'élément le plus grand de l'écran d'arrivée (LCP) : il glisse à peine mais reste visible dès la
+  // première image, sans fondu depuis l'invisible.
+  const titleRise = {
+    hidden: { opacity: 1, y: prefersReducedMotion ? 0 : 8 },
+    visible: fadeIn.visible,
   };
 
   const advisorWhatsApp = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -118,7 +125,7 @@ export default function HeroSectionVIP({
         <motion.h1
           initial="hidden"
           animate="visible"
-          variants={fadeIn}
+          variants={titleRise}
           custom={0.5}
           className="text-5xl font-semibold uppercase tracking-[0.03em] text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.55)] [text-wrap:balance] sm:text-6xl md:text-7xl xl:text-8xl"
           data-testid="hero-title"

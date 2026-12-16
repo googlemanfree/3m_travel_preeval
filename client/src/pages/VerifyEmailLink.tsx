@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import { EASE_OUT } from "@/lib/motionTokens";
 import { CheckCircle, AlertCircle, Loader, ArrowRight, Mail, Shield, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -121,43 +122,35 @@ export default function VerifyEmailLink() {
   }, [token]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <main className="min-h-screen flex items-center justify-center px-4 py-8 bg-[var(--brand-paper,#faf8f3)]">
       <AnimatePresence mode="wait">
         {status === "loading" && (
           <motion.div
             key="loading"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             className="w-full max-w-md"
           >
             <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
               <div className="px-8 pt-12 pb-8 text-center">
-                <motion.div
-                  animate={{ scale: [1, 1.05, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="w-20 h-20 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-6"
-                >
-                  <Loader className="w-10 h-10 text-indigo-600 animate-spin" />
-                </motion.div>
+                <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                  <Loader className="w-10 h-10 text-[#0a2b5c] animate-spin" />
+                </div>
                 <h1 className="text-3xl font-black text-gray-900 mb-2">Vérification en cours...</h1>
                 <p className="text-gray-600 text-lg">Nous confirmons votre adresse email</p>
                 
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.3 }}
-                  className="mt-8 flex justify-center gap-2"
+                  transition={{ delay: 0.1 }}
+                  className="mt-8 flex justify-center gap-2 text-[#0a2b5c]"
+                  aria-hidden="true"
                 >
-                  {[0, 1, 2].map((i) => (
-                    <motion.div
-                      key={i}
-                      animate={{ y: [0, -8, 0] }}
-                      transition={{ duration: 0.6, delay: i * 0.1, repeat: Infinity }}
-                      className="w-2 h-2 bg-indigo-600 rounded-full"
-                    />
-                  ))}
+                  <span className="typing-dot" />
+                  <span className="typing-dot" />
+                  <span className="typing-dot" />
                 </motion.div>
               </div>
             </div>
@@ -167,45 +160,30 @@ export default function VerifyEmailLink() {
         {status === "success" && (
           <motion.div
             key="success"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
             className="w-full max-w-2xl"
           >
             <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
               {/* Success Header */}
-              <div className="bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500 px-8 pt-12 pb-8 text-center relative overflow-hidden">
+              {/* Bandeau de marque plein (bleu nuit + graticule), coche posée une fois : plus de cercles qui tournent
+                  ni de coche qui palpite en boucle. */}
+              <div className="bg-3m-chart px-8 pt-12 pb-8 text-center relative overflow-hidden">
                 <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                  className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -mr-20 -mt-20"
-                />
-                <motion.div
-                  animate={{ rotate: -360 }}
-                  transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-                  className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full -ml-16 -mb-16"
-                />
-                
-                <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                  initial={{ opacity: 0, scale: 1.12, rotate: -8 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ duration: 0.38, delay: 0.1, ease: EASE_OUT }}
                   className="relative z-10"
                 >
-                  <motion.div
-                    animate={{ scale: [1, 1.2, 1] }}
-                    transition={{ duration: 0.8, repeat: Infinity, repeatDelay: 2 }}
-                    className="inline-block"
-                  >
-                    <CheckCircle className="w-24 h-24 text-white mx-auto mb-4" />
-                  </motion.div>
+                  <CheckCircle className="w-24 h-24 text-amber-200 mx-auto mb-4" />
                 </motion.div>
 
                 <motion.h1
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.3 }}
+                  transition={{ delay: 0.1 }}
                   className="text-4xl font-black text-white mb-2 relative z-10"
                 >
                   Félicitations ! 🎉
@@ -213,7 +191,7 @@ export default function VerifyEmailLink() {
                 <motion.p
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.4 }}
+                  transition={{ delay: 0.14 }}
                   className="text-green-50 text-lg relative z-10"
                 >
                   Votre compte est activé avec succès
@@ -224,10 +202,10 @@ export default function VerifyEmailLink() {
               <div className="px-8 py-10">
                 {/* Confirmation Message */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                  className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl p-6 mb-8"
+                  transition={{ delay: 0.17 }}
+                  className="field-note rounded-2xl p-6 mb-8"
                 >
                   <div className="flex items-start gap-4">
                     <div className="flex-shrink-0 w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -248,7 +226,7 @@ export default function VerifyEmailLink() {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.6 }}
+                  transition={{ delay: 0.21 }}
                   className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8"
                 >
                   {[
@@ -258,12 +236,12 @@ export default function VerifyEmailLink() {
                   ].map((feature, i) => (
                     <motion.div
                       key={i}
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.7 + i * 0.1 }}
-                      className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 text-center border border-blue-100"
+                      transition={{ delay: 0.24 + i * 0.05 }}
+                      className="bg-slate-50 rounded-xl p-4 text-center border border-slate-200"
                     >
-                      <feature.icon className="w-8 h-8 text-indigo-600 mx-auto mb-2" />
+                      <feature.icon className="w-8 h-8 text-[#0a2b5c] mx-auto mb-2" />
                       <p className="font-semibold text-gray-900 text-sm">{feature.label}</p>
                       <p className="text-gray-600 text-xs mt-1">{feature.desc}</p>
                     </motion.div>
@@ -274,13 +252,13 @@ export default function VerifyEmailLink() {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.8 }}
+                  transition={{ delay: 0.28 }}
                   className="text-center mb-8"
                 >
                   <p className="text-gray-600 mb-3">{requiresEvaluation ? "Redirection automatique vers votre évaluation dans" : "Redirection automatique vers votre espace dans"}</p>
                   <div className="h-2 w-full max-w-xs mx-auto mb-4 overflow-hidden rounded-full bg-gray-100" aria-label={`Redirection dans ${countdown} secondes`}>
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-500"
+                      className="h-full rounded-full bg-emerald-700"
                       initial={{ width: "100%" }}
                       animate={{ width: `${(countdown / 4) * 100}%` }}
                       transition={{ duration: 0.9, ease: "linear" }}
@@ -288,11 +266,10 @@ export default function VerifyEmailLink() {
                   </div>
                   <motion.div
                     key={countdown}
-                    initial={{ scale: 1.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.5, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-emerald-600"
+                    initial={{ y: -6, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.24, ease: EASE_OUT }}
+                    className="text-6xl font-black text-emerald-700"
                   >
                     {countdown}s
                   </motion.div>
@@ -300,13 +277,13 @@ export default function VerifyEmailLink() {
 
                 {/* CTA Button */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.9 }}
+                  transition={{ delay: 0.3 }}
                 >
                   <Button
                     onClick={() => navigate(nextPath)}
-                    className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold py-4 rounded-xl transition-all duration-200 hover:shadow-xl flex items-center justify-center gap-3 text-lg"
+                    className="w-full bg-[#0a2b5c] hover:bg-[#123d7a] text-white font-bold py-4 rounded-xl transition-all duration-200 hover:shadow-xl flex items-center justify-center gap-3 text-lg"
                   >
                     {requiresEvaluation ? "Commencer mon évaluation" : priorEvaluationRecognized ? "Accéder à mon dossier et mes pièces" : "Accéder à mon espace candidat"}
                     <ArrowRight className="w-6 h-6" />
@@ -317,7 +294,7 @@ export default function VerifyEmailLink() {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 1 }}
+                  transition={{ delay: 0.32 }}
                   className="mt-8 pt-8 border-t border-gray-200"
                 >
                   <p className="text-gray-600 font-semibold mb-4 text-center">Prochaines étapes :</p>
@@ -329,12 +306,12 @@ export default function VerifyEmailLink() {
                     ].map((step, i) => (
                       <motion.div
                         key={i}
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 1.1 + i * 0.1 }}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.36 + i * 0.05 }}
                         className="flex items-start gap-4 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                       >
-                        <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                        <div className="flex-shrink-0 w-8 h-8 bg-[#0a2b5c] rounded-full flex items-center justify-center text-white font-bold text-sm">
                           {step.num}
                         </div>
                         <div className="flex-1">
@@ -353,18 +330,18 @@ export default function VerifyEmailLink() {
         {status === "error" && (
           <motion.div
             key="error"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             className="w-full max-w-md"
           >
             <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
-              <div className="bg-gradient-to-r from-red-500 to-rose-500 px-8 pt-12 pb-8 text-center">
+              <div className="bg-red-700 px-8 pt-12 pb-8 text-center">
                 <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: "spring", stiffness: 200 }}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.32, ease: EASE_OUT }}
                 >
                   <AlertCircle className="w-24 h-24 text-white mx-auto mb-4" />
                 </motion.div>
@@ -374,9 +351,9 @@ export default function VerifyEmailLink() {
 
               <div className="px-8 py-8">
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
+                  transition={{ delay: 0.1 }}
                   className="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-6"
                 >
                   <p className="text-red-900 font-semibold mb-2">Que s'est-il passé ?</p>
@@ -389,9 +366,9 @@ export default function VerifyEmailLink() {
 
                 {/* Resend Email Section */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
+                  transition={{ delay: 0.14 }}
                   className="bg-blue-50 border-2 border-blue-200 rounded-xl p-6 mb-6"
                 >
                   <p className="text-blue-900 font-semibold mb-4">Renvoyer l'email de vérification</p>
@@ -418,9 +395,9 @@ export default function VerifyEmailLink() {
 
                 {/* Action Buttons */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
+                  transition={{ delay: 0.17 }}
                   className="space-y-3"
                 >
                   <Button

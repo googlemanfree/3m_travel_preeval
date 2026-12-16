@@ -13,8 +13,11 @@ describe("accueil allégé et accès CRS", () => {
     expect(home).toContain('aria-label="Retour en haut de la page"');
     expect(home).toContain("window.scrollTo({ top: 0, behavior: scrollBehavior() })");
     expect(home).toContain("card-lift");
-    expect(home).toContain("initial: { opacity: 0, y: 10 }");
-    expect(home).toContain("whileInView: { opacity: 1, y: 0 }");
+    // Apparitions communes au site (lib/motionTokens.ts) : petit glissement de 10 px, une seule fois.
+    expect(home).toContain("const sectionReveal = revealOnView;");
+    const tokens = readFileSync(resolve(root, "client/src/lib/motionTokens.ts"), "utf8");
+    expect(tokens).toContain("initial: { opacity: 0, y: 10 }");
+    expect(tokens).toContain("whileInView: { opacity: 1, y: 0 }");
     expect(home).toContain('id="evaluation-multi"');
     expect(home).toContain("Choisissez votre prochaine étape");
     expect(home).toContain('href="/procedures"');

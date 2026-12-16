@@ -129,7 +129,6 @@ export function SchedulingLink({
               >).map(([key, platform]) => (
                 <motion.button
                   key={key}
-                  whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setConfig({ ...config, platform: key })}
                   className={`p-3 rounded-lg border-2 transition-all text-center ${
