@@ -12,3 +12,7 @@ GoogleService-Info.plist
 *.p12
 *.mobileprovision
 *.p8
+# Binaires compilés : à récupérer via le workflow mobile-build, jamais dans le dépôt
+*.apk
+*.aab
+*.ipa
