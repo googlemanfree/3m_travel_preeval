@@ -174,3 +174,12 @@ describe("Série 23 : téléchargement de l'application sur le site", () => {
     expect(block).toContain("aria-disabled=\"true\"");
   });
 });
+
+describe("Série 23 : contraste de la ligne légale de l'accueil anglais", () => {
+  it("n'utilise plus le gris trop pâle sur le fond crème (4,48 pour 4,5 requis)", () => {
+    const home = read("client/src/pages/EnHome.tsx");
+    const line = home.split("\n").find((l) => l.includes("COMPANY_PROFILE.legalIdentifiers.registration")) ?? "";
+    expect(line).toContain("text-slate-500");
+    expect(line).not.toContain("text-slate-400");
+  });
+});
