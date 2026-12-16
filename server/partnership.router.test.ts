@@ -251,7 +251,7 @@ describe("signature du partenaire et contresignature de 3M", () => {
   it("enregistre la signature, produit le PDF signé, prévient l'administration et ne se rejoue pas", async () => {
     const { token, reference } = await issued();
     const result = await sign(token);
-    expect(result).toEqual({ signed: true, reference });
+    expect(result).toEqual({ signed: true, reference, emailSent: true });
     const row = rows(partnershipApplications)[0];
     expect(row).toMatchObject({ status: "partner_signed", partnerSignatureName: "Awa Ndiaye" });
     expect(row.partnerSignedAt).toBeInstanceOf(Date);
