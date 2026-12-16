@@ -16,3 +16,4 @@ GoogleService-Info.plist
 *.apk
 *.aab
 *.ipa
+store/captures/

@@ -58,15 +58,39 @@ npm run assets
 ### Règle Apple 4.2 (point de vigilance)
 
 Apple refuse les applications qui ne sont qu'un site dans un cadre. Les atouts à mettre en avant dans la fiche
-et les notes de revue : connexion à un espace client personnel, dépôt de documents par photo, suivi de dossier avec
-notifications. **Les notifications poussées natives sont donc la priorité de la version 1.1** :
+et les notes de revue (textes prêts dans `store/FICHES_MAGASINS.md`) : connexion à un espace client personnel, dépôt de documents
+par photo, suivi de dossier avec notifications.
 
-1. Android : créer un projet Firebase, déposer `google-services.json` dans `android/app/` (ignoré par git).
-2. iOS : créer une clé APNs (`.p8`) dans le compte Apple Developer et activer la capacité *Push Notifications*.
-3. Serveur : enregistrer le jeton d'appareil de chaque utilisateur et envoyer l'alerte quand l'étape d'un dossier change.
-   Rien de cela n'existe encore côté serveur.
+## Notifications de suivi de dossier (série 23)
 
-Sans cette étape, l'application est utilisable mais le risque de refus Apple est réel.
+Déjà en place côté code : le candidat appuie sur « Activer les alertes » dans Mon espace (dans l'application uniquement),
+son appareil est enregistré, et chaque changement d'étape de dossier envoie aussi une alerte (hors heures de silence du candidat).
+L'envoi reste **inactif tant que les clés ne sont pas posées** dans les variables d'environnement du serveur :
+
+| Plateforme | Variables | Où les obtenir |
+|---|---|---|
+| Android (Firebase Cloud Messaging) | `FCM_SERVICE_ACCOUNT_JSON` (le JSON complet du compte de service) | Console Firebase → Paramètres du projet → Comptes de service. Déposer aussi `google-services.json` dans `android/app/` (ignoré par git) |
+| iOS (APNs, sans Firebase) | `APNS_KEY_P8` (contenu de la clé, retours à la ligne en `\n`), `APNS_KEY_ID`, `APNS_TEAM_ID`, optionnel `APNS_BUNDLE_ID` (défaut `com.mtravelagency.app`), `APNS_SANDBOX=1` pour les builds de développement | Compte Apple Developer → Clés → APNs. Activer la capacité *Push Notifications* dans Xcode |
+
+Les clés se déposent dans l'environnement Manus, jamais dans le dépôt. Sans compte Apple ni Google, rien de cela ne peut être testé de bout en bout :
+le code est couvert par des tests (signature des jetons, messages, enregistrement, nettoyage des appareils invalides) mais n'a pas encore envoyé de vraie alerte.
+
+## Liens de téléchargement sur le site
+
+Le pied de page du site affiche « App Store : bientôt » et « Google Play : bientôt ». Le jour de la publication, renseigner les deux adresses
+publiques dans `shared/mobileApp.ts` (`MOBILE_APP_STORE_URLS`) : chaque bouton devient un lien dès que son adresse est saisie. Seules les adresses
+`https://apps.apple.com/…` et `https://play.google.com/…` sont acceptées. Le bloc est masqué dans l'application elle-même.
+Après la publication iOS, ajouter aussi la balise `<meta name="apple-itunes-app" content="app-id=…">` pour la bannière native de Safari.
+Les boutons actuels sont de simples boutons texte : remplacer par les badges officiels Apple et Google (leurs règles de marque s'appliquent).
+
+## Captures d'écran des fiches
+
+```bash
+NODE_PATH=$(npm root -g) node mobile/store/capture.cjs https://www.3mtravelagency.com mobile/store/captures
+```
+
+Produit 5 écrans en 1320×2868 (iPhone 6,9") et 5 en 1080×1920 (Android). Le dossier `store/captures/` n'est pas versionné.
+Les écrans qui demandent une connexion (suivi de dossier, documents) se prennent à la main avec le compte de démonstration.
 
 ## Ne jamais committer
 

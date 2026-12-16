@@ -13,6 +13,7 @@ import { sendClientNotificationEmail } from "../emailService";
 import type { getDb } from "../db";
 import { isWhatsAppConfigured, sendWhatsAppMessage } from "../whatsappService";
 import { readDraftSetting, writeDraftSetting } from "./documentDrafts";
+import { sendPushToCandidate } from "./pushSender";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export type StepNoticeInput = {
@@ -57,6 +58,8 @@ export async function notifyCandidateStepAdvance(db: Db, input: StepNoticeInput,
   // E-mail et WhatsApp : pas la nuit (heure de Douala, UTC+1), pas plus d'un par heure.
   const douala = (now.getUTCHours() + 1) % 24;
   if (inQuiet(prefs?.quietFrom ?? null, prefs?.quietTo ?? null, douala)) return result;
+  // Application mobile : alerte sur les appareils que le candidat a activés (aucun effet sans clés ni appareil).
+  await sendPushToCandidate(db, input.candidateId, { title: message.title, body: message.body, path: "/mon-espace" });
   const lastRaw = await readDraftSetting(db, key(input.candidateId));
   if (lastRaw && now.getTime() - new Date(lastRaw).getTime() < MIN_GAP_MS) return result;
   if (prefs?.emailEnabled !== 0 && input.email) result.emailSent = await sendClientNotificationEmail({ to: input.email, fullName: input.fullName, title: message.title, body: message.body, actionUrl: "/mon-espace", sourceLabel: "3M TRAVEL AGENCY" }).catch(() => false);

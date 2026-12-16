@@ -80,6 +80,7 @@ import { mediaLibraryRouter } from "./routers/mediaLibrary";
 import { flightBookingRouter } from "./routers/flightBooking";
 import { flightFollowUpRouter } from "./routers/flightFollowUp";
 import { candidatePrivacyRouter } from "./routers/candidatePrivacy";
+import { devicePushRouter } from "./routers/devicePush";
 import { unifiedRequestsRouter } from "./routers/unifiedRequests";
 import { tourismRouter } from "./routers/tourism";
 import { exchangeRatesRouter } from "./routers/exchangeRatesRouter";
@@ -208,6 +209,7 @@ export const appRouter = router({
   flightBooking: flightBookingRouter,
   flightFollowUp: flightFollowUpRouter,
   candidatePrivacy: candidatePrivacyRouter,
+  devicePush: devicePushRouter,
   unifiedRequests: unifiedRequestsRouter,
   tourism: tourismRouter,
   candidate: candidateRouter,

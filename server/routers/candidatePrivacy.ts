@@ -1,11 +1,13 @@
+import { createHash } from "node:crypto";
 import { eq, like } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { agencyDossiers, agencySettings, applications, candidates, customerReviews, evaluations, flightBookingRequests } from "../../drizzle/schema";
 import { COMPANY_PROFILE } from "../../client/src/lib/companyContacts";
-import { PRIVACY_DELETION_REQUEST_PREFIX, parsePrivacyDeletionRequest, privacyDeletionRequestKey, type PrivacyDeletionRequest } from "../../shared/privacyRequests";
+import { PRIVACY_DELETION_EMAIL_PREFIX, PRIVACY_DELETION_REQUEST_PREFIX, parsePrivacyDeletionRequest, privacyDeletionRequestKey, type PrivacyDeletionRequest } from "../../shared/privacyRequests";
 import { getDb } from "../db";
 import { sendEmail } from "../_core/email";
+import { createSubmissionGuard } from "../_core/publicRateLimit";
 import { publicProcedure, router } from "../_core/trpc";
 import { requireValidAdminSession } from "./adminAuth";
 import { notifyAdmins } from "./adminNotifications";
@@ -21,6 +23,17 @@ async function requireDb(): Promise<Db> {
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
   return db;
 }
+
+/** Clé de stockage d'une demande publique sans compte : empreinte de l'adresse (≤ 100 caractères, aucune adresse en clair dans la clé). */
+export const privacyDeletionEmailKey = (email: string): string =>
+  `${PRIVACY_DELETION_EMAIL_PREFIX}${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 40)}`;
+
+/** Peu de demandes légitimes : 3 par adresse et par jour, 5 par connexion et par heure, plafond global contre l'abus. */
+export const publicDeletionGuard = createSubmissionGuard({
+  perClient: { limit: 5, windowMs: 60 * 60_000 },
+  perEmail: { limit: 3, windowMs: 24 * 60 * 60_000 },
+  global: { limit: 200, windowMs: 60 * 60_000 },
+});
 
 export const candidatePrivacyRouter = router({
   /**
@@ -77,6 +90,39 @@ export const candidatePrivacyRouter = router({
     return { success: true, alreadyPending: false, acknowledged };
   }),
 
+  /**
+   * Demande de suppression SANS connexion (page publique /supprimer-mon-compte, exigée par Google Play et l'App Store).
+   * N'efface rien et ne révèle jamais si l'adresse correspond à un compte : la réponse est identique dans tous les cas.
+   * Un conseiller vérifie l'identité et les obligations de conservation avant toute suppression réelle ; l'accusé envoyé à
+   * l'adresse saisie permet au vrai titulaire de signaler une demande qu'il n'a pas faite.
+   */
+  requestDeletionPublic: publicProcedure
+    .input(z.object({ email: z.string().trim().toLowerCase().email().max(320), fullName: z.string().trim().max(120).default("") }))
+    .mutation(async ({ input, ctx }) => {
+      publicDeletionGuard.assertAllowed(ctx.req, input.email);
+      const db = await requireDb();
+      const [candidate] = await db.select({ id: candidates.id, fullName: candidates.fullName }).from(candidates).where(eq(candidates.email, input.email)).limit(1);
+      const key = candidate ? privacyDeletionRequestKey(candidate.id) : privacyDeletionEmailKey(input.email);
+      const fullName = candidate?.fullName || input.fullName || input.email;
+      const [existing] = await db.select({ id: agencySettings.id, settingValue: agencySettings.settingValue }).from(agencySettings).where(eq(agencySettings.settingKey, key)).limit(1);
+      const existingRequest = existing ? parsePrivacyDeletionRequest(existing.settingValue) : null;
+      const generic = { success: true } as const;
+      if (existingRequest?.status === "pending") return generic;
+
+      const request: PrivacyDeletionRequest = { candidateId: candidate?.id ?? 0, source: "public_form", email: input.email, fullName, requestedAt: new Date().toISOString(), status: "pending" };
+      if (existing) await db.update(agencySettings).set({ settingValue: JSON.stringify(request) }).where(eq(agencySettings.id, existing.id));
+      else await db.insert(agencySettings).values({ settingKey: key, settingValue: JSON.stringify(request) });
+
+      await notifyAdmins({ type: "new_contact_message", title: "Demande de suppression de compte (page publique)", message: `${fullName} (${input.email}) demande la suppression de son compte${candidate ? "" : " — aucun compte candidat trouvé, vérifier évaluations, dossiers et vols liés à cette adresse"}. Vérifier l'identité avant toute suppression.` });
+      try {
+        const ack = buildDeletionRequestAckEmail({ fullName: input.fullName, whatsappDisplay: COMPANY_PROFILE.offices.cameroon.whatsappDisplay, publicForm: true });
+        await sendEmail({ to: input.email, subject: ack.subject, html: ack.html });
+      } catch (error) {
+        console.error("[CandidatePrivacy] public deletion request acknowledgement failed", error);
+      }
+      return generic;
+    }),
+
   // ─── Côté administration ──────────────────────────────────────────────────────────────────────────────────────
 
   /** Demandes de suppression en attente, pour que l'équipe les traite manuellement. */
@@ -92,11 +138,17 @@ export const candidatePrivacyRouter = router({
 
   /** Clôt une demande avec une réponse au candidat ; n'exécute aucune suppression elle-même. */
   resolveDeletionRequest: publicProcedure
-    .input(z.object({ sessionToken: z.string().min(1), candidateId: z.number().int().positive(), note: z.string().trim().max(1000).default("") }))
+    .input(z.object({
+      sessionToken: z.string().min(1),
+      /** 0 (ou absent) pour une demande publique sans compte, identifiée par l'adresse e-mail. */
+      candidateId: z.number().int().min(0).default(0),
+      email: z.string().trim().toLowerCase().email().max(320).optional(),
+      note: z.string().trim().max(1000).default(""),
+    }).refine((value) => value.candidateId > 0 || Boolean(value.email), { message: "Identifiant de candidat ou adresse e-mail requis." }))
     .mutation(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await requireDb();
-      const key = privacyDeletionRequestKey(input.candidateId);
+      const key = input.candidateId > 0 ? privacyDeletionRequestKey(input.candidateId) : privacyDeletionEmailKey(input.email ?? "");
       const [existing] = await db.select({ id: agencySettings.id, settingValue: agencySettings.settingValue }).from(agencySettings).where(eq(agencySettings.settingKey, key)).limit(1);
       const request = existing ? parsePrivacyDeletionRequest(existing.settingValue) : null;
       if (!existing || !request) throw new TRPCError({ code: "NOT_FOUND", message: "Demande de suppression introuvable." });

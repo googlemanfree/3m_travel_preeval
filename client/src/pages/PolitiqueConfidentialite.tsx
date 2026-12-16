@@ -161,7 +161,9 @@ export default function PolitiqueConfidentialite() {
               <a href="mailto:hello@3mtravelagency.com" className="text-blue-600 underline underline-offset-2 hover:no-underline">
                 hello@3mtravelagency.com
               </a>{" "}
-              ou au <a href="tel:+237698104832" className="text-blue-600 underline underline-offset-2 hover:no-underline">+237 698 104 832</a>.
+              ou au <a href="tel:+237698104832" className="text-blue-600 underline underline-offset-2 hover:no-underline">+237 698 104 832</a>.{" "}
+              Vous pouvez aussi demander la suppression de votre compte, sans connexion, depuis la page{" "}
+              <a href="/supprimer-mon-compte" className="text-blue-600 underline underline-offset-2 hover:no-underline">Supprimer mon compte et mes données</a>.
             </p>
           </div>
 

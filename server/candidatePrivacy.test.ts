@@ -30,7 +30,7 @@ vi.mock("./routers/candidate", async () => {
 
 import { agencyDossiers, agencySettings, applications, candidates, customerReviews, evaluations, flightBookingRequests } from "../drizzle/schema";
 import { PRIVACY_DELETION_REQUEST_PREFIX, parsePrivacyDeletionRequest, privacyDeletionRequestKey } from "../shared/privacyRequests";
-import { candidatePrivacyRouter } from "./routers/candidatePrivacy";
+import { candidatePrivacyRouter, privacyDeletionEmailKey, publicDeletionGuard } from "./routers/candidatePrivacy";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replace(/\r\n/g, "\n");
 const caller = () => candidatePrivacyRouter.createCaller({ req: { headers: {} } } as any);
@@ -44,6 +44,7 @@ beforeEach(() => {
   state.candidate = { id: 9, email: "client@example.com", fullName: "Aïcha Nkolo", passwordHash: "secret-hash" };
   state.nextId = 100;
   state.failEmail = false;
+  publicDeletionGuard.reset();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -143,10 +144,67 @@ describe("côté administration", () => {
     await expect(caller().resolveDeletionRequest({ sessionToken: "t", candidateId: 999, note: "" })).rejects.toThrow(/introuvable/);
     const source = read("server/routers/candidatePrivacy.ts");
     for (const name of ["listDeletionRequests", "resolveDeletionRequest"]) {
-      const section = source.slice(source.indexOf(`${name}:`), source.indexOf(`${name}:`) + 500);
+      const section = source.slice(source.indexOf(`${name}:`), source.indexOf(`${name}:`) + 1000);
       expect(section.indexOf("requireValidAdminSession(input.sessionToken)"), name).toBeGreaterThan(-1);
       expect(section.indexOf("requireValidAdminSession(input.sessionToken)"), name).toBeLessThan(section.indexOf("requireDb()"));
     }
     expect(read("server/routers.ts")).toContain("candidatePrivacy: candidatePrivacyRouter");
+  });
+});
+
+describe("demande de suppression sans connexion (page publique)", () => {
+  const settingsRows = () => (state.rows.get(agencySettings) ?? []) as Array<{ settingKey: string; settingValue: string }>;
+  const publicCaller = () => candidatePrivacyRouter.createCaller({ req: { headers: { "x-forwarded-for": "203.0.113.9" }, socket: { remoteAddress: "10.0.0.1" } } } as any);
+
+  it("avec un compte : enregistre la demande sur le candidat, prévient l'équipe et envoie l'accusé avec la mention « ignorez »", async () => {
+    state.rows.set(candidates, [state.candidate]);
+    const result = await publicCaller().requestDeletionPublic({ email: "Client@Example.com", fullName: "" });
+    expect(result).toEqual({ success: true });
+    expect(settingsRows()).toHaveLength(1);
+    expect(settingsRows()[0].settingKey).toBe(privacyDeletionRequestKey(9));
+    expect(parsePrivacyDeletionRequest(settingsRows()[0].settingValue)).toMatchObject({ candidateId: 9, source: "public_form", email: "client@example.com", status: "pending", fullName: "Aïcha Nkolo" });
+    expect(state.notified).toHaveLength(1);
+    expect(state.emails).toHaveLength(1);
+    expect(state.emails[0].to).toBe("client@example.com");
+    expect(state.emails[0].html).toContain("ignorez ce message");
+  });
+
+  it("sans compte : enregistre quand même la demande (données liées à l'adresse), et la réponse est identique", async () => {
+    const withAccount = await (async () => { state.rows.set(candidates, [state.candidate]); return publicCaller().requestDeletionPublic({ email: "client@example.com", fullName: "" }); })();
+    state.rows = new Map(); state.inserts = []; state.notified = []; state.emails = []; publicDeletionGuard.reset();
+    const withoutAccount = await publicCaller().requestDeletionPublic({ email: "inconnu@example.com", fullName: "Paul Mballa" });
+    expect(withoutAccount).toEqual(withAccount);
+    expect(settingsRows()[0].settingKey).toBe(privacyDeletionEmailKey("inconnu@example.com"));
+    expect(parsePrivacyDeletionRequest(settingsRows()[0].settingValue)).toMatchObject({ candidateId: 0, source: "public_form", fullName: "Paul Mballa" });
+    expect(state.notified[0].message).toContain("aucun compte candidat trouvé");
+    expect(state.emails).toHaveLength(1);
+  });
+
+  it("une demande déjà en attente ne crée ni doublon, ni nouvelle alerte, ni nouvel e-mail", async () => {
+    state.rows.set(candidates, [state.candidate]);
+    await publicCaller().requestDeletionPublic({ email: "client@example.com", fullName: "" });
+    await publicCaller().requestDeletionPublic({ email: "client@example.com", fullName: "" });
+    expect(settingsRows()).toHaveLength(1);
+    expect(state.notified).toHaveLength(1);
+    expect(state.emails).toHaveLength(1);
+  });
+
+  it("ne supprime rien et refuse les adresses invalides ainsi que les demandes en rafale", async () => {
+    state.rows.set(candidates, [state.candidate]);
+    await expect(publicCaller().requestDeletionPublic({ email: "pas-une-adresse", fullName: "" })).rejects.toThrow();
+    await publicCaller().requestDeletionPublic({ email: "a@example.com", fullName: "" });
+    await publicCaller().requestDeletionPublic({ email: "a@example.com", fullName: "" });
+    await publicCaller().requestDeletionPublic({ email: "a@example.com", fullName: "" });
+    await expect(publicCaller().requestDeletionPublic({ email: "a@example.com", fullName: "" })).rejects.toThrow(/Plusieurs demandes/);
+    expect(state.updates.filter((update) => update.table === candidates)).toHaveLength(0);
+  });
+
+  it("l'équipe peut clore une demande sans compte, identifiée par l'adresse", async () => {
+    const request = { candidateId: 0, source: "public_form", email: "inconnu@example.com", fullName: "Paul Mballa", requestedAt: new Date().toISOString(), status: "pending" };
+    state.rows.set(agencySettings, [{ id: 5, settingKey: privacyDeletionEmailKey("inconnu@example.com"), settingValue: JSON.stringify(request) }]);
+    const result = await candidatePrivacyRouter.createCaller({ req: { headers: {} } } as any).resolveDeletionRequest({ sessionToken: "t", candidateId: 0, email: "inconnu@example.com", note: "Données supprimées." });
+    expect(result).toMatchObject({ success: true, alreadyHandled: false, notified: true });
+    expect(parsePrivacyDeletionRequest(settingsRows()[0].settingValue)).toMatchObject({ status: "done", handledBy: "agent@3mtravelagency.com" });
+    await expect(candidatePrivacyRouter.createCaller({ req: { headers: {} } } as any).resolveDeletionRequest({ sessionToken: "t", candidateId: 0, note: "" })).rejects.toThrow();
   });
 });
