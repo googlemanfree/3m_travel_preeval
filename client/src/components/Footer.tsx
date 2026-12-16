@@ -6,6 +6,7 @@ import { COMPANY_CONTACTS, COMPANY_PROFILE } from "@/lib/companyContacts";
 import { OFFICE_CONTACTS } from "@/lib/officeContacts";
 import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
+import AppDownloadBlock from "@/components/AppDownloadBlock";
 import { trpc } from "@/lib/trpc";
 import { LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
 import { usePageReviewDate } from "@/hooks/usePageReview";
@@ -369,6 +370,8 @@ export default function Footer() {
             <NewsletterSignup language={language} />
           </div>
         </details>
+
+        <AppDownloadBlock language={language} />
 
         {/* Bas de page */}
         <div className="mt-10 flex flex-col gap-4 border-t border-white/15 pt-6 sm:flex-row sm:items-center sm:justify-between">

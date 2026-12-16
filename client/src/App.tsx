@@ -22,6 +22,7 @@ const CountryDetailPage = lazyRoutePage(() => import("./pages/CountryDetailPage"
 const Flights = lazyRoutePage(() => import("./pages/Flights"));
 const Register = lazyRoutePage(() => import("./pages/Register"));
 const Login = lazyWithTimeout(() => import("./pages/Login"));
+const SupprimerMonCompte = lazyRoutePage(() => import("./pages/SupprimerMonCompte"));
 const VerifyEmail = lazyWithTimeout(() => import("./pages/VerifyEmail"));
 const VerifyEmailLink = lazyRoutePage(() => import("./pages/VerifyEmailLink"));
 const VerifyEmailSent = lazyWithTimeout(() => import("./pages/VerifyEmailSent"));
@@ -317,6 +318,7 @@ function Router() {
       <Route path={"/politique-confidentialite"} component={PolitiqueConfidentialite} />
       <Route path={"/mentions-legales"} component={MentionsLegales} />
       <Route path={"/conditions-utilisation"} component={ConditionsUtilisation} />
+      <Route path={"/supprimer-mon-compte"} component={SupprimerMonCompte} />
       <Route path={"/accessibilite"} component={Accessibility} />
       <Route path={"/plan-du-site"} component={Sitemap} />
       <Route path={"/etat-du-service"} component={ServiceStatus} />

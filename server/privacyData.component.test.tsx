@@ -117,7 +117,7 @@ describe("admin : demandes de suppression", () => {
     expect(row.textContent).toContain("a@b.cd");
     const prompt = vi.spyOn(window, "prompt").mockReturnValue("Compte supprimé, dossier soldé.");
     fireEvent.click(screen.getByTestId("resolve-privacy-request"));
-    expect(state.resolveCalls).toEqual([{ sessionToken: "tok", candidateId: 1, note: "Compte supprimé, dossier soldé." }]);
+    expect(state.resolveCalls).toEqual([{ sessionToken: "tok", candidateId: 1, email: "a@b.cd", note: "Compte supprimé, dossier soldé." }]);
     prompt.mockRestore();
   });
 

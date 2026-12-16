@@ -83,6 +83,7 @@ import ClientPhaseGuide from "@/components/ClientPhaseGuide";
 import WelcomeJourneyCard from "@/components/WelcomeJourneyCard";
 import MyFlightRequestsCard from "@/components/MyFlightRequestsCard";
 import PrivacyDataCard from "@/components/PrivacyDataCard";
+import NativePushCard from "@/components/NativePushCard";
 import FlightAfterVisaCard from "@/components/FlightAfterVisaCard";
 import { ReviewInviteCard } from "@/components/ReviewInviteCard";
 import { PlacementConsentCard } from "@/components/PlacementConsentCard";
@@ -1331,6 +1332,7 @@ export default function EvaluationSpace() {
                 </>
               )}
               <ProfileCompletionBar completion={dashboardData.profileCompletion} onEditClick={() => switchToSection("profile")} />
+              <NativePushCard />
               <PrivacyDataCard />
               {/* Widgets statistiques et progression */}
               {structuredEvaluation?.available && structuredEvaluation.evaluationId !== null && structuredEvaluation.view.stage !== "not_started" && (
