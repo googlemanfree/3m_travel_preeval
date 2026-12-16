@@ -470,7 +470,7 @@ export default function ClientSpaceNavigation({ compact = false }: { compact?: b
             <span className="font-mono text-xs font-black text-blue-800">{request.requestRef}</span>
             <div className="flex items-center gap-1.5">
               {request.issuedPdfUrl && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800 animate-pulse">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800 badge-arrive">
                   📄 Nouveau PNR
                 </span>
               )}

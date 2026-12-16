@@ -1173,17 +1173,8 @@ export default function Flights() {
               >
                 {isSearchBusy ? (
                   <span className="flex items-center gap-3" role="status" aria-live="polite">
-                    <motion.span
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }}
-                      aria-hidden="true"
-                    >
-                      <RefreshCw className="w-5 h-5" />
-                    </motion.span>
-                    <motion.span
-                      animate={{ opacity: [0.55, 1, 0.55] }}
-                      transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
-                    >Recherche en cours...</motion.span>
+                    <RefreshCw className="w-5 h-5 animate-spin" aria-hidden="true" />
+                    <span>Recherche en cours...</span>
                   </span>
                 ) : (
                   <><Search className="w-5 h-5" /> Rechercher les vols</>
@@ -1192,20 +1183,14 @@ export default function Flights() {
               <AnimatePresence initial={false}>
                 {isSearchBusy && (
                   <motion.div
-                    initial={{ opacity: 0, scaleX: 0.7 }}
-                    animate={{ opacity: 1, scaleX: 1 }}
-                    exit={{ opacity: 0, scaleX: 0.7 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="mt-3 h-1 w-full max-w-xs origin-left overflow-hidden rounded-full bg-blue-100"
+                    className="route-loader route-loader--on-light mt-3 w-full max-w-xs"
                     role="progressbar"
                     aria-label="Recherche de vols en cours"
-                  >
-                    <motion.div
-                      className="h-full w-2/5 rounded-full bg-gradient-to-r from-[#7CB9E8] via-[#2563EB] to-[#1E3A8A]"
-                      animate={{ x: ["-120%", "280%"] }}
-                      transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
-                    />
-                  </motion.div>
+                   />
                 )}
               </AnimatePresence>
             </div>

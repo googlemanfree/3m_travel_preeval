@@ -950,7 +950,7 @@ export default function AdminPreDossierAccountsPanel({
               role="status"
               className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 text-center shadow-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95"
             >
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg motion-safe:animate-bounce">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg value-pop">
                 <Check className="h-9 w-9" strokeWidth={3} />
               </div>
               <h3 className="mt-4 text-xl font-black text-emerald-950">

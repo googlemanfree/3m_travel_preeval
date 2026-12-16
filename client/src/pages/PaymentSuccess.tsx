@@ -38,18 +38,14 @@ export default function PaymentSuccess() {
           <div className="max-w-lg w-full text-center space-y-8">
             {/* Icône succès */}
             <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
+              initial={{ opacity: 0, scale: 1.12, rotate: -8 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              transition={{ duration: 0.38, delay: 0.12, ease: [0.23, 1, 0.32, 1] }}
               className="flex justify-center"
             >
               <div className="w-24 h-24 rounded-full bg-emerald-500/20 border-2 border-emerald-500 flex items-center justify-center">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                >
-                  <CheckCircle className="w-12 h-12 text-emerald-400" />
-                </motion.div>
+                {/* Paiement confirmé : la coche reste immobile (elle tournait sans fin, comme un chargement). */}
+                <CheckCircle className="w-12 h-12 text-emerald-400" />
               </div>
             </motion.div>
 

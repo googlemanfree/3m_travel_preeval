@@ -328,7 +328,7 @@ export default function AdminDestinationMedia() {
                     className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition ${isBulkDragging ? "border-blue-600 bg-blue-50/80 dark:bg-blue-950/40" : "border-slate-200 bg-slate-50/50 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/30"}`}
                   >
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600 shadow-inner dark:bg-blue-900/50 dark:text-blue-300">
-                      <Upload className={`h-6 w-6 ${isBulkBusy ? "animate-bounce" : ""}`} />
+                      <Upload className={`h-6 w-6 ${isBulkBusy ? "animate-pulse" : ""}`} />
                     </div>
                     <p className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-200">
                       {isBulkBusy ? "Traitement et téléversement en cours..." : "Glissez-déposez vos images ici (jusqu'à 20 fichiers)"}

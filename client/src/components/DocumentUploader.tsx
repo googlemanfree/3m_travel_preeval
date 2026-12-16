@@ -535,7 +535,6 @@ export function DocumentUploader({
                     {file.status === "pending" && (
                       <div className="flex gap-2 flex-shrink-0">
                         {!hasRequirements && <motion.button
-                          whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => handleEditCategory(file.id)}
                           type="button"
@@ -545,7 +544,6 @@ export function DocumentUploader({
                           <Edit2 className="w-4 h-4" />
                         </motion.button>}
                         <motion.button
-                          whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => removeFile(file.id)}
                           type="button"

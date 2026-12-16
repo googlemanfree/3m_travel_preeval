@@ -27,11 +27,9 @@ import { toast } from "sonner";
 
 function SkeletonPulse({ className }: { className: string }) {
   return (
-    <motion.div
-      className={`bg-slate-200 rounded ${className}`}
-      animate={{ opacity: [0.4, 0.9, 0.4] }}
-      transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-    />
+    // Squelette de chargement en CSS (animate-pulse s'arrête avec « réduire les animations ») : une animation
+    // framer-motion en boucle par bloc coûtait du calcul JavaScript sur les téléphones modestes.
+    <div className={`bg-slate-200 rounded animate-pulse ${className}`} />
   );
 }
 

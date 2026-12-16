@@ -34,7 +34,8 @@ describe("premium /flights Afrique — logos, hero, mobilité", () => {
     expect(flights).toContain("/manus-storage/3m-home-mobility-hero_f9957244.webp");
     expect(flights).toContain("Billets d’avion internationaux");
     expect(flights).toContain("document.title = \"Billets d'avion internationaux | 3M TRAVEL AGENCY\"");
-    expect(css).toContain("@keyframes flights-hero-ken");
+    // Le lent zoom en boucle de la photo a été retiré (mouvement décoratif permanent) ; la photo reste cadrée.
+    expect(css).not.toContain("@keyframes flights-hero-ken");
     expect(css).toContain(".flights-hero-media");
   });
 

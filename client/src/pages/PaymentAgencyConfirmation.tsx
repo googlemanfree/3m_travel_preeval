@@ -36,17 +36,14 @@ export default function PaymentAgencyConfirmation() {
       <div className="max-w-2xl mx-auto">
         {/* Icône de succès animée */}
         <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 100, damping: 15 }}
+          initial={{ opacity: 0, scale: 1.12, rotate: -8 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.38, delay: 0.12, ease: [0.23, 1, 0.32, 1] }}
           className="flex justify-center mb-8"
         >
           <div className="relative w-24 h-24">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-              className="absolute inset-0 rounded-full border-4 border-transparent border-t-green-500 border-r-green-500"
-            />
+            {/* Anneau pointillé fixe (tampon) au lieu d'un arc qui tournait : la demande est reçue, rien ne charge. */}
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-green-500/70" />
             <div className="absolute inset-0 flex items-center justify-center">
               <CheckCircle className="w-16 h-16 text-green-500" />
             </div>
@@ -99,7 +96,7 @@ export default function PaymentAgencyConfirmation() {
             <div className="pb-6 border-b border-gray-200">
               <p className="text-sm text-gray-500 font-semibold mb-2">STATUT</p>
               <div className="flex items-center gap-3">
-                <div className="w-3 h-3 rounded-full bg-yellow-500 animate-pulse" />
+                <div className="w-3 h-3 rounded-full bg-yellow-500" />
                 <span className="text-lg font-semibold text-yellow-700">
                   En attente de validation admin
                 </span>

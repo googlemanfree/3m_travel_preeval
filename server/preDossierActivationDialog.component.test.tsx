@@ -364,7 +364,7 @@ describe("dialogue « Activer le dossier client »", () => {
       expect(screen.getByTestId("activation-success").textContent).toContain("COMPTE-00042");
       expect(screen.getByTestId("activation-success").textContent).toContain("3M-AGN-0034");
       const successIcon = screen.getByTestId("activation-success").querySelector("svg")?.parentElement;
-      expect(successIcon?.className).toContain("animate-bounce");
+      expect(successIcon?.className).toContain("value-pop");
     });
   });
 

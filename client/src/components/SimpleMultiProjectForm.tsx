@@ -11,6 +11,7 @@ import { trpc } from "@/lib/trpc";
 import { describeFormError } from "@/lib/formErrors";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
+import { EASE_OUT, MOTION_DURATION, stepSlide } from "@/lib/motionTokens";
 import React from "react";
 import { useLocation, useSearch } from "wouter";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
@@ -208,6 +209,12 @@ function AuthenticatedSimpleMultiProjectForm() {
   const officialSourceKey = formData.destinationCountry ? OFFICIAL_SOURCE_KEY_BY_COUNTRY[formData.destinationCountry] : undefined;
   const officialPortal = officialSourceKey ? OFFICIAL_CONSULAR_PORTALS[officialSourceKey] : undefined;
   const progress = Math.round(((currentStep + 1) / STEPS.length) * 100);
+  // Sens du dernier changement d'étape (1 = on avance, -1 = on revient) : l'étape arrive du côté où l'on va.
+  const stepDirectionRef = React.useRef({ step: 0, direction: 1 });
+  if (stepDirectionRef.current.step !== currentStep) {
+    stepDirectionRef.current = { step: currentStep, direction: currentStep > stepDirectionRef.current.step ? 1 : -1 };
+  }
+  const stepDirection = stepDirectionRef.current.direction;
 
   const markEvaluationStarted = React.useCallback(() => {
     if (hasTrackedStart) return;
@@ -400,7 +407,7 @@ function AuthenticatedSimpleMultiProjectForm() {
   const evaluationReturnPath = `/?project=${formData.projectType || initialProject}#evaluation-multi`;
 
   return (
-    <motion.div className="w-full max-w-2xl mx-auto" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }}>
+    <motion.div className="w-full max-w-2xl mx-auto" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}>
       <Card className="premium-form-surface premium-surface border-t-4 border-t-[#0a2b5c] p-5 sm:p-8">
         <div className="mb-7">
           <div className="flex items-end justify-between gap-3"><div><h2 className="premium-section-title text-2xl">Évaluation guidée</h2><p className="premium-copy mt-1 text-sm">Projet, destination, nationalité et contact. Votre espace candidat sert ensuite au suivi et aux documents confidentiels.</p></div><span className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#0a2b5c] [font-variant-numeric:lining-nums_tabular-nums]">{progress}%</span></div>
@@ -420,10 +427,10 @@ function AuthenticatedSimpleMultiProjectForm() {
           )}
           {isPostRegistrationOnboarding && <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950" role="status"><strong>Votre compte est activé.</strong> Complétez maintenant cette évaluation préparatoire ; elle organise les informations utiles, mais ne remplace pas un formulaire consulaire officiel ni une décision.</div>}
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-[repeating-linear-gradient(90deg,#e2dccd_0_6px,transparent_6px_10px)]" role="progressbar" aria-label="Progression de l’évaluation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-            <motion.div className="h-full rounded-full bg-[#0a2b5c]" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: 0.32, ease: "easeOut" }} />
+            <motion.div className="h-full rounded-full bg-[#0a2b5c]" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }} />
           </div>
           <ol className="mt-4 grid grid-cols-5 gap-1" aria-label="Étapes de l’évaluation">
-            {STEPS.map((step, index) => <li key={step.label} className="text-center"><span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${index < currentStep ? "bg-emerald-700 text-white" : index === currentStep ? "bg-[#0B2A52] text-white ring-4 ring-[#efd38a]/50" : "border border-slate-300 bg-white text-slate-600"} font-[family-name:var(--font-display)] [font-variant-numeric:lining-nums]`}>{index < currentStep ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : index + 1}</span><span className="mt-1 block text-[10px] font-bold text-slate-600 sm:text-xs">{step.label}</span></li>)}
+            {STEPS.map((step, index) => <li key={step.label} className="text-center"><span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-black transition-[background-color,color,box-shadow] duration-300 ${index < currentStep ? "bg-emerald-700 text-white" : index === currentStep ? "bg-[#0B2A52] text-white ring-4 ring-[#efd38a]/50" : "border border-slate-300 bg-white text-slate-600"} font-[family-name:var(--font-display)] [font-variant-numeric:lining-nums]`}>{index < currentStep ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : index + 1}</span><span className="mt-1 block text-[10px] font-bold text-slate-600 sm:text-xs">{step.label}</span></li>)}
           </ol>
         </div>
 
@@ -533,8 +540,8 @@ function AuthenticatedSimpleMultiProjectForm() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.section key={currentStep} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: "easeOut" }} aria-labelledby={`evaluation-step-${currentStep}`}>
+            <AnimatePresence mode="wait" initial={false} custom={stepDirection}>
+              <motion.section key={currentStep} custom={stepDirection} variants={stepSlide} initial="enter" animate="center" exit="exit" data-step-direction={stepDirection > 0 ? "forward" : "back"} aria-labelledby={`evaluation-step-${currentStep}`}>
                 <p className="section-kicker" data-testid="evaluation-step-kicker"><span data-kicker-no>{String(currentStep + 1).padStart(2, "0")}</span>Étape {currentStep + 1} sur {STEPS.length}</p><h3 id={`evaluation-step-${currentStep}`} className="mb-1 mt-1.5 text-lg font-black text-slate-950">{STEPS[currentStep].label}</h3><p className="mb-5 text-sm text-slate-600">{STEPS[currentStep].description}</p>
                 {currentStep === 0 && <div className="space-y-5">
                   <Field label="Type de projet *"><Select value={formData.projectType} onValueChange={(value) => {
