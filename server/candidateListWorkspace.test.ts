@@ -54,8 +54,9 @@ describe("liste des candidats — filtres dans l'adresse (lien copié, retour ar
 describe("liste des candidats — fluidité", () => {
   const page = read("client/src/pages/CandidatesManager.tsx");
 
-  it("actualise la liste automatiquement (30 s, onglet visible, pas pendant qu'une fiche est ouverte) et permet de couper ou d'actualiser à la main", () => {
-    expect(page).toContain("refetchInterval: autoRefresh && !isDetailOpen ? 30_000 : false");
+  it("actualise la liste automatiquement (30 s, 2 min sur connexion lente, onglet visible, pas pendant qu'une fiche est ouverte) et permet de couper ou d'actualiser à la main", () => {
+    expect(page).toContain("refetchInterval: autoRefresh && !isDetailOpen ? autoRefreshMs : false");
+    expect(page).toContain('const autoRefreshMs = networkPolicy === "all" ? 30_000 : 120_000;');
     expect(page).toContain("refetchIntervalInBackground: false");
     expect(page).toContain("refetchOnWindowFocus: true");
     expect(page).toContain('data-testid="refresh-now"');

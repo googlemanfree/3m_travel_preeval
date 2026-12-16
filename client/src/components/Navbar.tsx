@@ -777,7 +777,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      <div className="border-t border-blue-100/70 bg-white/90 px-4 py-2.5 shadow-sm backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-slate-950/90">
+      <div data-site-mobile-search className="border-t border-blue-100/70 bg-white/90 px-4 py-2.5 shadow-sm backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-slate-950/90">
         <form
           action="/destinations"
           method="get"

@@ -27,19 +27,20 @@ export default function AdminTwoFactorNotice({ sessionToken }: { sessionToken: s
       role="status"
       aria-live="polite"
       data-testid="admin-2fa-notice"
-      className="fixed bottom-4 left-4 z-[60] max-w-sm rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-xl"
+      // Sur téléphone : bandeau bas compact (le texte détaillé n'apparaît qu'à partir de 640 px) pour ne plus masquer un tiers de l'écran.
+      className="fixed inset-x-2 bottom-2 z-[60] rounded-2xl border border-amber-300 bg-amber-50 p-3 shadow-xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm sm:p-4"
     >
       <div className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
         <div className="min-w-0 text-sm text-amber-950">
           <p className="font-bold">Protégez votre compte administrateur</p>
-          <p className="mt-1 leading-5">La double authentification n’est pas activée. Elle protège les dossiers des candidats et est exigée pour les actions sensibles (CVthèque, pièces privées).</p>
-          <Button type="button" size="sm" className="mt-3 bg-amber-700 text-white hover:bg-amber-800" onClick={() => navigate("/admin/securite")}>Activer maintenant</Button>
+          <p className="mt-1 hidden leading-5 sm:block">La double authentification n’est pas activée. Elle protège les dossiers des candidats et est exigée pour les actions sensibles (CVthèque, pièces privées).</p>
+          <Button type="button" size="sm" className="mt-2 bg-amber-700 sm:mt-3 text-white hover:bg-amber-800" onClick={() => navigate("/admin/securite")}>Activer maintenant</Button>
         </div>
         <button
           type="button"
           aria-label="Fermer ce rappel pour cette session"
-          className="rounded-md p-1 text-amber-800 hover:bg-amber-100"
+          className="-m-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-amber-800 hover:bg-amber-100"
           onClick={() => { try { sessionStorage.setItem(DISMISS_KEY, "1"); } catch { /* le rappel reviendra */ } setDismissed(true); }}
         >
           <X className="h-4 w-4" aria-hidden="true" />

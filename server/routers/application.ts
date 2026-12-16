@@ -17,7 +17,7 @@ import { candidateProcedure } from "./candidate";
 import { caseApplicants, caseStatusHistory, cases, clientNotifications, documentRequirements } from "../../drizzle/caseTrackingSchema";
 import { dossierReferenceCandidates, normalizeDossierReference, parseAgencyDossierReference } from "../utils/dossierReference";
 import { assertApplicationCanEnterStatus } from "../utils/applicationGates";
-import { requireValidAdminSession } from "./adminAuth";
+import { requireAdminSessionFromCookie, requireValidAdminSession } from "./adminAuth";
 import { evaluationDisplayReference } from "../../shared/evaluationReference";
 import { allocateDraftKey } from "../services/accountKeyAllocator";
 import { clientKeyOf, createFixedWindowLimiter } from "../_core/publicRateLimit";
@@ -676,16 +676,20 @@ export const applicationRouter = router({
     }),
 
   /** Lister tous les dossiers (admin) */
-  listApplications: protectedProcedure
+  // Ouvert aux conseillers connectés par leur session d'équipe (et plus seulement au compte plateforme) : avant, chaque ouverture du tableau
+  // de bord par un conseiller renvoyait « Please login », que la page prenait pour une session perdue et rechargeait toutes ses données.
+  listApplications: publicProcedure
     .input(z.object({
       paymentStatus: z.enum(["ALL", "PENDING", "SUCCESS", "FAILED", "CANCELLED"]).default("ALL"),
       search: z.string().max(200).optional(),
       limit: z.number().int().min(1).max(100).default(50),
       offset: z.number().int().min(0).default(0),
+      sessionToken: z.string().min(1).max(512).optional(),
     }))
     .query(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Accès réservé aux administrateurs" });
+      if (ctx.user?.role !== "admin") {
+        if (input.sessionToken) await requireValidAdminSession(input.sessionToken);
+        else await requireAdminSessionFromCookie(ctx.req.headers.cookie);
       }
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible" });

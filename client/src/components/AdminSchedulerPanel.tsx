@@ -16,7 +16,7 @@ const modeLabels = { off: "Désactivé", "dry-run": "Dry-run · aucun envoi", li
 type SchedulerMode = keyof typeof modeLabels;
 
 export function SchedulerModeBadge({ compact = false }: { compact?: boolean }) {
-  const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true });
+  const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true, retry: false });
   const mode = (statusQuery.data?.mode ?? "off") as SchedulerMode;
   return (
     <Badge variant="outline" className={`gap-1.5 ${modeStyles[mode]}`} title="Mode du planificateur interne">
@@ -28,7 +28,7 @@ export function SchedulerModeBadge({ compact = false }: { compact?: boolean }) {
 
 /** Bannière persistante dans l’en-tête admin : le dry-run est explicite et aucun e-mail n’est envoyé. */
 export function SchedulerDryRunBanner() {
-  const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true });
+  const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true, retry: false });
   if (statusQuery.isLoading || statusQuery.data?.mode !== "dry-run") return null;
   return (
     <div role="status" aria-live="polite" className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -46,7 +46,7 @@ export function SchedulerDryRunBanner() {
 
 export function AdminSchedulerPanel() {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true });
+  const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true, retry: false });
   const utils = trpc.useUtils();
   const runMutation = trpc.schedulerAdmin.runDocumentRemindersDryRun.useMutation({
     onSuccess: () => void utils.schedulerAdmin.getStatus.invalidate(),
