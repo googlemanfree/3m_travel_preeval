@@ -58,3 +58,11 @@ Le formulaire d'évaluation dynamique (`shared/dynamicForm`) recompose ses quest
 - `shared/dynamicForm/displayedStrings.ts` liste tout ce que le formulaire peut afficher ; `server/dynamicFormEnglish.test.ts` échoue si une question ajoutée n'a pas de traduction ; `npx tsx scripts/i18n/dynamic-form-missing.mts` liste les chaînes à mettre dans le lot suivant.
 - Les questions ajoutées ou renommées depuis l'administration (règles du formulaire) sont saisies librement : elles restent dans la langue où elles ont été écrites.
 - L'annonce « Formulaire adapté à votre choix : … » est donnée en anglais par le composant (nombre de questions ajoutées ou retirées, sans les titres de sections).
+
+### Lot 38 (2026-12-17) : dernières phrases françaises relevées sur la production
+Mesure du 17 décembre 2026 sur 20 pages : 96 % du texte déjà traduit ; les 29 phrases françaises restantes (hors avis clients, volontairement laissés dans leur langue d'origine) sont reprises dans `scripts/i18n/batches/038.*.json`.
+- Textes découpés par la mise en page (gras, liens, nombres) : le traducteur travaille nœud par nœud, donc « Un accompagnement, », « pays listés », « Étape », « sur », « Détail juridique : », « Honoraires d’agence indicatifs : » et les montants en FCFA sont des entrées séparées.
+- Questions e-Visa et études propres à un pays : phrases-modèles avec `{c}` (« Questions sur l’e-Visa {c} », etc.). Madagascar a été ajouté à `COUNTRIES_FR_EN` : le même modèle sert désormais tous les pays de cette liste.
+- Page publique `/supprimer-mon-compte` (série 23) entièrement traduite, y compris l'état « Demande reçue » ; page 404 et piliers de confiance de l'accueil.
+- `server/anglaisComplet24.regression.test.ts` échoue si une de ces phrases revient en français.
+- Reste à traduire : la fiche dédiée `/procedures/luxembourg` (environ 200 phrases : sources officielles, alertes de fraude ADEM, FAQ), mesurée le même jour.
