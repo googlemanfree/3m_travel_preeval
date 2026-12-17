@@ -148,7 +148,7 @@ export default function CrsOfficialCalculator() {
           {result.complete ? "Toutes les questions nécessaires ont une réponse : vous pouvez calculer votre note." : `Il reste ${result.missing.length} question${result.missing.length > 1 ? "s" : ""} à répondre pour obtenir votre note. Aucune réponse manquante n’est comptée comme zéro.`}
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <button type="submit" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-sm font-black text-white shadow transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" data-testid="crs-calculate">
+          <button type="submit" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-6 py-3 text-sm font-black text-white shadow transition hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2" data-testid="crs-calculate">
             <Sparkles className="h-4 w-4" aria-hidden="true" />Calculer vos résultats
           </button>
           <button type="button" onClick={reset} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 sm:w-auto text-sm font-bold text-slate-800 hover:bg-slate-50">
@@ -210,7 +210,7 @@ export default function CrsOfficialCalculator() {
               <p className="mt-2 flex justify-between gap-4 border-t border-slate-200 pt-2 text-sm font-black text-blue-900"><span>{section.subtotalLabel}</span><span>{section.subtotal}</span></p>
             </div>
           ))}
-          <p className="flex items-center justify-between gap-4 rounded-xl bg-blue-900 px-4 py-3 text-base font-black text-white"><span>Note totale du SCG</span><span>{breakdown.total} / {fmt(CRS_TOTAL_MAX)}</span></p>
+          <p className="flex items-center justify-between gap-4 rounded-xl bg-[#071a36] px-4 py-3 text-base font-black text-white"><span>Note totale du SCG</span><span>{breakdown.total} / {fmt(CRS_TOTAL_MAX)}</span></p>
           {breakdown.labourMarketSource === "job_offer" && <p className="text-xs text-slate-600">Pour le facteur d’intégration sur le marché du travail, l’offre d’emploi ({breakdown.jobOfferPoints} points) vaut plus que votre expérience canadienne ({breakdown.canadianExperience + breakdown.highWageExperience} points) : IRCC retient la plus élevée.</p>}
 
           {levers.length > 0 && (
@@ -231,7 +231,7 @@ export default function CrsOfficialCalculator() {
             <button type="button" onClick={() => window.print()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50" data-testid="crs-print"><Printer className="h-4 w-4" aria-hidden="true" />Imprimer</button>
             <a href={`https://wa.me/237698104832?text=${encodeURIComponent(`${summaryText} Je souhaite l’avis d’un conseiller 3M TRAVEL AGENCY.`)}`} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-black text-white hover:bg-emerald-800" data-testid="crs-share-whatsapp"><MessageCircle className="h-4 w-4" aria-hidden="true" />Demander l’avis d’un conseiller (WhatsApp)</a>
             <button type="button" onClick={copyResult} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50" data-testid="crs-copy"><Copy className="h-4 w-4" aria-hidden="true" />{copied ? "Résultat copié" : "Copier le résultat"}</button>
-            <a href="/evaluation?destination=canada" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-black text-white hover:bg-blue-800" data-testid="crs-evaluation-cta">Demander une évaluation de mon profil</a>
+            <a href="/evaluation?destination=canada" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-black !text-white hover:bg-orange-800" data-testid="crs-evaluation-cta">Demander une évaluation de mon profil</a>
             <button type="button" onClick={() => setScenario((current) => current ?? { ...answers, firstBands: { ...answers.firstBands }, secondBands: { ...answers.secondBands }, spouseBands: { ...answers.spouseBands } })} aria-expanded={scenario !== null} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400 bg-amber-50 px-5 py-2.5 text-sm font-black text-amber-950 hover:bg-amber-100" data-testid="crs-compare-open"><GitCompareArrows className="h-4 w-4" aria-hidden="true" />Comparer deux scénarios</button>
             <a href={IRCC_TOOL_URL} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-300 bg-white px-5 py-2.5 text-sm font-bold text-blue-900 hover:bg-blue-50"><ExternalLink className="h-4 w-4" aria-hidden="true" />Comparer avec l’outil officiel</a>
           </div>
