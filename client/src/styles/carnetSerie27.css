@@ -1,0 +1,97 @@
+/* ==========================================================================
+   Série 27 : paiement (choix du mode, paiement en agence), 3M Solutions,
+   boutons des outils (calculatrice CRS, comparateur de corridors)
+   --------------------------------------------------------------------------
+   Importé par les pages concernées (pas par App.tsx) : aucune image, aucune
+   police, aucune animation ajoutée. Réutilise .route-ticket, .itinerary,
+   .section-kicker et .field-note déjà définis dans index.css.
+   ========================================================================== */
+
+/* Feuille de paiement : papier ivoire, bord de carnet. */
+.pay-sheet {
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 0.9rem;
+  background: #fffdf8;
+  box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05);
+}
+
+/* Ligne « libellé ……… valeur » d'un bordereau. */
+.pay-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px dashed rgba(16, 35, 63, 0.16);
+}
+.pay-line:last-child { border-bottom: 0; }
+.pay-line > dt {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a5a12;
+}
+.pay-line > dd {
+  min-width: 0;
+  text-align: right;
+  font-weight: 700;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+/* Tampon d'état : encre ambre, cadre pointillé, légèrement incliné. Il dit ce qui est vrai (rien n'est encore payé). */
+.pay-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 2px dashed currentColor;
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #92400e;
+  transform: rotate(-2deg);
+}
+
+/* Choix de paiement : la carte entière n'est plus cliquable (un seul bouton par option, au clavier comme au doigt). */
+.pay-choice .route-ticket__stub { background: #071a36; }
+.pay-choice--agency .route-ticket__stub { background: #14532d; }
+
+/* 3M Solutions : panneau de demande en bleu nuit mat (remplace le dégradé bleu roi → ciel). */
+.solutions-request-panel {
+  background: #071a36;
+  color: #ffffff;
+}
+.solutions-request-panel .section-kicker { color: #efd38a; }
+
+/* Méthode 3M Solutions en escales horizontales sur ordinateur, verticales sur téléphone. */
+.solutions-method {
+  counter-reset: solutions-step;
+}
+.solutions-method > li {
+  position: relative;
+  border-top: 2px dashed rgba(16, 35, 63, 0.22);
+  padding-top: 1.1rem;
+}
+.solutions-method > li::before {
+  content: "";
+  position: absolute;
+  top: -0.42rem;
+  left: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: #071a36;
+  box-shadow: 0 0 0 3px #faf8f3;
+}
+
+.dark .pay-sheet { background: #0f1b2d; border-color: rgba(255, 255, 255, 0.12); }
+.dark .pay-line > dt { color: #efd38a; }
+.dark .pay-line > dd { color: #f1f5f9; }
+.dark .pay-line { border-color: rgba(255, 255, 255, 0.14); }
+.dark .pay-stamp { color: #fbbf24; }
+.dark .solutions-method > li { border-color: rgba(255, 255, 255, 0.2); }
+.dark .solutions-method > li::before { background: #efd38a; box-shadow: 0 0 0 3px #0b1220; }

@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { COMPANY_CONTACTS, digitalWhatsAppUrl } from "@/lib/companyContacts";
+import "@/styles/carnetSerie27.css";
 import { toast } from "sonner";
 
 function SkeletonPulse({ className }: { className: string }) {
@@ -200,22 +201,21 @@ export default function Community() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <main>
-        <section className="relative overflow-hidden bg-[#0b1f5e] px-4 pb-20 pt-16 sm:px-6 lg:px-8 lg:pb-28 lg:pt-24">
-          <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_15%_20%,rgba(37,99,235,.9),transparent_32%),radial-gradient(circle_at_85%_10%,rgba(56,189,248,.55),transparent_28%),linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:auto,auto,42px_42px,42px_42px]" />
+        <section className="bg-3m-chart relative overflow-hidden px-4 pb-20 pt-16 sm:px-6 lg:px-8 lg:pb-28 lg:pt-24" data-testid="solutions-hero">
           <div className="relative mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.1fr_.9fr] lg:items-center">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-300/30 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[.16em] text-blue-100">
-                <UsersRound className="h-4 w-4" /> Service 3M Solutions
-              </div>
+              <p className="section-kicker on-dark">
+                <UsersRound className="h-4 w-4" aria-hidden="true" />Service 3M Solutions
+              </p>
               <h1 className="mt-6 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
                 {content?.heroTitle || "Le digital qui fait avancer vos projets."}
               </h1>
-              <p className="mt-6 max-w-2xl text-base leading-8 text-blue-100 sm:text-lg">
+              <p className="mt-6 max-w-2xl text-base leading-8 text-white/85 sm:text-lg">
                 {content?.heroDescription || "3M Solutions est le pôle de services numériques de 3M TRAVEL AGENCY : plateformes web, croissance digitale, support IT et formation professionnelle pour les particuliers, agences et entreprises."}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a href="#demande">
-                  <Button className="h-12 w-full rounded-xl bg-white px-6 font-bold text-blue-900 hover:bg-blue-50 sm:w-auto">
+                  <Button className="h-12 w-full rounded-xl bg-white px-6 font-bold text-[#071a36] hover:bg-[#faf8f3] sm:w-auto">
                     <Send className="mr-2 h-5 w-5" /> Faire une demande
                   </Button>
                 </a>
@@ -233,10 +233,10 @@ export default function Community() {
                 [ShieldCheck, "Support IT", "Des environnements de travail plus fiables et sécurisés."],
               ].map(([Icon, title, text]) => {
                 const CardIcon = Icon as typeof Globe2;
-                return <div key={title as string} className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
-                  <CardIcon className="h-6 w-6 text-sky-300" />
+                return <div key={title as string} className="rounded-2xl border border-white/15 bg-white/[.06] p-5">
+                  <CardIcon className="h-6 w-6 text-[#efd38a]" aria-hidden="true" />
                   <p className="mt-4 font-bold text-white">{title as string}</p>
-                  <p className="mt-2 text-sm leading-6 text-blue-100">{text as string}</p>
+                  <p className="mt-2 text-sm leading-6 text-white/80">{text as string}</p>
                 </div>;
               })}
             </div>
@@ -252,7 +252,7 @@ export default function Community() {
             ].map(([Icon, title, text]) => {
               const ItemIcon = Icon as typeof UsersRound;
               return <div key={title as string} className="flex items-center gap-3 border-slate-200 sm:border-r sm:pr-4 last:border-0">
-                <div className="rounded-xl bg-blue-50 p-2 text-blue-700"><ItemIcon className="h-5 w-5" /></div>
+                <div className="stamp-badge rounded-xl border border-[#0a2b5c]/20 bg-[#faf8f3] p-2 text-[#0a2b5c]"><ItemIcon className="h-5 w-5" aria-hidden="true" /></div>
                 <div><p className="font-bold text-slate-900">{title as string}</p><p className="text-sm text-slate-600">{text as string}</p></div>
               </div>;
             })}
@@ -261,7 +261,7 @@ export default function Community() {
 
         <section id="expertises" className="mx-auto max-w-7xl px-4 py-18 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-sm font-black uppercase tracking-[.14em] text-blue-700">Nos expertises</p>
+            <p className="section-kicker">Nos expertises</p>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Un même écosystème pour vos projets.</h2>
             <p className="mt-4 leading-7 text-slate-600">{content?.serviceIntro || "Le pôle 3M Solutions met en relation les compétences nécessaires pour rendre vos activités plus visibles, mieux organisées et plus simples à développer."}</p>
           </div>
@@ -277,7 +277,7 @@ export default function Community() {
                   transition={{ duration: 0.4, delay: index * 0.08 }}
                   className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:shadow-lg"
                 >
-                  <div className="flex items-start justify-between gap-4"><div className="rounded-xl bg-blue-50 p-3 text-blue-700"><Icon className="h-6 w-6" /></div><span className="font-mono text-sm font-bold text-slate-400">{item.id}</span></div>
+                  <div className="flex items-start justify-between gap-4"><div className="rounded-xl border border-[#0a2b5c]/20 bg-[#faf8f3] p-3 text-[#0a2b5c]"><Icon className="h-6 w-6" aria-hidden="true" /></div><span className="font-mono text-sm font-bold text-slate-400">{item.id}</span></div>
                   <h3 className="mt-5 text-xl font-black text-slate-950">{item.title}</h3>
                   <p className="mt-3 leading-7 text-slate-600">{item.description}</p>
                   <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
@@ -291,31 +291,31 @@ export default function Community() {
 
         <section className="border-y border-slate-200 bg-white px-4 py-18 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <div className="max-w-3xl"><p className="text-sm font-black uppercase tracking-[.14em] text-blue-700">Exemples de livrables</p><h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Des formats concrets, adaptés à votre besoin.</h2><p className="mt-4 leading-7 text-slate-600">Ces exemples décrivent des formats de réalisation possibles. Ils ne constituent pas une liste de références clients ni une promesse de résultat ; le périmètre, le tarif et le délai sont confirmés après cadrage.</p></div>
+            <div className="max-w-3xl"><p className="section-kicker">Exemples de livrables</p><h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Des formats concrets, adaptés à votre besoin.</h2><p className="mt-4 leading-7 text-slate-600">Ces exemples décrivent des formats de réalisation possibles. Ils ne constituent pas une liste de références clients ni une promesse de résultat ; le périmètre, le tarif et le délai sont confirmés après cadrage.</p></div>
             <div className="mt-10 grid gap-5 md:grid-cols-2">{deliveryExamples.map(([title, text]) => <article key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-6"><h3 className="text-xl font-black text-slate-950">{title}</h3><p className="mt-3 leading-7 text-slate-600">{text}</p></article>)}</div>
           </div>
         </section>
 
-        <section className="bg-blue-50 px-4 py-18 sm:px-6 lg:px-8">
+        <section className="bg-[#f4f0e6] px-4 py-18 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <div className="flex max-w-3xl flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="text-sm font-black uppercase tracking-[.14em] text-blue-700">Notre méthode</p><h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950">Une feuille de route claire, du besoin au suivi.</h2></div><Link href="/contact" className="font-bold text-blue-700 hover:text-blue-900">Nous contacter <ArrowRight className="inline h-4 w-4" /></Link></div>
-            <div className="mt-10 grid gap-4 md:grid-cols-4">
-              {method.map(([number, title, text]) => <div key={number} className="rounded-2xl border border-blue-100 bg-white p-5"><span className="font-mono text-sm font-black text-blue-600">{number}</span><h3 className="mt-5 text-lg font-black text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{text}</p></div>)}
-            </div>
+            <div className="flex max-w-3xl flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="section-kicker">Notre méthode</p><h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950">Une feuille de route claire, du besoin au suivi.</h2></div><Link href="/contact" className="font-bold text-[#0a2b5c] underline-offset-4 hover:underline">Nous contacter <ArrowRight className="inline h-4 w-4" /></Link></div>
+            <ol className="solutions-method mt-10 grid gap-8 md:grid-cols-4 md:gap-6" data-testid="solutions-method">
+              {method.map(([number, title, text]) => <li key={number} className="pr-2"><span className="font-mono text-sm font-black text-[#8a5a12]">{number}</span><h3 className="mt-2 text-lg font-black text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{text}</p></li>)}
+            </ol>
           </div>
         </section>
 
         {pricingPlans.length > 0 && <section id="tarifs" className="border-y border-slate-200 bg-white px-4 py-18 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <div className="max-w-3xl"><p className="text-sm font-black uppercase tracking-[.14em] text-blue-700">Repères de cadrage</p><h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Comprendre l’ampleur d’un projet digital.</h2><p className="mt-4 leading-7 text-slate-600">Les fourchettes ci-dessous servent à cadrer un projet selon son niveau d’ambition. Elles doivent être confirmées par une analyse de besoin et un devis 3M Solutions ; elles ne constituent ni une offre ferme ni un paiement automatique.</p></div>
+            <div className="max-w-3xl"><p className="section-kicker">Repères de cadrage</p><h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Comprendre l’ampleur d’un projet digital.</h2><p className="mt-4 leading-7 text-slate-600">Les fourchettes ci-dessous servent à cadrer un projet selon son niveau d’ambition. Elles doivent être confirmées par une analyse de besoin et un devis 3M Solutions ; elles ne constituent ni une offre ferme ni un paiement automatique.</p></div>
             <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>À distinguer :</strong> les frais de lancement couvrent le cadrage, le design, les contenus, le développement et les tests. Les charges annuelles couvrent ensuite l’hébergement, la maintenance, la sécurité, les outils et le support. Les API, commissions, taxes et fournisseurs externes sont évalués séparément lorsque nécessaires.</div>
-            <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{pricingPlans.map((plan) => <article key={plan.title} className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm"><p className="text-sm font-black uppercase tracking-[.12em] text-blue-700">Niveau de service</p><h3 className="mt-3 text-2xl font-black text-slate-950">{plan.title}</h3><p className="mt-3 min-h-14 leading-7 text-slate-600">{plan.subtitle}</p><div className="mt-6 grid gap-3 border-y border-slate-200 py-5 sm:grid-cols-3"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Lancement</p><p className="mt-1 font-black text-slate-950">{plan.launchRange}</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Charges annuelles</p><p className="mt-1 font-bold text-slate-800">{plan.annualRange}</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Délai indicatif</p><p className="mt-1 font-bold text-slate-800">{plan.delivery}</p></div></div><ul className="mt-5 space-y-2.5 text-sm leading-6 text-slate-700">{plan.points.map((point) => <li key={point} className="flex gap-2"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-600" />{point}</li>)}</ul><a href="#demande" className="mt-6 inline-flex items-center font-bold text-blue-700 hover:text-blue-900">Demander un cadrage personnalisé <ArrowRight className="ml-2 h-4 w-4" /></a></article>)}</div>
+            <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{pricingPlans.map((plan) => <article key={plan.title} className="price-tag"><p className="price-tag__label">Niveau de service</p><h3 className="mt-3 text-2xl font-black text-slate-950">{plan.title}</h3><p className="mt-3 min-h-14 leading-7 text-slate-600">{plan.subtitle}</p><div className="mt-6 grid gap-3 border-y border-slate-200 py-5 sm:grid-cols-3"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Lancement</p><p className="mt-1 font-black text-slate-950">{plan.launchRange}</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Charges annuelles</p><p className="mt-1 font-bold text-slate-800">{plan.annualRange}</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Délai indicatif</p><p className="mt-1 font-bold text-slate-800">{plan.delivery}</p></div></div><ul className="mt-5 space-y-2.5 text-sm leading-6 text-slate-700">{plan.points.map((point) => <li key={point} className="flex gap-2"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-600" />{point}</li>)}</ul><a href="#demande" className="mt-6 inline-flex items-center font-bold text-[#0a2b5c] underline-offset-4 hover:underline">Demander un cadrage personnalisé <ArrowRight className="ml-2 h-4 w-4" /></a></article>)}</div>
           </div>
         </section>}
 
         <section id="demande" className="mx-auto max-w-7xl px-4 py-18 sm:px-6 lg:px-8">
-          <div className="grid overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-800 to-sky-700 text-white lg:grid-cols-[.9fr_1.1fr]">
-            <div className="p-8 sm:p-12"><p className="text-sm font-black uppercase tracking-[.14em] text-sky-200">Demande 3M Solutions</p><h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Décrivez votre besoin, l’équipe vous répond.</h2><p className="mt-4 leading-7 text-blue-100">{content?.requestIntro || "Chaque demande reçoit une référence, entre dans la file de traitement du back-office et peut être suivie par nos conseillers avant toute proposition."}</p><div className="mt-9 space-y-4 border-t border-white/15 pt-6 text-sm text-blue-100"><p><strong className="text-white">Bureau principal :</strong><br />{COMPANY_CONTACTS.yaounde.address}</p><p><strong className="text-white">Contacts :</strong><br />{COMPANY_CONTACTS.yaounde.whatsappNumber} · {COMPANY_CONTACTS.yaounde.email}</p><a href={digitalWhatsAppUrl("Bonjour 3M TRAVEL AGENCY, je souhaite échanger sur un projet digital, une formation ou un besoin de mobilité.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center font-bold text-white hover:text-sky-200"><MessageCircle className="mr-2 h-4 w-4" /> Discuter sur WhatsApp Yaoundé</a></div></div>
+          <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white lg:grid-cols-[.9fr_1.1fr]">
+            <div className="solutions-request-panel bg-3m-chart p-8 sm:p-12"><p className="section-kicker on-dark">Demande 3M Solutions</p><h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Décrivez votre besoin, l’équipe vous répond.</h2><p className="mt-4 leading-7 text-white/85">{content?.requestIntro || "Chaque demande reçoit une référence, entre dans la file de traitement du back-office et peut être suivie par nos conseillers avant toute proposition."}</p><div className="mt-9 space-y-4 border-t border-white/15 pt-6 text-sm text-white/85"><p><strong className="text-white">Bureau principal :</strong><br />{COMPANY_CONTACTS.yaounde.address}</p><p><strong className="text-white">Contacts :</strong><br />{COMPANY_CONTACTS.yaounde.whatsappNumber} · {COMPANY_CONTACTS.yaounde.email}</p><a href={digitalWhatsAppUrl("Bonjour 3M TRAVEL AGENCY, je souhaite échanger sur un projet digital, une formation ou un besoin de mobilité.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center font-bold text-white hover:text-[#efd38a]"><MessageCircle className="mr-2 h-4 w-4" /> Discuter sur WhatsApp Yaoundé</a></div></div>
             <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 text-slate-900 sm:p-10" aria-label="Demande de service 3M Solutions">
               <div><p className="text-xl font-black">Envoyer une demande</p><p className="mt-1 text-sm text-slate-600">Les champs marqués sont nécessaires au traitement.</p></div>
               <div><label className="mb-1.5 block text-sm font-bold" htmlFor="digital-service">Service souhaité</label><Select value={form.service} onValueChange={(value) => setForm(current => ({ ...current, service: value as keyof typeof serviceLabels }))}><SelectTrigger id="digital-service"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(serviceLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
@@ -323,7 +323,7 @@ export default function Community() {
               <div><label className="mb-1.5 block text-sm font-bold" htmlFor="digital-email">E-mail</label><Input id="digital-email" type="email" value={form.email} onChange={(event) => setForm(current => ({ ...current, email: event.target.value }))} required maxLength={320} /></div>
               <div><label className="mb-1.5 block text-sm font-bold" htmlFor="digital-organization">Organisation <span className="font-normal text-slate-500">(facultatif)</span></label><Input id="digital-organization" value={form.organization} onChange={(event) => setForm(current => ({ ...current, organization: event.target.value }))} maxLength={255} /></div>
               <div><label className="mb-1.5 block text-sm font-bold" htmlFor="digital-message">Votre besoin</label><Textarea id="digital-message" value={form.message} onChange={(event) => setForm(current => ({ ...current, message: event.target.value }))} rows={5} placeholder="Expliquez brièvement votre projet, vos priorités et l’échéance souhaitée." required maxLength={2000} /></div>
-              <Button type="submit" disabled={submitRequest.isPending} className="h-12 w-full rounded-xl bg-blue-700 font-black hover:bg-blue-800">{submitRequest.isPending ? "Transmission…" : "Transmettre ma demande"}<ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button type="submit" disabled={submitRequest.isPending} className="h-12 w-full rounded-xl bg-[#0a2b5c] font-black text-white hover:bg-[#071a36]">{submitRequest.isPending ? "Transmission…" : "Transmettre ma demande"}<ArrowRight className="ml-2 h-4 w-4" /></Button>
               <p className="text-center text-xs leading-5 text-slate-500">Votre demande est traitée par l’équipe 3M Solutions. Aucun engagement commercial automatique n’est créé.</p>
             </form>
           </div>

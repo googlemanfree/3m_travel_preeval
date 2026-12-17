@@ -181,12 +181,12 @@ export default function CountryComparisonPage() {
         {/* En-tête */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <Link href="/procedures" className="inline-flex items-center gap-2 text-blue-700 hover:text-blue-800 font-semibold text-sm transition-colors mb-2">
+            <Link href="/procedures" className="inline-flex items-center gap-2 text-[#0a2b5c] hover:underline underline-offset-4 font-semibold text-sm transition-colors mb-2">
               <ArrowLeft className="w-4 h-4" /> Retour aux procédures
             </Link>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-700">3M TRAVEL AGENCY</p>
             <h1 className="mt-2 text-3xl sm:text-4xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-              <Scale className="w-8 h-8 text-blue-600" aria-hidden="true" /> Comparateur de corridors
+              <Scale className="w-8 h-8 text-[#8a5a12]" aria-hidden="true" /> Comparateur de corridors
             </h1>
             <p className="text-slate-600 text-sm mt-1 max-w-2xl">
               Choisissez un corridor Afrique → monde ou vos favoris, puis ajustez le profil. Les scores restent indicatifs — aucune promesse d’admission, d’emploi ou de visa.
@@ -200,7 +200,7 @@ export default function CountryComparisonPage() {
             </div>
           </div>
           <Link href="/procedures">
-            <Button className="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl shadow">
+            <Button className="bg-[#0a2b5c] hover:bg-[#071a36] text-white font-bold px-5 py-2.5 rounded-xl shadow">
               + Ajouter d'autres pays
             </Button>
           </Link>
@@ -209,7 +209,7 @@ export default function CountryComparisonPage() {
         {/* Panneau de profil interactif */}
         <Card className="p-6 bg-white border-slate-200 shadow-sm rounded-3xl space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-            <Sliders className="w-5 h-5 text-blue-600" />
+            <Sliders className="w-5 h-5 text-[#8a5a12]" aria-hidden="true" />
             <h3 className="font-bold text-slate-900 text-base">Ajuster mon profil pour affirmer les scores de compatibilité</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -311,7 +311,7 @@ export default function CountryComparisonPage() {
                     <Button
                       type="button"
                       onClick={() => applyCorridorPack(pack)}
-                      className="min-h-11 rounded-xl bg-blue-800 font-black text-white hover:bg-blue-900"
+                      className="min-h-11 rounded-xl bg-[#0a2b5c] font-black text-white hover:bg-[#071a36]"
                       data-testid={`corridor-pack-apply-${pack.id}`}
                     >
                       Comparer ce corridor
@@ -479,7 +479,7 @@ export default function CountryComparisonPage() {
                     {/* Actions */}
                     <div className="space-y-2 pt-5 mt-5 border-t border-slate-100">
                       <a href={procedurePagePath(country.id)} className="block">
-                        <Button variant="outline" className="w-full border-blue-600 text-blue-700 hover:bg-blue-50 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                        <Button variant="outline" className="w-full border-[#0a2b5c] text-[#0a2b5c] hover:bg-[#faf8f3] font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
                           <ExternalLink className="w-3.5 h-3.5" /> Voir la page complète
                         </Button>
                       </a>

@@ -1,257 +1,115 @@
-import { motion } from 'framer-motion';
-import { Building2, CheckCircle, Clock, FileText, AlertCircle } from 'lucide-react';
-import { useAuth } from '@/_core/hooks/useAuth';
-import { openingFeeLabelFromSearch } from '@shared/openingFee';
-import { Button } from '@/components/ui/button';
-import { useLocation } from 'wouter';
+import { ArrowRight, Building2, Clock, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Link } from 'wouter';
+import AuthGuard from '@/components/AuthGuard';
+import { useCandidateAuth } from '@/hooks/useCandidateAuth';
+import { OPENING_FEE_UNKNOWN_LABEL, openingFeeLabelFromSearch } from '@shared/openingFee';
+import { COMPANY_CONTACTS, COMPANY_PROFILE } from '@/lib/companyContacts';
+import '@/styles/carnetSerie27.css';
 
-export default function PaymentAgencyConfirmation() {
-  const amountLabel = openingFeeLabelFromSearch(window.location.search);
-  const { user, isAuthenticated } = useAuth();
-  const [, navigate] = useLocation();
+/**
+ * Paiement en agence. Cette page n'enregistre rien et n'envoie aucun e-mail : elle explique comment régler au bureau.
+ * Elle ne doit donc jamais dire « paiement confirmé » ni « e-mail envoyé » (l'ancienne version le faisait, avec une
+ * adresse à Douala qui n'est pas celle de l'agence).
+ */
+function AgencyPaymentContent() {
+  const search = typeof window !== 'undefined' ? window.location.search : '';
+  const amountLabel = openingFeeLabelFromSearch(search);
+  const amountKnown = amountLabel !== OPENING_FEE_UNKNOWN_LABEL;
+  const dossier = new URLSearchParams(search).get('dossier');
+  const { candidate } = useCandidateAuth();
+  const office = COMPANY_CONTACTS.yaounde;
+  const hours = COMPANY_PROFILE.offices.cameroon.openingHours;
 
-  if (!isAuthenticated) {
-    return (
-      <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-md"
-        >
-          <AlertCircle className="w-16 h-16 text-orange-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Authentification requise</h2>
-          <Button
-            onClick={() => navigate('/login')}
-            className="bg-blue-600 hover:bg-blue-700 text-white mt-4"
-          >
-            Se connecter
-          </Button>
-        </motion.div>
-      </main>
-    );
-  }
+  const steps = [
+    `Présentez-vous au bureau de Yaoundé avec ${dossier ? `le numéro de dossier ${dossier}` : 'votre numéro de dossier'} et une pièce d’identité.`,
+    `Versez ${amountKnown ? amountLabel : 'le montant confirmé par écrit par votre conseiller'}, en espèces ou par virement sur le compte que l’agence vous confirme.`,
+    'Exigez le reçu signé et tamponné : c’est votre preuve de paiement.',
+    'L’équipe enregistre le paiement ; Mon espace affiche alors « payé » et les étapes suivantes s’ouvrent.',
+  ];
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-green-50 to-white py-12 px-4">
-      <div className="max-w-2xl mx-auto">
-        {/* Icône de succès animée */}
-        <motion.div
-          initial={{ opacity: 0, scale: 1.12, rotate: -8 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ duration: 0.38, delay: 0.12, ease: [0.23, 1, 0.32, 1] }}
-          className="flex justify-center mb-8"
-        >
-          <div className="relative w-24 h-24">
-            {/* Anneau pointillé fixe (tampon) au lieu d'un arc qui tournait : la demande est reçue, rien ne charge. */}
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-green-500/70" />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <CheckCircle className="w-16 h-16 text-green-500" />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* En-tête */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="text-center mb-12"
-        >
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Paiement en Agence Confirmé
-          </h1>
-          <p className="text-xl text-gray-600">
-            Votre demande de paiement en agence a été enregistrée
+    <main className="min-h-screen bg-[var(--brand-paper,#faf8f3)] px-4 py-12 sm:py-16" data-testid="payment-agency">
+      <div className="mx-auto max-w-3xl">
+        <header className="mb-8">
+          <p className="section-kicker"><span data-kicker-no>02</span>Paiement en agence</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Régler au bureau de Yaoundé</h1>
+          <p className="mt-3 text-base leading-7 text-slate-700">
+            Voici comment payer en agence. Rien n’est encore réglé : votre dossier passe à « payé » seulement quand l’agence a
+            reçu votre versement et vous a remis un reçu.
           </p>
-        </motion.div>
+        </header>
 
-        {/* Détails du paiement */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-white rounded-2xl shadow-xl p-8 mb-8 border-l-4 border-green-600"
-        >
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-3">
-            <Building2 className="w-6 h-6 text-green-600" />
-            Informations de Paiement
-          </h2>
-
-          <div className="space-y-6">
-            {/* Candidat */}
-            <div className="pb-6 border-b border-gray-200">
-              <p className="text-sm text-gray-500 font-semibold mb-2">CANDIDAT</p>
-              <p className="text-lg font-bold text-gray-900">{user?.name}</p>
-              <p className="text-gray-600">{user?.email}</p>
-            </div>
-
-            {/* Montant */}
-            <div className="pb-6 border-b border-gray-200">
-              <p className="text-sm text-gray-500 font-semibold mb-2">MONTANT À PAYER</p>
-              <p className="text-4xl font-bold text-green-600">{amountLabel}</p>
-              <p className="text-sm text-gray-600 mt-2">Frais d'évaluation primaire</p>
-            </div>
-
-            {/* Statut */}
-            <div className="pb-6 border-b border-gray-200">
-              <p className="text-sm text-gray-500 font-semibold mb-2">STATUT</p>
-              <div className="flex items-center gap-3">
-                <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                <span className="text-lg font-semibold text-yellow-700">
-                  En attente de validation admin
-                </span>
-              </div>
-              <p className="text-sm text-gray-600 mt-2">
-                L'administrateur examinera votre paiement sous peu
-              </p>
-            </div>
-
-            {/* Prochaines étapes */}
-            <div>
-              <p className="text-sm text-gray-500 font-semibold mb-4">PROCHAINES ÉTAPES</p>
-              <div className="space-y-3">
-                <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-1">
-                    <span className="text-sm font-bold text-green-600">1</span>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">Versez {amountLabel === openingFeeLabelFromSearch("") ? "le montant confirmé" : amountLabel} à l'agence</p>
-                    <p className="text-sm text-gray-600">En espèces ou par virement bancaire</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-1">
-                    <span className="text-sm font-bold text-blue-600">2</span>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">Recevez une décharge officielle</p>
-                    <p className="text-sm text-gray-600">Signé et tamponné par l'agence</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0 mt-1">
-                    <span className="text-sm font-bold text-purple-600">3</span>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">Admin valide le paiement</p>
-                    <p className="text-sm text-gray-600">Vous recevrez une notification par email</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-1">
-                    <CheckCircle className="w-5 h-5 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">Déblocage des documents</p>
-                    <p className="text-sm text-gray-600">Soumettez votre passeport et documents</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <section className="pay-sheet mb-8 p-5 sm:p-6" aria-labelledby="agency-sheet-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 id="agency-sheet-title" className="flex items-center gap-2 text-lg font-black text-slate-950">
+              <Building2 className="h-5 w-5 text-[#14532d]" aria-hidden="true" />Bordereau à présenter
+            </h2>
+            <span className="pay-stamp" data-testid="payment-agency-status"><Clock className="h-3.5 w-3.5" aria-hidden="true" />En attente de votre versement</span>
           </div>
-        </motion.div>
+          <dl className="mt-4">
+            {candidate?.fullName && <div className="pay-line"><dt>Candidat</dt><dd>{candidate.fullName}</dd></div>}
+            {dossier && <div className="pay-line"><dt>Dossier</dt><dd className="font-mono">{dossier}</dd></div>}
+            <div className="pay-line"><dt>Objet</dt><dd>Frais d’ouverture de dossier</dd></div>
+            <div className="pay-line"><dt>Montant</dt><dd data-testid="payment-agency-amount">{amountLabel}</dd></div>
+          </dl>
+        </section>
 
-        {/* Informations de l'agence */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="bg-blue-50 rounded-2xl p-8 mb-8 border-l-4 border-blue-600"
-        >
-          <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
-            <Building2 className="w-6 h-6 text-blue-600" />
-            Coordonnées de l'Agence 3M TRAVEL AGENCY
-          </h3>
+        <section className="mb-8" aria-labelledby="agency-steps-title">
+          <h2 id="agency-steps-title" className="text-lg font-black text-slate-950">Les étapes</h2>
+          <ol className="itinerary mt-4 text-sm leading-6 text-slate-700" data-testid="payment-agency-steps">
+            {steps.map((step, index) => (
+              <li key={step} data-state={index === 0 ? 'current' : 'todo'}>
+                <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+                <p className="pt-1">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-gray-500 font-semibold mb-1">ADRESSE</p>
-              <p className="text-gray-900 font-semibold">Douala, Cameroun</p>
-              <p className="text-sm text-gray-600">Siège principal</p>
-            </div>
+        <section className="pay-sheet mb-8 p-5 sm:p-6" aria-labelledby="agency-office-title" data-testid="payment-agency-office">
+          <h2 id="agency-office-title" className="text-lg font-black text-slate-950">{office.label}</h2>
+          <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-700">
+            <li className="flex gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5a12]" aria-hidden="true" />{office.address}</li>
+            {hours.length > 0 && <li className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5a12]" aria-hidden="true" />{hours.join(' · ')}</li>}
+            {office.phone && (
+              <li className="flex gap-3"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5a12]" aria-hidden="true" />
+                <a href={`tel:${office.phone.replace(/[^+\d]/g, '')}`} className="font-bold text-[#0a2b5c] underline underline-offset-2">{office.phone}</a>
+              </li>
+            )}
+            <li className="flex gap-3"><MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5a12]" aria-hidden="true" />
+              <span>
+                <a href={office.whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-[#0a2b5c] underline underline-offset-2">WhatsApp {office.whatsappNumber}</a>
+                <span className="block text-slate-500">Prévenez de votre passage.</span>
+              </span>
+            </li>
+          </ul>
+        </section>
 
-            <div>
-              <p className="text-sm text-gray-500 font-semibold mb-1">TÉLÉPHONE</p>
-              <a
-                href="tel:+237698104832"
-                className="text-blue-600 hover:text-blue-700 font-semibold"
-              >
-                +237 698 104 832
-              </a>
-            </div>
-
-            <div>
-              <p className="text-sm text-gray-500 font-semibold mb-1">WHATSAPP</p>
-              <a
-                href="https://wa.me/237698104832"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-green-600 hover:text-green-700 font-semibold"
-              >
-                Contacter sur WhatsApp
-              </a>
-            </div>
-
-            <div>
-              <p className="text-sm text-gray-500 font-semibold mb-1">EMAIL</p>
-              <a
-                href="mailto:hello@3mtravelagency.com"
-                className="text-blue-600 hover:text-blue-700 font-semibold"
-              >
-                hello@3mtravelagency.com
-              </a>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Statut du dossier */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="bg-yellow-50 rounded-2xl p-8 mb-8 border-l-4 border-yellow-600"
-        >
-          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-3">
-            <Clock className="w-6 h-6 text-yellow-600" />
-            Suivi de Votre Dossier
-          </h3>
-
-          <p className="text-gray-700 mb-4">
-            Vous pouvez suivre l'état de votre dossier en temps réel dans votre espace client.
+        <aside className="field-note mb-8 p-5 sm:p-6">
+          <p className="text-sm leading-6 text-slate-700">
+            Vous préférez un virement ou un dépôt Mobile Money sans vous déplacer ? Les seules coordonnées valables sont sur la{' '}
+            <Link href={dossier ? `/paiement?ref=${encodeURIComponent(dossier)}` : '/paiement'} className="font-bold text-[#0a2b5c] underline underline-offset-2">page des moyens de paiement</Link>.
+            Ne payez jamais sur un numéro reçu d’un tiers.
           </p>
+        </aside>
 
-          <Button
-            onClick={() => navigate('/mon-espace')}
-            className="bg-yellow-700 hover:bg-yellow-800 text-white font-semibold"
-          >
-            Aller à mon Espace Client
-          </Button>
-        </motion.div>
-
-        {/* Confirmation d'email */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="bg-green-50 rounded-2xl p-8 border-l-4 border-green-600"
-        >
-          <div className="flex items-start gap-4">
-            <FileText className="w-6 h-6 text-green-600 flex-shrink-0 mt-1" />
-            <div>
-              <h3 className="font-bold text-gray-900 mb-2">Confirmation par email</h3>
-              <p className="text-gray-700 mb-2">
-                Un email de confirmation a été envoyé à <span className="font-semibold">{user?.email}</span>
-              </p>
-              <p className="text-sm text-gray-600">
-                Conservez cet email comme preuve de votre demande de paiement en agence.
-              </p>
-            </div>
-          </div>
-        </motion.div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href="/mon-espace" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0a2b5c] px-6 py-3 text-sm font-black !text-white hover:bg-[#071a36]" data-testid="payment-agency-space">
+            Suivre mon dossier dans Mon espace<ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link href={`/payment/method-selection${search}`} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50">
+            Payer plutôt en ligne
+          </Link>
+        </div>
       </div>
     </main>
+  );
+}
+
+export default function PaymentAgencyConfirmation() {
+  return (
+    <AuthGuard message="Connectez-vous pour voir comment régler votre dossier en agence.">
+      <AgencyPaymentContent />
+    </AuthGuard>
   );
 }
