@@ -35,7 +35,25 @@ base64 -i 3m-upload.jks | tr -d '\n'   # Mac
    - politique de confidentialité : `https://www.3mtravelagency.com/politique-confidentialite`
    - **suppression de compte** : `https://www.3mtravelagency.com/supprimer-mon-compte`
    - sécurité des données, classification du contenu, public cible, catégorie « Voyages et infos locales ».
-5. Un compte Google Play **personnel** récent doit d'abord passer par un test fermé (en général 12 testeurs pendant 14 jours) avant la production ; un compte **organisation** vérifié peut publier directement.
+5. Compte Google Play **personnel** (créé après le 13 novembre 2023) : un **test fermé** est obligatoire avant la production, voir la section 1.5 ci-dessous.
+
+### 1.5 Compte personnel : le test fermé de 14 jours (règle Google, vérifiée sur la page officielle le 17 décembre 2026)
+Pour un compte personnel créé après le 13 novembre 2023, Google exige, **avant de demander l'accès à la production**, un test fermé avec **au moins 12 testeurs inscrits en continu pendant les 14 jours précédant la demande**. Un testeur qui se désinscrit puis se réinscrit fait repartir son compteur : les 14 jours doivent être consécutifs.
+
+1. Play Console → **Tests → Test fermé → Créer une version** : déposez l'AAB (étape 1.3) et lancez la version.
+2. **Testeurs** : créez une liste d'adresses Google (Gmail ou compte Google Workspace) de 15 à 20 personnes, pour garder de la marge si quelques-unes se désinscrivent. Équipe, clients de confiance, proches. Un testeur doit avoir un téléphone Android.
+3. Envoyez-leur le **lien d'inscription** du test fermé (Play Console → Test fermé → Testeurs → « Copier le lien »). Chacun l'ouvre avec son compte Google, clique **« Devenir testeur »**, puis installe l'application depuis Google Play. Il doit **rester inscrit 14 jours**.
+4. Demandez-leur d'ouvrir l'application de temps en temps pendant ces 14 jours (Google pose des questions sur l'activité du test au moment de la demande).
+5. Jour 14 ou plus, avec au moins 12 testeurs toujours inscrits : Play Console → **Tableau de bord → Demander l'accès à la production**, et répondez aux questions sur votre test.
+6. Si Google refuse la première demande, la console indique quoi corriger et de continuer le test ; ce n'est pas définitif.
+
+Message prêt à envoyer aux testeurs (WhatsApp ou e-mail) :
+
+> Bonjour, 3M Travel Agency lance son application Android et a besoin de 12 testeurs pendant 14 jours, c'est une obligation de Google avant la mise en ligne. Voici ce qu'il faut faire, ça prend 2 minutes : 1) ouvrez ce lien depuis votre téléphone Android, connecté avec votre compte Google : [LIEN]. 2) Touchez « Devenir testeur ». 3) Installez l'application depuis Google Play. 4) Gardez-la installée et ouvrez-la de temps en temps pendant 14 jours. Ne vous désinscrivez pas du test avant la fin, sinon le compteur repart de zéro. Merci !
+
+Suivi : tenez un tableau avec le nom, l'adresse Google, la date d'inscription et la date de fin de chaque testeur. Le premier jour où 12 testeurs auront 14 jours consécutifs est la date de la demande de production.
+
+**Alternative** : un compte Google Play **organisation** vérifié (numéro D-U-N-S) n'a pas cette obligation, mais un compte personnel ne se convertit pas : il faudrait en créer un nouveau (25 $) et passer sa vérification. Pour un lancement rapide, le test fermé est en général plus court.
 
 ### 1.4 Notifications de suivi (facultatif)
 Projet Firebase → ajouter une application Android `com.mtravelagency.app` → télécharger `google-services.json` (secret ci-dessus). Côté serveur (variables d'environnement de Manus) : `FCM_SERVICE_ACCOUNT_JSON` (compte de service du projet Firebase). Sans cela l'application fonctionne, sans alertes.
