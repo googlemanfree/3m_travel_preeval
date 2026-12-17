@@ -66,3 +66,9 @@ Mesure du 17 décembre 2026 sur 20 pages : 96 % du texte déjà traduit ; les 29
 - Page publique `/supprimer-mon-compte` (série 23) entièrement traduite, y compris l'état « Demande reçue » ; page 404 et piliers de confiance de l'accueil.
 - `server/anglaisComplet24.regression.test.ts` échoue si une de ces phrases revient en français.
 - Reste à traduire : la fiche dédiée `/procedures/luxembourg` (environ 200 phrases : sources officielles, alertes de fraude ADEM, FAQ), mesurée le même jour.
+
+### Lot 39 (2026-12-17) : fiche dédiée Luxembourg
+La fiche `/procedures/luxembourg` (marché prioritaire : procédure officielle, alertes de fraude ADEM, protocoles, tarifs, clauses, offres, FAQ) était à 62 % en français en mode anglais. Le lot 039 (`scripts/i18n/batches/039.*.json`, environ 450 entrées) la ramène à 0 %.
+- Le relevé s'est fait nœud de texte par nœud de texte (et non par bloc visible) : les libellés en gras (« Concrètement : », « Vigilance : »), les cellules de tableaux et les nombres sont des entrées séparées. Méthode : comparer les nœuds de la page en français et en anglais ; ceux qui restent identiques ne sont traduits par rien.
+- Montants en francs CFA et en euros mis à l'anglaise (`2 300 000 FCFA` → `2,300,000 FCFA`) ; dates de la page traduites par la règle `{date}` (entrée `"{date}": "{date}"`, qui fait traduire toute date isolée « 7 octobre 2026 »).
+- `server/anglaisLuxembourg29.regression.test.ts` échoue si une alerte de fraude, une règle de date ou un montant revient en français.
