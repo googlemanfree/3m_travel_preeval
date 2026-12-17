@@ -1,0 +1,251 @@
+/* ==========================================================================
+   Série 24 : page Tarifs en « carnet » et palette de l'espace administrateur
+   --------------------------------------------------------------------------
+   1. Tarifs : étiquettes de prix (.price-tag), bordereau d'exemple
+      (.carnet-bordereau) et feuille papier (.carnet-paper). Les escales de
+      paiement réutilisent .itinerary, les formules réutilisent .route-ticket.
+   2. Administration : jusqu'ici le bleu électrique, l'indigo et le violet se
+      mélangeaient (en-tête dégradé bleu roi, boutons bleu vif, cartes dégradé
+      bleu → indigo). Sous .admin-page-surface (toutes les routes /admin), la
+      palette Tailwind est redéfinie en mode clair : bleu vif → bleu nuit de la
+      marque, fonds bleu pâle → papier froid. Les couleurs de statut (vert,
+      ambre, rouge, orange) ne changent pas : elles portent une information.
+      Les cartes en verre dépoli deviennent du papier mat, sans
+      backdrop-filter (coûteux sur les téléphones d'entrée de gamme).
+
+   Fichier séparé (importé dans App.tsx) : aucune image, aucune police,
+   aucune animation ajoutée ; uniquement des couleurs, bordures et variables.
+   ========================================================================== */
+
+/* ---------- 1. Tarifs ---------------------------------------------------- */
+
+/* Étiquette de prix : œillet perforé en haut à droite, montant en caractères de carnet. */
+.price-tag {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 0.5rem 1.1rem 0.5rem 0.5rem;
+  background: #fffdf8;
+  padding: 1.35rem 1.25rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05);
+}
+
+.price-tag::before {
+  content: "";
+  position: absolute;
+  top: 0.95rem;
+  right: 0.95rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(16, 35, 63, 0.35);
+  background: var(--brand-paper, #faf8f3);
+}
+
+.price-tag__label {
+  padding-right: 1.5rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a5a12;
+}
+
+.price-tag__amount {
+  margin-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 2px dashed rgba(16, 35, 63, 0.16);
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--brand-ink, #071a36);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.price-tag__currency {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #64748b;
+}
+
+.price-tag__note {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: #334155;
+}
+
+/* Feuille papier simple (escales de paiement). */
+.carnet-paper {
+  border: 1px solid rgba(16, 35, 63, 0.12);
+  border-radius: 0.9rem;
+  background: #fffdf8;
+}
+
+/* Bordereau d'exemple : bord supérieur dentelé (perforation d'un carnet à souches), tampon « Spécimen », lignes pointillées. */
+.carnet-bordereau {
+  position: relative;
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-top: 0;
+  border-radius: 0 0 0.9rem 0.9rem;
+  background: #fffdf8;
+  box-shadow: 0 18px 36px -30px rgba(6, 26, 54, 0.45);
+}
+
+.carnet-bordereau::before {
+  content: "";
+  display: block;
+  height: 10px;
+  background:
+    radial-gradient(circle at 7px 0, var(--brand-paper, #faf8f3) 5px, transparent 5.5px) 0 0 / 14px 10px repeat-x,
+    linear-gradient(#fffdf8, #fffdf8);
+  border-top: 1px dashed rgba(16, 35, 63, 0.2);
+}
+
+.carnet-bordereau__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem 1rem;
+  border-bottom: 1px solid rgba(16, 35, 63, 0.1);
+}
+
+@media (min-width: 640px) {
+  .carnet-bordereau__head { padding: 1rem 1.5rem 1.1rem; }
+}
+
+.carnet-bordereau__ref {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a5a12;
+}
+
+/* Tampon : contour double, légère rotation, couleur encre ; il dit honnêtement que le document n'est qu'un exemple. */
+.carnet-bordereau__specimen {
+  flex-shrink: 0;
+  transform: rotate(-6deg);
+  border: 2px solid #9a3412;
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  box-shadow: inset 0 0 0 2px #fffdf8, inset 0 0 0 3px rgba(154, 52, 18, 0.45);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9a3412;
+}
+
+.carnet-bordereau thead tr { border-bottom: 1px solid rgba(16, 35, 63, 0.12); }
+.carnet-bordereau__line { border-bottom: 1px dotted rgba(16, 35, 63, 0.22); }
+
+.carnet-bordereau__total {
+  border-top: 3px double rgba(16, 35, 63, 0.45);
+  background: rgba(239, 211, 138, 0.16);
+}
+
+.carnet-bordereau__sum {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--brand-ink, #071a36);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.carnet-bordereau__foot { border-top: 1px solid rgba(16, 35, 63, 0.1); }
+
+.dark .price-tag,
+.dark .carnet-paper,
+.dark .carnet-bordereau,
+.dark .carnet-bordereau::before { background: #0d1b2e; border-color: rgba(148, 163, 184, 0.22); }
+.dark .price-tag__amount,
+.dark .carnet-bordereau__sum { color: #f1f5f9; }
+.dark .price-tag__label,
+.dark .carnet-bordereau__ref { color: #efd38a; }
+.dark .carnet-bordereau__specimen { color: #fdba74; border-color: #fdba74; box-shadow: none; }
+
+/* ---------- 2. Administration -------------------------------------------- */
+
+html:not(.dark) .admin-page-surface {
+  /* Bleu : 50-200 = papier froid et gris bleuté ; 300-400 = encre délavée ; 500-950 = bleu nuit. */
+  --color-blue-50: #f5f3ee;
+  --color-blue-100: #e9e6de;
+  --color-blue-200: #d8d3c6;
+  --color-blue-300: #a9b4c6;
+  --color-blue-400: #6d82a3;
+  --color-blue-500: #23477d;
+  --color-blue-600: #0a2b5c;
+  --color-blue-700: #0a2b5c;
+  --color-blue-800: #082450;
+  --color-blue-900: #071a36;
+  --color-blue-950: #06162e;
+
+  /* Indigo, violet, pourpre : alignés sur le bleu nuit, pour retirer les dégradés bleu → violet. */
+  --color-indigo-50: #f5f3ee;
+  --color-indigo-100: #e9e6de;
+  --color-indigo-200: #d8d3c6;
+  --color-indigo-300: #a9b4c6;
+  --color-indigo-400: #6d82a3;
+  --color-indigo-500: #23477d;
+  --color-indigo-600: #0a2b5c;
+  --color-indigo-700: #0a2b5c;
+  --color-indigo-800: #082450;
+  --color-indigo-900: #071a36;
+  --color-indigo-950: #06162e;
+
+  --color-violet-50: #f5f3ee;
+  --color-violet-100: #e9e6de;
+  --color-violet-200: #d8d3c6;
+  --color-violet-500: #23477d;
+  --color-violet-600: #0a2b5c;
+  --color-violet-700: #0a2b5c;
+
+  --color-purple-50: #f5f3ee;
+  --color-purple-100: #e9e6de;
+  --color-purple-200: #d8d3c6;
+  --color-purple-500: #23477d;
+  --color-purple-600: #0a2b5c;
+  --color-purple-700: #0a2b5c;
+
+  /* Bleu ciel : seulement les fonds et bordures pâles. */
+  --color-sky-50: #f5f3ee;
+  --color-sky-100: #e9e6de;
+  --color-sky-200: #d8d3c6;
+}
+
+/* Cartes shadcn dans l'administration : papier mat, sans flou d'arrière-plan. */
+html:not(.dark) .admin-page-surface .glass-card:not(.bg-3m-chart):not(.field-note) {
+  background: #ffffff;
+  border-color: rgba(16, 35, 63, 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05);
+}
+
+/* Chiffres des tableaux de bord : alignés (même largeur pour chaque chiffre), plus faciles à comparer d'un coup d'œil. */
+.admin-page-surface :is(.text-2xl, .text-3xl).font-bold,
+.admin-page-surface :is(.text-2xl, .text-3xl).font-black {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Bandeaux sombres de l'administration : bleu nuit plein, sans graticule ni trajet pointillé.
+   Sur un écran de travail, le tracé passait derrière les boutons et les compteurs et gênait la lecture. */
+.admin-page-surface .bg-3m-chart {
+  background-image: none;
+}
+
+.admin-page-surface .glass-admin-header.bg-3m-chart {
+  border-bottom: 1px solid rgba(239, 211, 138, 0.35);
+}

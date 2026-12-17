@@ -16,7 +16,7 @@ describe("espace équipe sur téléphone", () => {
   const css = read("client/src/index.css");
 
   it("l'en-tête du tableau de bord n'est fixe qu'à partir de la tablette et replie les outils occasionnels", () => {
-    expect(dashboard).toContain('data-testid="admin-dashboard-header" className="glass-admin-header relative z-40 bg-gradient-to-r md:sticky md:top-0 md:z-50');
+    expect(dashboard).toContain('data-testid="admin-dashboard-header" className="glass-admin-header bg-3m-chart relative z-40 md:sticky md:top-0 md:z-50');
     expect(dashboard).toContain('data-testid="admin-header-tools-toggle"');
     expect(dashboard).toContain('id="admin-header-tools"');
   });
