@@ -190,6 +190,7 @@ import MotionPreferenceBridge from "./components/MotionPreferenceBridge";
 import PwaStatusNotice from "./components/PwaStatusNotice";
 import ApiConnectionFallback from "./components/ApiConnectionFallback";
 import "./styles/carnetSerie24.css";
+import "./styles/carnetSerie25.css";
 
 const FlightFavorites = lazyWithTimeout(() => import("./pages/FlightFavorites"));
 const AdminAIEvaluationDashboard = lazyWithTimeout(() => import("./pages/AdminAIEvaluationDashboard"));

@@ -119,7 +119,7 @@ export default function SubmitReview({ embedded = false, initialFullName = "", i
           <p className="text-lg text-slate-600">
             Réservé aux clients ayant réellement échangé avec 3M TRAVEL AGENCY. Chaque avis est vérifié avant publication.
           </p>
-          <p className="mx-auto mt-4 max-w-xl rounded-xl border border-blue-100 bg-blue-50/80 px-4 py-3 text-left text-sm leading-6 text-slate-700" data-testid="review-eligibility-note">
+          <p className="field-note mx-auto mt-4 max-w-xl px-4 py-3 text-left text-sm leading-6 text-slate-700" data-testid="review-eligibility-note">
             <strong>Éligibilité :</strong> évaluation, dossier ou accompagnement initié avec l’agence.{" "}
             <strong>Vérification :</strong> contrôle manuel de cohérence + consentement de publication — jamais d’avis inventés ni de mise en ligne automatique.
           </p>
@@ -240,7 +240,7 @@ export default function SubmitReview({ embedded = false, initialFullName = "", i
                       onClick={() => setFormData({ ...formData, rating: star })}
                       aria-label={`Note : ${star} sur 5`}
                       aria-pressed={formData.rating === star}
-                      className="rounded-full transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                      className="rounded-full transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2"
                     >
                       <Star
                         className={`w-8 h-8 ${
@@ -309,7 +309,7 @@ export default function SubmitReview({ embedded = false, initialFullName = "", i
               </div>
 
               {/* Consent Checkbox */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="field-note p-4">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <Checkbox
                     checked={formData.consentToPublish}
@@ -352,10 +352,10 @@ export default function SubmitReview({ embedded = false, initialFullName = "", i
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg"
+          className="field-note mt-8 p-4"
         >
-          <h3 className="font-semibold text-blue-900 mb-2">Avis authentiques uniquement</h3>
-          <ul className="text-sm text-blue-800 space-y-1">
+          <h3 className="font-semibold text-[#10233f] mb-2">Avis authentiques uniquement</h3>
+          <ul className="text-sm text-slate-700 space-y-1">
             <li>✓ Réservé aux clients ayant réellement été accompagnés</li>
             <li>✓ Modération humaine avant toute publication</li>
             <li>✓ Consentement explicite requis — jamais d’avis inventés</li>
