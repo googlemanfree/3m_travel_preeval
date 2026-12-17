@@ -41,10 +41,10 @@ export default function Faq() {
 
       <ServiceSection title="Choisir un thème" introduction="Accédez directement à la réponse qui vous concerne.">
         <nav aria-label="Thèmes de la foire aux questions" data-testid="faq-themes">
-          <ul className="flex flex-wrap gap-3">
+          <ul className="carnet-tabs">
             {FAQ_GENERAL_GROUPS.map((group) => (
               <li key={group.id}>
-                <a href={`#${group.id}`} className="inline-flex min-h-11 items-center rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-900 shadow-sm hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
+                <a href={`#${group.id}`} className="carnet-tab">
                   {group.title}
                 </a>
               </li>
@@ -61,9 +61,9 @@ export default function Faq() {
 
       <ServiceSection title="Vous ne trouvez pas votre réponse ?" introduction="Un conseiller vous répond par écrit, avec votre référence de dossier si vous en avez une." tone="blue">
         <div className="flex flex-wrap gap-3">
-          <a href="/contact" className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-5 py-3 text-sm font-black text-white hover:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Écrire à l’agence</a>
-          <a href="/verifier-une-agence" className="inline-flex min-h-11 items-center rounded-xl border border-blue-300 bg-white px-5 py-3 text-sm font-black text-blue-900 hover:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Vérifier une agence avant de payer</a>
-          <a href="/tarifs" className="inline-flex min-h-11 items-center rounded-xl border border-blue-300 bg-white px-5 py-3 text-sm font-black text-blue-900 hover:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Comprendre les tarifs</a>
+          <a href="/contact" className="inline-flex min-h-11 items-center rounded-xl bg-[#0a2b5c] px-5 py-3 text-sm font-black text-white hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2">Écrire à l’agence</a>
+          <a href="/verifier-une-agence" className="inline-flex min-h-11 items-center rounded-xl border border-[#10233f]/25 bg-[#fffdf8] px-5 py-3 text-sm font-black text-[#10233f] hover:border-[#0a2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2">Vérifier une agence avant de payer</a>
+          <a href="/tarifs" className="inline-flex min-h-11 items-center rounded-xl border border-[#10233f]/25 bg-[#fffdf8] px-5 py-3 text-sm font-black text-[#10233f] hover:border-[#0a2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2">Comprendre les tarifs</a>
         </div>
       </ServiceSection>
     </ServicePageShell>
