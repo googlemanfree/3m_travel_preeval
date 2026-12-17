@@ -2447,3 +2447,15 @@ html.motion-disabled .glass-card:active {
 .dark [data-state="todo"] > .itinerary__stop { color: #cbd5e1; border-color: rgba(203, 213, 225, 0.45); }
 .dark .field-note { background: rgba(213, 168, 75, 0.06); border-color: rgba(226, 194, 122, 0.25); border-left-color: #d5a84b; }
 .dark .itinerary > li::before { border-color: rgba(226, 232, 240, 0.25); }
+
+/* Série 26 : thème sombre de la série 25 (inscription en carte d'embarquement) et des étiquettes de prix (Tarifs). */
+.dark .price-tag__currency { color: #94a3b8; }
+.dark .price-tag__note { color: #cbd5e1; }
+.dark fieldset.border-violet-100 { background: rgba(167, 139, 250, 0.1); border-color: rgba(196, 181, 253, 0.3); }
+.dark fieldset.border-violet-100 > legend { color: #e5eefc; }
+.dark fieldset.border-violet-100 :is(.text-slate-500, .text-slate-600) { color: #cbd5e1; }
+.dark fieldset.border-violet-100 .text-violet-800 { color: #ddd6fe; }
+.dark button[role="radio"][aria-checked="false"] { background: #0f1f36; color: #e2e8f0; border-color: rgba(148, 163, 184, 0.45); }
+.dark button[role="radio"][aria-checked="false"]:hover { background: #162a47; }
+.dark .field-note { color: #efe6cf; }
+.dark a.hover\:underline[href="/"]:not([class*="text-"]) { color: #93c5fd; }
