@@ -45,6 +45,8 @@ npm run assets
 
 ## Ce qu'il reste à faire pour publier (décisions et comptes, pas du code)
 
+Procédure pas à pas, secrets à poser et lancement de la publication : **[PUBLICATION.md](PUBLICATION.md)** (workflow `mobile-release`).
+
 | Étape | Qui | Détail |
 |---|---|---|
 | Compte **Apple Developer** | l'agence | 99 $/an, au nom de l'entreprise (numéro D-U-N-S requis) |
@@ -52,7 +54,7 @@ npm run assets
 | Signature Android | l'agence | créer un keystore, le sauvegarder hors dépôt, activer Play App Signing |
 | Fiches des magasins | l'agence | description FR/EN, captures d'écran, catégorie « Voyages », contact support |
 | Politique de confidentialité | déjà en ligne | `/politique-confidentialite` à saisir dans les deux consoles |
-| Suppression de compte | à finaliser | Apple et Google exigent un moyen de demander la suppression depuis l'application ; la carte « Mes données » du compte le propose, à rendre visible sans connexion pour Google Play |
+| Suppression de compte | en ligne | page publique `/supprimer-mon-compte` (sans connexion) et carte « Mes données » du compte |
 | Déclarations de confidentialité | l'agence | données collectées : identité, passeport, documents, coordonnées |
 
 ### Règle Apple 4.2 (point de vigilance)
