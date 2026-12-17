@@ -66,6 +66,13 @@ describe("publication mobile", () => {
     expect(forbidden).toEqual([]);
   });
 
+  it("le guide explique le test fermé des comptes personnels (12 testeurs, 14 jours consécutifs)", () => {
+    expect(guide).toContain("1.5 Compte personnel");
+    expect(guide).toContain("au moins 12 testeurs");
+    expect(guide).toContain("14 jours");
+    expect(guide).toContain("Devenir testeur");
+  });
+
   it("le guide donne la commande de création de clé, l'adresse de suppression de compte et la suite à donner", () => {
     expect(guide).toContain("keytool -genkeypair");
     expect(guide).toContain("https://www.3mtravelagency.com/supprimer-mon-compte");
