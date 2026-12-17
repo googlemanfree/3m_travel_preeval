@@ -16,6 +16,7 @@ import { procedureData, type ProcedureInfo } from "@shared/procedureData";
 import { getAllResources, type PdfResource } from "@shared/pdfResources";
 import { getDestinationDetailForProcedure, isDestinationRecentlyUpdated } from "@/lib/publicDestinationCatalog";
 import { useLocation } from "wouter";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";
 import CountUp from "@/components/CountUp";
 import { getServiceVisual } from "@/data/premiumVisuals";
@@ -150,7 +151,7 @@ function FicheCard({ proc, pdfUrl }: FicheCardProps) {
             <Button
               size="sm"
               className="text-xs bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-1"
-              onClick={() => navigate(destination ? `/destinations/${destination.procedure.id}` : "/evaluation")}
+              onClick={() => navigate(destination ? procedurePagePath(destination.procedure.id) : "/evaluation")}
             >
               <ArrowRight className="w-3 h-3" />
               {destination ? "Voir la fiche" : "Démarrer"}
