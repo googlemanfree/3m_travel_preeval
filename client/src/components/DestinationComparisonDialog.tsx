@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PUBLIC_DESTINATION_DETAILS, type PublicDestinationDetail } from "@/lib/publicDestinationCatalog";
 import { trpc } from "@/lib/trpc";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { toast } from "sonner";
 
@@ -85,7 +86,7 @@ export function DestinationComparisonDialog({ current }: DestinationComparisonDi
                   <div className="mt-3">
                     {compareCells(detail).map(([label, value]) => <DetailCell key={label} label={label} value={value} />)}
                   </div>
-                  <a href={`/destinations/${detail.procedure.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900">
+                  <a href={procedurePagePath(detail.procedure.id)} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900">
                     Voir la fiche <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </section>

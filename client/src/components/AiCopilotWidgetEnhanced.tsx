@@ -185,7 +185,7 @@ export default function AiCopilotWidgetEnhanced() {
   const handleQuickActionButton = (action: string) => {
     switch (action) {
       case "evaluation":
-        navigate("/evaluation-primaire");
+        navigate("/#evaluation-multi");
         setIsOpen(false);
         break;
       case "procedures":

@@ -1,5 +1,6 @@
 import { ArrowLeftRight, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { procedurePagePath } from "@shared/procedurePageRedirects";
 import { PUBLIC_DESTINATION_DETAILS } from "@/lib/publicDestinationCatalog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,7 +39,7 @@ export default function SavedDestinationComparisonsPanel() {
                   <p className="mt-1 text-xs text-slate-500">Enregistrée le {new Date(comparison.updatedAt).toLocaleDateString("fr-FR")}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button asChild size="sm" variant="outline"><a href={`/destinations/${primary.procedure.id}`}><ExternalLink className="mr-1.5 h-3.5 w-3.5" />Voir</a></Button>
+                  <Button asChild size="sm" variant="outline"><a href={procedurePagePath(primary.procedure.id)}><ExternalLink className="mr-1.5 h-3.5 w-3.5" />Voir</a></Button>
                   <Button size="sm" variant="outline" className="text-rose-700 hover:text-rose-800" onClick={() => removeMutation.mutate({ id: comparison.id })} disabled={removeMutation.isPending}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
               </div>

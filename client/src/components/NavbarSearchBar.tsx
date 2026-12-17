@@ -28,7 +28,7 @@ export const NavbarSearchBar: React.FC<NavbarSearchBarProps> = ({ compact = true
     { title: 'Permis de Travail', icon: '💼', path: '/travail', keywords: ['travail', 'work', 'emploi', 'job', 'permit', 'professionnel'] },
     { title: 'Résidence Permanente', icon: '🏠', path: '/procedures', keywords: ['residence', 'permanent', 'pr', 'immigration', 'habiter'] },
     { title: 'Destinations', icon: '🌍', path: '/destinations', keywords: ['destination', 'pays', 'country', 'voyage', 'travel', 'aller'] },
-    { title: 'Types de Visa', icon: '📄', path: '/visa-types', keywords: ['visa', 'type', 'categorie', 'category', 'classification'] },
+    { title: 'Types de Visa', icon: '📄', path: '/procedures', keywords: ['visa', 'type', 'categorie', 'category', 'classification'] },
     { title: 'Guide Complet', icon: '📚', path: '/guide', keywords: ['guide', 'complet', 'complete', 'information', 'help', 'aide'] },
     { title: 'Tarifs', icon: '💰', path: '/tarifs', keywords: ['tarif', 'prix', 'price', 'cost', 'fee', 'montant'] },
     { title: 'Blog', icon: '📝', path: '/blog', keywords: ['blog', 'article', 'news', 'actualite', 'information'] },

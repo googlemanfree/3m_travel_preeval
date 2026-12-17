@@ -367,7 +367,7 @@ export const applicationRouter = router({
         await Promise.all([
           db.insert(caseApplicants).values({ caseId, relationshipType: "principal", fullName: input.fullName, nationality: input.nationality ?? null }),
           db.insert(caseStatusHistory).values({ caseId, newStatus: "nouveau", changedByRole: "candidate", changedById: ctx.candidate.id, comment: "Dossier créé depuis l’espace candidat." }),
-          db.insert(clientNotifications).values({ candidateId: ctx.candidate.id, caseId, type: "case_created", title: "Votre dossier est ouvert", body: `Votre dossier ${dossierNumber} a été créé. La vérification de votre e-mail est la prochaine étape.`, actionUrl: "/suivi-client" }),
+          db.insert(clientNotifications).values({ candidateId: ctx.candidate.id, caseId, type: "case_created", title: "Votre dossier est ouvert", body: `Votre dossier ${dossierNumber} a été créé. La vérification de votre e-mail est la prochaine étape.`, actionUrl: "/mon-espace?section=dossier" }),
         ]);
       }
 

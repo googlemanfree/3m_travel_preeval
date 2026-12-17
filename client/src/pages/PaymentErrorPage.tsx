@@ -90,7 +90,7 @@ export default function PaymentErrorPage() {
           className="flex flex-col gap-3"
         >
           <Button
-            onClick={() => navigate('/mon-espace-v2')}
+            onClick={() => navigate('/mon-espace')}
             className="bg-red-600 hover:bg-red-700 text-white font-bold py-3"
           >
             Réessayer le paiement
