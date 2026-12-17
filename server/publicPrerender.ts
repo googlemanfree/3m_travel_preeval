@@ -739,7 +739,7 @@ const routeSpecificPrerender = (path: string) => {
     const featured = PUBLIC_DESTINATION_DETAILS.slice(0, 18);
     const germanyVisitor = PUBLIC_DESTINATION_DETAILS.find(({ procedure }) => procedure.id === "allemagne-visiteur");
     const featuredWithGermany = germanyVisitor && !featured.some(({ procedure }) => procedure.id === germanyVisitor.procedure.id) ? [...featured, germanyVisitor] : featured;
-    const procedures = featuredWithGermany.map(({ procedure }) => `<li><a href="${esc(procedurePagePath(procedure.id))}">${esc(procedure.name)} — ${esc(procedure.visaType)}</a></li>`).join("");
+    const procedures = featuredWithGermany.map(({ procedure }) => `<li><a href="${procedurePagePath(encodeURIComponent(procedure.id))}">${esc(procedure.name)} — ${esc(procedure.visaType)}</a></li>`).join("");
     return `<section aria-label="Catalogue des procédures"><h2>Catalogue des procédures documentées</h2><p>Les fiches de procédures restent disponibles dans l’annuaire interactif. Pour accélérer le premier affichage, voici une sélection de destinations prioritaires ; utilisez la recherche pour accéder à toute la liste.</p><p>L’évaluation gratuite s’envoie sans compte ; un compte candidat gratuit, facultatif, permet ensuite d’enregistrer le dossier, de déposer un CV et de suivre le statut.</p><ul>${procedures}</ul><p><a href="/?project=travail#evaluation-multi">Évaluation gratuite (sans compte)</a> · <a href="/procedures#catalogue">Ouvrir l’annuaire interactif complet</a> · <a href="/sources-officielles">Consulter les sources officielles</a></p></section>`;
   }
   if (path === "/evisas") {
