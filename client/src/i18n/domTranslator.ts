@@ -37,7 +37,7 @@ export const COUNTRIES_FR_EN: Record<string, string> = {
   "Corée du Sud": "South Korea", "Côte d’Ivoire": "Côte d’Ivoire", "Côte d'Ivoire": "Côte d’Ivoire", Croatie: "Croatia", Danemark: "Denmark", Djibouti: "Djibouti", Égypte: "Egypt",
   "Émirats arabes unis": "United Arab Emirates", Espagne: "Spain", Estonie: "Estonia", "États-Unis": "United States", Éthiopie: "Ethiopia", Finlande: "Finland", France: "France",
   Gabon: "Gabon", Ghana: "Ghana", Grèce: "Greece", Hongrie: "Hungary", Inde: "India", Indonésie: "Indonesia", Irlande: "Ireland", Islande: "Iceland", Israël: "Israel", Italie: "Italy",
-  Japon: "Japan", Jordanie: "Jordan", Kenya: "Kenya", Koweït: "Kuwait", Lettonie: "Latvia", Liban: "Lebanon", Liechtenstein: "Liechtenstein", Lituanie: "Lithuania", Luxembourg: "Luxembourg",
+  Japon: "Japan", Jordanie: "Jordan", Kenya: "Kenya", Koweït: "Kuwait", Lettonie: "Latvia", Liban: "Lebanon", Liechtenstein: "Liechtenstein", Lituanie: "Lithuania", Luxembourg: "Luxembourg", Madagascar: "Madagascar",
   Malaisie: "Malaysia", Malte: "Malta", Maroc: "Morocco", Maurice: "Mauritius", Mexique: "Mexico", Nigéria: "Nigeria", Norvège: "Norway", "Nouvelle-Zélande": "New Zealand", Oman: "Oman",
   Ouganda: "Uganda", "Pays-Bas": "Netherlands", Philippines: "Philippines", Pologne: "Poland", Portugal: "Portugal", Qatar: "Qatar", RDC: "DR Congo", Roumanie: "Romania",
   "Royaume-Uni": "United Kingdom", Russie: "Russia", Rwanda: "Rwanda", "Rép. Tchèque": "Czech Republic", Sénégal: "Senegal", Singapour: "Singapore", Slovaquie: "Slovakia", Slovénie: "Slovenia",
