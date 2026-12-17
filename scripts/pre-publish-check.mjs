@@ -65,7 +65,11 @@ const base = `http://localhost:${server.address().port}`;
 let chromium;
 try {
   const require = createRequire(import.meta.url);
-  try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(path.join(spawnSync("npm", ["root", "-g"], { encoding: "utf8" }).stdout.trim(), "playwright"))); }
+  try { ({ chromium } = require("playwright")); }
+  catch {
+    try { ({ chromium } = require("@playwright/test")); }
+    catch { ({ chromium } = require(path.join(spawnSync("npm", ["root", "-g"], { encoding: "utf8" }).stdout.trim(), "playwright"))); }
+  }
 } catch { check("Navigateur : Playwright disponible", false, "installez playwright pour le contrôle des pages"); }
 
 if (chromium) {

@@ -21,7 +21,10 @@ const config = JSON.parse(readFileSync(path.join(root, "scripts", "prerender-sna
 const check = process.argv.includes("--check");
 const MAX_CHARS = 14000;
 const require = createRequire(path.join(root, "package.json"));
-const { chromium } = require("playwright");
+const { chromium } = (() => {
+  try { return require("playwright"); }
+  catch { return require("@playwright/test"); }
+})();
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".png": "image/png", ".json": "application/json", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {
