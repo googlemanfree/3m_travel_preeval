@@ -56,16 +56,16 @@ export default function ForgotPassword() {
     <main className="min-h-screen flex items-center justify-center px-4 bg-3m-chart"
       >
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
         className="w-full max-w-md"
       >
-        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
-          <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
+        <div className="boarding-pass" data-testid="access-boarding-pass">
+          <div className="px-5 pt-7 pb-6 text-center sm:px-8">
             <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mx-auto mb-4 h-14 w-14 rounded-full bg-white object-contain" />
             {sent ? (
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200 }}>
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}>
                 <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-3" />
                 <h1 className="text-2xl font-bold text-gray-900">Demande envoyée</h1>
                 <p className="text-gray-500 mt-2 text-sm leading-relaxed">
@@ -75,9 +75,9 @@ export default function ForgotPassword() {
               </motion.div>
             ) : (
               <>
-                <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Mail className="w-7 h-7 text-blue-600" />
-                </div>
+                <span className="access-stamp mx-auto mb-4" aria-hidden="true">
+                  <Mail className="w-6 h-6" />
+                </span>
                 <h1 className="text-2xl font-bold text-gray-900">Réinitialiser votre mot de passe</h1>
                 <p className="text-gray-500 mt-2 text-sm">
                   Entrez votre adresse email et nous vous enverrons un lien sécurisé pour créer un nouveau mot de passe.
@@ -86,7 +86,8 @@ export default function ForgotPassword() {
             )}
           </div>
 
-          <div className="px-8 py-6">
+          <div className="boarding-pass__perforation" aria-hidden="true" />
+          <div className="px-5 py-6 sm:px-8">
             {!sent ? (
               <form onSubmit={handleSubmit} className="space-y-4" aria-busy={resetMutation.isPending}>
                 <div>
@@ -111,7 +112,7 @@ export default function ForgotPassword() {
                   type="submit"
                   disabled={resetMutation.isPending}
                   className="w-full h-12 text-base font-semibold"
-                  style={{ background: "linear-gradient(135deg, #1E3A8A, #2563EB)" }}
+                  style={{ background: "#0a2b5c" }}
                 >
                   {resetMutation.isPending ? (
                     <span className="flex items-center justify-center gap-2" role="status" aria-live="polite">
@@ -141,8 +142,8 @@ export default function ForgotPassword() {
               </div>
             )}
 
-            <div className="mt-6 pt-4 border-t border-gray-100 text-center">
-              <Link href="/login" className="flex items-center gap-1 text-gray-400 hover:text-gray-600 text-sm justify-center transition-colors">
+            <div className="mt-6 pt-4 border-t border-dashed border-[#10233f]/20 text-center">
+              <Link href="/login" className="carnet-link flex items-center gap-1 text-sm justify-center">
                 <ArrowLeft className="w-4 h-4" />
                 Retour à la connexion
               </Link>
@@ -150,7 +151,7 @@ export default function ForgotPassword() {
           </div>
         </div>
 
-        <p className="text-center text-blue-200 text-xs mt-4">
+        <p className="text-center text-white/75 text-xs mt-4">
           🔒 Le lien de réinitialisation expire après 1 heure.
         </p>
       </motion.div>

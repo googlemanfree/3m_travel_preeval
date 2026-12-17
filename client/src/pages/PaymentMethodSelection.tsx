@@ -1,349 +1,175 @@
-import { motion } from 'framer-motion';
-import { CreditCard, Building2, CheckCircle, Clock, AlertCircle, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
+import { ArrowRight, Building2, CreditCard, LoaderCircle, MessageCircle, ReceiptText } from 'lucide-react';
 import { useLocation } from 'wouter';
-import { useAuth } from '@/_core/hooks/useAuth';
+import AuthGuard from '@/components/AuthGuard';
+import { useCandidateAuth } from '@/hooks/useCandidateAuth';
 import { openingFeeLabelFromSearch } from '@shared/openingFee';
-import { Button } from '@/components/ui/button';
 import { COMPANY_CONTACTS } from '@/lib/companyContacts';
+import '@/styles/carnetSerie27.css';
 
-export default function PaymentMethodSelection() {
-  const amountLabel = openingFeeLabelFromSearch(window.location.search);
-  const [, navigate] = useLocation();
-  const { user, isAuthenticated } = useAuth();
-  const [selectedMethod, setSelectedMethod] = useState<'online' | 'agency' | null>(null);
-  const [loading, setLoading] = useState(false);
+type Method = 'online' | 'agency';
 
-  // Rediriger si non authentifié
-  if (!isAuthenticated) {
-    return (
-      <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center max-w-md"
-        >
-          <AlertCircle className="w-16 h-16 text-orange-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Authentification requise</h2>
-          <p className="text-gray-600 mb-6">
-            Vous devez être connecté pour continuer le processus de paiement.
-          </p>
-          <Button
-            onClick={() => navigate('/login')}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            Se connecter
-          </Button>
-        </motion.div>
-      </main>
-    );
+/** Paramètres transmis à l'écran suivant : dossier et montant restent attachés au choix. */
+export function paymentChoiceTarget(method: Method, search: string): string {
+  const params = new URLSearchParams(search);
+  const dossier = params.get('dossier');
+  const montant = params.get('montant');
+  if (method === 'online') {
+    return dossier ? `/payment/${encodeURIComponent(dossier)}?payment=online` : '/paiement?payment=online';
   }
+  const next = new URLSearchParams();
+  if (dossier) next.set('dossier', dossier);
+  if (montant) next.set('montant', montant);
+  const query = next.toString();
+  return `/payment/agency-confirmation${query ? `?${query}` : ''}`;
+}
 
-  const handlePaymentMethodSelection = async (method: 'online' | 'agency') => {
-    if (loading) return;
-    setSelectedMethod(method);
-    setLoading(true);
+const OPTIONS: Array<{
+  method: Method;
+  code: string;
+  title: string;
+  subtitle: string;
+  icon: typeof CreditCard;
+  means: string;
+  steps: string[];
+  cta: string;
+}> = [
+  {
+    method: 'online',
+    code: 'WEB',
+    title: 'Payer en ligne',
+    subtitle: 'Carte bancaire ou Mobile Money',
+    icon: CreditCard,
+    means: 'Carte bancaire, MTN Mobile Money, Orange Money (passerelle CinetPay)',
+    steps: [
+      'Vous réglez sur la page sécurisée de la passerelle.',
+      'Le dossier est activé dès que la passerelle confirme le paiement (pas avant).',
+      'Le reçu apparaît dans Mon espace.',
+    ],
+    cta: 'Continuer vers le paiement en ligne',
+  },
+  {
+    method: 'agency',
+    code: 'AGC',
+    title: 'Payer en agence',
+    subtitle: 'À Yaoundé, en espèces ou par virement',
+    icon: Building2,
+    means: 'Espèces au bureau de Yaoundé ou virement sur le compte confirmé par l’agence',
+    steps: [
+      'Vous versez le montant au bureau, avec votre numéro de dossier.',
+      'L’agence vous remet un reçu signé.',
+      'L’équipe enregistre le paiement ; Mon espace se met alors à jour.',
+    ],
+    cta: 'Voir comment payer en agence',
+  },
+];
 
-    // Paiement en ligne : la page de paiement du dossier ; sinon, la page des moyens de paiement (virement, dépôt, agence).
-    const dossier = new URLSearchParams(window.location.search).get('dossier');
-    if (method === 'online' && dossier) {
-      navigate(`/payment/${encodeURIComponent(dossier)}?payment=online`);
-    } else {
-      navigate(dossier ? `/paiement?ref=${encodeURIComponent(dossier)}&payment=online` : '/paiement?payment=online');
-    }
-  };
+function PaymentMethodContent() {
+  const search = typeof window !== 'undefined' ? window.location.search : '';
+  const amountLabel = openingFeeLabelFromSearch(search);
+  const dossier = new URLSearchParams(search).get('dossier');
+  const [, navigate] = useLocation();
+  const { candidate } = useCandidateAuth();
+  const [pending, setPending] = useState<Method | null>(null);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6 },
-    },
+  const choose = (method: Method) => {
+    if (pending) return;
+    setPending(method);
+    navigate(paymentChoiceTarget(method, search));
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white py-12 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* En-tête */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-12"
-        >
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Choisissez votre méthode de paiement
-          </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Sélectionnez comment vous souhaitez payer les frais d'ouverture ({amountLabel})
+    <main className="min-h-screen bg-[var(--brand-paper,#faf8f3)] px-4 py-12 sm:py-16" data-testid="payment-method-selection">
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-10 max-w-2xl">
+          <p className="section-kicker"><span data-kicker-no>01</span>Frais d’ouverture</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Choisissez comment régler</h1>
+          <p className="mt-3 text-base leading-7 text-slate-700">
+            Deux canaux officiels seulement. Quel que soit votre choix, le paiement n’est pris en compte qu’une fois confirmé,
+            et un reçu vous est remis.
           </p>
-        </motion.div>
+        </header>
 
-        {/* Informations utilisateur */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white rounded-xl shadow-md p-6 mb-12 border-l-4 border-blue-600"
-        >
-          <p className="text-gray-700">
-            <span className="font-semibold">Candidat :</span> {user?.name}
-          </p>
-          <p className="text-gray-600 text-sm">
-            <span className="font-semibold">Email :</span> {user?.email}
-          </p>
-        </motion.div>
+        <dl className="pay-sheet mb-10 px-5 py-2 sm:px-6" data-testid="payment-method-summary">
+          {candidate?.fullName && <div className="pay-line"><dt>Candidat</dt><dd>{candidate.fullName}</dd></div>}
+          {candidate?.email && <div className="pay-line"><dt>E-mail</dt><dd>{candidate.email}</dd></div>}
+          {dossier && <div className="pay-line"><dt>Dossier</dt><dd className="font-mono">{dossier}</dd></div>}
+          <div className="pay-line"><dt>Montant</dt><dd>{amountLabel}</dd></div>
+        </dl>
 
-        {/* Options de paiement */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12"
-        >
-          {/* Paiement en ligne */}
-          <motion.div
-            variants={itemVariants}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => !loading && handlePaymentMethodSelection('online')}
-            className={`rounded-2xl p-8 cursor-pointer transition-all border-2 ${
-              selectedMethod === 'online'
-                ? 'border-blue-600 bg-blue-50 shadow-xl'
-                : 'border-gray-200 bg-white shadow-lg hover:shadow-xl hover:border-blue-400'
-            }`}
-          >
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                  <CreditCard className="w-8 h-8 text-white" />
+        <div className="grid gap-6 md:grid-cols-2">
+          {OPTIONS.map((option, index) => {
+            const Icon = option.icon;
+            const busy = pending === option.method;
+            return (
+              <article key={option.method} className={`route-ticket pay-choice ${option.method === 'agency' ? 'pay-choice--agency' : ''}`} data-testid={`payment-choice-${option.method}`}>
+                <div className="route-ticket__stub">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Option {String(index + 1).padStart(2, '0')}</p>
+                    <h2 className="mt-1 flex items-center gap-2 text-xl font-extrabold leading-tight text-white">
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />{option.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-white/80">{option.subtitle}</p>
+                  </div>
+                  <span className="route-ticket__code text-white/90" aria-hidden="true">{option.code}</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-900">Paiement en Ligne</h3>
-                  <p className="text-sm text-gray-500">Immédiat et sécurisé</p>
+                <div className="flex flex-1 flex-col px-6 pb-5 pt-5">
+                  <ol className="itinerary text-sm leading-6 text-slate-700">
+                    {option.steps.map((step, stepIndex) => (
+                      <li key={step} data-state="todo">
+                        <span className="itinerary__stop" aria-hidden="true">{stepIndex + 1}</span>
+                        <p className="pt-1">{step}</p>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-5 text-xs leading-5 text-slate-600"><strong className="text-slate-800">Moyens acceptés :</strong> {option.means}</p>
                 </div>
-              </div>
-              {selectedMethod === 'online' && (
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  className="w-6 h-6 rounded-full bg-green-600 flex items-center justify-center"
-                >
-                  <CheckCircle className="w-6 h-6 text-white" />
-                </motion.div>
-              )}
-            </div>
+                <div className="route-ticket__perforation" aria-hidden="true" />
+                <div className="p-4">
+                  <button
+                    type="button"
+                    onClick={() => choose(option.method)}
+                    disabled={pending !== null}
+                    aria-busy={busy}
+                    className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 disabled:opacity-70 ${option.method === 'online' ? 'bg-[#0a2b5c] hover:bg-[#071a36]' : 'bg-[#14532d] hover:bg-[#0f3d21]'}`}
+                    data-testid={`payment-choice-${option.method}-button`}
+                  >
+                    {busy ? (
+                      <span className="flex items-center gap-2" role="status" aria-live="polite">
+                        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{option.method === 'online' ? 'Préparation du paiement sécurisé…' : 'Ouverture…'}
+                      </span>
+                    ) : (
+                      <>{option.cta}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>
+                    )}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
 
-            <div className="space-y-4 mb-8">
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-xs font-bold text-blue-600">✓</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">Paiement instantané</p>
-                  <p className="text-sm text-gray-600">Votre dossier est immédiatement activé</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-xs font-bold text-blue-600">✓</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">Sécurisé</p>
-                  <p className="text-sm text-gray-600">Paiement sécurisé via CinetPay</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-xs font-bold text-blue-600">✓</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">Reçu automatique</p>
-                  <p className="text-sm text-gray-600">Facture envoyée par email</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-blue-50 rounded-lg p-4 mb-6">
-              <p className="text-sm text-gray-700">
-                <span className="font-semibold">Montant :</span> {amountLabel}
-              </p>
-              <p className="text-xs text-gray-600 mt-2">
-                Cartes bancaires, Mobile Money (MTN, Orange)
-              </p>
-            </div>
-
-            <Button
-              disabled={loading}
-              aria-busy={loading && selectedMethod === 'online'}
-              onClick={(event) => { event.stopPropagation(); void handlePaymentMethodSelection('online'); }}
-              className={`w-full py-3 font-semibold rounded-lg transition-all ${
-                selectedMethod === 'online'
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-900'
-              }`}
-            >
-              {loading && selectedMethod === 'online' ? (
-                <span className="flex items-center justify-center gap-2" role="status" aria-live="polite">
-                  <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  Préparation du paiement sécurisé…
-                </span>
-              ) : (
-                'Payer en Ligne'
-              )}
-            </Button>
-          </motion.div>
-
-          {/* Paiement en agence */}
-          <motion.div
-            variants={itemVariants}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => !loading && handlePaymentMethodSelection('agency')}
-            className={`rounded-2xl p-8 cursor-pointer transition-all border-2 ${
-              selectedMethod === 'agency'
-                ? 'border-green-600 bg-green-50 shadow-xl'
-                : 'border-gray-200 bg-white shadow-lg hover:shadow-xl hover:border-green-400'
-            }`}
-          >
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center">
-                  <Building2 className="w-8 h-8 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-900">Paiement en Agence</h3>
-                  <p className="text-sm text-gray-500">Avec validation admin</p>
-                </div>
-              </div>
-              {selectedMethod === 'agency' && (
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  className="w-6 h-6 rounded-full bg-green-600 flex items-center justify-center"
-                >
-                  <CheckCircle className="w-6 h-6 text-white" />
-                </motion.div>
-              )}
-            </div>
-
-            <div className="space-y-4 mb-8">
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-xs font-bold text-green-600">✓</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">Paiement en personne</p>
-                  <p className="text-sm text-gray-600">Versez directement à l'agence 3M TRAVEL AGENCY</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-1">
-                  <Clock className="w-4 h-4 text-green-600" />
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">Validation admin</p>
-                  <p className="text-sm text-gray-600">L'admin confirme la réception du paiement</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-1">
-                  <span className="text-xs font-bold text-green-600">✓</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-gray-900">Décharge officielle</p>
-                  <p className="text-sm text-gray-600">Reçu signé et archivé</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-green-50 rounded-lg p-4 mb-6">
-              <p className="text-sm text-gray-700">
-                <span className="font-semibold">Montant :</span> {amountLabel}
-              </p>
-              <p className="text-xs text-gray-600 mt-2">
-                Versement en espèces ou par virement bancaire
-              </p>
-            </div>
-
-            <Button
-              disabled={loading}
-              aria-busy={loading && selectedMethod === 'agency'}
-              onClick={(event) => { event.stopPropagation(); void handlePaymentMethodSelection('agency'); }}
-              className={`w-full py-3 font-semibold rounded-lg transition-all ${
-                selectedMethod === 'agency'
-                  ? 'bg-green-700 hover:bg-green-800 text-white'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-900'
-              }`}
-            >
-              {loading && selectedMethod === 'agency' ? (
-                <span className="flex items-center justify-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Traitement...
-                </span>
-              ) : (
-                'Payer en Agence'
-              )}
-            </Button>
-          </motion.div>
-        </motion.div>
-
-        {/* Informations supplémentaires */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="bg-blue-50 rounded-xl p-8 border-l-4 border-blue-600"
-        >
-          <h3 className="text-lg font-bold text-gray-900 mb-4">Besoin d'aide ?</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <p className="font-semibold text-gray-900 mb-2">Paiement en ligne</p>
-              <p className="text-sm text-gray-600 mb-3">
-                Contactez-nous si vous avez des questions sur le paiement en ligne.
-              </p>
-              <a
-                href="https://wa.me/237698104832"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 hover:text-blue-700 font-semibold text-sm"
-              >
-                Discuter sur WhatsApp →
+        <aside className="field-note mt-10 p-5 sm:p-6" data-testid="payment-method-help">
+          <h2 className="flex items-center gap-2 text-base font-black text-slate-950"><ReceiptText className="h-5 w-5" aria-hidden="true" />Avant de payer</h2>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-700">
+            <li>Ne versez jamais d’argent à un particulier ou sur un numéro reçu d’un tiers : seuls ces deux canaux sont officiels.</li>
+            <li>Bureau de Yaoundé : {COMPANY_CONTACTS.yaounde.address}.</li>
+            <li>
+              Une question sur le montant ou le mode de paiement ?{' '}
+              <a href={COMPANY_CONTACTS.yaounde.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-[#0a2b5c] underline underline-offset-2">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />WhatsApp Yaoundé
               </a>
-            </div>
-            <div>
-              <p className="font-semibold text-gray-900 mb-2">Paiement en agence</p>
-              <p className="text-sm text-gray-600 mb-3">
-                Adresse : {COMPANY_CONTACTS.yaounde.address}
-              </p>
-              <a
-                href="https://wa.me/237698104832"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 hover:text-blue-700 font-semibold text-sm"
-              >
-                Contacter l'agence →
-              </a>
-            </div>
-          </div>
-        </motion.div>
+            </li>
+          </ul>
+        </aside>
       </div>
     </main>
+  );
+}
+
+export default function PaymentMethodSelection() {
+  return (
+    <AuthGuard message="Connectez-vous pour choisir le mode de paiement de votre dossier.">
+      <PaymentMethodContent />
+    </AuthGuard>
   );
 }

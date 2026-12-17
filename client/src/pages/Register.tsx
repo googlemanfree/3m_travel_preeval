@@ -328,34 +328,25 @@ export default function Register() {
   return (
     <main className="min-h-screen flex bg-3m-chart">
       {/* Panneau gauche — Branding */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-center items-center p-12 text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-white blur-3xl" />
-          <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-[#7cb9e8] blur-3xl" />
-        </div>
-        <div className="relative z-10 text-center max-w-md">
-          <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mx-auto mb-6 h-24 w-24 rounded-full bg-white shadow-2xl object-contain" />
-          <h1 className="text-4xl font-black mb-4">Votre Espace Candidat</h1>
-          <p className="text-blue-200 text-lg mb-8">Créez votre compte et suivez l'avancement de votre dossier d'immigration en temps réel.</p>
-          <div className="space-y-4 text-left">
+      <div className="hidden lg:flex lg:w-1/2 flex-col items-center p-12 pt-16 text-white relative">
+        <div className="relative z-10 max-w-md lg:sticky lg:top-28">
+          <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mb-6 h-20 w-20 rounded-full bg-white object-contain" />
+          <p className="section-kicker !text-[#e2c27a]">Espace candidat · carnet de route</p>
+          <p className="carnet-title mt-2 mb-4 text-4xl font-semibold leading-tight text-white">Votre Espace Candidat</p>
+          <p className="text-white/80 text-lg mb-8">Créez votre compte et suivez l'avancement de votre dossier d'immigration en temps réel.</p>
+          <ol className="itinerary register-itinerary text-left" aria-label="Ce que vous trouverez dans votre espace">
             {[
-              { icon: CheckCircle, text: "Suivi en temps réel de votre dossier" },
-              { icon: CheckCircle, text: "Upload sécurisé de vos documents" },
-              { icon: CheckCircle, text: "Messagerie directe avec votre conseiller" },
-              { icon: CheckCircle, text: "Notifications à chaque étape clé" },
-            ].map((item, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 + i * 0.1 }}
-                className="flex items-center gap-3"
-              >
-                <item.icon className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span className="text-blue-100">{item.text}</span>
-              </motion.div>
+              { text: "Suivi en temps réel de votre dossier" },
+              { text: "Upload sécurisé de vos documents" },
+              { text: "Messagerie directe avec votre conseiller" },
+              { text: "Notifications à chaque étape clé" },
+            ].map((item, index) => (
+              <li key={item.text}>
+                <span className="itinerary__stop" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span className="block pt-1 text-white/90">{item.text}</span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </div>
 
@@ -365,19 +356,25 @@ export default function Register() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-          className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-5 sm:p-8"
+          className="boarding-pass max-w-md"
+          data-testid="register-boarding-pass"
         >
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="w-14 h-14 bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <UserPlus className="w-7 h-7 text-white" />
+          {/* Talon de la carte d'embarquement : seul titre h1 visible sur téléphone */}
+          <header className="boarding-pass__stub">
+            <div className="boarding-pass__brand">
+              <img src={LOGO_URL} alt="" className="boarding-pass__logo lg:hidden" />
+              <UserPlus className="hidden h-7 w-7 text-[#e2c27a] lg:block" aria-hidden="true" />
+              <span className="boarding-pass__code" aria-hidden="true">CAN · NEW</span>
             </div>
-            <h2 className="text-2xl font-black text-gray-900">Inscription</h2>
-            <p className="text-gray-500 text-sm mt-1">Rejoignez l'espace candidat 3M TRAVEL AGENCY</p>
-          </div>
+            <p className="boarding-pass__kicker">Espace candidat</p>
+            <h1 className="boarding-pass__title">Inscription</h1>
+            <p className="boarding-pass__lead">Rejoignez l'espace candidat 3M TRAVEL AGENCY</p>
+          </header>
+          <div className="boarding-pass__perforation" aria-hidden="true" />
+          <div className="boarding-pass__body">
 
           {draftRestored && (
-            <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900" role="status" data-testid="register-draft-restored">
+            <p className="field-note mb-4 p-3 text-xs text-[#10233f]" role="status" data-testid="register-draft-restored">
               Nous avons retrouvé vos informations saisies précédemment. Ressaisissez seulement votre mot de passe, votre CV et votre portrait.
             </p>
           )}
@@ -463,7 +460,7 @@ export default function Register() {
                       <div>
                         <p className="font-semibold">Création bloquée : un compte ou dossier proche existe déjà.</p>
                         <p className="mt-1">{duplicateConflict}</p>
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><Link href="/login" className="inline-flex font-semibold text-blue-700 underline">Accéder à la connexion</Link><Link href="/forgot-password" className="inline-flex font-semibold text-blue-700 underline">Mot de passe oublié ?</Link></div>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><Link href="/login" className="carnet-link inline-flex">Accéder à la connexion</Link><Link href="/forgot-password" className="carnet-link inline-flex">Mot de passe oublié ?</Link></div>
                       </div>
                     </div>
                   </motion.div>
@@ -715,7 +712,7 @@ export default function Register() {
             </fieldset>
 
             {/* Portrait humain obligatoire */}
-            <fieldset className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
+            <fieldset className="field-note p-4">
               <legend className="px-1 text-sm font-bold text-slate-800">Évaluation déjà effectuée ?</legend>
               <p className="mt-1 text-xs leading-5 text-slate-600">Avez-vous déjà reçu une évaluation de 3M TRAVEL AGENCY par e-mail ou directement en agence ?</p>
               <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Évaluation déjà effectuée">
@@ -732,14 +729,14 @@ export default function Register() {
                       aria-checked={selected}
                       onClick={() => setForm((current) => ({ ...current, evaluationAlreadyCompleted: value }))}
                       disabled={registerMutation.isPending || isUploadingPortrait || showSuccessAnimation}
-                      className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${selected ? "border-blue-700 bg-blue-700 text-white" : "border-blue-200 bg-white text-blue-800 hover:bg-blue-100"}`}
+                      className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2 ${selected ? "border-[#0a2b5c] bg-[#0a2b5c] text-white" : "border-[#10233f]/20 bg-white text-[#10233f] hover:bg-[#f6f2e8]"}`}
                     >
                       {label}
                     </button>
                   );
                 })}
               </div>
-              {form.evaluationAlreadyCompleted === "yes" ? <p className="mt-3 text-xs font-medium text-amber-800">Votre évaluation sera déclarée dans votre espace, puis vérifiée manuellement par notre équipe avant toute mise à jour officielle du dossier.</p> : <p className="mt-3 text-xs font-medium text-blue-900">Après l’activation de votre compte, l’évaluation guidée correspondant à votre projet s’ouvrira directement.</p>}
+              {form.evaluationAlreadyCompleted === "yes" ? <p className="mt-3 text-xs font-medium text-amber-800">Votre évaluation sera déclarée dans votre espace, puis vérifiée manuellement par notre équipe avant toute mise à jour officielle du dossier.</p> : <p className="mt-3 text-xs font-medium text-[#10233f]">Après l’activation de votre compte, l’évaluation guidée correspondant à votre projet s’ouvrira directement.</p>}
             </fieldset>
 
             {/* Portrait humain obligatoire */}
@@ -747,7 +744,7 @@ export default function Register() {
               disabled={registerMutation.isPending || isUploadingPortrait || showSuccessAnimation}
               onVerified={setPortrait}
             />
-            <label className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-sm text-slate-700" data-testid="portrait-consent">
+            <label className="field-note flex items-start gap-3 p-3 text-sm text-slate-700" data-testid="portrait-consent">
               <input
                 type="checkbox"
                 className="mt-1"
@@ -759,7 +756,7 @@ export default function Register() {
               <span id="portrait-consent-help">
                 J’accepte que mon portrait soit collecté pour vérifier mon identité, sécuriser mon espace candidat et, uniquement avec mon accord ultérieur, préparer un profil anonymisé destiné à des organisations vérifiées.
                 Conservation : pendant le traitement du dossier, puis jusqu’à 5 ans après clôture (voir la{" "}
-                <Link href="/politique-confidentialite" className="font-semibold text-blue-700 underline underline-offset-2">
+                <Link href="/politique-confidentialite" className="carnet-link">
                   politique de confidentialité
                 </Link>
                 ). Le portrait n’est pas publié ni partagé automatiquement.
@@ -867,7 +864,7 @@ export default function Register() {
                   </motion.div>
                   <motion.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="mt-5 text-xl font-bold text-slate-900">Compte créé avec succès</motion.h2>
                   <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.28 }} className="mt-2 text-sm leading-6 text-slate-600">Votre espace personnel est prêt. Confirmez votre adresse e-mail pour y accéder en toute sécurité.</motion.p>
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.38 }} className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold text-blue-700">
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.38 }} className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold text-[#0a2b5c]">
                     <Loader className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Redirection vers la confirmation e-mail…
                   </motion.div>
                 </motion.div>
@@ -878,13 +875,14 @@ export default function Register() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
               Déjà un compte ?{" "}
-              <Link href="/login" className="text-[#2563EB] font-semibold hover:underline">
+              <Link href="/login" className="carnet-link">
                 Se connecter
               </Link>
             </p>
             <p className="text-xs text-gray-600 mt-3">
               <Link href="/" className="hover:underline">← Retour à l'accueil</Link>
             </p>
+          </div>
           </div>
         </motion.div>
       </div>

@@ -18,7 +18,8 @@ describe("accessibilité et mobilité des parcours candidats", () => {
     const login = source("client/src/pages/Login.tsx");
     expect(login).toContain('aria-label={showPassword ? t("Masquer le mot de passe", "Hide password") : t("Afficher le mot de passe", "Show password")}');
     expect(login).toContain('className="touch-target absolute right-1');
-    expect(login).toContain('flex flex-col items-start justify-between gap-3 sm:flex-row');
+    // Série 25 : « Se souvenir de moi » et « Mot de passe oublié » passent à la ligne sur petit écran au lieu de déborder.
+    expect(login).toContain('flex flex-wrap items-center justify-between gap-3');
   });
 
   it("garde une navigation d’espace client accessible au clavier et tactile", () => {

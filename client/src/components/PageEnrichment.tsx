@@ -59,14 +59,15 @@ export function CommitmentsSection({ title = "Nos engagements", introduction, it
 export function FaqSection({ title = "Questions fréquentes", introduction, items, tone = "white", testId = "page-faq" }: { title?: string; introduction?: string; items: FaqItem[]; tone?: Tone; testId?: string }) {
   return (
     <ServiceSection title={title} introduction={introduction} tone={tone}>
-      <div className="mx-auto max-w-3xl divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white" data-testid={testId}>
+      {/* Questions numérotées façon carnet (01, 02…), « + » dans un rond bleu nuit, réponse sous un filet pointillé. */}
+      <div className="carnet-faq mx-auto max-w-3xl" data-testid={testId}>
         {items.map((item) => (
-          <details key={item.question} className="group px-5 py-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-black text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          <details key={item.question}>
+            <summary className="text-left text-base">
               <span>{item.question}</span>
-              <span className="text-xl font-black text-blue-700 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+              <span className="carnet-faq__sign" aria-hidden="true">+</span>
             </summary>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{item.answer}</p>
+            <p className="carnet-faq__answer">{item.answer}</p>
           </details>
         ))}
       </div>

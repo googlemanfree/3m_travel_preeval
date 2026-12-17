@@ -195,7 +195,7 @@ describe("focus clavier visible (axe : « focus-visible », WCAG 2.4.7)", () => 
 
   it("les étoiles de notation (SubmitReview) ont un ring de focus visible au clavier", () => {
     const source = read("client/src/pages/SubmitReview.tsx");
-    expect(source).toMatch(/focus-visible:ring-2 focus-visible:ring-blue-500/);
+    expect(source).toMatch(/focus-visible:ring-2 focus-visible:ring-(?:blue-500|\[#0a2b5c\])/);
   });
 });
 

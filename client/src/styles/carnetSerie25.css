@@ -1,0 +1,359 @@
+/* ==========================================================================
+   Série 25 : accès à l'espace candidat, questions fréquentes, avis
+   --------------------------------------------------------------------------
+   1. Connexion, inscription, mot de passe oublié, réinitialisation : la carte
+      blanche à en-tête bleu devient une « carte d'embarquement » (talon bleu
+      nuit, perforation avec encoches, corps papier). Choix du profil en trois
+      codes (CAN, AGC, EMP) au lieu d'une liste de liens bleu vif.
+   2. Questions fréquentes (FaqSection, utilisée par 25 pages) : questions
+      numérotées 01, 02… en chiffres de carnet, signe « + » dans un rond bleu
+      nuit, réponse sous un filet pointillé. Thèmes de la FAQ en onglets de
+      carnet.
+   3. Avis : notes en barres dorées sur filet, fiches papier.
+
+   Fichier séparé (importé dans App.tsx) : aucune image, aucune police,
+   aucune animation ajoutée (le « + » tourne déjà en 150 ms, sans boucle).
+   ========================================================================== */
+
+/* ---------- 1. Carte d'embarquement (pages d'accès) ---------------------- */
+
+.boarding-pass {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #fffdf8;
+  box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* Talon : bleu nuit à plat, titre en caractères de carnet aligné à gauche. */
+.boarding-pass__stub {
+  position: relative;
+  background: #0a2b5c;
+  color: #fff;
+  padding: 1.5rem 1.5rem 1.35rem;
+}
+
+@media (min-width: 640px) {
+  .boarding-pass__stub { padding: 1.75rem 2rem 1.5rem; }
+}
+
+.boarding-pass__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.boarding-pass__logo {
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #fff;
+  object-fit: contain;
+}
+
+/* Code du guichet (ex. « CAN · ESP ») en haut à droite, comme un code de vol. */
+.boarding-pass__code {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #e2c27a;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.boarding-pass__kicker {
+  margin-top: 1.1rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e2c27a;
+}
+
+.boarding-pass__title {
+  margin-top: 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.boarding-pass__lead {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Perforation entre le talon et le corps : pointillés + deux encoches. */
+.boarding-pass__perforation {
+  position: relative;
+  height: 0;
+  border-top: 2px dashed rgba(16, 35, 63, 0.22);
+  margin: 0 1.1rem;
+}
+
+.boarding-pass__perforation::before,
+.boarding-pass__perforation::after {
+  content: "";
+  position: absolute;
+  top: -0.7rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 9999px;
+  background: var(--boarding-pass-notch, #071a36);
+}
+
+.boarding-pass__perforation::before { left: -1.75rem; }
+.boarding-pass__perforation::after { right: -1.75rem; }
+
+.boarding-pass__body {
+  padding: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .boarding-pass__body { padding: 1.5rem 2rem 2rem; }
+}
+
+/* Choix du profil : trois cases à code, la case active est tamponnée. */
+.profile-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.profile-switch__item {
+  display: flex;
+  min-height: 3.5rem;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid rgba(16, 35, 63, 0.16);
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0.45rem 0.6rem;
+  color: #10233f;
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+a.profile-switch__item:hover { border-color: #0a2b5c; background: #f6f2e8; }
+a.profile-switch__item:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+
+.profile-switch__item[aria-current="page"] {
+  border-color: #0a2b5c;
+  background: #0a2b5c;
+  color: #fff;
+}
+
+.profile-switch__code {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.profile-switch__label {
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.profile-switch__item:not([aria-current="page"]) .profile-switch__label { color: #475569; }
+.profile-switch__item[aria-current="page"] .profile-switch__code { color: #e2c27a; }
+
+/* Liens de carnet : encre bleu nuit soulignée. */
+.carnet-link {
+  font-weight: 700;
+  color: #0a2b5c;
+  text-decoration: underline;
+  text-decoration-color: rgba(10, 43, 92, 0.35);
+  text-underline-offset: 3px;
+}
+
+.carnet-link:hover { text-decoration-color: currentColor; }
+.carnet-link:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; border-radius: 2px; }
+
+/* Séparateur « OU » en filet pointillé. */
+.carnet-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #8a5a12;
+}
+
+.carnet-or::before,
+.carnet-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed rgba(16, 35, 63, 0.25);
+}
+
+/* Pastille d'icône des pages d'accès (inscription, mot de passe oublié) : tampon rond. */
+.access-stamp {
+  display: inline-flex;
+  height: 3.25rem;
+  width: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed rgba(184, 137, 44, 0.75);
+  border-radius: 9999px;
+  background: #fbf6ea;
+  color: #0a2b5c;
+}
+
+/* ---------- 2. Questions fréquentes ------------------------------------- */
+
+.carnet-faq {
+  counter-reset: carnet-faq;
+  border-top: 1px solid rgba(16, 35, 63, 0.14);
+}
+
+.carnet-faq > details {
+  counter-increment: carnet-faq;
+  border-bottom: 1px solid rgba(16, 35, 63, 0.14);
+}
+
+.carnet-faq summary {
+  display: grid;
+  min-height: 2.75rem;
+  grid-template-columns: 2.25rem 1fr 1.75rem;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.95rem 0;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--brand-ink, #10233f);
+}
+
+.carnet-faq summary::-webkit-details-marker { display: none; }
+
+.carnet-faq summary::before {
+  content: counter(carnet-faq, decimal-leading-zero);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #b8892c;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.carnet-faq summary:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; border-radius: 4px; }
+
+.carnet-faq__sign {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(10, 43, 92, 0.3);
+  border-radius: 9999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #0a2b5c;
+  transition: transform 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.carnet-faq details[open] .carnet-faq__sign {
+  transform: rotate(45deg);
+  background: #0a2b5c;
+  color: #fff;
+}
+
+.carnet-faq__answer {
+  margin: 0 0 1rem 3rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed rgba(16, 35, 63, 0.18);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+/* Thèmes de la FAQ : onglets de carnet (bord gauche doré), pas de pilule bleue. */
+.carnet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.carnet-tab {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border: 1px solid rgba(16, 35, 63, 0.16);
+  border-left: 3px solid #b8892c;
+  border-radius: 0 0.6rem 0.6rem 0;
+  background: #fffdf8;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #10233f;
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.carnet-tab:hover { border-color: #0a2b5c; border-left-color: #b8892c; background: #f6f2e8; }
+.carnet-tab:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+
+/* ---------- 3. Avis ------------------------------------------------------ */
+
+.rating-rule {
+  height: 0.5rem;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, rgba(16, 35, 63, 0.1) 0 6px, transparent 6px 9px);
+}
+
+.rating-rule > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #b8892c;
+}
+
+/* ---------- Mode sombre -------------------------------------------------- */
+
+.dark .boarding-pass { background: #0d1b2e; }
+.dark .boarding-pass__perforation { border-color: rgba(148, 163, 184, 0.3); }
+.dark .profile-switch__item { background: #0f2238; border-color: rgba(148, 163, 184, 0.25); color: #e2e8f0; }
+.dark .profile-switch__item:not([aria-current="page"]) .profile-switch__label { color: #cbd5e1; }
+.dark .carnet-link { color: #bfdbfe; text-decoration-color: rgba(191, 219, 254, 0.45); }
+.dark .carnet-or { color: #efd38a; }
+.dark .carnet-or::before, .dark .carnet-or::after { border-color: rgba(148, 163, 184, 0.3); }
+.dark .access-stamp { background: rgba(213, 168, 75, 0.08); color: #efd38a; }
+.dark .carnet-faq, .dark .carnet-faq > details { border-color: rgba(148, 163, 184, 0.22); }
+.dark .carnet-faq summary { color: #f1f5f9; }
+.dark .carnet-faq summary::before { color: #efd38a; }
+.dark .carnet-faq__sign { color: #e2e8f0; border-color: rgba(226, 232, 240, 0.35); }
+.dark .carnet-faq details[open] .carnet-faq__sign { background: #e2e8f0; color: #0d1b2e; }
+.dark .carnet-faq__answer { color: #cbd5e1; border-color: rgba(148, 163, 184, 0.25); }
+.dark .carnet-tab { background: #0f2238; border-color: rgba(148, 163, 184, 0.25); border-left-color: #d5a84b; color: #e2e8f0; }
+.dark .rating-rule { background: repeating-linear-gradient(90deg, rgba(226, 232, 240, 0.14) 0 6px, transparent 6px 9px); }
+.dark .rating-rule > span { background: #d5a84b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .carnet-faq__sign { transition: none; }
+}
+
+/* Inscription : escales de l'espace candidat sur le panneau bleu nuit (ordinateur). */
+.register-itinerary > li::before { border-left-color: rgba(226, 194, 122, 0.45); }
+.register-itinerary .itinerary__stop {
+  border-color: #e2c27a;
+  background: transparent;
+  color: #e2c27a;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

@@ -55,11 +55,11 @@ export default function Avis() {
     <main className="min-h-screen px-4 py-14 sm:px-6 lg:px-8">
       <section className="relative mx-auto mb-4 max-w-4xl overflow-hidden px-8 py-10 text-white sm:px-12">
         <PremiumCoverImage visual={visual} priority className="absolute inset-0" imgClassName="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/90 via-[#0a3264]/78 to-[#0e5b9f]/50" />
+        <div className="absolute inset-0 bg-[#071a36]/80" />
         <div className="relative z-10">
-          <p className="text-xs font-black uppercase tracking-[.18em] text-blue-100">Preuve sociale responsable</p>
+          <p className="section-kicker !text-[#e2c27a]">Preuve sociale responsable</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Des retours vérifiés, pas des promesses</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-50">Chaque témoignage est soumis, vérifié et approuvé avant publication.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/85">Chaque témoignage est soumis, vérifié et approuvé avant publication.</p>
         </div>
       </section>
       <IllustrativeDestinationStrip
@@ -67,8 +67,8 @@ export default function Avis() {
         lead="Images premium du catalogue — le même sérieux documentaire que pour les avis publiés ici."
         className="mx-auto mb-8 max-w-6xl bg-white/40"
       />
-      <section className="mx-auto max-w-4xl rounded-3xl border border-blue-100 bg-white p-8 shadow-sm sm:p-12">
-        <p className="text-xs font-black uppercase tracking-[.18em] text-blue-700">Transparence 3M TRAVEL AGENCY</p>
+      <section className="carnet-paper mx-auto max-w-4xl p-6 sm:p-12">
+        <p className="section-kicker"><span data-kicker-no>01</span>Transparence 3M TRAVEL AGENCY</p>
         <h2 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
           Retours d’expérience et qualité de service
         </h2>
@@ -77,14 +77,14 @@ export default function Avis() {
         </p>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2" data-testid="avis-authenticity">
-          <article className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-            <ShieldCheck className="h-7 w-7 text-blue-700" aria-hidden="true" />
+          <article className="field-note p-6">
+            <ShieldCheck className="h-7 w-7 text-[#0a2b5c]" aria-hidden="true" />
             <h2 className="mt-4 text-lg font-black text-slate-950">Qui peut témoigner</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Les personnes ayant réellement initié une évaluation, un dossier ou un accompagnement avec 3M TRAVEL AGENCY. Les avis inventés ou anonymes non vérifiables ne sont pas publiés.
             </p>
           </article>
-          <article className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+          <article className="field-note p-6">
             <CheckCircle2 className="h-7 w-7 text-emerald-700" aria-hidden="true" />
             <h2 className="mt-4 text-lg font-black text-slate-950">Comment les avis sont vérifiés</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -96,7 +96,7 @@ export default function Avis() {
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <PublicEvaluationCTA
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white hover:bg-blue-800"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-700 px-5 py-3 text-sm font-black text-white hover:bg-orange-800"
           >
             Commencer l’évaluation gratuite
           </PublicEvaluationCTA>
@@ -104,7 +104,7 @@ export default function Avis() {
             href="https://wa.me/237698104832"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-5 py-3 text-sm font-black text-blue-800 hover:bg-blue-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#10233f]/25 bg-[#fffdf8] px-5 py-3 text-sm font-black text-[#0a2b5c] hover:border-[#0a2b5c]"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
             Échanger avec l’agence
@@ -113,7 +113,7 @@ export default function Avis() {
       </section>
 
       {stats && stats.approvedReviews > 0 && ratingBreakdown && (
-        <section className="mx-auto mt-4 max-w-4xl rounded-3xl border border-blue-100 bg-white p-8 shadow-sm sm:p-12" aria-labelledby="rating-breakdown-title">
+        <section className="carnet-paper mx-auto mt-4 max-w-4xl p-6 sm:p-12" aria-labelledby="rating-breakdown-title">
           <h2 id="rating-breakdown-title" className="text-lg font-black text-slate-950">Répartition des notes</h2>
           <div className="mt-5 space-y-2.5">
             {([5, 4, 3, 2, 1] as const).map((star) => {
@@ -124,10 +124,10 @@ export default function Avis() {
                   <span className="flex w-12 shrink-0 items-center gap-1 text-xs font-bold text-slate-600">
                     {star} <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
                   </span>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${star} étoiles : ${percent}%`}>
-                    <div className="h-full rounded-full bg-amber-400" style={{ width: `${percent}%` }} />
+                  <div className="rating-rule" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${star} étoiles : ${percent}%`}>
+                    <span style={{ width: `${percent}%` }} />
                   </div>
-                  <span className="w-10 shrink-0 text-right text-xs font-semibold text-slate-500">{starCount}</span>
+                  <span className="w-10 shrink-0 text-right text-xs font-semibold text-slate-500 tabular-nums">{starCount}</span>
                 </div>
               );
             })}
@@ -139,10 +139,10 @@ export default function Avis() {
         <ApprovedReviewsSection />
       </ReviewsErrorBoundary>
 
-      <section className="mx-auto mt-4 max-w-4xl rounded-3xl border border-blue-100 bg-white p-8 shadow-sm sm:p-12">
+      <section className="carnet-paper mx-auto mt-4 max-w-4xl p-6 sm:p-12">
         <section id="deposer-un-avis" aria-labelledby="deposer-un-avis-title">
           <div className="max-w-2xl">
-            <p className="text-xs font-black uppercase tracking-[.18em] text-blue-700">Retour d’expérience</p>
+            <p className="section-kicker"><span data-kicker-no>02</span>Retour d’expérience</p>
             <h2 id="deposer-un-avis-title" className="mt-3 text-2xl font-black text-slate-950 sm:text-3xl">
               Partagez votre expérience
             </h2>

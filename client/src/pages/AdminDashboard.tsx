@@ -2801,7 +2801,7 @@ export default function AdminDashboard() {
     <main data-admin-ops-mobile data-admin-guichet={guichetMode ? "true" : undefined} className="premium-page-shell min-h-screen text-slate-900 transition-colors duration-300 dark:bg-[#071426] dark:text-slate-100">
       {/* En-tête fixe */}
       {/* Fixe à partir de la tablette seulement : sur téléphone, l'en-tête (≈ 780 px) recouvrait tout l'écran dès le défilement. */}
-      <div data-testid="admin-dashboard-header" className="glass-admin-header relative z-40 bg-gradient-to-r md:sticky md:top-0 md:z-50 from-[#071b3d]/96 via-[#0b2f6f]/96 to-[#123c86]/96 text-white shadow-lg backdrop-blur-xl transition-colors duration-300">
+      <div data-testid="admin-dashboard-header" className="glass-admin-header bg-3m-chart relative z-40 md:sticky md:top-0 md:z-50 text-white shadow-lg transition-colors duration-300">
         <div className="mx-auto w-full max-w-[1920px] space-y-3 px-4 py-4 sm:px-6 xl:px-8 2xl:px-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -2954,7 +2954,7 @@ export default function AdminDashboard() {
             
             {/* Profil Admin */}
             <div className="flex items-center gap-2 pl-3 border-l border-white/20" data-testid="admin-role-badge">
-              <div className="w-10 h-10 bg-gradient-to-br from-[#f4b942] to-[#d99b22] text-[#071b3d] font-bold rounded-full flex items-center justify-center shadow-md shadow-black/20 text-sm">
+              <div className="w-10 h-10 bg-[#efd38a] text-[#071b3d] font-bold rounded-full flex items-center justify-center ring-2 ring-white/25 text-sm">
                 {getInitials(adminName)}
               </div>
               <div className="hidden sm:flex flex-col">
@@ -2967,7 +2967,7 @@ export default function AdminDashboard() {
               size="sm"
               onClick={() => logoutMutation.mutate({ sessionToken })}
               disabled={logoutMutation.isPending}
-              className="border border-rose-300/60 bg-rose-600 hover:bg-rose-700 active:scale-[0.97] text-white gap-1.5 font-semibold shadow-lg shadow-rose-950/25 transition-all duration-150 flex items-center"
+              className="border border-rose-200/50 bg-transparent hover:bg-rose-600 active:scale-[0.97] text-rose-100 hover:text-white gap-1.5 font-semibold transition-colors duration-150 flex items-center"
               title="Déconnecter votre session admin"
             >
               <LogOut className="w-4 h-4" />

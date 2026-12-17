@@ -1,0 +1,168 @@
+/* Série 26 (décembre 2026) : centre d'information, guides, vérification d'agence, retour de paiement, suivi de dossier.
+   Même règle que les séries précédentes : formes CSS statiques, aucune image, police ni animation en boucle ajoutée. */
+
+/* Tampon d'état (reçu, en vérification, non abouti) : cadre double, encre de la couleur de l'état, inclinaison fixe. */
+.carnet-stamp {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border: 2px solid currentColor;
+  border-radius: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  box-shadow: inset 0 0 0 2px #fffdf8, inset 0 0 0 3px currentColor;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-5deg);
+}
+.carnet-stamp[data-tone="paid"] { color: #14532d; }
+.carnet-stamp[data-tone="pending"] { color: #8a5a12; }
+.carnet-stamp[data-tone="failed"] { color: #9a3412; }
+
+/* Étiquette de nature (Guide 3M / Source officielle) : petites capitales sur papier, pas de pastille bleue. */
+.carnet-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(16, 35, 63, 0.18);
+  border-radius: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  color: #10233f;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.carnet-chip--official { border-color: rgba(20, 83, 45, 0.35); color: #14532d; }
+
+/* Fiche de ressource : papier mat, filet de couleur à gauche (bleu nuit = guide 3M, vert = source officielle). */
+.resource-sheet {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border: 1px solid rgba(16, 35, 63, 0.12);
+  border-left: 3px solid #0a2b5c;
+  border-radius: 0 0.9rem 0.9rem 0;
+  background: #fffdf8;
+  padding: 1.4rem 1.5rem;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.resource-sheet--official { border-left-color: #14532d; }
+.resource-sheet:hover,
+.resource-sheet:focus-visible { box-shadow: 0 14px 30px -24px rgba(6, 26, 54, 0.55); border-color: rgba(10, 43, 92, 0.35); }
+.resource-sheet:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+
+/* Liste à cocher : case vide dessinée en CSS (documents à préparer, pièces à fournir). */
+.carnet-checklist { margin: 0; padding: 0; list-style: none; }
+.carnet-checklist > li {
+  position: relative;
+  padding: 0.55rem 0 0.55rem 1.9rem;
+  border-bottom: 1px dotted rgba(16, 35, 63, 0.22);
+  line-height: 1.5;
+}
+.carnet-checklist > li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.72rem;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid #0a2b5c;
+  border-radius: 0.2rem;
+  background: #ffffff;
+}
+.carnet-checklist[data-tone="fix"] > li::before { border-color: #be123c; }
+
+/* Puces de guide : petit trait doré au lieu du disque. */
+.carnet-bullets { margin: 0; padding: 0; list-style: none; }
+.carnet-bullets > li { position: relative; padding-left: 1.6rem; }
+.carnet-bullets > li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.8em;
+  width: 0.9rem;
+  border-top: 2px solid #b8892c;
+}
+
+/* Sommaire de carnet : numéro, intitulé, points de conduite, flèche. */
+.carnet-toc { margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(16, 35, 63, 0.12); }
+.carnet-toc > li > a {
+  display: flex;
+  min-height: 2.9rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgba(16, 35, 63, 0.12);
+  padding: 0.5rem 0.25rem;
+  color: #10233f;
+  font-weight: 700;
+}
+.carnet-toc > li > a:hover { color: #0a2b5c; background: rgba(184, 137, 44, 0.06); }
+.carnet-toc > li > a:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+.carnet-toc__no {
+  flex-shrink: 0;
+  width: 1.8rem;
+  color: #8a5a12;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.carnet-toc__label { min-width: 0; }
+.carnet-toc__leader {
+  flex: 1;
+  min-width: 1rem;
+  height: 0;
+  border-top: 2px dotted rgba(16, 35, 63, 0.25);
+}
+
+/* Lien « pour aller plus loin » : fiche papier, code de guide, trajet pointillé qui s'allonge au survol. */
+.carnet-onward {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  padding: 0.75rem 1rem;
+  color: #10233f;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.carnet-onward:hover { border-color: rgba(10, 43, 92, 0.42); }
+.carnet-onward:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+.carnet-onward > .route-dash { margin-left: auto; flex-shrink: 0; }
+.carnet-onward__code {
+  flex-shrink: 0;
+  color: #8a5a12;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resource-sheet { transition: none; }
+}
+
+/* Mode sombre : les fonds et encres écrits en dur reprennent leur variante sombre. */
+.dark .carnet-stamp { box-shadow: inset 0 0 0 2px #0d1b2e, inset 0 0 0 3px currentColor; }
+.dark .carnet-stamp[data-tone="paid"] { color: #86efac; }
+.dark .carnet-stamp[data-tone="pending"] { color: #efd38a; }
+.dark .carnet-stamp[data-tone="failed"] { color: #fdba74; }
+.dark .carnet-chip { color: #e2e8f0; border-color: rgba(148, 163, 184, 0.35); }
+.dark .carnet-chip--official { color: #86efac; }
+.dark .resource-sheet,
+.dark .carnet-onward { background: #0d1b2e; color: #e2e8f0; border-color: rgba(148, 163, 184, 0.22); }
+.dark .resource-sheet { border-left-color: #93c5fd; }
+.dark .resource-sheet--official { border-left-color: #86efac; }
+.dark .carnet-checklist > li { border-bottom-color: rgba(148, 163, 184, 0.3); }
+.dark .carnet-checklist > li::before { background: #0d1b2e; border-color: #cbd5e1; }
+.dark .carnet-toc,
+.dark .carnet-toc > li > a { border-color: rgba(148, 163, 184, 0.22); color: #e2e8f0; }
+.dark .carnet-toc__leader { border-color: rgba(148, 163, 184, 0.35); }
+.dark .carnet-toc__no,
+.dark .carnet-onward__code { color: #efd38a; }

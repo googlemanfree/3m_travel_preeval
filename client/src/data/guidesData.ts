@@ -351,3 +351,13 @@ export const GUIDE_SLUGS = GUIDES.map((guide) => guide.slug);
 export function getGuide(slug: string): Guide | undefined {
   return GUIDES.find((guide) => guide.slug === slug);
 }
+
+/** Code de trois lettres du talon de chaque guide (billets de /guides), comme une étiquette de classeur. */
+export const GUIDE_CODES: Record<string, string> = {
+  "legalisation-apostille-traduction": "LÉG",
+  "calendrier-rentrees-et-retroplanning": "CAL",
+  "financer-ses-etudes": "FIN",
+  "budget-vie-a-letranger": "BUD",
+  "apres-l-arrivee": "ARR",
+  "glossaire-mobilite-internationale": "GLO",
+};

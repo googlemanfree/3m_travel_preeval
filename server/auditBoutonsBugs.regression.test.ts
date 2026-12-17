@@ -36,8 +36,9 @@ describe("audit boutons / bugs session", () => {
 
   it("redirige l’espace client vers /mon-espace après paiement agence", () => {
     const page = read("client/src/pages/PaymentAgencyConfirmation.tsx");
-    expect(page).toContain("navigate('/mon-espace')");
-    expect(page).not.toContain("navigate('/client-space')");
+    // Série 27 : lien réel (navigable au clavier, ouvrable dans un onglet) au lieu d'un bouton navigate().
+    expect(page).toContain('href="/mon-espace"');
+    expect(page).not.toContain("/client-space");
   });
 
   it("branche Accuser réception et les CTAs candidatures morts", () => {

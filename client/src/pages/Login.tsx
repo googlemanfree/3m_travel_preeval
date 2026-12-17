@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, LogIn, Mail, Lock, ArrowRight, Shield, X, BriefcaseBusiness, Building2, UserRound } from "lucide-react";
+import { Eye, EyeOff, LogIn, Mail, Lock, ArrowRight, Shield, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,6 @@ import { trpc } from "@/lib/trpc";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useResendCooldown } from "@/hooks/useResendCooldown";
-import { usePasswordStrength } from "@/hooks/usePasswordStrength";
 import { resolveCandidateReturnPath } from "@/lib/candidateRedirect";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CORRIDOR_ROUTES } from "@shared/talentCorridor";
@@ -45,7 +44,6 @@ export default function Login() {
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
   const [modalAnnouncement, setModalAnnouncement] = useState("");
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
-  const passwordStrength = usePasswordStrength(password, language);
   const closeResendModal = () => {
     setShowResendModal(false);
     setModalAnnouncement(t("Fenêtre de renvoi d’email fermée.", "Verification email dialog closed."));
@@ -249,35 +247,49 @@ export default function Login() {
     <main className="min-h-screen flex items-center justify-center p-6 bg-3m-chart">
       <p className="sr-only" aria-live="polite" aria-atomic="true">{modalAnnouncement}</p>
       <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-        className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+        className="boarding-pass max-w-md"
+        data-testid="login-boarding-pass"
       >
-        {/* Header coloré */}
-        <div className="bg-[#0a2b5c] p-8 text-center text-white">
-          <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mx-auto mb-4 h-16 w-16 rounded-full bg-white shadow-lg object-contain" />
-          <h1 className="text-2xl font-black">{t("Connexion", "Sign in")}</h1>
-          <p className="text-blue-200 text-sm mt-1">{t("Espace candidat — accédez à votre dossier", "Candidate space — access your case")}</p>
-        </div>
+        {/* Talon de la carte d'embarquement : identité de l'espace, sans dégradé */}
+        <header className="boarding-pass__stub">
+          <div className="boarding-pass__brand">
+            <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="boarding-pass__logo" />
+            <span className="boarding-pass__code" aria-hidden="true">CAN · ESP</span>
+          </div>
+          <p className="boarding-pass__kicker">{t("Espace candidat", "Candidate space")}</p>
+          <h1 className="boarding-pass__title">{t("Connexion", "Sign in")}</h1>
+          <p className="boarding-pass__lead">{t("Espace candidat — accédez à votre dossier", "Candidate space — access your case")}</p>
+        </header>
+        <div className="boarding-pass__perforation" aria-hidden="true" />
 
-        <nav className="mx-6 mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label={t("Choisir votre espace", "Choose your space")} data-testid="login-profile-choice">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{t("Vous êtes…", "You are…")}</p>
-          <ul className="mt-2 space-y-1.5 text-sm">
-            <li className="flex items-center gap-2 font-semibold text-[#1E3A8A]">
-              <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {t("Candidat — formulaire ci-dessous", "Candidate — form below")}
+        <nav className="mx-5 mt-5 sm:mx-8" aria-label={t("Choisir votre espace", "Choose your space")} data-testid="login-profile-choice">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{t("Vous êtes…", "You are…")}</p>
+          <ul className="profile-switch mt-2">
+            <li>
+              <span className="profile-switch__item" aria-current="page">
+                <span className="profile-switch__code" aria-hidden="true">CAN</span>
+                <span className="profile-switch__label">
+                  {t("Candidat — formulaire ci-dessous", "Candidate — form below")}
+                </span>
+              </span>
             </li>
             <li>
-              <a href={CORRIDOR_ROUTES.agenciesLogin} className="inline-flex items-center gap-2 font-semibold text-indigo-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
-                <BriefcaseBusiness className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t("Agence de placement — se connecter", "Placement agency — sign in")}
+              <a href={CORRIDOR_ROUTES.agenciesLogin} className="profile-switch__item">
+                <span className="profile-switch__code" aria-hidden="true">AGC</span>
+                <span className="profile-switch__label">
+                  {t("Agence de placement — se connecter", "Placement agency — sign in")}
+                </span>
               </a>
             </li>
             <li>
-              <a href={CORRIDOR_ROUTES.employersLogin} className="inline-flex items-center gap-2 font-semibold text-indigo-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
-                <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t("Employeur — se connecter", "Employer — sign in")}
+              <a href={CORRIDOR_ROUTES.employersLogin} className="profile-switch__item">
+                <span className="profile-switch__code" aria-hidden="true">EMP</span>
+                <span className="profile-switch__label">
+                  {t("Employeur — se connecter", "Employer — sign in")}
+                </span>
               </a>
             </li>
           </ul>
@@ -285,7 +297,7 @@ export default function Login() {
 
         {/* Bandeau d'alerte si redirigé depuis une page protégée */}
         {redirected && (
-          <div className="mx-6 mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
+          <div className="mx-5 mt-4 sm:mx-8 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
             <span className="text-amber-500 text-lg leading-none mt-0.5">🔒</span>
             <div>
               <p className="text-amber-800 text-sm font-semibold">{t("Accès réservé aux membres", "Members-only access")}</p>
@@ -297,7 +309,7 @@ export default function Login() {
         )}
 
         {/* Formulaire */}
-        <div className="p-5 sm:p-8">
+        <div className="boarding-pass__body">
           <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loginMutation.isPending}>
             <div>
               <Label htmlFor="email" className="text-sm font-semibold text-gray-700">{t("Adresse e-mail", "Email address")}</Label>
@@ -341,39 +353,28 @@ export default function Login() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              
-              {/* Indicateur de force du mot de passe */}
-              {password && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="mt-3 space-y-2"
+            </div>
+
+            {/* Se souvenir de moi + Mot de passe oublié, juste sous le mot de passe */}
+            <div className="-mt-1 flex flex-wrap items-center justify-between gap-3">
+              <label className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={e => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-gray-300 accent-[#0a2b5c] cursor-pointer"
+                />
+                <span className="text-sm text-gray-600">{t("Se souvenir de moi", "Remember me")}</span>
+              </label>
+              <div className="text-sm">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotPasswordModal(true)}
+                  className="carnet-link"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-600">{t("Robustesse du mot de passe", "Password strength")}</span>
-                    <span className="text-xs font-bold">{passwordStrength.message}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-                    <motion.div
-                      className={`h-full ${passwordStrength.color} transition-all`}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${passwordStrength.percentage}%` }}
-                      transition={{ duration: 0.3 }}
-                    />
-                  </div>
-                  {passwordStrength.recommendations.length > 0 && (
-                    <div className="text-xs text-gray-600 space-y-1">
-                      {passwordStrength.recommendations.map((rec, i) => (
-                        <div key={i} className="flex items-start gap-2">
-                          <span className="text-amber-500 mt-0.5">•</span>
-                          <span>{rec}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </motion.div>
-              )}
+                  {t("Mot de passe oublié ?", "Forgot password?")}
+                </button>
+              </div>
             </div>
 
             <Button
@@ -395,9 +396,9 @@ export default function Login() {
           </form>
 
           {/* Connexion sans mot de passe : un code reçu par e-mail ou WhatsApp */}
-          <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-3" data-testid="login-with-code">
+          <div className="field-note mt-5 p-3" data-testid="login-with-code">
             {!codeOpen ? (
-              <button type="button" className="w-full text-sm font-semibold text-blue-800 hover:underline" onClick={() => setCodeOpen(true)} data-testid="login-code-open">
+              <button type="button" className="w-full text-left text-sm font-semibold text-[#0a2b5c] underline decoration-[#0a2b5c]/30 underline-offset-4 hover:decoration-current" onClick={() => setCodeOpen(true)} data-testid="login-code-open">
                 {t("Pas de mot de passe ? Recevoir un code de connexion", "No password? Get a sign-in code")}
               </button>
             ) : (
@@ -425,49 +426,23 @@ export default function Login() {
             )}
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => navigate("/")}
-            className="mt-3 w-full font-semibold text-[#1E3A8A] hover:bg-blue-50 hover:text-[#1E3A8A]"
-          >
-            ← {t("Retour à l’accueil", "Back to home")}
-          </Button>
-
-          {/* Se souvenir de moi + Mot de passe oublié + Renvoyer email */}
-          <div className="mt-4 mb-2 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-            <label className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={e => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer"
-              />
-              <span className="text-sm text-gray-600">{t("Se souvenir de moi", "Remember me")}</span>
-            </label>
-            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setShowResendModal(true)}
-                className="text-[#2563EB] hover:underline font-medium transition-colors"
-              >
-                {t("Renvoyer l’e-mail", "Resend email")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowForgotPasswordModal(true)}
-                className="text-[#2563EB] hover:underline font-medium transition-colors"
-              >
-                {t("Mot de passe oublié ?", "Forgot password?")}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/assistance-acces")}
-                className="text-[#2563EB] hover:underline font-medium transition-colors"
-              >
-                {t("Ancien e-mail inaccessible ?", "Lost access to your old email?")}
-              </button>
-            </div>
+          {/* Problèmes d'accès : lien d'activation non reçu, ancienne adresse perdue */}
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" data-testid="login-access-help">
+            <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">{t("Problème d’accès ?", "Trouble signing in?")}</span>
+            <button
+              type="button"
+              onClick={() => setShowResendModal(true)}
+              className="carnet-link"
+            >
+              {t("Renvoyer l’e-mail", "Resend email")}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/assistance-acces")}
+              className="carnet-link"
+            >
+              {t("Ancien e-mail inaccessible ?", "Lost access to your old email?")}
+            </button>
           </div>
 
           {/* Sécurité */}
@@ -477,10 +452,8 @@ export default function Login() {
           </div>
 
           {/* Séparateur */}
-          <div className="flex items-center gap-3 my-6">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className="text-xs text-gray-600 font-medium">{t("OU", "OR")}</span>
-            <div className="flex-1 h-px bg-gray-200" />
+          <div className="carnet-or my-6">
+            <span>{t("OU", "OR")}</span>
           </div>
 
           {/* Google uniquement — Facebook retiré tant qu’il n’est pas ouvert */}
@@ -508,37 +481,45 @@ export default function Login() {
 
           {(isGoogleRedirecting || consumeGoogleOAuthMutation.isPending) && (
             <div
-              className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-3 text-blue-900"
+              className="field-note mb-6 p-3 text-[#10233f]"
               role="status"
               aria-live="polite"
               aria-atomic="true"
             >
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <span className="w-4 h-4 border-2 border-blue-300 border-t-blue-700 rounded-full animate-spin" aria-hidden="true" />
+                <span className="w-4 h-4 border-2 border-[#0a2b5c]/25 border-t-[#0a2b5c] rounded-full animate-spin" aria-hidden="true" />
                 <span>{consumeGoogleOAuthMutation.isPending ? t("Finalisation de votre espace candidat…", "Finishing your candidate space…") : t("Redirection sécurisée vers Google…", "Secure redirect to Google…")}</span>
               </div>
               <div
-                className="mt-2 h-1.5 overflow-hidden rounded-full bg-blue-100"
+                className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e9e3d4]"
                 role="progressbar"
                 aria-label={t("Progression de la connexion Google", "Google sign-in progress")}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={consumeGoogleOAuthMutation.isPending ? 75 : 35}
               >
-                <div className="h-full w-2/5 rounded-full bg-blue-600 transition-all duration-500" />
+                <div className="h-full w-2/5 rounded-full bg-[#0a2b5c] transition-all duration-500" />
               </div>
-              <p className="mt-1 text-xs text-blue-700">{t("Ne fermez pas cette fenêtre : votre profil et votre photo seront synchronisés après le retour.", "Do not close this window: your profile and photo will synchronise after you return.")}</p>
+              <p className="mt-1 text-xs text-slate-600">{t("Ne fermez pas cette fenêtre : votre profil et votre photo seront synchronisés après le retour.", "Do not close this window: your profile and photo will synchronise after you return.")}</p>
             </div>
           )}
 
           <div className="mt-6 text-center space-y-2">
             <p className="text-sm text-gray-500">
               {t("Pas encore de compte ?", "No account yet?")}{" "}
-              <Link href="/register" className="text-[#2563EB] font-semibold hover:underline">
+              <Link href="/register" className="carnet-link">
                 {t("Créer mon compte", "Create my account")}
               </Link>
             </p>
           </div>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => navigate("/")}
+            className="mt-3 w-full font-semibold text-[#0a2b5c] hover:bg-[#f6f2e8] hover:text-[#0a2b5c]"
+          >
+            ← {t("Retour à l’accueil", "Back to home")}
+          </Button>
         </div>
       </motion.div>
 
@@ -566,7 +547,7 @@ export default function Login() {
             <div className="bg-[#0a2b5c] p-6 text-white flex items-center justify-between">
               <div>
                 <h2 id="resend-title" className="text-xl font-bold">{t("Renvoyer l’e-mail", "Resend email")}</h2>
-                <p className="text-blue-200 text-sm mt-1">{t("Nous vous enverrons un nouveau lien de vérification", "We will send you a new verification link")}</p>
+                <p className="text-white/75 text-sm mt-1">{t("Nous vous enverrons un nouveau lien de vérification", "We will send you a new verification link")}</p>
               </div>
               <button
                 type="button"
@@ -631,7 +612,7 @@ export default function Login() {
                   )}
                 </Button>
 
-                <Link href={`/verify-email-sent?email=${encodeURIComponent(resendEmail.trim().toLowerCase())}`} className="block text-center text-sm font-semibold text-blue-700 underline underline-offset-2" data-testid="login-email-help-link">
+                <Link href={`/verify-email-sent?email=${encodeURIComponent(resendEmail.trim().toLowerCase())}`} className="block text-center text-sm font-semibold text-[#0a2b5c] underline underline-offset-2" data-testid="login-email-help-link">
                   {t("Je ne reçois toujours rien : corriger mon adresse ou activer par WhatsApp", "Still nothing: fix my address or activate by WhatsApp")}
                 </Link>
 
@@ -672,7 +653,7 @@ export default function Login() {
             <div className="bg-[#0a2b5c] p-6 text-white flex items-center justify-between">
               <div>
                 <h2 id="forgot-title" className="text-xl font-bold">{t("Mot de passe oublié", "Forgot password")}</h2>
-                <p className="text-blue-200 text-sm mt-1">{t("Nous vous enverrons un lien de réinitialisation", "We will send you a password reset link")}</p>
+                <p className="text-white/75 text-sm mt-1">{t("Nous vous enverrons un lien de réinitialisation", "We will send you a password reset link")}</p>
               </div>
               <button
                 type="button"

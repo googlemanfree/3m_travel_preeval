@@ -84,12 +84,12 @@ export default function ResetPassword() {
     return (
       <main className="min-h-screen flex items-center justify-center px-4 bg-3m-chart"
         >
-        <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center">
+        <div className="boarding-pass max-w-md p-8 text-center">
           <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Lien invalide</h1>
           <p className="text-gray-500 mb-6">Ce lien de réinitialisation est invalide ou a expiré.</p>
           <Button onClick={() => navigate("/forgot-password")}
-            style={{ background: "linear-gradient(135deg, #1E3A8A, #2563EB)" }}
+            style={{ background: "#0a2b5c" }}
             className="w-full">
             Faire une nouvelle demande
           </Button>
@@ -102,16 +102,16 @@ export default function ResetPassword() {
     <main className="min-h-screen flex items-center justify-center px-4 bg-3m-chart"
       >
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
         className="w-full max-w-md"
       >
-        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
-          <div className="px-8 pt-8 pb-6 text-center border-b border-gray-100">
+        <div className="boarding-pass" data-testid="access-boarding-pass">
+          <div className="px-5 pt-7 pb-6 text-center sm:px-8">
             <img src={LOGO_URL} alt="3M TRAVEL AGENCY" className="mx-auto mb-4 h-14 w-14 rounded-full bg-white object-contain" />
             {success ? (
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200 }}>
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}>
                 <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-3" />
                 <h1 className="text-2xl font-bold text-gray-900">Mot de passe modifié !</h1>
                 <p className="text-gray-500 mt-2 text-sm" aria-live="polite">
@@ -120,9 +120,9 @@ export default function ResetPassword() {
               </motion.div>
             ) : (
               <>
-                <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Lock className="w-7 h-7 text-blue-600" />
-                </div>
+                <span className="access-stamp mx-auto mb-4" aria-hidden="true">
+                  <Lock className="w-6 h-6" />
+                </span>
                 <h1 className="text-2xl font-bold text-gray-900">Nouveau mot de passe</h1>
                 <p className="text-gray-500 mt-2 text-sm">
                   Choisissez un mot de passe sécurisé pour votre compte 3M TRAVEL AGENCY.
@@ -132,7 +132,9 @@ export default function ResetPassword() {
           </div>
 
           {!success && (
-            <div className="px-8 py-6">
+            <>
+            <div className="boarding-pass__perforation" aria-hidden="true" />
+            <div className="px-5 py-6 sm:px-8">
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Nouveau mot de passe */}
                 <div>
@@ -195,12 +197,13 @@ export default function ResetPassword() {
                   type="submit"
                   disabled={resetMutation.isPending || password !== confirm || password.length < 8}
                   className="w-full h-12 text-base font-semibold mt-2"
-                  style={{ background: "linear-gradient(135deg, #1E3A8A, #2563EB)" }}
+                  style={{ background: "#0a2b5c" }}
                 >
                   {resetMutation.isPending ? "Modification en cours..." : "Modifier mon mot de passe"}
                 </Button>
               </form>
             </div>
+            </>
           )}
         </div>
       </motion.div>

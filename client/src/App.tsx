@@ -189,6 +189,9 @@ import ReadingProgress from "./components/ReadingProgress";
 import MotionPreferenceBridge from "./components/MotionPreferenceBridge";
 import PwaStatusNotice from "./components/PwaStatusNotice";
 import ApiConnectionFallback from "./components/ApiConnectionFallback";
+import "./styles/carnetSerie24.css";
+import "./styles/carnetSerie25.css";
+import "./styles/carnetSerie26.css";
 
 const FlightFavorites = lazyWithTimeout(() => import("./pages/FlightFavorites"));
 const AdminAIEvaluationDashboard = lazyWithTimeout(() => import("./pages/AdminAIEvaluationDashboard"));
@@ -830,7 +833,7 @@ function AppShell() {
                       <ReadingProgress />
                       <Navbar />
                       {/* Contenu des pages avec transition douce entre les routes */}
-                      <div id={MAIN_CONTENT_ID} tabIndex={-1} className={`app-content outline-none flex min-w-0 flex-1 flex-col ${!location.startsWith("/admin") ? "secondary-page-surface" : ""}`}>
+                      <div id={MAIN_CONTENT_ID} tabIndex={-1} className={`app-content outline-none flex min-w-0 flex-1 flex-col ${!location.startsWith("/admin") ? "secondary-page-surface" : "admin-page-surface"}`}>
                         <PageTransition>
                           <React.Suspense fallback={<PageLoadingFallback />}>
                             <Router />
