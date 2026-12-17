@@ -16,3 +16,9 @@ export const studyDestinationArticles: StudyDestinationArticle[] = [
 ];
 
 export function getStudyDestinationArticle(slug: string) { return studyDestinationArticles.find((article) => article.slug === slug); }
+
+/** Code de destination façon étiquette bagage (ISO 3166 alpha-3), affiché sur le talon de chaque billet d'article. */
+export const STUDY_DESTINATION_CODES: Record<string, string> = {
+  canada: "CAN", france: "FRA", belgique: "BEL", allemagne: "DEU", pologne: "POL",
+  australie: "AUS", "royaume-uni": "GBR", "etats-unis": "USA", irlande: "IRL", maroc: "MAR",
+};

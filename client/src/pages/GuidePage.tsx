@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { ExternalLink } from "lucide-react";
+import { ArrowDown, ExternalLink } from "lucide-react";
 import { useRoute } from "wouter";
 import { FaqSection } from "@/components/PageEnrichment";
 import { ServicePageShell, ServiceSection } from "@/components/ServicePageShell";
 import { PrintBrandedButton } from "@/components/PrintBrandedButton";
-import { GUIDES, getGuide, type Guide } from "@/data/guidesData";
+import { GUIDES, GUIDE_CODES, getGuide, type Guide } from "@/data/guidesData";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
 
@@ -22,9 +22,9 @@ function faqJsonLd(guide: Guide) {
 export function GuideNotFound() {
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-start justify-center gap-4 px-4 py-16">
-      <h1 className="text-3xl font-black text-slate-900">Guide introuvable</h1>
+      <h1 className="text-3xl text-slate-950">Guide introuvable</h1>
       <p className="text-slate-700">Ce guide n’existe pas ou a changé d’adresse. Voici la liste de tous les guides disponibles.</p>
-      <a href="/guides" className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-5 py-3 text-sm font-black text-white hover:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Voir tous les guides</a>
+      <a href="/guides" className="inline-flex min-h-11 items-center rounded-xl bg-[#0a2b5c] px-5 py-3 text-sm font-black text-white hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2">Voir tous les guides</a>
     </main>
   );
 }
@@ -68,16 +68,20 @@ export default function GuidePage() {
             })}
           />
         </div>
+        {/* Sommaire de carnet : numéro, intitulé, points de conduite jusqu'à la flèche. */}
         <nav aria-label="Sommaire du guide" data-testid="guide-toc">
-          <ul className="flex flex-wrap gap-3">
-            {guide.sections.map((section) => (
+          <ol className="carnet-toc max-w-3xl">
+            {guide.sections.map((section, index) => (
               <li key={section.id}>
-                <a href={`#${section.id}`} className="inline-flex min-h-11 items-center rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-900 shadow-sm hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
-                  {section.title}
+                <a href={`#${section.id}`}>
+                  <span className="carnet-toc__no" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="carnet-toc__label">{section.title}</span>
+                  <span className="carnet-toc__leader" aria-hidden="true" />
+                  <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
               </li>
             ))}
-          </ul>
+          </ol>
         </nav>
       </ServiceSection>
 
@@ -87,7 +91,7 @@ export default function GuidePage() {
             <div className="max-w-3xl space-y-4 text-base leading-7 text-slate-700">
               {section.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               {section.bullets && (
-                <ul className="list-disc space-y-2 pl-6">
+                <ul className="carnet-bullets space-y-2">
                   {section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
                 </ul>
               )}
@@ -103,7 +107,7 @@ export default function GuidePage() {
           <ul className="space-y-3" data-testid="guide-sources">
             {guide.sources.map((source) => (
               <li key={source.url}>
-                <a href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950">
+                <a href={source.url} target="_blank" rel="noopener noreferrer" className="carnet-link inline-flex items-center gap-2 font-semibold">
                   {source.label} <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <span className="ml-2 text-sm text-slate-600">consultée le {source.consultedAt}</span>
@@ -113,13 +117,13 @@ export default function GuidePage() {
         </ServiceSection>
       )}
 
-      <ServiceSection title="Pour aller plus loin" tone="blue">
+      <ServiceSection title="Pour aller plus loin" tone="slate">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="guide-related">
           {guide.related.map((link) => (
-            <li key={link.href}><a href={link.href} className="block rounded-xl border border-blue-200 bg-white p-4 font-bold text-blue-900 shadow-sm hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">{link.label}</a></li>
+            <li key={link.href}><a href={link.href} className="carnet-onward">{link.label}<span className="route-dash" aria-hidden="true" /></a></li>
           ))}
           {others.slice(0, 3).map((other) => (
-            <li key={other.slug}><a href={`/guides/${other.slug}`} className="block rounded-xl border border-blue-200 bg-white p-4 font-bold text-blue-900 shadow-sm hover:border-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">Guide : {other.seoTitle}</a></li>
+            <li key={other.slug}><a href={`/guides/${other.slug}`} className="carnet-onward"><span className="carnet-onward__code" aria-hidden="true">{GUIDE_CODES[other.slug] ?? "GUI"}</span>Guide : {other.seoTitle}<span className="route-dash" aria-hidden="true" /></a></li>
           ))}
         </ul>
       </ServiceSection>

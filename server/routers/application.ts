@@ -664,6 +664,8 @@ export const applicationRouter = router({
           paymentTransactionId: applications.paymentTransactionId,
           paymentDate: applications.paymentDate,
           paymentMethod: applications.paymentMethod,
+          // Statut réel du règlement : la page de retour de paiement n'affiche « reçu » qu'après confirmation (webhook ou validation agence).
+          paymentStatus: applications.paymentStatus,
           visaType: applications.visaType,
         })
         .from(applications)
