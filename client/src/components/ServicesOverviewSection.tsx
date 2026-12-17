@@ -27,7 +27,6 @@ type ServiceItem = { label: string; href?: string };
 
 type ServiceCategory = {
   icon: typeof Plane;
-  color: string;
   title: string;
   description: string;
   visualId: string;
@@ -38,7 +37,6 @@ type ServiceCategory = {
 const CATEGORIES: ServiceCategory[] = [
   {
     icon: Globe2,
-    color: "text-[#1e3a8a] bg-[#dbeafe]",
     title: "Mobilité internationale",
     description: "Études, travail, immigration ou famille : un dossier construit pièce par pièce, avec un suivi jusqu’à la mise en route.",
     visualId: "mobilite",
@@ -47,7 +45,6 @@ const CATEGORIES: ServiceCategory[] = [
   },
   {
     icon: Stamp,
-    color: "text-[#7c3aed] bg-[#ede9fe]",
     title: "Visas",
     description: "Visite, études ou travail : checklist, préparation des pièces et accompagnement jusqu’au dépôt auprès des autorités.",
     visualId: "visas",
@@ -56,7 +53,6 @@ const CATEGORIES: ServiceCategory[] = [
   },
   {
     icon: Plane,
-    color: "text-[#2563eb] bg-[#eff6ff]",
     title: "Travel & Booking",
     description: "Vols, hébergement, véhicule et assurance : organisez le départ dans le même accompagnement que votre dossier.",
     visualId: "travel",
@@ -70,7 +66,6 @@ const CATEGORIES: ServiceCategory[] = [
   },
   {
     icon: IdCard,
-    color: "text-[#0369a1] bg-[#e0f2fe]",
     title: "Démarches administratives",
     description: "CNI, passeport et e-Visa Cameroun : dossier préparé, suivi transparent et conseils pour éviter les allers-retours inutiles.",
     visualId: "cni",
@@ -140,9 +135,9 @@ export default function ServicesOverviewSection() {
                 imgClassName="h-full w-full object-cover"
               />
               <div className="flex flex-1 flex-col p-6">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${category.color}`} aria-hidden="true">
-                  <category.icon className="h-6 w-6" />
-                </div>
+                <span className="stamp-badge" aria-hidden="true">
+                  <category.icon className="h-5 w-5" />
+                </span>
                 <h3 className="mt-4 text-lg font-black text-slate-950">{category.title}</h3>
                 <p className="premium-copy mt-2 text-[0.95rem]">{category.description}</p>
                 <ul className="mt-4 flex-1 space-y-2">
@@ -157,7 +152,7 @@ export default function ServicesOverviewSection() {
                     return (
                       <li key={item.label}>
                         {item.href ? (
-                          <a href={item.href} className="inline-flex rounded-md py-0.5 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                          <a href={item.href} className="inline-flex rounded-md py-0.5 hover:text-[#0a2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
                             {content}
                           </a>
                         ) : (
@@ -167,7 +162,7 @@ export default function ServicesOverviewSection() {
                     );
                   })}
                 </ul>
-                <a href={category.cta.href} className="mt-5 inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-800">
+                <a href={category.cta.href} className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0a2b5c] px-4 py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2">
                   {category.cta.label}
                 </a>
               </div>
@@ -177,10 +172,10 @@ export default function ServicesOverviewSection() {
 
         <MobileFold anchorId="services-overview-detail" label="Nos services en détail" testId="services-detail-fold">
         {/* Paragraphe descriptif : chaque service cité renvoie vers sa page. */}
-        <div className="mt-12 max-w-4xl mx-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-          <h3 className="text-xl font-black text-slate-950">Nos services</h3>
+        <div className="field-note mt-12 max-w-4xl mx-auto p-6 md:p-8">
+          <h3 className="carnet-title text-xl text-slate-950">Nos services</h3>
           <p className="mt-3 text-sm leading-7 text-slate-700 md:text-base">
-            3M TRAVEL AGENCY est une <strong>agence de voyage et un centre de préparation et de suivi de dossiers</strong> : <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">études</a>, <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">travail</a>, <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">immigration</a>, <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">regroupement familial</a> et <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">visas</a> — avec un catalogue de <a href="/procedures" className="font-semibold text-blue-700 underline-offset-2 hover:underline">{CATALOGUE_LABEL}</a> ({CATALOGUE_COMPOSITION}). Une fiche = une procédure (travail, études, visiteur ou e-Visa) ; plusieurs fiches peuvent couvrir le même pays. Le recrutement passe par des <a href="/partenaires" className="font-semibold text-blue-700 underline-offset-2 hover:underline">canaux autorisés</a> (agences et employeurs vérifiés). Les services de voyage (<a href="/flights" className="font-semibold text-blue-700 underline-offset-2 hover:underline">vols</a>, <a href="/tourisme?service=hotel" className="font-semibold text-blue-700 underline-offset-2 hover:underline">hôtels</a>, <a href="/tourisme?service=vehicle" className="font-semibold text-blue-700 underline-offset-2 hover:underline">véhicules</a>, <a href="/assurance" className="font-semibold text-blue-700 underline-offset-2 hover:underline">assurance</a>), le <a href="/cni-passeport" className="font-semibold text-blue-700 underline-offset-2 hover:underline">pré-enrôlement CNI/passeport</a>, l’<a href="/evisas" className="font-semibold text-blue-700 underline-offset-2 hover:underline">e-Visa</a> et <a href="/3m-solutions" className="font-semibold text-blue-700 underline-offset-2 hover:underline">3M Solutions</a> complètent le parcours sans remplacer la traçabilité du dossier.
+            3M TRAVEL AGENCY est une <strong>agence de voyage et un centre de préparation et de suivi de dossiers</strong> : <a href="/procedures" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">études</a>, <a href="/procedures" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">travail</a>, <a href="/procedures" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">immigration</a>, <a href="/procedures" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">regroupement familial</a> et <a href="/procedures" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">visas</a> — avec un catalogue de <a href="/procedures" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">{CATALOGUE_LABEL}</a> ({CATALOGUE_COMPOSITION}). Une fiche = une procédure (travail, études, visiteur ou e-Visa) ; plusieurs fiches peuvent couvrir le même pays. Le recrutement passe par des <a href="/partenaires" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">canaux autorisés</a> (agences et employeurs vérifiés). Les services de voyage (<a href="/flights" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">vols</a>, <a href="/tourisme?service=hotel" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">hôtels</a>, <a href="/tourisme?service=vehicle" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">véhicules</a>, <a href="/assurance" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">assurance</a>), le <a href="/cni-passeport" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">pré-enrôlement CNI/passeport</a>, l’<a href="/evisas" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">e-Visa</a> et <a href="/3m-solutions" className="font-semibold text-[#0a2b5c] underline decoration-[#b8892c]/60 underline-offset-2 hover:decoration-[#0a2b5c]">3M Solutions</a> complètent le parcours sans remplacer la traçabilité du dossier.
           </p>
         </div>
         </MobileFold>
@@ -190,7 +185,7 @@ export default function ServicesOverviewSection() {
         </p>
 
         <p className="mt-6 text-center">
-          <a href="/services" className="inline-flex items-center justify-center rounded-lg border border-blue-200 bg-white px-5 py-2.5 text-sm font-bold text-blue-800 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          <a href="/services" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0a2b5c]/30 bg-white px-5 py-2.5 text-sm font-bold text-[#0a2b5c] transition-colors hover:border-[#0a2b5c] hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
             Voir tous nos services
           </a>
         </p>

@@ -143,8 +143,11 @@ describe("câblage et styles", () => {
 
   it("monté une seule fois dans l'accueil, avant la galerie de preuves, dont l'ancre existe", () => {
     const home = read("client/src/pages/Home.tsx");
-    expect(home.match(/<HomeLiveStrips \/>/g)?.length).toBe(1);
-    expect(home.indexOf("<HomeLiveStrips />")).toBeLessThan(home.indexOf("<ProofGallerySection kickerNo=\"02\" />"));
+    // Série 22 : sur l'accueil, les preuves ne défilent plus (la galerie complète suit juste dessous) — actualités et procédures seulement.
+    const mount = '<HomeLiveStrips bands={["news", "procedures"]} />';
+    expect(home.split("<HomeLiveStrips").length - 1).toBe(1);
+    expect(home).toContain(mount);
+    expect(home.indexOf(mount)).toBeLessThan(home.indexOf("<ProofGallerySection kickerNo=\"02\" />"));
     expect(read("client/src/components/ProofGallerySection.tsx")).toContain('id="preuves-dossiers"');
   });
 
