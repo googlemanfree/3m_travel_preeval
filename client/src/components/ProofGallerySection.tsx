@@ -266,9 +266,14 @@ export default function ProofGallerySection({
           <h2 id="proof-gallery-title" className="premium-section-title text-2xl md:text-3xl">{t("Exemples de dossiers", "Examples of files")}</h2>
           <p className="premium-section-lead mx-auto mt-3 text-center">
             {t(
-              "Nous ne publions un exemple de dossier qu’avec l’accord écrit et daté du client. Aucun exemple n’est publié pour le moment ; ils seront ajoutés au fil des accords reçus, chacun avec sa date.",
-              "We only publish an example file with the client’s written and dated consent. No example is published for now; they will be added as consents are received, each with its date.",
+              "Un extrait de dossier n’est publié qu’avec l’accord écrit et daté du client. Aucun extrait n’est en ligne pour le moment.",
+              "A file excerpt is published only with the client’s written and dated consent. No excerpt is online for now.",
             )}
+          </p>
+          <p className="mt-4 text-sm">
+            <a href="/avis" className="font-bold text-blue-800 underline underline-offset-4 hover:text-blue-950" data-testid="proof-empty-reviews-link">
+              {t("Lire les avis déjà vérifiés", "Read the reviews already verified")}
+            </a>
           </p>
         </div>
       </section>
