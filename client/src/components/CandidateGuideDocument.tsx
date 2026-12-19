@@ -15,6 +15,7 @@ import type {
   GuideSection,
 } from "@/data/candidateGuides/types";
 import { scrollBehavior } from "@/lib/motion";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const CALLOUT_STYLES: Record<
   GuideCalloutTone,
@@ -44,6 +45,7 @@ const CALLOUT_STYLES: Record<
 };
 
 function Block({ block }: { block: GuideBlock }) {
+  const { language } = useLanguage();
   switch (block.type) {
     case "text":
       return <p className="text-sm leading-7 text-slate-700">{block.text}</p>;
@@ -84,7 +86,14 @@ function Block({ block }: { block: GuideBlock }) {
     }
     case "table":
       return (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        // Région défilante au clavier (WCAG 2.1.1) : un tableau plus large que l'écran doit pouvoir
+        // être atteint par Tab, sinon les utilisateurs du clavier ne voient jamais ses dernières colonnes.
+        <div
+          className="overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          tabIndex={0}
+          role="region"
+          aria-label={block.caption || (language === "en" ? "Table" : "Tableau")}
+        >
           <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
             {block.caption ? (
               <caption className="bg-slate-50 px-3 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500">
