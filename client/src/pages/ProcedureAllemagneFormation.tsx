@@ -112,8 +112,8 @@ export default function ProcedureAllemagneFormation() {
             Pour les candidats qui souhaitent d'abord atteindre le niveau d'allemand requis avant de viser une Ausbildung ou des études supérieures.
           </p>
 
-          <h3 className="mt-8 text-lg font-black text-slate-950">Conditions requises</h3>
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+          <h3 id="allemagne-formation-conditions" className="mt-8 text-lg font-black text-slate-950">Conditions requises</h3>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" tabIndex={0} role="region" aria-labelledby="allemagne-formation-conditions">
             <table className="w-full min-w-[480px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-black uppercase tracking-wide text-slate-500">
                 <tr>
@@ -187,8 +187,8 @@ export default function ProcedureAllemagneFormation() {
             ))}
           </div>
 
-          <h3 className="mt-8 text-lg font-black text-slate-950">Rémunération indicative pendant la formation</h3>
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+          <h3 id="allemagne-formation-remuneration" className="mt-8 text-lg font-black text-slate-950">Rémunération indicative pendant la formation</h3>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" tabIndex={0} role="region" aria-labelledby="allemagne-formation-remuneration">
             <table className="w-full min-w-[420px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-black uppercase tracking-wide text-slate-500">
                 <tr>

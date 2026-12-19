@@ -184,8 +184,8 @@ export default function ProcedureAutricheSuisseFormation() {
         </section>
 
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-          <h2 className="text-2xl font-black text-slate-950">Tableau comparatif Allemagne / Autriche / Suisse</h2>
-          <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
+          <h2 id="comparatif-formation-dach" className="text-2xl font-black text-slate-950">Tableau comparatif Allemagne / Autriche / Suisse</h2>
+          <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" tabIndex={0} role="region" aria-labelledby="comparatif-formation-dach">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-black uppercase tracking-wide text-slate-500">
                 <tr>

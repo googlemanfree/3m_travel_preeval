@@ -2459,3 +2459,17 @@ html.motion-disabled .glass-card:active {
 .dark button[role="radio"][aria-checked="false"]:hover { background: #162a47; }
 .dark .field-note { color: #efe6cf; }
 .dark a.hover\:underline[href="/"]:not([class*="text-"]) { color: #93c5fd; }
+
+/* Série 30 : le vert 600 de Tailwind (#00a63e) donne seulement 3,2:1 avec du texte blanc, sous le seuil
+   AA de 4,5:1 pour du texte normal. Tous les boutons, pastilles et liens « verts à texte blanc » passent
+   au vert 700 (#15803d, 5,0:1), sans toucher aux barres de progression ni aux pastilles sans texte. */
+[data-slot="button"].bg-green-600,
+[data-slot="badge"].bg-green-600,
+a.bg-green-600,
+span.bg-green-600.text-white {
+  background-color: #15803d;
+}
+[data-slot="button"].bg-green-600:hover:not(:disabled),
+a.bg-green-600:hover {
+  background-color: #166534;
+}
