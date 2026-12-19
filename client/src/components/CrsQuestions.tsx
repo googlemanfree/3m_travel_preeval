@@ -211,6 +211,11 @@ export function CrsQuestions({ answers, setAnswers, onEdit, prefix = "crs", chan
         <Question id={`${prefix}-q8`} changed={mod("jobOffer")} label="8) Avez-vous une offre d’emploi valide pour un emploi dans une catégorie de la CNP figurant dans la liste des professions à salaire élevé ?">
           <Choice id={`${prefix}-q8`} value={answers.jobOffer} onChange={(value) => set("jobOffer", value)} options={[{ value: "yes", label: "Oui" }, { value: "no", label: "Non" }]} />
         </Question>
+        {answers.jobOffer === "yes" && Number(answers.canadianWorkYears || 0) > 0 && (
+          <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-950" data-testid={`${prefix}-one-of-two-notice`}>
+            <strong>Un seul des deux compte.</strong> Vous avez à la fois de l’expérience de travail au Canada et une offre d’emploi : pour le facteur d’intégration sur le marché du travail, IRCC retient le plus avantageux des deux, jamais la somme. Le résultat vous indiquera lequel a été retenu.
+          </p>
+        )}
         {answers.jobOffer === "yes" && (
           <Question id={`${prefix}-q8a`} changed={mod("jobOfferLevel")} label="8a) À quel niveau de profession à salaire élevé l’offre d’emploi correspond-elle ?">
             <Choice id={`${prefix}-q8a`} value={answers.jobOfferLevel} onChange={(value) => set("jobOfferLevel", value)} options={JOB_OFFER_LEVELS} />

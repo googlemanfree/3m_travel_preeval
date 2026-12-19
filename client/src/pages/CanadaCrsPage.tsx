@@ -1,3 +1,4 @@
+import CrsRecentRounds from "@/components/CrsRecentRounds";
 import React from "react";
 import { Link } from "wouter";
 import { ExternalLink, ShieldCheck, Languages, GraduationCap, BriefcaseBusiness, Users, Repeat, Building2, Compass, TrendingUp, Sparkles, UsersRound } from "lucide-react";
@@ -62,6 +63,10 @@ export default function CanadaCrsPage() {
           </SimulatorRetryBoundary>
         </ServiceSection>
       </div>
+
+      <ServiceSection title="Derniers tirages Entrée express" introduction="Repères par catégorie, avec la date de chaque tirage. Ils servent à situer votre note, pas à prédire le prochain tirage." tone="slate">
+        <CrsRecentRounds />
+      </ServiceSection>
 
       <div id="grille-67-points" className="scroll-mt-24">
         <ServiceSection tone="slate" title="Êtes-vous admissible ? La grille des 67 points" introduction="Avant d’être classé avec la note CRS, il faut entrer dans le bassin Entrée express : pour le Programme des travailleurs qualifiés (fédéral), IRCC exige au moins 67 points sur 100 à sa grille de sélection, en plus des exigences minimales (langue, expérience, études).">
