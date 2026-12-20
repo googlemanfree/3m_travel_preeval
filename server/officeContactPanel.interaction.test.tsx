@@ -38,8 +38,8 @@ describe("OfficeContactPanel — parcours interactif", () => {
     renderPanel();
     expect(getOfficeSwitch("Yaoundé").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByText("🇨🇲").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByRole("link", { name: /WhatsApp \(canal principal\) : \+237 698 104 832/i }).getAttribute("href")).toContain("wa.me/237698104832");
-    expect(screen.getByRole("link", { name: /Discuter sur WhatsApp/i }).getAttribute("href")).toContain("wa.me/237698104832");
+    expect(screen.getByRole("link", { name: /WhatsApp \(canal principal\) : \+237 694 292 843/i }).getAttribute("href")).toContain("wa.me/237694292843");
+    expect(screen.getByRole("link", { name: /Discuter sur WhatsApp/i }).getAttribute("href")).toContain("wa.me/237694292843");
     // la carte intégrée (500 Ko, cookies tiers) n'est chargée qu'à la demande
     expect(screen.queryByTitle(/Carte Bureau de Yaoundé/i)).toBeNull();
     fireEvent.click(screen.getByTestId("deferred-map-show"));
@@ -68,7 +68,7 @@ describe("OfficeContactPanel — parcours interactif", () => {
     fireEvent.click(screen.getByRole("button", { name: /Continuer vers WhatsApp · Yaoundé/i }));
 
     expect(openSpy).toHaveBeenCalledWith(
-      expect.stringContaining("wa.me/237698104832"),
+      expect.stringContaining("wa.me/237694292843"),
       "_blank",
       "noopener,noreferrer",
     );

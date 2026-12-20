@@ -85,7 +85,7 @@ describe("SEO dynamique", () => {
     const pricing = composePublicPrerender(template, "/tarifs").html;
     const sitemap = composePublicPrerender(template, "/plan-du-site").html;
 
-    expect(contact).toContain("+237 698 104 832");
+    expect(contact).toContain("+237 694 292 843");
     expect(contact).toContain("hello@3mtravelagency.com");
     expect(sources).toContain("Immigration, Réfugiés et Citoyenneté Canada");
     expect(sources).toContain("Ouvrir la source officielle");

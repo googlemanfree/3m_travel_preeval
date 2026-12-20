@@ -62,7 +62,7 @@ Nous vous orientons et préparons votre dossier. La décision d'un visa, d'une a
 VOS DONNÉES
 Vous pouvez exporter vos données et demander la suppression de votre compte, depuis l'application ou sans connexion : https://www.3mtravelagency.com/supprimer-mon-compte
 
-Une question ? WhatsApp +237 698 104 832 (Yaoundé) · +1 672 897 2999 (Ottawa) · hello@3mtravelagency.com
+Une question ? WhatsApp +237 694 292 843 (Yaoundé) · +1 672 897 2999 (Ottawa) · hello@3mtravelagency.com
 ```
 
 **Mots-clés App Store (100 caractères, séparés par des virgules, sans espaces)**
@@ -110,7 +110,7 @@ We guide you and prepare your file. The decision on a visa, an admission or a pe
 YOUR DATA
 You can export your data and request deletion of your account, from the app or without signing in: https://www.3mtravelagency.com/supprimer-mon-compte
 
-Questions? WhatsApp +237 698 104 832 (Yaoundé) · +1 672 897 2999 (Ottawa) · hello@3mtravelagency.com
+Questions? WhatsApp +237 694 292 843 (Yaoundé) · +1 672 897 2999 (Ottawa) · hello@3mtravelagency.com
 ```
 
 **Keywords (100)**: `visa,study abroad,immigration,work,travel,flight ticket,Cameroon,Canada,Africa,file tracking`

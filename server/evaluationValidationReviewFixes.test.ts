@@ -64,7 +64,7 @@ describe("revue : le rapport publié est contrôlé sur TOUS ses champs affiché
   });
 
   it("ne confond pas des nombres ordinaires avec des données sensibles", () => {
-    expect(findSensitiveValues("Budget : 8 000 000 FCFA, 6 ans d’expérience, TCF 2026, contact +237 698 104 832")).toEqual([]);
+    expect(findSensitiveValues("Budget : 8 000 000 FCFA, 6 ans d’expérience, TCF 2026, contact +237 694 292 843")).toEqual([]);
     expect(findSensitiveValues("Score 74/100 — objectif 12 mois")).toEqual([]);
   });
 });

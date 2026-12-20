@@ -40,7 +40,7 @@ describe("cohérence compte / contact / confidentialité / annulation", () => {
     expect(home).toContain("Canal principal : WhatsApp");
     expect(home).toContain("pour les appels");
     expect(html).toContain("WhatsApp");
-    expect(html).toContain("698 104 832");
+    expect(html).toContain("694 292 843");
     expect(html).toContain("620 996 045");
     expect(html).toContain("appels vocaux uniquement");
     expect(html).toContain("Numéros Yaoundé : WhatsApp et fixe");

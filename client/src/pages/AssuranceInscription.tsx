@@ -36,7 +36,7 @@ export default function AssuranceInscription() {
         coveragePlan: lastSubmission.current.coveragePlan,
         travelersCount: lastSubmission.current.travelersCount,
       }).catch(() => toast.error("Le devis a été créé, mais son téléchargement a échoué."));
-      const whatsappUrl = `https://wa.me/237698104832?text=${encodeURIComponent(whatsappMessage)}`;
+      const whatsappUrl = `https://wa.me/237694292843?text=${encodeURIComponent(whatsappMessage)}`;
       if (whatsappWindow.current && !whatsappWindow.current.closed) whatsappWindow.current.location.href = whatsappUrl;
       else window.open(whatsappUrl, "_blank", "noopener,noreferrer");
       toast.success("Votre demande d’assurance a été envoyée à notre équipe.");

@@ -98,7 +98,7 @@ describe("page /services", () => {
     HOW_IT_WORKS.forEach((step) => expect(screen.getByText(step.title)).toBeTruthy());
     expect(screen.getAllByRole("link", { name: /Prendre rendez-vous|Parler à un conseiller/ }).length).toBeGreaterThan(0);
     const whatsapp = screen.getByRole("link", { name: /WhatsApp/ });
-    expect(whatsapp.getAttribute("href")).toContain("https://wa.me/237698104832");
+    expect(whatsapp.getAttribute("href")).toContain("https://wa.me/237694292843");
     expect(whatsapp.getAttribute("rel")).toContain("noopener");
   });
 

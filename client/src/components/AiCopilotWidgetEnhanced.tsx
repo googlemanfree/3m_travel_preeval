@@ -124,7 +124,7 @@ export default function AiCopilotWidgetEnhanced() {
         {
           role: "assistant",
           content:
-            "Désolé, une erreur est survenue. Contactez-nous directement sur WhatsApp au +237 698 104 832.",
+            "Désolé, une erreur est survenue. Contactez-nous directement sur WhatsApp au +237 694 292 843.",
           feedback: null,
           showActions: false
         },
@@ -159,7 +159,7 @@ export default function AiCopilotWidgetEnhanced() {
   const handleQuickAction = (action: (typeof QUICK_ACTIONS)[number]) => {
     if (action.whatsapp) {
       window.open(
-        `https://wa.me/237698104832?text=${encodeURIComponent(
+        `https://wa.me/237694292843?text=${encodeURIComponent(
           "Bonjour, j'aimerais être recontacté(e) par un conseiller 3M TRAVEL AGENCY pour une évaluation."
         )}`,
         "_blank"
@@ -194,7 +194,7 @@ export default function AiCopilotWidgetEnhanced() {
         break;
       case "whatsapp":
         window.open(
-          `https://wa.me/237698104832?text=${encodeURIComponent(
+          `https://wa.me/237694292843?text=${encodeURIComponent(
             "Bonjour, j'aimerais être recontacté(e) par un conseiller 3M TRAVEL AGENCY."
           )}`,
           "_blank"

@@ -41,7 +41,7 @@ export default function FacebookFeedSection() {
               Posez une question générale à l’agence via WhatsApp ; un conseiller confirme ensuite les éléments applicables à votre situation.
             </p>
             <a
-              href="https://wa.me/237698104832"
+              href="https://wa.me/237694292843"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm font-black text-emerald-700 hover:text-emerald-900"

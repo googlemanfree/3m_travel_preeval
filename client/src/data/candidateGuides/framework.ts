@@ -229,7 +229,7 @@ export function buildFrameworkGuide(destination: Destination20, officialSources:
         { type: "callout", tone: "danger", title: "Sécurité", text: "Vérifier contacts et bénéficiaires, exiger mandat et reçu, confirmer tout changement de compte. Ne partager aucun code, PIN ou mot de passe. Refuser faux documents et résultats garantis. En cas de suspicion : arrêter les versements, conserver les preuves, contacter banque ou opérateur et autorités." },
         {
           type: "cards",
-          items: [{ title: "3M TRAVEL AGENCY", text: "Yaoundé — Biyem-Assi, Montée Chapelle Obili, près du collège anglophone EHS. +237 698 104 832 / +237 620 996 045. hello@3mtravelagency.com • www.3mtravelagency.com. [S1]" }],
+          items: [{ title: "3M TRAVEL AGENCY", text: "Yaoundé — Biyem-Assi, Montée Chapelle Obili, près du collège anglophone EHS. +237 694 292 843 / +237 620 996 045. hello@3mtravelagency.com • www.3mtravelagency.com. [S1]" }],
         },
       ],
     },

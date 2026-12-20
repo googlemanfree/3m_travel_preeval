@@ -22,7 +22,7 @@ export type PartnerTemplateScope = (typeof PARTNER_TEMPLATE_SCOPES)[number];
  * candidat ne leur sont jamais communiquées (le contact passe par 3M). Un numéro court (référence, année) n'est pas un téléphone.
  */
 /** Coordonnées de 3M elles-mêmes (signature) : autorisées. */
-const AGENCY_PHONE_DIGITS = ["698104832", "620996045"];
+const AGENCY_PHONE_DIGITS = ["694292843", "620996045"];
 const AGENCY_EMAIL_DOMAIN = /@(?:[a-z0-9-]+\.)*3mtravelagency\.com$/i;
 
 export function containsContactDetails(text: string): boolean {

@@ -16,14 +16,14 @@ const row = (overrides: Partial<EvaluationRowForDraft> = {}): EvaluationRowForDr
 
 describe("masquage des coordonnées dans les textes libres", () => {
   it("masque téléphone, e-mail, lien, passeport et longue suite de chiffres, et compte les masquages", () => {
-    const { text, masked } = maskPersonalData("Appelez-moi au +237 6 98 10 48 32 ou a.nkolo@example.com, cv sur https://linkedin.com/in/aicha, passeport CE1234567, compte 12345678901.");
-    expect(text).not.toMatch(/698|10 48|@|linkedin|CE1234567|12345678901/);
+    const { text, masked } = maskPersonalData("Appelez-moi au +237 6 94 29 28 43 ou a.nkolo@example.com, cv sur https://linkedin.com/in/aicha, passeport CE1234567, compte 12345678901.");
+    expect(text).not.toMatch(/694|29 28|@|linkedin|CE1234567|12345678901/);
     expect(masked).toBe(5);
   });
 
   it("masque un numéro local avec un chiffre isolé devant, et le format nord-américain", () => {
-    expect(maskPersonalData("tél 6 98 10 48 32").text).toBe("tél [numéro]");
-    expect(maskPersonalData("tél 698 10 48 32").text).toBe("tél [numéro]");
+    expect(maskPersonalData("tél 6 94 29 28 43").text).toBe("tél [numéro]");
+    expect(maskPersonalData("tél 694 29 28 43").text).toBe("tél [numéro]");
     expect(maskPersonalData("Montréal (514) 555-0123 ou 514 555 0123").text).toBe("Montréal [numéro] ou [numéro]");
   });
 
@@ -41,13 +41,13 @@ describe("masquage des coordonnées dans les textes libres", () => {
 
 describe("le profil transmis au modèle ne contient aucune coordonnée du candidat", () => {
   const leaky = row({
-    message: "Bonjour, joignez-moi au 698104832 ou 0033 6 12 34 56 78, ou à aicha@example.com.",
+    message: "Bonjour, joignez-moi au 694292843 ou 0033 6 12 34 56 78, ou à aicha@example.com.",
     mainTasks: "Soins infirmiers ; contact employeur : +237 677 88 99 00 ; www.hopital-central.cm",
-    travelReason: "Rejoindre ma sœur (tél 6 98 10 48 32)",
+    travelReason: "Rejoindre ma sœur (tél 6 94 29 28 43)",
     currentJobTitle: "Infirmière (passeport CE1234567)",
     projectDetailsJson: JSON.stringify({
       preparatoryAnalysisConsent: true,
-      sector: "Santé, appelez le +237 6 98 10 48 32",
+      sector: "Santé, appelez le +237 6 94 29 28 43",
       dynamicResponses: [{ question: "Avez-vous un contact au Canada ?", answer: "Oui, mon cousin au (514) 555-0123" }],
     }),
   });
@@ -55,7 +55,7 @@ describe("le profil transmis au modèle ne contient aucune coordonnée du candid
   it("masque chaque champ libre avant l'envoi", () => {
     const profile = buildDeclaredProfile(leaky, NOW);
     const serialized = JSON.stringify(profile);
-    expect(serialized).not.toMatch(/698104832|0033|56 78|aicha@|677 88|hopital-central|98 10 48|tél 6 \[|CE1234567|514|555-0123/);
+    expect(serialized).not.toMatch(/694292843|0033|56 78|aicha@|677 88|hopital-central|98 10 48|tél 6 \[|CE1234567|514|555-0123/);
     expect(profile.candidateMessage).toContain("[numéro]");
     expect(profile.candidateMessage).toContain("[e-mail]");
     expect(profile.mainTasks).toContain("Soins infirmiers");
@@ -64,17 +64,17 @@ describe("le profil transmis au modèle ne contient aucune coordonnée du candid
 
   it("masque aussi les réponses complémentaires et les détails du projet", () => {
     const details = buildDeclaredProfile(leaky, NOW).projectDetails ?? {};
-    expect(JSON.stringify(details)).not.toMatch(/6 98 10 48 32|514|555-0123/);
+    expect(JSON.stringify(details)).not.toMatch(/6 94 29 28 43|514|555-0123/);
     expect(details.reponse_complementaire_1).toContain("Avez-vous un contact au Canada");
   });
 
   it("le prompt final ne contient aucune coordonnée", () => {
     const prompt = buildStructuredPrompt(buildDeclaredProfile(leaky, NOW));
-    expect(prompt).not.toMatch(/698104832|aicha@|CE1234567|hopital-central|514|555-0123/);
+    expect(prompt).not.toMatch(/694292843|aicha@|CE1234567|hopital-central|514|555-0123/);
   });
 
   it("masque avant de tronquer : un numéro à cheval sur la limite ne fuit pas en morceaux", () => {
-    const message = `${"a ".repeat(395)}698104832 fin`;
+    const message = `${"a ".repeat(395)}694292843 fin`;
     const candidate = buildDeclaredProfile(row({ message }), NOW).candidateMessage ?? "";
     expect(candidate).not.toMatch(/6981|98104|04832/);
   });

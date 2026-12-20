@@ -542,7 +542,7 @@ export const NOTIFICATION_EMAIL_SIGNATURE = [
   "Direction de la Mobilité Internationale",
   "3M TRAVEL AGENCY",
   "",
-  "Cameroun / WhatsApp : +237 698 104 832 | +237 620 996 045",
+  "Cameroun / WhatsApp : +237 694 292 843 | +237 620 996 045",
   "Bureau Canada : +1 672 897 2999",
   "Email : hello@3mtravelagency.com",
   "Site : www.3mtravelagency.com",

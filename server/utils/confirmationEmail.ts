@@ -62,7 +62,7 @@ export function getConfirmationEmailHTML(params: ConfirmationEmailParams): strin
       <p style="background: #f4f0e6; padding: 10px; border-radius: 4px; font-size: 14px;">
         <strong>Besoin d'aide ?</strong><br>
         📧 Email : hello@3mtravelagency.com<br>
-        💬 WhatsApp : +237 698 104 832
+        💬 WhatsApp : +237 694 292 843
       </p>
     </div>
 
@@ -99,7 +99,7 @@ PROCHAINES ÉTAPES :
 
 BESOIN D'AIDE ?
 📧 Email : hello@3mtravelagency.com
-💬 WhatsApp : +237 698 104 832
+💬 WhatsApp : +237 694 292 843
 
 ---
 © ${new Date().getFullYear()} 3M TRAVEL AGENCY - Votre mobilité, notre expertise

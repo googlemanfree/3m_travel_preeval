@@ -632,7 +632,7 @@ export interface ProtocolTwoVariables {
 const LETTERHEAD = `3M GROUP SARL — Société à Responsabilité Limitée unipersonnelle
 Registre du Commerce : CM-NSI-01-2026-B13-01038 | Numéro d'Identifiant Unique (NIU) : M092618996818Q
 Siège social : Biyem-Assi, Montée Chapelle Obili (à 10 mètres du Collège EHS), Yaoundé – République du Cameroun
-Téléphones / WhatsApp : +237 698 104 832 / +237 620 996 045 | Courriel : hello@3mtravelagency.com | www.3mtravelagency.com
+Téléphones / WhatsApp : +237 694 292 843 / +237 620 996 045 | Courriel : hello@3mtravelagency.com | www.3mtravelagency.com
 
 RÉPUBLIQUE DU CAMEROUN — PAIX - TRAVAIL - PATRIE
 DÉPARTEMENT IMMIGRATION & MOBILITÉ PROFESSIONNELLE INTERNATIONALE`;

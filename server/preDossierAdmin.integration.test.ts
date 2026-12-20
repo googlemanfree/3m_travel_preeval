@@ -5,7 +5,7 @@ const state = vi.hoisted(() => ({
     id: 701,
     fullName: "Candidate Pré-dossier",
     email: "pre-dossier@example.test",
-    phone: "+237698104832",
+    phone: "+237694292843",
     destination: "canada",
     dossierStatus: "nouveau",
     evaluationDeclarationStatus: "pending_validation",

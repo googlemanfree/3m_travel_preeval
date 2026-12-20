@@ -887,7 +887,7 @@ export const flightsRouter = router({
             </div>
 
             <div style="text-align: center; margin-top: 30px;">
-              <a href="https://wa.me/237698104832?text=Bonjour,%20je%20souhaite%20réserver%20le%20vol%20${encodeURIComponent(flightDetails.flightNumber)}%20du%20${encodeURIComponent(flightDetails.departureDate)}" style="background: #16a34a; color: white; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block;">Contacter l'agence sur WhatsApp</a>
+              <a href="https://wa.me/237694292843?text=Bonjour,%20je%20souhaite%20réserver%20le%20vol%20${encodeURIComponent(flightDetails.flightNumber)}%20du%20${encodeURIComponent(flightDetails.departureDate)}" style="background: #16a34a; color: white; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block;">Contacter l'agence sur WhatsApp</a>
             </div>
 
             <p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 30px;">© ${new Date().getFullYear()} 3M TRAVEL AGENCY • hello@3mtravelagency.com</p>

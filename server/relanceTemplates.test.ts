@@ -45,7 +45,7 @@ describe("modèles de relance améliorés", () => {
   });
 
   it("WhatsApp reçoit la version courte (un seul lien), pas le corps complet", () => {
-    const url = buildWhatsAppRelance({ phone: "698104832", name: "Awa", reference: "COMPTE-00012", stage: "cv_missing" })!;
+    const url = buildWhatsAppRelance({ phone: "694292843", name: "Awa", reference: "COMPTE-00012", stage: "cv_missing" })!;
     const text = decodeURIComponent(url.split("?text=")[1]);
     expect(text.length).toBeLessThan(420);
     expect((text.match(/https:\/\//g) ?? []).length).toBe(1);

@@ -48,10 +48,10 @@ describe("e-mail de confirmation d'une demande de réservation", () => {
 
   it("le lien WhatsApp est celui de l'agence et reprend la référence encodée", () => {
     const { html } = buildBookingConfirmationEmail(base);
-    expect(html).toContain("https://wa.me/237698104832?text=");
+    expect(html).toContain("https://wa.me/237694292843?text=");
     expect(html).toContain(encodeURIComponent("FB-2026-ABC123"));
-    const other = buildBookingConfirmationEmail({ ...base, whatsappNumber: "+237 6 98 10 48 32" }).html;
-    expect(other).toContain("https://wa.me/237698104832?");
+    const other = buildBookingConfirmationEmail({ ...base, whatsappNumber: "+237 6 94 29 28 43" }).html;
+    expect(other).toContain("https://wa.me/237694292843?");
   });
 
   it("borne la longueur des champs et salue sans nom", () => {

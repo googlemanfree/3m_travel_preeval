@@ -624,7 +624,7 @@ export function generateEvaluationReportHTML(app: Application, options: Evaluati
     
     <div class="footer">
       <p class="brand-signature"><strong>3M GROUP SARL</strong></p>
-      <p>Yaoundé, Cameroun | +237 698 104 832 | hello@3mtravelagency.com</p>
+      <p>Yaoundé, Cameroun | +237 694 292 843 | hello@3mtravelagency.com</p>
       <p>RCCM CM-NSI-01-2026-B13-01038 | NIU: M092618996818Q</p>
       <p style="margin-top: 15px; font-style: italic;">"Votre mobilité, notre expertise. Votre réussite, notre mission."</p>
     </div>
@@ -731,7 +731,7 @@ Cordialement,
 Aureol DONFACK - PDG
 3M GROUP SARL
 Yaoundé, Cameroun
-+237 698 104 832 | hello@3mtravelagency.com
++237 694 292 843 | hello@3mtravelagency.com
 RCCM CM-NSI-01-2026-B13-01038 | NIU: M092618996818Q
 
 "Votre mobilité, notre expertise. Votre réussite, notre mission."

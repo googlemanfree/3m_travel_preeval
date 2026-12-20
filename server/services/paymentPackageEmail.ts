@@ -20,7 +20,7 @@ ${input.rectificationNumber ? `<p style="background:#fff7ed;border-left:4px soli
 </ul>
 <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px;margin:0 0 16px;font-size:14px"><strong>À faire maintenant :</strong> lisez le protocole, puis signez-le dans votre espace client. Le traitement de votre dossier commence après cette signature.</div>
 <p style="text-align:center;margin:20px 0"><a href="${escapeHtml(site)}/mon-espace?section=signatures" style="display:inline-block;background:#1d4ed8;color:#ffffff;padding:13px 28px;border-radius:10px;text-decoration:none;font-weight:bold">Lire et signer le protocole</a></p>
-<p style="font-size:12px;color:#64748b">Conservez ces deux documents. Une question ? Répondez à ce message ou écrivez-nous sur WhatsApp au +237 6 98 10 48 32.</p>
+<p style="font-size:12px;color:#64748b">Conservez ces deux documents. Une question ? Répondez à ce message ou écrivez-nous sur WhatsApp au +237 6 94 29 28 43.</p>
 </div>
 <p style="text-align:center;font-size:11px;color:#94a3b8;margin:12px 0 0">3M TRAVEL AGENCY — RCCM CM-NSI-01-2026-B13-01038 · NIU : M092618996818Q · Yaoundé, Cameroun</p>
 </div>`;

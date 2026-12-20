@@ -92,7 +92,7 @@ describe("envoyer la preuve depuis son espace", () => {
     expect(screen.queryByTestId("quick-upload-file")).toBeNull();
     expect((screen.getByText("Connectez-vous") as HTMLAnchorElement).getAttribute("href")).toBe("/login");
     const whatsapp = screen.getByTestId("proof-whatsapp") as HTMLAnchorElement;
-    expect(whatsapp.href).toContain("https://wa.me/237698104832?text=");
+    expect(whatsapp.href).toContain("https://wa.me/237694292843?text=");
     expect(decodeURIComponent(whatsapp.href)).toContain("FB-2026-ABC123");
   });
 

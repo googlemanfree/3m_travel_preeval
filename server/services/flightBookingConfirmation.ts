@@ -58,7 +58,7 @@ export function buildBookingConfirmationEmail(input: BookingConfirmationInput): 
   const quotedTotal = typeof input.quotedTotalPrice === "number" && Number.isFinite(input.quotedTotalPrice) && input.quotedTotalPrice > 0
     ? `${new Intl.NumberFormat("fr-FR").format(Math.round(input.quotedTotalPrice))} ${currency}`
     : "";
-  const whatsapp = (input.whatsappNumber ?? "237698104832").replace(/\D/g, "");
+  const whatsapp = (input.whatsappNumber ?? "237694292843").replace(/\D/g, "");
   const trackHref = `${(process.env.SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "")}/suivi-vol?ref=${encodeURIComponent(requestRef)}`;
   const whatsappHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite suivre ma demande de réservation ${requestRef}.`)}`;
 

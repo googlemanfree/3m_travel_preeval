@@ -100,7 +100,7 @@ describe("délais officiels : messages", () => {
   });
 
   it("e-mail et WhatsApp : lien de désinscription, aucune donnée injectée telle quelle", () => {
-    const mail = buildOfficialDeadlineEmail({ ...input, label: "<b>x</b>", fullName: "Awa <script>", siteUrl: "https://www.3mtravelagency.com/", whatsappNumber: "237698104832", whatsappDisplay: "+237 698 104 832", stopUrl: "https://www.3mtravelagency.com/api/reminders/stop?e=a&t=b" });
+    const mail = buildOfficialDeadlineEmail({ ...input, label: "<b>x</b>", fullName: "Awa <script>", siteUrl: "https://www.3mtravelagency.com/", whatsappNumber: "237694292843", whatsappDisplay: "+237 694 292 843", stopUrl: "https://www.3mtravelagency.com/api/reminders/stop?e=a&t=b" });
     expect(mail.subject.startsWith("Échéance de votre dossier")).toBe(true);
     expect(mail.subject).toContain("Biométrie");
     expect(mail.html).not.toContain("<script>");

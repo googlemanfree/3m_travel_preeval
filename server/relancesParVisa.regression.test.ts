@@ -37,7 +37,7 @@ describe("relances admin différenciées par type de visa", () => {
     expect(decodeURIComponent(mailto).toLowerCase()).toMatch(/diplôme|relevé/);
 
     const wa = buildWhatsAppRelance({
-      phone: "698104832",
+      phone: "694292843",
       name: "Paul",
       reference: "3M-002",
       stage: "evaluation_missing",

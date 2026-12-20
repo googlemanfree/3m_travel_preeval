@@ -67,7 +67,7 @@ describe("bouton WhatsApp flottant", () => {
     const link = screen.getByRole("link", { name: "Contacter 3M TRAVEL AGENCY sur WhatsApp" }) as HTMLAnchorElement;
     document.title = "Visa Allemagne — Travail à Yaoundé | 3M TRAVEL AGENCY";
     fireEvent.click(link);
-    expect(link.href.startsWith("https://wa.me/237698104832?text=")).toBe(true);
+    expect(link.href.startsWith("https://wa.me/237694292843?text=")).toBe(true);
     expect(textOf(link.href)).toBe("Bonjour, je consulte la procédure « Visa Allemagne — Travail » sur votre site et j’aimerais parler à un conseiller.");
     expect(link.target).toBe("_blank");
     expect(link.rel).toContain("noopener");

@@ -31,7 +31,7 @@ async function testEmail() {
             <hr style="border:none;border-top:1px solid #eee;margin:24px 0;"/>
             <p style="font-size:12px;color:#666;text-align:center;">
               3M GROUP SARL<br/>
-              +237 698 104 832 | www.3mtravelagency.click
+              +237 694 292 843 | www.3mtravelagency.click
             </p>
           </div>
         </div>

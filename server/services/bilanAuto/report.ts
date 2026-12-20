@@ -14,7 +14,7 @@ export const REPORT_DISCLAIMER =
   "Il ne constitue ni une décision d'une autorité, ni une probabilité d'obtention d'un visa, d'un emploi ou d'un titre de séjour. " +
   "Une pièce examinée n'est pas une pièce authentifiée. Vous pouvez corriger vos informations et demander un réexamen auprès de l'agence.";
 
-export const CONTACT_LINES = ["3M TRAVEL AGENCY — Direction de la Mobilité Internationale", "E-mail : hello@3mtravelagency.com", "WhatsApp : +237 698 104 832 | +237 620 996 045", "Site : www.3mtravelagency.com"];
+export const CONTACT_LINES = ["3M TRAVEL AGENCY — Direction de la Mobilité Internationale", "E-mail : hello@3mtravelagency.com", "WhatsApp : +237 694 292 843 | +237 620 996 045", "Site : www.3mtravelagency.com"];
 
 const PROVENANCE_LABEL: Record<Provenance | "systeme", string> = {
   declare: "déclaré",

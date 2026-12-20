@@ -65,7 +65,7 @@ export default function ReviewInvitationPanel() {
       </label>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-medium text-slate-700">Prénom du client<input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={40} className={fieldClass} placeholder="Ex. Aïcha" /></label>
-        <label className="text-xs font-medium text-slate-700">Numéro WhatsApp (facultatif)<input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" maxLength={20} className={fieldClass} placeholder="Ex. 237 6 98 10 48 32" /></label>
+        <label className="text-xs font-medium text-slate-700">Numéro WhatsApp (facultatif)<input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" maxLength={20} className={fieldClass} placeholder="Ex. 237 6 94 29 28 43" /></label>
         <label className="text-xs font-medium text-slate-700">Service concerné<select value={serviceType} onChange={(event) => setServiceType(event.target.value)} className={fieldClass}><option value="">Non précisé</option>{REVIEW_SERVICE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
         <label className="text-xs font-medium text-slate-700">Pays de destination (facultatif)<input value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={100} className={fieldClass} placeholder="Ex. Canada" /></label>
       </div>

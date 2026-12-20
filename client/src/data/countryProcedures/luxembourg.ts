@@ -153,7 +153,7 @@ export const luxembourgProcedure: CountryProcedure = {
     { question: "Puis-je candidater moi-même sur les sites d’emploi au Luxembourg ?", answer: "Non dans le cadre de notre accompagnement : les candidatures employeur et le suivi ADEM sont gérés par 3M TRAVEL AGENCY avec votre dossier. Une candidature isolée hors accompagnement n’ouvre pas droit à notre suivi ni à nos garanties contractuelles." },
   ],
   contact: {
-    phones: ["+237 698 104 832", "+237 620 996 045"],
+    phones: ["+237 694 292 843", "+237 620 996 045"],
     email: "hello@3mtravelagency.com",
     website: "www.3mtravelagency.com",
     address: "Biyem-Assi, Montée Chapelle Obili — à 10m du Collège EHS, Yaoundé",

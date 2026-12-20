@@ -109,7 +109,7 @@ class ErrorBoundary extends Component<Props, State> {
                 Réessayer la page
               </button>
               <a
-                href={`https://wa.me/237698104832?text=${encodeURIComponent(
+                href={`https://wa.me/237694292843?text=${encodeURIComponent(
                   `Bonjour 3M Travel, je rencontre un souci technique sur le site.${this.state.report ? ` Référence : ${this.state.report.reference} (page ${this.state.report.path}).` : ""}`
                 )}`}
                 target="_blank"
@@ -140,7 +140,7 @@ class ErrorBoundary extends Component<Props, State> {
 
             <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
               <PhoneCall size={14} />
-              <span>Assistance WhatsApp : +237 6 98 10 48 32</span>
+              <span>Assistance WhatsApp : +237 6 94 29 28 43</span>
             </div>
           </div>
         </div>

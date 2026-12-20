@@ -517,7 +517,7 @@ function AuthenticatedSimpleMultiProjectForm() {
                 type="button"
                 variant="outline"
                 className="border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100"
-                onClick={() => window.open(`https://wa.me/237698104832?text=${encodeURIComponent(`Bonjour 3M TRAVEL AGENCY, mon évaluation ${submittedDossierCode || ""} vient d’être transmise.`.trim())}`, "_blank")}
+                onClick={() => window.open(`https://wa.me/237694292843?text=${encodeURIComponent(`Bonjour 3M TRAVEL AGENCY, mon évaluation ${submittedDossierCode || ""} vient d’être transmise.`.trim())}`, "_blank")}
               >
                 <MessageCircleMore className="mr-2 h-4 w-4" />WhatsApp conseiller
               </Button>
@@ -587,7 +587,7 @@ function AuthenticatedSimpleMultiProjectForm() {
             <p role="status" aria-live="polite" className="sr-only" data-testid="evaluation-submit-status">{isSubmitting ? (uploadProgress ? `Envoi des documents : ${Math.min(uploadProgress.done + 1, uploadProgress.total)} sur ${uploadProgress.total}` : "Envoi de votre évaluation en cours") : ""}</p>
           </form>
         )}
-        {!isSuccessVisible && <div className="mt-5 grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => window.open(`https://wa.me/237698104832?text=${encodeURIComponent(summary)}`, "_blank")} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 hover:bg-emerald-800 active:scale-[0.98]"><MessageCircleMore className="h-4 w-4" />Partager au conseiller WhatsApp</button><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(summary); toast.success("Récapitulatif copié"); } catch { toast.error("Copie non disponible sur cet appareil"); } }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-3 text-sm font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 hover:bg-slate-900 active:scale-[0.98]"><MailCheck className="h-4 w-4" />Copier le récapitulatif</button></div>}
+        {!isSuccessVisible && <div className="mt-5 grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => window.open(`https://wa.me/237694292843?text=${encodeURIComponent(summary)}`, "_blank")} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 hover:bg-emerald-800 active:scale-[0.98]"><MessageCircleMore className="h-4 w-4" />Partager au conseiller WhatsApp</button><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(summary); toast.success("Récapitulatif copié"); } catch { toast.error("Copie non disponible sur cet appareil"); } }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-3 text-sm font-bold text-white transition-transform duration-150 hover:-translate-y-0.5 hover:bg-slate-900 active:scale-[0.98]"><MailCheck className="h-4 w-4" />Copier le récapitulatif</button></div>}
         <p className="mt-5 text-center text-sm text-slate-600">Évaluation gratuite · Réponse sous 24 h ouvrées · Informations confidentielles</p>
       </Card>
     </motion.div>

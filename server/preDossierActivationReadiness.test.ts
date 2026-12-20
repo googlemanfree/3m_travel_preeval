@@ -40,7 +40,7 @@ const caller = () => adminCandidateManagementRouter.createCaller({ req: { header
 const base = { sessionToken: "jeton-admin" };
 
 const candidate = (overrides: Record<string, unknown> = {}) => ({
-  id: 42, fullName: "Candidat Test", email: "candidat@example.com", phone: "+237698104832", dateOfBirth: null, nationality: "Camerounaise",
+  id: 42, fullName: "Candidat Test", email: "candidat@example.com", phone: "+237694292843", dateOfBirth: null, nationality: "Camerounaise",
   dossierStatus: "nouveau", evaluationDeclarationStatus: "not_declared", evaluationReviewedAt: null, evaluationDeclaredAt: null, ...overrides,
 });
 const validatedEvaluation = { evaluationDeclarationStatus: "validated", evaluationReviewedAt: new Date("2026-09-30T10:00:00Z") };
@@ -366,7 +366,7 @@ describe("activation : les doublons et dossiers frères restent conservés", () 
   const duplicateWorld = () => [
     [],
     [{ id: 7, fullName: "Candidat Test", email: "candidat@example.com", phone: null, createdAt: new Date("2026-09-01") }],
-    [{ id: 34, fullName: "Candidat Test", email: "candidat@example.com", phone: "+237698104832", status: "en_cours" }],
+    [{ id: 34, fullName: "Candidat Test", email: "candidat@example.com", phone: "+237694292843", status: "en_cours" }],
     [],
     [{ email: "candidat@example.com" }],
     [],
@@ -383,9 +383,9 @@ describe("activation : les doublons et dossiers frères restent conservés", () 
   it("jamais le dossier qu'on vient d'activer, jamais un compte de connexion, jamais un cas « probable »", async () => {
     // « probable » : autre e-mail, même téléphone, même nom que le dossier actif → à vérifier par un humain, jamais archivé tout seul
     const probableWorld = () => [
-      [{ id: 99, fullName: "Candidat Test", email: "autre@example.com", phone: "698104832", createdAt: new Date() }],
+      [{ id: 99, fullName: "Candidat Test", email: "autre@example.com", phone: "694292843", createdAt: new Date() }],
       [],
-      [{ id: 34, fullName: "Candidat Test", email: "candidat@example.com", phone: "+237698104832", status: "en_cours" }],
+      [{ id: 34, fullName: "Candidat Test", email: "candidat@example.com", phone: "+237694292843", status: "en_cours" }],
       [], [], [],
     ];
     state.reads = [[candidate(validatedEvaluation)], [], [onlinePaymentValidated], [{ id: 34 }], ...probableWorld(), ...probableWorld()];

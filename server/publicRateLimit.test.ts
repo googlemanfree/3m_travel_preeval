@@ -79,7 +79,7 @@ describe("garde des formulaires publics", () => {
 });
 
 describe("formulaires d'évaluation publics : refus AVANT tout accès à la base", () => {
-  const input = { fullName: "Jean Dupont", email: "limite@example.com", phone: "+237698104832", destinationCategory: "canada" as const, visaType: "canada_rp" as const };
+  const input = { fullName: "Jean Dupont", email: "limite@example.com", phone: "+237694292843", destinationCategory: "canada" as const, visaType: "canada_rp" as const };
 
   it("submit renvoie TOO_MANY_REQUESTS quand la connexion a épuisé sa limite (et non une erreur de base de données)", async () => {
     evaluationSubmissionGuard.reset();

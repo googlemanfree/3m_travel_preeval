@@ -86,7 +86,7 @@ function buildResultEmailHtml(fullName: string, result: ReturnType<typeof comput
       <p style="margin-top:24px;">Frais d'ouverture de dossier : <strong>montant selon votre profil, confirmé par écrit avant paiement</strong> (non remboursables).</p>
 
       <p style="text-align:center;margin:28px 0;">
-        <a href="https://wa.me/237698104832?text=${encodeURIComponent(`Bonjour, je viens de recevoir mon évaluation Luxembourg (score ${result.scoreTotal}/100) et je souhaite en discuter.`)}"
+        <a href="https://wa.me/237694292843?text=${encodeURIComponent(`Bonjour, je viens de recevoir mon évaluation Luxembourg (score ${result.scoreTotal}/100) et je souhaite en discuter.`)}"
            style="background:#28a745;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold;">
           💬 Discuter sur WhatsApp
         </a>
@@ -95,7 +95,7 @@ function buildResultEmailHtml(fullName: string, result: ReturnType<typeof comput
       <hr style="border:none;border-top:1px solid #eee;margin:24px 0;"/>
       <p style="font-size:12px;color:#666;text-align:center;">
         3M GROUP SARL — "Votre mobilité, notre expertise. Votre réussite, notre mission."<br/>
-        +237 698 104 832 | hello@3mtravelagency.com | www.3mtravelagency.com<br/>
+        +237 694 292 843 | hello@3mtravelagency.com | www.3mtravelagency.com<br/>
         RCCM CM-NSI-01-2026-B13-01038
       </p>
     </div>
@@ -193,7 +193,7 @@ export const luxembourgEvaluationRouter = router({
       logger.info("luxembourg_evaluation.completed", { email: input.email, score: result.scoreTotal, status: result.eligibilityStatus });
 
       // Lien WhatsApp prêt pour notifier l'équipe immédiatement depuis le front (bouton "Envoyer")
-      const teamWhatsappUrl = `https://wa.me/237698104832?text=${encodeURIComponent(
+      const teamWhatsappUrl = `https://wa.me/237694292843?text=${encodeURIComponent(
         `📋 Nouvelle évaluation Luxembourg\nCandidat : ${input.fullName}\nEmail : ${input.email}\nScore : ${result.scoreTotal}/100 — ${result.statusLabel}`
       )}`;
 

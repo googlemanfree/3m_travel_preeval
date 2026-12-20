@@ -45,7 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)("evaluation.submitEvaluation", () => 
     const result = await caller.evaluation.submitEvaluation({
       fullName: "Jean Dupont",
       email: "jean@example.com",
-      whatsappPhone: "+237698104832",
+      whatsappPhone: "+237694292843",
       nationality: "Camerounais",
       destinationCategory: "canada",
       destinationCountry: "Canada",
@@ -71,7 +71,7 @@ describe.skipIf(!process.env.DATABASE_URL)("evaluation.submitEvaluation", () => 
     const result = await caller.evaluation.submitEvaluation({
       fullName: "Marie Durand",
       email: "marie@example.com",
-      whatsappPhone: "+237698104832",
+      whatsappPhone: "+237694292843",
       nationality: "Française",
       destinationCategory: "canada",
       destinationCountry: "Canada",
@@ -99,7 +99,7 @@ describe.skipIf(!process.env.DATABASE_URL)("evaluation.submitEvaluation", () => 
     const result = await caller.evaluation.submitEvaluation({
       fullName: "Pierre Martin",
       email: "pierre@example.com",
-      whatsappPhone: "+237698104832",
+      whatsappPhone: "+237694292843",
       nationality: "Belge",
       destinationCategory: "schengen",
       destinationCountry: "Belgique",
@@ -143,7 +143,7 @@ describe.skipIf(!process.env.DATABASE_URL)("evaluation.submitEvaluation", () => 
     const result = await caller.evaluation.submitEvaluation({
       fullName: "Test User",
       email: "test@example.com",
-      whatsappPhone: "+237698104832",
+      whatsappPhone: "+237694292843",
       nationality: "Camerounais",
       destinationCategory: "schengen",
       destinationCountry: "Luxembourg",

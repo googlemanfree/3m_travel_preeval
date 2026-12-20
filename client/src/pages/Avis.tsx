@@ -101,7 +101,7 @@ export default function Avis() {
             Commencer l’évaluation gratuite
           </PublicEvaluationCTA>
           <a
-            href="https://wa.me/237698104832"
+            href="https://wa.me/237694292843"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#10233f]/25 bg-[#fffdf8] px-5 py-3 text-sm font-black text-[#0a2b5c] hover:border-[#0a2b5c]"

@@ -122,7 +122,7 @@ describe("QA contrôle — procédures, évaluation, vols, marque", () => {
     expect(readFileSync(resolve(root, "shared/legalIdentity.ts"), "utf8")).toContain('brandName: "3M TRAVEL AGENCY"');
     expect(company).toContain("legalName: LEGAL_IDENTITY.legalName");
     expect(readFileSync(resolve(root, "shared/legalIdentity.ts"), "utf8")).toContain('legalName: "3M GROUP SARL"');
-    expect(company).toContain("+237 698 104 832");
+    expect(company).toContain("+237 694 292 843");
     expect(company).toContain("+1 672 897 2999");
     expect(company).toContain("hello@3mtravelagency.com");
     expect(company).toContain("Biyem-Assi, Montée Chapelle Obili");

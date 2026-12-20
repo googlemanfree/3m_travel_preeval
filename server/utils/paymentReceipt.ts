@@ -8,7 +8,7 @@ import { PAYMENT_NATURE_LABELS, paymentNatureSentence, type PaymentNature } from
 const AGENCY = {
   name: BRAND.legalName,
   address: "Yaoundé, Cameroun",
-  phone: "+237 698 104 832",
+  phone: "+237 694 292 843",
   email: BRAND.email,
   registration: `RCCM : ${BRAND.rccm} · NIU : ${BRAND.niu}`,
   logoUrl: BRAND.logoUrl,

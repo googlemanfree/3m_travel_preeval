@@ -20,7 +20,7 @@ const ADMINS = [
   {
     email: "aureoldonfack@gmail.com",
     fullName: "Aureol Donfack",
-    phone: "+237698104832",
+    phone: "+237694292843",
     adminType: "evaluation" as const,
     password: process.env.SEED_PWD_1 || "",
   },
@@ -34,7 +34,7 @@ const ADMINS = [
   {
     email: "hello@3mtravelagency.com",
     fullName: "3M TRAVEL AGENCY",
-    phone: "+237698104832",
+    phone: "+237694292843",
     adminType: "procedures" as const,
     password: process.env.SEED_PWD_3 || "",
   },

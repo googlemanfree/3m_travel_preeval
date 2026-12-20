@@ -82,8 +82,8 @@ describe("relance automatique des bilans — messages", () => {
   });
 
   it("construit un lien WhatsApp prérempli, ou rien si le numéro est invalide", () => {
-    const link = buildWhatsAppManualLink("698 10 48 32", "Bonjour & merci");
-    expect(link).toBe("https://wa.me/237698104832?text=Bonjour%20%26%20merci");
+    const link = buildWhatsAppManualLink("694 29 28 43", "Bonjour & merci");
+    expect(link).toBe("https://wa.me/237694292843?text=Bonjour%20%26%20merci");
     expect(buildWhatsAppManualLink("abc", "x")).toBeNull();
     expect(buildWhatsAppManualLink(null, "x")).toBeNull();
   });
@@ -91,14 +91,14 @@ describe("relance automatique des bilans — messages", () => {
 
 describe("envoi WhatsApp avec pièce jointe", () => {
   it("ne simule jamais un envoi : sans Twilio configuré, aucun succès n’est annoncé", async () => {
-    const result = await sendWhatsAppDocument("+237698104832", "Bonjour", "https://www.3mtravelagency.com/x.pdf");
+    const result = await sendWhatsAppDocument("+237694292843", "Bonjour", "https://www.3mtravelagency.com/x.pdf");
     expect(result.success).toBe(false);
     expect(result.configured).toBe(false);
     expect(result.error).toMatch(/non configuré/i);
   });
 
   it("refuse un lien non https et un numéro invalide", async () => {
-    expect((await sendWhatsAppDocument("+237698104832", "Bonjour", "http://x/y.pdf")).error).toMatch(/https/);
+    expect((await sendWhatsAppDocument("+237694292843", "Bonjour", "http://x/y.pdf")).error).toMatch(/https/);
     expect((await sendWhatsAppDocument("xx", "Bonjour", "https://x/y.pdf")).error).toMatch(/invalide/i);
   });
 });

@@ -154,7 +154,7 @@ export default function PaymentSuccess() {
               <Link href="/mon-espace" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0a2b5c] px-5 py-3 text-sm font-black text-white hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2">
                 Mon espace candidat <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <a href={`https://wa.me/237698104832?text=${whatsappMsg}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-5 py-3 text-sm font-bold text-green-800 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2">
+              <a href={`https://wa.me/237694292843?text=${whatsappMsg}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-5 py-3 text-sm font-bold text-green-800 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2">
                 <MessageCircle className="h-4 w-4" aria-hidden="true" /> Écrire à l’agence sur WhatsApp
               </a>
               <Link href="/" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:text-slate-950 hover:underline">

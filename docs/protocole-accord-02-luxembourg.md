@@ -2,7 +2,7 @@
 **Société à Responsabilité Limitée unipersonnelle**  
 **Registre du Commerce :** CM-NSI-01-2026-B13-01038 | **Numéro d'Identifiant Unique (NIU) :** M092618996818Q  
 **Siège social :** Biyem-Assi, Montée Chapelle Obili (à 10 mètres du Collège EHS), Yaoundé – République du Cameroun  
-**Téléphones / WhatsApp :** +237 698 104 832 / +237 620 996 045  
+**Téléphones / WhatsApp :** +237 694 292 843 / +237 620 996 045  
 **Courriel officiel :** hello@3mtravelagency.com | **Portail Web sécurisé :** [www.3mtravelagency.com](https://www.3mtravelagency.com)
 
 ---

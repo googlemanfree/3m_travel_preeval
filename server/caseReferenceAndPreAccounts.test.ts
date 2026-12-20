@@ -70,15 +70,15 @@ describe("références : du compte au dossier actif", () => {
 });
 
 describe("pré-comptes redondants : détection prudente", () => {
-  const active = [{ source: "agency" as const, id: 34, reference: "3M-AGN-0034", fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "+237 6 98 10 48 32", status: "en_cours" }];
-  const row = (overrides: Record<string, unknown> = {}) => ({ id: 1, fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "698104832", createdAt: "2026-09-01T10:00:00Z", ...overrides });
+  const active = [{ source: "agency" as const, id: 34, reference: "3M-AGN-0034", fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "+237 6 94 29 28 43", status: "en_cours" }];
+  const row = (overrides: Record<string, unknown> = {}) => ({ id: 1, fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "694292843", createdAt: "2026-09-01T10:00:00Z", ...overrides });
 
   it("téléphone : mêmes 9 derniers chiffres, indicatif et 0 initial ignorés, 8 chiffres minimum", () => {
-    expect(samePhone("+237 6 98 10 48 32", "698104832")).toBe(true);
-    expect(samePhone("0698104832", "+237698104832")).toBe(true);
-    expect(samePhone("698104832", "698104833")).toBe(false);
+    expect(samePhone("+237 6 94 29 28 43", "694292843")).toBe(true);
+    expect(samePhone("0694292843", "+237694292843")).toBe(true);
+    expect(samePhone("694292843", "698104833")).toBe(false);
     expect(samePhone("1234", "1234")).toBe(false);
-    expect(samePhone(null, "698104832")).toBe(false);
+    expect(samePhone(null, "694292843")).toBe(false);
   });
 
   it("pré-dossier agence avec l'e-mail d'un dossier actif : certain", () => {
@@ -187,9 +187,9 @@ describe("mise en corbeille : comportement avec une base simulée", () => {
     return { db, calls, reset: () => { next = 0; } };
   };
   const world = () => [
-    [{ id: 20, fullName: "Aïcha Nkolo", email: "aicha2@example.com", phone: "698104832", createdAt: new Date("2026-09-02") }],
+    [{ id: 20, fullName: "Aïcha Nkolo", email: "aicha2@example.com", phone: "694292843", createdAt: new Date("2026-09-02") }],
     [{ id: 7, fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: null, createdAt: new Date("2026-09-01") }],
-    [{ id: 34, fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "+237698104832", status: "en_cours" }],
+    [{ id: 34, fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "+237694292843", status: "en_cours" }],
     [],
     [{ email: "aicha@example.com" }, { email: "aicha@example.com" }],
     [],

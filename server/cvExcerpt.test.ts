@@ -19,8 +19,8 @@ describe("préparation du texte d'un CV pour l'analyse", () => {
   });
 
   it("masque e-mails, liens et numéros de téléphone", () => {
-    const { text, masked } = prepareCvExcerpt(cv("Contact : aicha.nkolo@example.com, https://linkedin.com/in/aicha-nkolo, www.exemple.cm/cv, +237 6 98 10 48 32, 00237698104832, 69 81 04 83 20."))!;
-    for (const secret of ["aicha.nkolo@example.com", "linkedin.com", "www.exemple.cm", "698 10 48 32", "6 98 10 48 32", "00237698104832", "69 81 04 83"]) expect(text, secret).not.toContain(secret);
+    const { text, masked } = prepareCvExcerpt(cv("Contact : aicha.nkolo@example.com, https://linkedin.com/in/aicha-nkolo, www.exemple.cm/cv, +237 6 94 29 28 43, 00237694292843, 69 81 04 83 20."))!;
+    for (const secret of ["aicha.nkolo@example.com", "linkedin.com", "www.exemple.cm", "694 29 28 43", "6 94 29 28 43", "00237694292843", "69 81 04 83"]) expect(text, secret).not.toContain(secret);
     expect(text).toContain("[e-mail]");
     expect(text).toContain("[lien]");
     expect(text).toContain("[numéro]");
@@ -56,7 +56,7 @@ describe("préparation du texte d'un CV pour l'analyse", () => {
     expect(prepareCvExcerpt("")).toBeNull();
     expect(prepareCvExcerpt("   \n\n  ")).toBeNull();
     expect(prepareCvExcerpt("x".repeat(CV_EXCERPT_MIN_CHARS - 1))).toBeNull();
-    expect(prepareCvExcerpt("+237 698 104 832 ; aicha@example.com ; https://exemple.com")).toBeNull();
+    expect(prepareCvExcerpt("+237 694 292 843 ; aicha@example.com ; https://exemple.com")).toBeNull();
   });
 
   it("ne fait pas disparaître une consigne cachée : elle reste du texte de donnée (le prompt l'isole), mais reste bornée", () => {

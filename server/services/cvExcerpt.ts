@@ -28,10 +28,10 @@ const MASKS: Array<{ label: string; pattern: RegExp }> = [
   { label: "[masqué]", pattern: /[A-Z0-9<]{22,}/g },
   // IBAN
   { label: "[masqué]", pattern: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b/g },
-  // numéro international : +237 6 98 10 48 32, 00237698104832
+  // numéro international : +237 6 94 29 28 43, 00237694292843
   { label: "[numéro]", pattern: /(?:\+|\b00)\d[\d ().-]{7,}\d/g },
   // numéro par groupes de deux chiffres séparés (69 81 04 83 2) : les années collées (2018-2021) ne correspondent pas
-  // (un chiffre isolé peut précéder : 6 98 10 48 32)
+  // (un chiffre isolé peut précéder : 6 94 29 28 43)
   { label: "[numéro]", pattern: /\b(?:\d[ .-]?)?\d{2}([ .-])\d{2}\1\d{2}(?:\1\d{2})+\b/g },
   // numéro nord-américain : 514 555 0123, (514) 555-0123
   { label: "[numéro]", pattern: /\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g },

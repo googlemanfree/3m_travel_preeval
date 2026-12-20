@@ -611,7 +611,7 @@ export default function CanadaScoreSimulator() {
     const link = shareLink || shareProfile();
     trackEvent("crs_share_whatsapp");
     const message = `Bonjour, voici ma simulation CRS Canada 3M TRAVEL AGENCY : ${scores.total}/${CRS_TOTAL_MAX} points. Programme : ${selectedProgramData.label}. Résultat indicatif à vérifier : ${link}`;
-    window.open(`https://wa.me/237698104832?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    window.open(`https://wa.me/237694292843?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
 
   const handleShareFacebook = () => {
@@ -664,7 +664,7 @@ export default function CanadaScoreSimulator() {
       doc.setFontSize(11);
       doc.text("Synthèse de simulation CRS — Canada", 43, 22);
       doc.setFontSize(8);
-      doc.text("Yaoundé · Ottawa  |  +237 698 104 832  |  3mtravelagency.com", 43, 29);
+      doc.text("Yaoundé · Ottawa  |  +237 694 292 843  |  3mtravelagency.com", 43, 29);
 
       doc.setTextColor(31, 41, 55);
       doc.setFontSize(10);
@@ -1343,7 +1343,7 @@ export default function CanadaScoreSimulator() {
               </a>
             ) : (
               <a
-                href={`https://wa.me/237698104832?text=${getWhatsappMessage()}`}
+                href={`https://wa.me/237694292843?text=${getWhatsappMessage()}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow-lg transition-all"
@@ -1713,7 +1713,7 @@ export default function CanadaScoreSimulator() {
                 <CalendarDays className="h-4 w-4" />
                 Prendre rendez-vous en ligne
               </a>
-              <a href={`https://wa.me/237698104832?text=${getWhatsappMessage()}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5">
+              <a href={`https://wa.me/237694292843?text=${getWhatsappMessage()}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5">
                 <span>Ou écrire à un conseiller sur WhatsApp &gt;</span>
               </a>
             </div>

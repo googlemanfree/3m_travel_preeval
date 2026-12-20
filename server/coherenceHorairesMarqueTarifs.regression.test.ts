@@ -70,7 +70,7 @@ describe("cohérence horaires, marque et page Tarifs", () => {
   });
 
   it("numéros et identité légale inchangés", () => {
-    expect(COMPANY_PROFILE.offices.cameroon.whatsappDisplay.replace(/\s/g, "")).toBe("+237698104832");
+    expect(COMPANY_PROFILE.offices.cameroon.whatsappDisplay.replace(/\s/g, "")).toBe("+237694292843");
     expect(COMPANY_PROFILE.offices.cameroon.phoneDisplay.replace(/\s/g, "")).toBe("+237620996045");
     expect(COMPANY_PROFILE.offices.ottawa.whatsappDisplay.replace(/\s/g, "")).toBe("+16728972999");
   });

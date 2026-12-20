@@ -15,7 +15,7 @@ describe("contacts multi-bureaux", () => {
     expect(config).toContain('timeZone: "America/Toronto"');
     expect(config).toContain('timeZone: "Africa/Douala"');
     expect(config).toContain('whatsappNumber: "16728972999"');
-    expect(config).toContain('whatsappNumber: "237698104832"');
+    expect(config).toContain('whatsappNumber: "237694292843"');
     expect(config).toContain('flag: "🇨🇦"');
     expect(config).toContain('flag: "🇨🇲"');
   });
@@ -67,7 +67,7 @@ describe("contacts multi-bureaux", () => {
     expect(ottawaMessage).toContain("Bureau 3M TRAVEL AGENCY d’Ottawa, Canada");
     expect(cameroonMessage).toContain("Bureau de Yaoundé, Cameroun");
     expect(officeWhatsAppUrl(OFFICE_CONTACTS.ottawa, ottawaMessage)).toContain("wa.me/16728972999");
-    expect(officeWhatsAppUrl(OFFICE_CONTACTS.cameroon, cameroonMessage)).toContain("wa.me/237698104832");
+    expect(officeWhatsAppUrl(OFFICE_CONTACTS.cameroon, cameroonMessage)).toContain("wa.me/237694292843");
     expect(officeMapsUrl(OFFICE_CONTACTS.ottawa)).toContain(encodeURIComponent("Ottawa, Ontario, Canada"));
     expect(officeMapEmbedUrl(OFFICE_CONTACTS.cameroon)).toContain(encodeURIComponent("Biyem-Assi, Montée Chapelle Obili, Yaoundé, Cameroun"));
   });

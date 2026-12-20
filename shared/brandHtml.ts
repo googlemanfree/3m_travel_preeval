@@ -31,7 +31,7 @@ export const BRAND = {
   activeSince: LEGAL_IDENTITY.activeSince,
   cameroon: {
     title: "CAMEROUN",
-    lines: ["Yaoundé — Biyem-Assi, Montée Chapelle Obili, à 10 m de EHS", "WhatsApp : +237 698 104 832 · Appels : +237 620 996 045"],
+    lines: ["Yaoundé — Biyem-Assi, Montée Chapelle Obili, à 10 m de EHS", "WhatsApp : +237 694 292 843 · Appels : +237 620 996 045"],
   },
   canada: {
     title: "CANADA",
@@ -41,7 +41,7 @@ export const BRAND = {
   logoUrl: "https://www.3mtravelagency.com/logo-3m-travel-agency-hd.png",
   /** Papier à en-tête officiel (bandeaux haut et bas) : images publiées avec le site, utilisées par les e-mails, les aperçus et l'espace client. */
   headerImageUrl: "https://www.3mtravelagency.com/brand/entete-haut.jpg",
-  footerImageUrl: "https://www.3mtravelagency.com/brand/entete-bas.jpg",
+  footerImageUrl: "https://www.3mtravelagency.com/brand/entete-bas.jpg?v=20261220",
 } as const;
 
 export const BRAND_COLORS = {

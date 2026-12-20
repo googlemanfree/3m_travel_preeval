@@ -21,7 +21,7 @@ import { buildChangeHandledEmail, buildChangeRequestAckEmail, buildChangeRequest
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-const WHATSAPP_DISPLAY = "+237 6 98 10 48 32";
+const WHATSAPP_DISPLAY = "+237 6 94 29 28 43";
 const siteUrl = () => (process.env.SITE_URL || "https://www.3mtravelagency.com").replace(/\/+$/, "");
 
 const travelerSchema = z.object({

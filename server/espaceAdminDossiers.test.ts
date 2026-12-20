@@ -147,7 +147,7 @@ describe("modèles employeurs et universités", () => {
     expect(containsContactDetails("Contact : awa.ndiaye@gmail.com")).toBe(true);
     expect(containsContactDetails("Appelez le +237 6 99 12 34 56")).toBe(true);
     expect(containsContactDetails("Profil 3M-2026-0001, rentrée 2027")).toBe(false);
-    expect(containsContactDetails("Écrivez à hello@3mtravelagency.com ou au +237 698 104 832")).toBe(false);
+    expect(containsContactDetails("Écrivez à hello@3mtravelagency.com ou au +237 694 292 843")).toBe(false);
     const dialog = read("client/src/components/PartnerMessageDialog.tsx");
     expect(dialog).toContain('audience === "employer_message" && containsContactDetails(plain)');
     expect(dialog).toContain('{ dossier: variables.dossier, destination: variables.destination }');

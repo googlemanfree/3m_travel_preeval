@@ -15,7 +15,7 @@ Une recherche publique réalisée le 27 août 2026 a confirmé la présence de l
 | Domaine | `https://www.3mtravelagency.com` | Utiliser exclusivement cette URL, jamais la variante `.click`. |
 | E-mail | `hello@3mtravelagency.com` | Confirmer qu’il est surveillé et qu’il correspond aux données de contact publiques. |
 | Bureau Yaoundé | Biyem-Assi, Montée Chapelle Obili, à 10 m de EHS, Yaoundé, Cameroun | Confirmer le libellé postal, le repère Maps et l’existence d’une signalétique fixe avant affichage de l’adresse. |
-| Téléphone Yaoundé | `+237 620 996 045` ; WhatsApp `+237 698 104 832` | Désigner un numéro principal, local et directement contrôlé par l’agence. |
+| Téléphone Yaoundé | `+237 620 996 045` ; WhatsApp `+237 694 292 843` | Désigner un numéro principal, local et directement contrôlé par l’agence. |
 | Horaires | Lun–ven 08 h–20 h ; sam–dim 09 h–18 h | Confirmer la présence effective de l’équipe à ces horaires et prévoir les jours fériés. |
 | Ottawa | Ottawa, Ontario, Canada ; `+1 672 897 2999` | Ne créer une seconde fiche que si ce bureau reçoit réellement des clients, dispose d’une identité distincte et peut être vérifié. |
 

@@ -35,12 +35,12 @@ describe("cockpit — relances client e-mail / WhatsApp + confirmation admin", (
     expect(mailto).toContain(encodeURIComponent("arthur@example.com"));
 
     const wa = buildWhatsAppRelance({
-      phone: "698104832",
+      phone: "694292843",
       name: "Arthur",
       reference: "COMPTE-2760001",
       stage: "email_unverified",
     });
-    expect(wa).toContain("https://wa.me/237698104832");
+    expect(wa).toContain("https://wa.me/237694292843");
     expect(ADMIN_MESSAGE_TEMPLATES.some((row) => row.id === "email_unverified")).toBe(true);
   });
 

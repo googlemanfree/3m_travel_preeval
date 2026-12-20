@@ -59,7 +59,7 @@ describe("page CNI & passeport", () => {
     render(<CniPasseport />);
     await user.type(screen.getByLabelText("Nom complet"), "Aïcha Nkolo");
     await user.type(screen.getByLabelText("Adresse e-mail"), "aicha@example.com");
-    await user.type(screen.getByLabelText("Téléphone / WhatsApp"), "+237698104832");
+    await user.type(screen.getByLabelText("Téléphone / WhatsApp"), "+237694292843");
     await user.type(screen.getByLabelText("Ville"), "Douala");
     await user.selectOptions(screen.getByLabelText("Votre demande"), "Passeport — renouvellement");
     await user.type(screen.getByLabelText("Précisions (facultatif)"), "Mon passeport expire le mois prochain.");
@@ -67,7 +67,7 @@ describe("page CNI & passeport", () => {
 
     expect(state.calls).toHaveLength(1);
     const sent = state.calls[0];
-    expect(sent).toMatchObject({ name: "Aïcha Nkolo", email: "aicha@example.com", phone: "+237698104832", subject: "Demande CNI & passeport — Passeport — renouvellement" });
+    expect(sent).toMatchObject({ name: "Aïcha Nkolo", email: "aicha@example.com", phone: "+237694292843", subject: "Demande CNI & passeport — Passeport — renouvellement" });
     expect(sent.message).toContain("Type de demande : Passeport — renouvellement");
     expect(sent.message).toContain("Ville : Douala");
     expect(sent.message).toContain("Mon passeport expire le mois prochain.");
@@ -82,7 +82,7 @@ describe("page CNI & passeport", () => {
     await user.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
     expect((await screen.findByRole("status")).textContent).toContain("Votre demande a bien été envoyée");
     const link = screen.getByRole("link", { name: /WhatsApp/ }) as HTMLAnchorElement;
-    expect(link.href).toContain("wa.me/237698104832");
+    expect(link.href).toContain("wa.me/237694292843");
     expect(link.rel).toContain("noopener");
   });
 

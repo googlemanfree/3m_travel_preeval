@@ -19,7 +19,7 @@ function detailsTable(rows: Array<[string, string]>): string {
 }
 
 function contactNote(): string {
-  return `Une question ? Écrivez-nous sur <a href="https://wa.me/237698104832" style="color:#2b6cb8">WhatsApp</a> ou à <a href="mailto:${BRAND.email}" style="color:#2b6cb8">${BRAND.email}</a>.`;
+  return `Une question ? Écrivez-nous sur <a href="https://wa.me/237694292843" style="color:#2b6cb8">WhatsApp</a> ou à <a href="mailto:${BRAND.email}" style="color:#2b6cb8">${BRAND.email}</a>.`;
 }
 
 export async function sendClientDossierConfirmationEmail(
@@ -363,7 +363,7 @@ export async function sendDossierConfirmationEmail(
   previousAccountReference?: string | null,
 ): Promise<boolean> {
   const dashboardUrl = `${SITE_URL}/mon-espace`;
-  const whatsappUrl = `https://wa.me/237698104832?text=${encodeURIComponent(`Bonjour 3M TRAVEL AGENCY, je confirme l'ouverture de mon dossier ${dossierNumber}.`)}`;
+  const whatsappUrl = `https://wa.me/237694292843?text=${encodeURIComponent(`Bonjour 3M TRAVEL AGENCY, je confirme l'ouverture de mon dossier ${dossierNumber}.`)}`;
 
   let avatarHtml = "";
   try {

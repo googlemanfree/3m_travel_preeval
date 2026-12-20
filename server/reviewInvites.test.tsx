@@ -40,7 +40,7 @@ import { reviewInvitesRouter } from "./routers/reviewInvites";
 import AdminReviewsToInvite from "@/components/AdminReviewsToInvite";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replace(/\r\n/g, "\n");
-const candidate = (key: string, overrides: Partial<InviteCandidate> = {}): InviteCandidate => ({ key, email: `${key}@example.com`, fullName: "Aïcha Nkolo", phone: "698104832", destination: "Canada", visaType: "etude", approvedAt: new Date("2026-09-20"), ...overrides });
+const candidate = (key: string, overrides: Partial<InviteCandidate> = {}): InviteCandidate => ({ key, email: `${key}@example.com`, fullName: "Aïcha Nkolo", phone: "694292843", destination: "Canada", visaType: "etude", approvedAt: new Date("2026-09-20"), ...overrides });
 
 beforeEach(() => {
   state.rows = new Map();
@@ -77,7 +77,7 @@ describe("qui inviter", () => {
 
 describe("liste admin (routeur)", () => {
   const caller = () => reviewInvitesRouter.createCaller({ req: { headers: {} } } as any);
-  const application = (id: number, overrides: Record<string, unknown> = {}) => ({ id, email: `c${id}@example.com`, fullName: `Client ${id}`, whatsappNumber: "698104832", destination: "canada", visaType: "etude", lastStatusUpdateAt: new Date("2026-09-20"), updatedAt: new Date("2026-09-20"), ...overrides });
+  const application = (id: number, overrides: Record<string, unknown> = {}) => ({ id, email: `c${id}@example.com`, fullName: `Client ${id}`, whatsappNumber: "694292843", destination: "canada", visaType: "etude", lastStatusUpdateAt: new Date("2026-09-20"), updatedAt: new Date("2026-09-20"), ...overrides });
 
   it("liste les visas accordés (en ligne et agence) avec service, destination et date", async () => {
     state.rows.set(applications, [application(1)]);
@@ -115,7 +115,7 @@ describe("liste admin (routeur)", () => {
 });
 
 describe("panneau « Clients à inviter »", () => {
-  const item = (overrides: Record<string, unknown> = {}) => ({ key: "online_1", fullName: "Aïcha Nkolo", firstName: "Aïcha", phone: "237698104832", destination: "Canada", service: "Visa Études", approvedAt: "2026-09-20T00:00:00Z", ...overrides });
+  const item = (overrides: Record<string, unknown> = {}) => ({ key: "online_1", fullName: "Aïcha Nkolo", firstName: "Aïcha", phone: "237694292843", destination: "Canada", service: "Visa Études", approvedAt: "2026-09-20T00:00:00Z", ...overrides });
 
   it("une ligne par client, avec le lien WhatsApp prérempli (numéro, prénom, formulaire du bon service) ; le clic note l'invitation", () => {
     state.data = { count: 1, items: [item()] };
@@ -125,7 +125,7 @@ describe("panneau « Clients à inviter »", () => {
     expect(row.textContent).toContain("Aïcha Nkolo");
     expect(row.textContent).toContain("Visa Études · Canada");
     const link = screen.getByTestId("invite-whatsapp") as HTMLAnchorElement;
-    expect(link.href).toContain("https://wa.me/237698104832?text=");
+    expect(link.href).toContain("https://wa.me/237694292843?text=");
     const text = decodeURIComponent(link.href);
     expect(text).toContain("Bonjour Aïcha");
     expect(text).toContain("service=Visa")
@@ -156,8 +156,8 @@ describe("panneau « Clients à inviter »", () => {
 describe("numéro WhatsApp de l'invitation", () => {
   it("un numéro camerounais à 9 chiffres reçoit l'indicatif 237 (sinon le lien pointe vers un mauvais numéro)", async () => {
     state.rows = new Map();
-    state.rows.set(applications, [{ id: 1, email: "c1@example.com", fullName: "Client 1", whatsappNumber: "698104832", destination: "canada", visaType: "etude", lastStatusUpdateAt: new Date(), updatedAt: new Date() }]);
+    state.rows.set(applications, [{ id: 1, email: "c1@example.com", fullName: "Client 1", whatsappNumber: "694292843", destination: "canada", visaType: "etude", lastStatusUpdateAt: new Date(), updatedAt: new Date() }]);
     const result = await reviewInvitesRouter.createCaller({ req: { headers: {} } } as any).listToInvite({ sessionToken: "t" });
-    expect(result.items[0].phone).toBe("237698104832");
+    expect(result.items[0].phone).toBe("237694292843");
   });
 });

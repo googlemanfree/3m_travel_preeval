@@ -62,7 +62,7 @@ describe("message d'invitation", () => {
 
   it("le lien WhatsApp vise le numéro valide, sinon laisse choisir le contact", () => {
     const message = "Bonjour";
-    expect(buildReviewInviteWhatsAppUrl({ phone: "+237 6 98 10 48 32", message })).toBe("https://wa.me/237698104832?text=Bonjour");
+    expect(buildReviewInviteWhatsAppUrl({ phone: "+237 6 94 29 28 43", message })).toBe("https://wa.me/237694292843?text=Bonjour");
     expect(buildReviewInviteWhatsAppUrl({ phone: "12", message })).toBe("https://wa.me/?text=Bonjour");
     expect(buildReviewInviteWhatsAppUrl({ phone: "abc", message })).toBe("https://wa.me/?text=Bonjour");
     expect(buildReviewInviteWhatsAppUrl({ message })).toBe("https://wa.me/?text=Bonjour");
@@ -77,13 +77,13 @@ describe("panneau administrateur", () => {
     expect(message().startsWith("Bonjour,")).toBe(true);
 
     fireEvent.change(screen.getByLabelText(/Prénom du client/), { target: { value: "Aïcha" } });
-    fireEvent.change(screen.getByLabelText(/Numéro WhatsApp/), { target: { value: "237 698 104 832" } });
+    fireEvent.change(screen.getByLabelText(/Numéro WhatsApp/), { target: { value: "237 694 292 843" } });
     fireEvent.change(screen.getByLabelText(/Service concerné/), { target: { value: "Visa Visiteur" } });
     fireEvent.change(screen.getByLabelText(/Pays de destination/), { target: { value: "France" } });
 
     expect(message().startsWith("Bonjour Aïcha,")).toBe(true);
     expect(message()).toContain("service=Visa+Visiteur&destination=France");
-    expect(whatsapp().startsWith("https://wa.me/237698104832?text=")).toBe(true);
+    expect(whatsapp().startsWith("https://wa.me/237694292843?text=")).toBe(true);
     expect((screen.getByRole("link", { name: /Ouvrir WhatsApp/ }) as HTMLAnchorElement).target).toBe("_blank");
   });
 

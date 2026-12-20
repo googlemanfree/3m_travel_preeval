@@ -242,7 +242,7 @@ export default function SubmitDocuments() {
                 <p className="font-semibold text-gray-900">3M TRAVEL AGENCY</p>
                 <p className="text-gray-600">Biyem-Assi, Montée Chapelle Obili — Yaoundé, Cameroun</p>
                 <p className="text-gray-600">Tél. : +237 620 996 045</p>
-                <p className="text-gray-600">WhatsApp : +237 698 104 832</p>
+                <p className="text-gray-600">WhatsApp : +237 694 292 843</p>
               </div>
             </Card>
           )}
