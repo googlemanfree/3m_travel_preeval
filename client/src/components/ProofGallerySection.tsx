@@ -13,7 +13,9 @@ import {
   type ProofCountryFilter,
   type ProofFilter,
   type ProofPhoto,
+  proofCountryAnchor,
 } from "@/data/proofPhotos";
+import { PROOFS_PAGE_PATHS } from "@shared/proofsPage";
 
 export type ProofGallerySectionProps = {
   /** Filtre initial (accueil = all). */
@@ -313,6 +315,17 @@ export default function ProofGallerySection({
           {!lockFilter && (
             <p className="mt-3 text-sm font-bold text-[#0a2b5c]" data-testid="proof-count" aria-live="polite">
               {pool.length} {t("preuves publiées", "published proofs")}
+            </p>
+          )}
+          {pool.length > 0 && (
+            <p className="mt-2 text-sm">
+              <a
+                href={`${PROOFS_PAGE_PATHS[lang]}${countries && countries.length === 1 ? `#${proofCountryAnchor(countries[0])}` : ""}`}
+                className="font-bold text-blue-700 underline"
+                data-testid="proof-all-link"
+              >
+                {t("Voir toutes nos preuves, classées par pays", "See all our proofs, sorted by country")}
+              </a>
             </p>
           )}
         </div>

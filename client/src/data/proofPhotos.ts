@@ -20,6 +20,8 @@ export type ProofPhoto = {
   obtainedOn?: string;
   /** Preuve du consentement du client. Obligatoire pour publier. */
   consent?: ProofConsent;
+  /** Nombre de visas ou documents distincts visibles sur la photo (1 par défaut ; une photo de groupe en montre plusieurs). */
+  documents?: number;
 };
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -72,11 +74,367 @@ const CONSENT_IRCC_PASSPORT_LETTERS_2026: ProofConsent = {
 };
 
 /**
+ * Lot « preuves de visas » reçu le 2026-12-20 (Canada, France, Espagne, Lituanie, Chine, Russie, Roumanie, États-Unis, Biélorussie) :
+ * accord des clients confirmé par la direction 3M le même jour (carte de décision dans le fil du projet). Chaque image est masquée
+ * par le logo 3M (noms, photos, numéros de passeport et de visa, lignes MRZ, codes QR, signataires, numéros perforés) ; pays,
+ * type de visa, lieu et dates de délivrance restent lisibles. Les images non masquables ont été écartées et ne sont pas dans le dépôt.
+ */
+const CONSENT_VISA_PROOFS_2026_12_20: ProofConsent = {
+  proofRef: "Accord des clients confirmé par écrit par la direction 3M (AUREOL), lot preuves de visas du 2026-12-20",
+  date: "2026-12-20",
+};
+
+/**
  * ARCHIVE des documents reçus : rien n'y est supprimé. Pour publier un cas, renseigner `obtainedOn` (date) et `consent`
  * (référence de la preuve du consentement + date), et remplacer la légende par une description précise du cas.
  * Toutes les informations personnelles de ces images (noms, numéros, MRZ, dates, codes-barres, signataire) sont masquées avant publication.
  */
 export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
+  {
+    src: "/proof-photos/visa-canada-v1-x5-2026-10-1.webp",
+    documents: 5,
+    alt: "Canada : 5 visas visiteur (V-1, entrées multiples), octobre 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Canada: 5 visitor visas (V-1, multiple entries), October 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Canada — 5 visas visiteur (V-1, entrées multiples), délivrés le 5 octobre 2026",
+    captionEn: "Canada — 5 visitor visas (V-1, multiple entries), issued 5 October 2026",
+    category: "visas",
+    country: "Canada",
+    obtainedOn: "2026-10-05",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-canada-im1-x4-2026-07-1.webp",
+    documents: 4,
+    alt: "Canada : 4 visas d'immigrant (résidence permanente, catégorie IM-1), juillet 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Canada: 4 immigrant visas (permanent residence, IM-1 category), July 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Canada — 4 visas d'immigrant (résidence permanente, catégorie IM-1), délivrés à Dakar le 24 juillet 2026",
+    captionEn: "Canada — 4 immigrant visas (permanent residence, IM-1 category), issued in Dakar on 24 July 2026",
+    category: "immigration",
+    country: "Canada",
+    obtainedOn: "2026-07-24",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-canada-im1-x3-2026-07-1.webp",
+    documents: 3,
+    alt: "Canada : 3 visas d'immigrant (résidence permanente, catégorie IM-1), juillet 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Canada: 3 immigrant visas (permanent residence, IM-1 category), July 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Canada — 3 visas d'immigrant (résidence permanente, catégorie IM-1), délivrés à Dakar le 23 juillet 2026",
+    captionEn: "Canada — 3 immigrant visas (permanent residence, IM-1 category), issued in Dakar on 23 July 2026",
+    category: "immigration",
+    country: "Canada",
+    obtainedOn: "2026-07-23",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-canada-lettre-rp-2026-06-1.webp",
+    alt: "Canada : lettre IRCC sur une demande de résidence permanente (Entrée express) presque terminée, 23 juin 2026 ; données personnelles masquées par le logo 3M (nom, adresse, courriel, IUC, numéro de demande)",
+    altEn: "Canada: IRCC letter: permanent residence application (Express Entry) nearly finalised, letter dated June 23, 2026; name, address, email, UCI and application number hidden by the 3M logo",
+    caption: "Canada — lettre IRCC : demande de résidence permanente (Entrée express) presque terminée, lettre du 23 juin 2026",
+    captionEn: "Canada — IRCC letter: permanent residence application (Express Entry) nearly finalised, letter dated 23 June 2026",
+    category: "immigration",
+    country: "Canada",
+    obtainedOn: "2026-06-23",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-espagne-schengen-c-2026-05-1.webp",
+    alt: "Espagne : visa Schengen de court séjour (type C), mai 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Spain: Schengen short-stay visa (type C), May 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Espagne — visa Schengen de court séjour (type C), délivré le 7 mai 2026",
+    captionEn: "Spain — Schengen short-stay visa (type C), issued 7 May 2026",
+    category: "visas",
+    country: "Espagne",
+    obtainedOn: "2026-05-07",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2026-05-1.webp",
+    alt: "France : visa Schengen tourisme (type C), mai 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "France: Schengen tourist visa (type C), May 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "France — visa Schengen tourisme (type C), délivré le 5 mai 2026",
+    captionEn: "France — Schengen tourist visa (type C), issued 5 May 2026",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2026-05-05",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-lituanie-travail-saisonnier-x6-2026-03-1.webp",
+    documents: 6,
+    alt: "Lituanie : 6 visas nationaux D pour travail saisonnier, mars 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Lithuania: 6 national D visas for seasonal work, March 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Lituanie — 6 visas nationaux D pour travail saisonnier, délivrés le 4 mars 2026",
+    captionEn: "Lithuania — 6 national D visas for seasonal work, issued 4 March 2026",
+    category: "visas",
+    country: "Lituanie",
+    obtainedOn: "2026-03-04",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-chine-l-2026-01-1.webp",
+    alt: "Chine : visa tourisme (type L), janvier 2026 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "China: tourist visa (type L), January 2026; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Chine — visa tourisme (type L), délivré à Yaoundé le 27 janvier 2026",
+    captionEn: "China — tourist visa (type L), issued in Yaoundé on 27 January 2026",
+    category: "visas",
+    country: "Chine",
+    obtainedOn: "2026-01-27",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-roumanie-d-travail-2025-08-1.webp",
+    alt: "Roumanie : visa national D pour emploi, août 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Romania: national D visa for employment, August 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Roumanie — visa national D pour emploi, délivré à Abuja le 7 août 2025",
+    captionEn: "Romania — national D visa for employment, issued in Abuja on 7 August 2025",
+    category: "visas",
+    country: "Roumanie",
+    obtainedOn: "2025-08-07",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2025-06-1.webp",
+    alt: "France : visa Schengen tourisme (type C, entrées multiples), juin 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "France: Schengen tourist visa (type C, multiple entries), June 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "France — visa Schengen tourisme (type C, entrées multiples), délivré à Douala le 27 juin 2025",
+    captionEn: "France — Schengen tourist visa (type C, multiple entries), issued in Douala on 27 June 2025",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2025-06-27",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2025-05-1.webp",
+    alt: "France : visa Schengen tourisme (type C, entrées multiples), mai 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "France: Schengen tourist visa (type C, multiple entries), May 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "France — visa Schengen tourisme (type C, entrées multiples), délivré à Douala le 7 mai 2025",
+    captionEn: "France — Schengen tourist visa (type C, multiple entries), issued in Douala on 7 May 2025",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2025-05-07",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-chine-m-2025-03-1.webp",
+    alt: "Chine : visa d'affaires (type M), mars 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "China: business visa (type M), March 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Chine — visa d'affaires (type M), délivré à Yaoundé le 21 mars 2025",
+    captionEn: "China — business visa (type M), issued in Yaoundé on 21 March 2025",
+    category: "visas",
+    country: "Chine",
+    obtainedOn: "2025-03-21",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2025-03-1.webp",
+    alt: "France : visa Schengen tourisme (type C, entrées multiples), mars 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "France: Schengen tourist visa (type C, multiple entries), March 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "France — visa Schengen tourisme (type C, entrées multiples), délivré à Wuhan (Chine) le 19 mars 2025",
+    captionEn: "France — Schengen tourist visa (type C, multiple entries), issued in Wuhan (China) on 19 March 2025",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2025-03-19",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-chine-m-2025-02-1.webp",
+    alt: "Chine : visa d'affaires (type M), février 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "China: business visa (type M), February 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Chine — visa d'affaires (type M), délivré à Yaoundé le 13 février 2025",
+    captionEn: "China — business visa (type M), issued in Yaoundé on 13 February 2025",
+    category: "visas",
+    country: "Chine",
+    obtainedOn: "2025-02-13",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2025-01-1.webp",
+    alt: "Russie : visa tourisme (entrée unique), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 31 janvier 2025",
+    captionEn: "Russia — tourist visa (single entry), issued 31 January 2025",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2025-01-31",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-bielorussie-c-affaires-2025-01-1.webp",
+    alt: "Biélorussie : visa de court séjour (type C, motif affaires), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Belarus: short-stay visa (type C, business purpose), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Biélorussie — visa de court séjour (type C, motif affaires), délivré à Abuja le 29 janvier 2025",
+    captionEn: "Belarus — short-stay visa (type C, business purpose), issued in Abuja on 29 January 2025",
+    category: "visas",
+    country: "Biélorussie",
+    obtainedOn: "2025-01-29",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-bielorussie-c-affaires-2025-01-2.webp",
+    alt: "Biélorussie : visa de court séjour (type C, motif affaires), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Belarus: short-stay visa (type C, business purpose), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Biélorussie — visa de court séjour (type C, motif affaires), délivré à Abuja le 29 janvier 2025, autre client",
+    captionEn: "Belarus — short-stay visa (type C, business purpose), issued in Abuja on 29 January 2025, another client",
+    category: "visas",
+    country: "Biélorussie",
+    obtainedOn: "2025-01-29",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2025-01-2.webp",
+    alt: "Russie : visa tourisme (entrée unique), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 29 janvier 2025",
+    captionEn: "Russia — tourist visa (single entry), issued 29 January 2025",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2025-01-29",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2025-01-3.webp",
+    alt: "Russie : visa tourisme (entrée unique), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 29 janvier 2025, autre client",
+    captionEn: "Russia — tourist visa (single entry), issued 29 January 2025, another client",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2025-01-29",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-chine-z-2025-01-1.webp",
+    alt: "Chine : visa de travail (type Z), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "China: work visa (type Z), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Chine — visa de travail (type Z), délivré à Yaoundé le 24 janvier 2025",
+    captionEn: "China — work visa (type Z), issued in Yaoundé on 24 January 2025",
+    category: "visas",
+    country: "Chine",
+    obtainedOn: "2025-01-24",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-etats-unis-b1-b2-2025-01-1.webp",
+    alt: "États-Unis : visa B1/B2 (affaires et tourisme), janvier 2025 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "United States: B1/B2 visa (business and tourism), January 2025; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "États-Unis — visa B1/B2 (affaires et tourisme), délivré à Dakar le 8 janvier 2025",
+    captionEn: "United States — B1/B2 visa (business and tourism), issued in Dakar on 8 January 2025",
+    category: "visas",
+    country: "États-Unis",
+    obtainedOn: "2025-01-08",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2024-12-1.webp",
+    alt: "Russie : visa tourisme (entrée unique), décembre 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), December 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 28 décembre 2024",
+    captionEn: "Russia — tourist visa (single entry), issued 28 December 2024",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2024-12-28",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-chine-l-2024-12-1.webp",
+    alt: "Chine : visa tourisme (type L), décembre 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "China: tourist visa (type L), December 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Chine — visa tourisme (type L), délivré à Dakar le 27 décembre 2024",
+    captionEn: "China — tourist visa (type L), issued in Dakar on 27 December 2024",
+    category: "visas",
+    country: "Chine",
+    obtainedOn: "2024-12-27",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-canada-v1-2024-11-1.webp",
+    alt: "Canada : visa visiteur (V-1, entrées multiples), novembre 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Canada: visitor visa (V-1, multiple entries), November 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Canada — visa visiteur (V-1, entrées multiples), délivré à Dakar le 28 novembre 2024",
+    captionEn: "Canada — visitor visa (V-1, multiple entries), issued in Dakar on 28 November 2024",
+    category: "visas",
+    country: "Canada",
+    obtainedOn: "2024-11-28",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-canada-v1-2024-10-1.webp",
+    alt: "Canada : visa visiteur (V-1, entrées multiples), octobre 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Canada: visitor visa (V-1, multiple entries), October 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Canada — visa visiteur (V-1, entrées multiples), délivré à Bucarest le 11 octobre 2024",
+    captionEn: "Canada — visitor visa (V-1, multiple entries), issued in Bucharest on 11 October 2024",
+    category: "visas",
+    country: "Canada",
+    obtainedOn: "2024-10-11",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2024-08-2.webp",
+    alt: "Russie : visa tourisme (entrée unique), août 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), August 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 9 août 2024",
+    captionEn: "Russia — tourist visa (single entry), issued 9 August 2024",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2024-08-09",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2024-08-3.webp",
+    alt: "Russie : visa tourisme (entrée unique), août 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), August 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 9 août 2024, autre client",
+    captionEn: "Russia — tourist visa (single entry), issued 9 August 2024, another client",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2024-08-09",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2024-08-1.webp",
+    alt: "Russie : visa tourisme (entrée unique), août 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), August 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 7 août 2024",
+    captionEn: "Russia — tourist visa (single entry), issued 7 August 2024",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2024-08-07",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2024-08-1.webp",
+    alt: "France : visa Schengen tourisme (type C), août 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "France: Schengen tourist visa (type C), August 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "France — visa Schengen tourisme (type C), délivré à Douala le 5 août 2024",
+    captionEn: "France — Schengen tourist visa (type C), issued in Douala on 5 August 2024",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2024-08-05",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2024-08-4.webp",
+    alt: "Russie : visa tourisme (entrée unique), août 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), August 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 1er août 2024",
+    captionEn: "Russia — tourist visa (single entry), issued 1 August 2024",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2024-08-01",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
+  {
+    src: "/proof-photos/visa-russie-tourisme-2024-06-1.webp",
+    alt: "Russie : visa tourisme (entrée unique), juin 2024 ; données personnelles masquées par le logo 3M (noms, photos, numéros, lignes MRZ, codes QR)",
+    altEn: "Russia: tourist visa (single entry), June 2024; names, photos, numbers, MRZ lines and QR codes hidden by the 3M logo",
+    caption: "Russie — visa tourisme (entrée unique), délivré le 12 juin 2024",
+    captionEn: "Russia — tourist visa (single entry), issued 12 June 2024",
+    category: "visas",
+    country: "Russie",
+    obtainedOn: "2024-06-12",
+    consent: CONSENT_VISA_PROOFS_2026_12_20,
+  },
   {
     src: "/proof-photos/lettre-passeport-ircc-2026-10-12.webp",
     alt: "Lettre IRCC du 12 octobre 2026 demandant le passeport pour finaliser une demande de résidence temporaire ; informations personnelles masquées (nom, IUC, numéro de demande, codes-barres) par le logo 3M",
@@ -321,7 +679,15 @@ export function proofCountryCounts(photos: readonly ProofPhoto[], lang: "fr" | "
 }
 
 /** Noms anglais des pays présents dans l'archive (le reste s'affiche tel quel). */
-const PROOF_COUNTRY_LABELS_EN: Record<string, string> = { chine: "China", espagne: "Spain", lituanie: "Lithuania" };
+export const PROOF_COUNTRY_LABELS_EN: Record<string, string> = {
+  chine: "China",
+  espagne: "Spain",
+  lituanie: "Lithuania",
+  russie: "Russia",
+  roumanie: "Romania",
+  "etats unis": "United States",
+  bielorussie: "Belarus",
+};
 
 /** Effectifs par type de procédure ; les catégories vides ne sont pas proposées. */
 export function proofFilterCounts(
@@ -343,4 +709,45 @@ export function proofFilterCounts(
 export function neighbourIndex(current: number, total: number, direction: 1 | -1): number {
   if (total <= 0) return 0;
   return (current + direction + total) % total;
+}
+
+/** Nom du pays dans la langue de la page (repli sur le nom français lu sur le document). */
+export function proofCountryLabel(country: string, lang: "fr" | "en" = "fr"): string {
+  return (lang === "en" && PROOF_COUNTRY_LABELS_EN[foldCountryKey(country)]) || country;
+}
+
+/** Ancre stable d'un pays sur la page « Nos preuves » (ex. « etats-unis »). */
+export function proofCountryAnchor(country: string): string {
+  return foldCountryKey(country).replace(/\s+/g, "-");
+}
+
+/** Nombre de documents visibles sur un ensemble de photos (une photo de groupe compte chacun de ses visas). */
+export function proofDocumentCount(photos: readonly ProofPhoto[]): number {
+  return photos.reduce((total, photo) => total + Math.max(1, Math.floor(photo.documents ?? 1)), 0);
+}
+
+export type ProofCountryGroup = {
+  country: string;
+  anchor: string;
+  photos: ProofPhoto[];
+  documents: number;
+  /** Date d'obtention la plus récente du pays (AAAA-MM-JJ). */
+  latest: string;
+};
+
+/** Preuves publiées regroupées par pays, du pays le plus fourni au moins fourni ; dans chaque pays, la plus récente d'abord. */
+export function proofsByCountry(photos: readonly ProofPhoto[] = PROOF_PHOTOS): ProofCountryGroup[] {
+  const groups = new Map<string, ProofCountryGroup>();
+  for (const photo of photos) {
+    if (!photo.country) continue;
+    const key = foldCountryKey(photo.country);
+    const group = groups.get(key) ?? { country: photo.country, anchor: proofCountryAnchor(photo.country), photos: [], documents: 0, latest: "" };
+    group.photos.push(photo);
+    group.documents += Math.max(1, Math.floor(photo.documents ?? 1));
+    if ((photo.obtainedOn ?? "") > group.latest) group.latest = photo.obtainedOn ?? "";
+    groups.set(key, group);
+  }
+  return Array.from(groups.values())
+    .map((group) => ({ ...group, photos: [...group.photos].sort((a, b) => (b.obtainedOn ?? "").localeCompare(a.obtainedOn ?? "")) }))
+    .sort((a, b) => b.documents - a.documents || a.country.localeCompare(b.country, "fr"));
 }

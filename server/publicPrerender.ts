@@ -26,6 +26,9 @@ import { PARTNERS_GUARANTEES, PARTNERS_HERO, PARTNERS_MODEL, PARTNERS_PROCESS, P
 import { getEnglishContentByFrId, type ProcedureEnglishContent } from "../client/src/data/procedures107English";
 import { ENGLISH_PROCEDURE_ENTRIES, getEnglishProcedureByEnSlug, getEnglishProcedureByFrId } from "../client/src/lib/englishProcedures";
 import { EN_FREE_ASSESSMENT_PATH, EN_FREE_ASSESSMENT_SEO } from "@shared/englishProcedurePages";
+import { PROOFS_PAGE_NOTICE, PROOFS_PAGE_PATHS, PROOFS_PAGE_SEO } from "@shared/proofsPage";
+import { DESTINATION_DETAILS, DESTINATIONS_SECTION_ID } from "@shared/destinationPosters";
+import { PROOF_PHOTOS, proofCountryAnchor, proofCountryLabel, proofDocumentCount, proofsByCountry } from "../client/src/data/proofPhotos";
 import { TRUST_METHOD_POINTS, TRUST_NEVER_POINTS, TRUST_PAGE_PATHS, TRUST_PAGE_SEO } from "@shared/trustProofs";
 import { translateString, type Dictionary } from "../client/src/i18n/domTranslator";
 import frToEnDictionary from "../client/src/i18n/frToEn.json";
@@ -263,6 +266,8 @@ const HREFLANG_PAIRS: Record<string, string> = {
   "/en/partners": "/partenaires",
   [UNIVERSITY_PAGE_PATHS.fr]: UNIVERSITY_PAGE_PATHS.en,
   [UNIVERSITY_PAGE_PATHS.en]: UNIVERSITY_PAGE_PATHS.fr,
+  [PROOFS_PAGE_PATHS.fr]: PROOFS_PAGE_PATHS.en,
+  [PROOFS_PAGE_PATHS.en]: PROOFS_PAGE_PATHS.fr,
   [TRUST_PAGE_PATHS.fr]: TRUST_PAGE_PATHS.en,
   [TRUST_PAGE_PATHS.en]: TRUST_PAGE_PATHS.fr,
 };
@@ -408,6 +413,8 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/outils/parcours-mobilite": { title: `Quel parcours de mobilité pour mon projet ? | ${SITE}`, description: "Cinq questions pour trouver la voie adaptée à votre projet (travail, études, séjour, famille), les points à surveiller, par où commencer. Gratuit, sans compte.", heading: "Quel parcours pour mon projet ?", lead: "Outil gratuit : cinq questions, la famille de parcours adaptée, les points d'attention et les premières étapes, sans compte.", keywords: ["quel visa choisir", "parcours de mobilité internationale", "visa travail ou études", "orientation visa", "mobilité internationale"] },
   "/universites-partenaires": { title: `Universités partenaires et admission | ${SITE}`, description: "Admission accompagnée dans une université partenaire : pièces vérifiées par 3M, dossier déposé, suivi jusqu'au visa. Universités : devenez partenaire.", keywords: ["admission université étranger", "études à l'étranger Cameroun", "université partenaire", "demande d'admission", "recruit students Central Africa", SITE], heading: "Votre admission dans une université partenaire", lead: "Choisissez un établissement, un programme et une rentrée : 3M vérifie vos pièces, dépose un dossier complet et vous suit jusqu'au visa études. L'admission reste décidée par l'établissement." },
   "/en/partner-universities": { title: UNIVERSITY_PAGE_SEO.en.title, description: UNIVERSITY_PAGE_SEO.en.description, keywords: ["international student recruitment Africa", "recruit students Cameroon", "university partnership Central Africa", "verified student applications", "non-EU student recruitment", SITE], heading: "Your admission to a partner university, supported end to end", lead: "Universities and schools worldwide: 3M TRAVEL AGENCY presents your programmes to non-EU candidates from Central Africa and forwards complete, document-checked application files. Admission is always decided by the institution." },
+  [PROOFS_PAGE_PATHS.fr]: { title: PROOFS_PAGE_SEO.fr.title, description: PROOFS_PAGE_SEO.fr.description, keywords: ["visas obtenus", "preuves visas", "agence visa Yaoundé", "visa Canada Cameroun", "visa Schengen Cameroun", "visa Chine", "visa Russie", SITE], heading: PROOFS_PAGE_SEO.fr.heading, lead: PROOFS_PAGE_SEO.fr.lead },
+  [PROOFS_PAGE_PATHS.en]: { title: PROOFS_PAGE_SEO.en.title, description: PROOFS_PAGE_SEO.en.description, keywords: ["visas obtained", "visa agency Cameroon", "Canada visa Cameroon", "Schengen visa Cameroon", "3M GROUP SARL", SITE], heading: PROOFS_PAGE_SEO.en.heading, lead: PROOFS_PAGE_SEO.en.lead },
   [TRUST_PAGE_PATHS.fr]: { title: TRUST_PAGE_SEO.fr.title, description: TRUST_PAGE_SEO.fr.description, keywords: ["agence fiable Cameroun", "vérifier agence de voyage", "RCCM 3M GROUP SARL", "preuves", "témoignages", SITE], heading: TRUST_PAGE_SEO.fr.heading, lead: TRUST_PAGE_SEO.fr.lead },
   [TRUST_PAGE_PATHS.en]: { title: TRUST_PAGE_SEO.en.title, description: TRUST_PAGE_SEO.en.description, keywords: ["verify recruitment agency Cameroon", "trusted mobility partner Africa", "candidate verification", "3M GROUP SARL", SITE], heading: TRUST_PAGE_SEO.en.heading, lead: TRUST_PAGE_SEO.en.lead },
   [EN_FREE_ASSESSMENT_PATH]: { title: EN_FREE_ASSESSMENT_SEO.title, description: EN_FREE_ASSESSMENT_SEO.description, keywords: ["free visa assessment", "work abroad assessment", "study abroad assessment Cameroon", SITE], heading: EN_FREE_ASSESSMENT_SEO.heading, lead: EN_FREE_ASSESSMENT_SEO.lead },
@@ -768,6 +775,30 @@ const routeSpecificPrerender = (path: string) => {
   if (path === "/outils/parcours-mobilite") {
     return `<section aria-label="Orientation mobilité"><h2>Cinq questions, une orientation</h2><p>Objectif (travail, études, court séjour, regroupement familial, installation), où vous en êtes, langue, calendrier et fonds : l'outil indique la famille de parcours qui correspond à votre situation, les points à surveiller et les premières étapes. L'orientation est générale et indicative : elle ne garantit ni visa ni délai.</p><p><a href="/#evaluation-multi">Évaluer mon profil</a> · <a href="/outils/liste-de-pieces">Liste des pièces à préparer</a> · <a href="/pays">Guides par pays</a></p></section>`;
   }
+  if (path === PROOFS_PAGE_PATHS.fr || path === PROOFS_PAGE_PATHS.en) {
+    const lang = path === PROOFS_PAGE_PATHS.en ? "en" : "fr";
+    const groups = proofsByCountry(PROOF_PHOTOS);
+    const total = proofDocumentCount(PROOF_PHOTOS);
+    const summary = lang === "en"
+      ? `<p>${total} documents shown on ${PROOF_PHOTOS.length} photos, ${groups.length} countries. Personal data is hidden by the 3M logo; each proof is published with the client's written consent.</p>`
+      : `<p>${total} documents présentés sur ${PROOF_PHOTOS.length} photos, ${groups.length} pays. Les données personnelles sont masquées par le logo 3M ; chaque preuve est publiée avec l'accord écrit du client.</p>`;
+    const index = `<ul>${groups.map((g) => `<li><a href="#${proofCountryAnchor(g.country)}">${esc(proofCountryLabel(g.country, lang))}</a> (${g.documents})</li>`).join("")}</ul>`;
+    const sections = groups.map((g) => {
+      const label = esc(proofCountryLabel(g.country, lang));
+      const figures = g.photos.map((p) => {
+        const caption = esc(lang === "en" ? (p.captionEn || p.caption) : p.caption);
+        const alt = esc(lang === "en" ? (p.altEn || p.alt) : p.alt);
+        return `<figure><img src="${esc(p.src)}" alt="${alt}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure>`;
+      }).join("");
+      return `<section id="${proofCountryAnchor(g.country)}"><h2>${label}${lang === "en" ? ": visas obtained" : " : visas obtenus"}</h2>${figures}</section>`;
+    }).join("");
+    const destinations = `<section id="${DESTINATIONS_SECTION_ID}"><h2>${lang === "en" ? "Our destinations in posters" : "Nos destinations en affiche"}</h2>${DESTINATION_DETAILS.map((d) => `<article><h3>${esc(d.name[lang])}</h3><img src="${esc(d.posters[0].src)}" alt="${esc(d.posters[0].alt[lang])}" width="${d.posters[0].width}" height="${d.posters[0].height}" loading="lazy" decoding="async"><p><strong>${lang === "en" ? "Work visa" : "Visa travail"} :</strong> ${esc(d.work[lang])}</p><p><strong>${lang === "en" ? "Visitor visa" : "Visa visiteur"} :</strong> ${esc(d.visit[lang])}</p><p>${d.procedureIds.map((id) => `<a href="${procedurePagePath(id)}">${esc(id)}</a>`).join(" · ")}</p></article>`).join("")}</section>`;
+    const notice = `<p>${esc(PROOFS_PAGE_NOTICE[lang])}</p>`;
+    const links = lang === "en"
+      ? `<p><a href="/en/free-assessment">Free assessment</a> · <a href="${TRUST_PAGE_PATHS.en}">Proof and trust</a> · <a href="${PROOFS_PAGE_PATHS.fr}" hreflang="fr">Version française</a></p>`
+      : `<p><a href="/#evaluation-multi">Évaluation gratuite</a> · <a href="${TRUST_PAGE_PATHS.fr}">Preuves et confiance</a> · <a href="/procedures">Procédures par pays</a> · <a href="${PROOFS_PAGE_PATHS.en}" hreflang="en">English version</a></p>`;
+    return `<section aria-label="${lang === "en" ? "Our proofs" : "Nos preuves"}">${summary}${index}</section>${sections}${destinations}<section>${notice}${links}</section>`;
+  }
   if (path === TRUST_PAGE_PATHS.fr || path === TRUST_PAGE_PATHS.en) {
     const lang = path === TRUST_PAGE_PATHS.en ? "en" : "fr";
     const ids = COMPANY_PROFILE.legalIdentifiers;
@@ -1084,6 +1115,12 @@ export function composePublicPrerender(template: string, url: string) {
             description: FOUNDER.description,
           },
           { "@type": "AboutPage", "@id": `${ORIGIN}/about#webpage`, url: FOUNDER.aboutUrl, name: current.title, description: current.description, mainEntity: { "@id": `${ORIGIN}/about#aureol-donfack` }, about: { "@id": `${ORIGIN}/about#aureol-donfack` }, isPartOf: { "@id": `${ORIGIN}/#website` } },
+          breadcrumb,
+        ] }
+    : path === PROOFS_PAGE_PATHS.fr || path === PROOFS_PAGE_PATHS.en
+      ? { "@context": "https://schema.org", "@graph": [
+          { "@type": "CollectionPage", "@id": `${canonical}#webpage`, url: canonical, name: current.title, description: current.description, inLanguage: path === PROOFS_PAGE_PATHS.en ? "en" : "fr-FR", isPartOf: { "@id": `${ORIGIN}/#website` }, mainEntity: { "@id": `${canonical}#gallery` } },
+          { "@type": "ImageGallery", "@id": `${canonical}#gallery`, name: current.heading || current.title, image: PROOF_PHOTOS.map((p) => ({ "@type": "ImageObject", contentUrl: `${ORIGIN}${p.src}`, caption: path === PROOFS_PAGE_PATHS.en ? (p.captionEn || p.caption) : p.caption, ...(p.obtainedOn ? { dateCreated: p.obtainedOn } : {}) })) },
           breadcrumb,
         ] }
     : path === "/contact"
