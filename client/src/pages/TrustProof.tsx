@@ -1,3 +1,4 @@
+import { PROOFS_PAGE_PATHS } from "@shared/proofsPage";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { BadgeCheck, Building2, FileCheck2, Quote, ShieldCheck, XCircle } from "lucide-react";
@@ -239,7 +240,7 @@ export default function TrustProof() {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-sm"><a href="/avis" className="font-bold text-blue-700 underline">{copy.allReviews}</a></p>
+        <p className="mt-4 text-sm"><a href="/avis" className="font-bold text-blue-700 underline">{copy.allReviews}</a> · <a href={PROOFS_PAGE_PATHS[lang]} className="font-bold text-blue-700 underline" data-testid="trust-proofs-link">{lang === "en" ? "Visas obtained, by country" : "Visas obtenus, par pays"}</a></p>
       </ServiceSection>
 
       <ServiceSection title={copy.partnersTitle} introduction={copy.partnersIntro}>

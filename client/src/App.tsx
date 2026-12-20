@@ -83,6 +83,7 @@ const JobOffersPublic = lazyWithTimeout(() => import("./pages/JobOffersPublic"))
 const UniversityPartners = lazyWithTimeout(() => import("./pages/UniversityPartners"));
 const UniversityPartnerSpace = lazyWithTimeout(() => import("./pages/UniversityPartnerSpace"));
 const TrustProof = lazyWithTimeout(() => import("./pages/TrustProof"));
+const OurProofs = lazyWithTimeout(() => import("./pages/OurProofs"));
 const EnFreeAssessment = lazyWithTimeout(() => import("./pages/EnFreeAssessment"));
 const JobOfferDetailPage = lazyWithTimeout(() => import("./pages/JobOffersPublic").then((module) => ({ default: module.JobOfferDetailPage })));
 const Services = lazyRoutePage(() => import("./pages/Services"));
@@ -519,6 +520,8 @@ function Router() {
       {/* Preuves et confiance : identité vérifiable, méthode, résultats et partenaires publiés seulement avec accord écrit. */}
       <Route path={"/preuves-et-confiance"} component={TrustProof} />
       <Route path={"/en/proof-and-trust"} component={TrustProof} />
+      <Route path={"/nos-preuves"} component={OurProofs} />
+      <Route path={"/en/our-proofs"} component={OurProofs} />
       <Route path={"/blog"} component={Blog} />
       <Route path={"/blog/etudes/:slug"} component={StudyDestinationArticle} />
       <Route path={"/evisas"} component={EvisasAdvanced} />
