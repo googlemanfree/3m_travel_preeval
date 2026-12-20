@@ -1,8 +1,10 @@
 import { Bell, CheckCheck, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { clientNotificationLink } from "@shared/clientNotificationLinks";
 
 export type ClientNotificationItem = {
   id: number;
@@ -31,12 +33,18 @@ export default function ClientNotificationsInbox({
   notifications: ClientNotificationItem[];
   onChanged?: () => void;
 }) {
+  const [, navigate] = useLocation();
   const markRead = trpc.caseTracking.markNotificationRead.useMutation({
+    onSuccess: () => onChanged?.(),
+    onError: (error) => toast.error(error.message || "Impossible de marquer comme lue."),
+  });
+  // Un seul appel pour toutes : avant, 20 requêtes et 20 messages « marquée comme lue » s'empilaient.
+  const markAllRead = trpc.caseTracking.markAllNotificationsRead.useMutation({
     onSuccess: () => {
-      toast.success("Notification marquée comme lue");
+      toast.success("Toutes les notifications sont lues");
       onChanged?.();
     },
-    onError: (error) => toast.error(error.message || "Impossible de marquer comme lue."),
+    onError: (error) => toast.error(error.message || "Impossible de tout marquer comme lu."),
   });
   const markUnread = trpc.caseTracking.markNotificationUnread.useMutation({
     onSuccess: () => onChanged?.(),
@@ -64,12 +72,8 @@ export default function ClientNotificationsInbox({
             type="button"
             size="sm"
             variant="outline"
-            disabled={markRead.isPending}
-            onClick={() => {
-              visible.filter((item) => !item.isRead).slice(0, 20).forEach((item) => {
-                markRead.mutate({ notificationId: item.id });
-              });
-            }}
+            disabled={markAllRead.isPending}
+            onClick={() => markAllRead.mutate()}
           >
             <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
             Tout marquer comme lu
@@ -87,6 +91,7 @@ export default function ClientNotificationsInbox({
         <ul className="mt-4 divide-y">
           {visible.map((notification) => {
             const read = Boolean(notification.isRead);
+            const link = clientNotificationLink(notification);
             return (
               <li
                 key={notification.id}
@@ -102,12 +107,20 @@ export default function ClientNotificationsInbox({
                   </p>
                   <p className={`mt-1 text-sm ${read ? "font-medium text-slate-700" : "font-bold text-slate-950"}`}>{notification.title}</p>
                   <p className="mt-1 text-sm leading-6 text-slate-600">{notification.body}</p>
-                  {notification.actionUrl ? (
+                  {link ? (
                     <a
-                      href={notification.actionUrl}
-                      className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:underline"
+                      href={link.href}
+                      onClick={(event) => {
+                        if (!read) markRead.mutate({ notificationId: notification.id });
+                        // Lien interne : navigation sans recharger la page (la lecture est bien enregistrée).
+                        if (link.href.startsWith("/") && !link.href.startsWith("//")) {
+                          event.preventDefault();
+                          navigate(link.href);
+                        }
+                      }}
+                      className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-blue-700 hover:underline"
                     >
-                      Ouvrir <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      {link.label} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   ) : null}
                 </div>

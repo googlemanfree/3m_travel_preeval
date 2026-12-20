@@ -151,6 +151,14 @@ export const caseTrackingRouter = router({
     return { success: true };
   }),
 
+  /** « Tout marquer comme lu » en un seul appel (avant : une requête et un message par notification). */
+  markAllNotificationsRead: candidateProcedure.mutation(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });
+    await db.update(clientNotifications).set({ isRead: true }).where(and(eq(clientNotifications.candidateId, ctx.candidate.id), eq(clientNotifications.isRead, false)));
+    return { success: true };
+  }),
+
   markNotificationUnread: candidateProcedure.input(z.object({ notificationId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données indisponible." });

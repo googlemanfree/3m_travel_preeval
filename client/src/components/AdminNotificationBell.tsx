@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Bell, X, FileText, Mail, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Bell, X, FileText, Mail, CheckCircle2, AlertTriangle, ChevronRight } from "lucide-react";
+import { useLocation } from "wouter";
 import { getAdminSessionToken } from "@/lib/adminSession";
 import { trpc } from "@/lib/trpc";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { prefetchPolicy, type NetworkHint } from "@/lib/lazyWithTimeout";
+import { openAdminLink } from "@/lib/adminNavigation";
 
 /** Sondage de la cloche : 20 s sur une bonne connexion, 60 s en 3G, 2G ou économie de données (chaque passage retélécharge la liste). */
 function bellPollingMs(): number {
@@ -33,10 +35,12 @@ function timeAgo(date: string | Date): string {
 
 export default function AdminNotificationBell({ tone = "light" }: { tone?: "light" | "dark" }) {
   const [open, setOpen] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [, navigate] = useLocation();
   const sessionToken = getAdminSessionToken();
 
   const { data, refetch } = trpc.adminNotifications.list.useQuery(
-    { sessionToken, limit: 20 },
+    { sessionToken, limit: 20, unreadOnly },
     { enabled: !!sessionToken, refetchInterval: bellPollingMs() }
   );
 
@@ -70,8 +74,18 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
       </PopoverTrigger>
       {/* Largeur bornée à l'écran : sur un petit téléphone, la liste ne sort plus à gauche. */}
       <PopoverContent align="end" collisionPadding={8} className="w-[min(22rem,calc(100vw-1rem))] p-0">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-          <h3 className="font-semibold text-sm text-gray-900">Notifications</h3>
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-sm text-gray-900">Notifications</h3>
+            <button
+              type="button"
+              aria-pressed={unreadOnly}
+              onClick={() => setUnreadOnly((value) => !value)}
+              className={`min-h-8 rounded-full border px-2.5 text-[11px] font-semibold ${unreadOnly ? "border-blue-600 bg-blue-600 text-white" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
+            >
+              Non lues{unreadCount > 0 ? ` (${unreadCount})` : ""}
+            </button>
+          </div>
           {unreadCount > 0 && (
             <button
               type="button"
@@ -85,7 +99,7 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
         </div>
         <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain">
           {notifications.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-8">Aucune notification pour le moment.</p>
+            <p className="text-sm text-gray-500 text-center py-8">{unreadOnly ? "Tout est lu." : "Aucune notification pour le moment."}</p>
           ) : (
             notifications.map((n) => {
               const Icon = ICONS[n.type] || Bell;
@@ -97,11 +111,29 @@ export default function AdminNotificationBell({ tone = "light" }: { tone?: "ligh
                   <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
                     <Icon className="w-4 h-4 text-blue-600" />
                   </div>
-                  <div className="flex-1 min-w-0">
+                  {/* Toute la ligne mène à la fiche 360° ou à la section qui traite l'alerte, et la marque comme lue. */}
+                  <button
+                    type="button"
+                    data-testid="admin-notification-open"
+                    onClick={() => {
+                      if (!n.isRead) markAsRead.mutate({ sessionToken, notificationId: n.id });
+                      setOpen(false);
+                      if (n.link?.href) openAdminLink(n.link.href, navigate);
+                    }}
+                    className="flex-1 min-w-0 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                  >
                     <p className="text-sm font-medium text-gray-900">{n.title}</p>
                     <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">{n.message}</p>
-                    <p className="text-[11px] text-gray-400 mt-1">{timeAgo(n.createdAt)}</p>
-                  </div>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-gray-400">
+                      <span>{timeAgo(n.createdAt)}</span>
+                      {n.link?.label ? (
+                        <span className="inline-flex items-center font-semibold text-blue-700">
+                          {n.link.label}
+                          <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                        </span>
+                      ) : null}
+                    </p>
+                  </button>
                   {!n.isRead && (
                     <button
                       type="button"
