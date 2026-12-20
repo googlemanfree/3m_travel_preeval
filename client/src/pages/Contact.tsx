@@ -82,7 +82,7 @@ export default function Contact() {
       icon: MapPin,
       title: 'Adresse',
       details: [cameroon.addressLines.join(', '), `${ottawa.addressLines.join(', ')} (coordination sur RDV)`],
-      color: 'text-red-500',
+      color: 'text-[#0a2b5c]',
     },
     {
       icon: Phone,
@@ -91,14 +91,14 @@ export default function Contact() {
         `${COMPANY_PROFILE.contactRoles.yaoundeWhatsapp} : ${cameroon.whatsappDisplay}`,
         `${COMPANY_PROFILE.contactRoles.yaoundePhone} : ${cameroon.phoneDisplay}`,
       ],
-      color: 'text-green-500',
+      color: 'text-[#0a2b5c]',
       link: false,
     },
     {
       icon: Mail,
       title: 'Email',
       details: [COMPANY_PROFILE.publicEmail],
-      color: 'text-blue-500',
+      color: 'text-[#0a2b5c]',
       link: true,
     },
     {
@@ -108,7 +108,7 @@ export default function Contact() {
         `Yaoundé — ${cameroon.openingHours.join(' · ')}`,
         `Ottawa — ${ottawa.openingHours.join(' · ')}`,
       ],
-      color: 'text-purple-500',
+      color: 'text-[#0a2b5c]',
     },
   ];
 
@@ -390,7 +390,7 @@ export default function Contact() {
       {/* Contact Info Cards */}
       <section className="section-pad px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {contactInfo.map((info, index) => {
               const Icon = info.icon;
               return (
@@ -400,9 +400,14 @@ export default function Contact() {
                   whileInView={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
                 >
-                  <Card className="p-6 h-full hover:shadow-lg transition-all duration-300">
-                    <Icon className={`${info.color} mb-4`} size={32} />
-                    <h3 className="text-lg font-bold text-gray-900 mb-3">
+                  <div className="carnet-channel" data-contact-sheet={index + 1}>
+                    <p className="carnet-channel__code">
+                      <span className="inline-flex items-center gap-2">
+                        <Icon className={info.color} size={16} aria-hidden="true" />
+                        Fiche {String(index + 1).padStart(2, "0")}
+                      </span>
+                    </p>
+                    <h3 className="text-lg font-bold text-gray-900">
                       {info.title}
                     </h3>
                     <div className="space-y-2">
@@ -428,7 +433,7 @@ export default function Contact() {
                         </div>
                       ))}
                     </div>
-                  </Card>
+                  </div>
                 </motion.div>
               );
             })}
@@ -662,19 +667,19 @@ export default function Contact() {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: 0 }}
             >
-              <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-blue-100 bg-blue-50/30">
-                <Facebook className="text-blue-600 mx-auto mb-4" size={40} />
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Page Facebook</h3>
-                <p className="text-gray-600 mb-6 text-sm">Suivez notre actualité et nos offres</p>
+              <div className="carnet-channel" data-contact-channel="facebook">
+                <p className="carnet-channel__code">Réseau <span data-code>FB</span></p>
+                <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900"><Facebook className="text-[#0a2b5c]" size={18} aria-hidden="true" />Page Facebook</h3>
+                <p className="flex-1 text-sm text-gray-600">Suivez notre actualité et nos offres</p>
                 <a
                   href="https://www.facebook.com/3mtravelcm"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block bg-[#0b2f6b] !text-white px-6 py-2 rounded-lg hover:bg-[#08244f] transition-colors text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b2f6b]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0b2f6b] px-5 py-2 text-sm font-semibold !text-white transition-colors hover:bg-[#08244f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b2f6b]"
                 >
                   Visiter Facebook
                 </a>
-              </Card>
+              </div>
             </motion.div>
 
             {/* WhatsApp Card */}
@@ -683,20 +688,20 @@ export default function Contact() {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: 0 }}
             >
-              <Card className="p-6 text-center hover:shadow-lg transition-all duration-300">
-                <MessageSquare className="text-blue-600 mx-auto mb-4" size={40} />
-                <h3 className="text-lg font-bold text-gray-900 mb-2">WhatsApp Yaoundé</h3>
-                <p className="text-gray-600 mb-2 text-sm">Canal principal — messages et dossiers</p>
-                <p className="mb-6 font-mono text-sm font-bold text-slate-800">{cameroon.whatsappDisplay}</p>
+              <div className="carnet-channel" data-contact-channel="whatsapp">
+                <p className="carnet-channel__code">Canal principal <span data-code>WA</span></p>
+                <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900"><MessageSquare className="text-[#0f6b46]" size={18} aria-hidden="true" />WhatsApp Yaoundé</h3>
+                <p className="text-sm text-gray-600">Canal principal — messages et dossiers</p>
+                <p className="carnet-channel__number flex-1 text-sm">{cameroon.whatsappDisplay}</p>
                 <a
                   href={`https://wa.me/${cameroon.whatsappNumber}?text=${encodeURIComponent("Bonjour 3M TRAVEL AGENCY,")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block bg-[#0f6b46] text-white px-6 py-2 rounded-lg hover:bg-[#0b5538] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f6b46]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0f6b46] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0b5538] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f6b46]"
                 >
                   Ouvrir WhatsApp
                 </a>
-              </Card>
+              </div>
             </motion.div>
 
             {/* Phone Card */}
@@ -705,18 +710,18 @@ export default function Contact() {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              <Card className="p-6 text-center hover:shadow-lg transition-all duration-300">
-                <Phone className="text-green-600 mx-auto mb-4" size={40} />
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Ligne fixe Yaoundé</h3>
-                <p className="text-gray-600 mb-2 text-sm">Appels vocaux uniquement — distinct du WhatsApp</p>
-                <p className="mb-6 font-mono text-sm font-bold text-slate-800">{cameroon.phoneDisplay}</p>
+              <div className="carnet-channel" data-contact-channel="fixe">
+                <p className="carnet-channel__code">Appels vocaux <span data-code>TÉL</span></p>
+                <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900"><Phone className="text-[#0a2b5c]" size={18} aria-hidden="true" />Ligne fixe Yaoundé</h3>
+                <p className="text-sm text-gray-600">Appels vocaux uniquement — distinct du WhatsApp</p>
+                <p className="carnet-channel__number flex-1 text-sm">{cameroon.phoneDisplay}</p>
                 <a
                   href={`tel:${cameroon.phoneDisplay?.replace(/\s/g, "")}`}
-                  className="inline-block bg-[#0b2f6b] !text-white px-6 py-2 rounded-lg hover:bg-[#08244f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b2f6b]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0b2f6b] px-5 py-2 text-sm font-semibold !text-white transition-colors hover:bg-[#08244f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b2f6b]"
                 >
                   {cameroon.phoneDisplay}
                 </a>
-              </Card>
+              </div>
             </motion.div>
 
             {/* Chat Card */}
@@ -725,17 +730,18 @@ export default function Contact() {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
             >
-              <Card className="p-6 text-center hover:shadow-lg transition-all duration-300">
-                <Zap className="text-purple-600 mx-auto mb-4" size={40} />
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Chat en Ligne</h3>
-                <p className="text-gray-600 mb-6">Démarrer une conversation</p>
+              <div className="carnet-channel" data-contact-channel="chat">
+                <p className="carnet-channel__code">Sur le site <span data-code>CHAT</span></p>
+                <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900"><Zap className="text-[#0a2b5c]" size={18} aria-hidden="true" />Chat en Ligne</h3>
+                <p className="flex-1 text-sm text-gray-600">Démarrer une conversation</p>
                 <button
+                  type="button"
                   onClick={() => setIsChatOpen(true)}
-                  className="inline-block bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#0a2b5c] bg-white px-5 py-2 text-sm font-semibold text-[#0a2b5c] transition-colors hover:bg-[#0a2b5c] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a2b5c]"
                 >
                   Démarrer le chat
                 </button>
-              </Card>
+              </div>
             </motion.div>
           </div>
         </div>
@@ -756,25 +762,18 @@ export default function Contact() {
       {/* FAQ Section */}
       <section className="section-pad px-4 sm:px-6 lg:px-8 bg-gray-50">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">
+          <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">
             Questions fréquentes
           </h2>
 
-          <div className="space-y-4">
+          <dl className="carnet-qa">
             {faqs.map((faq, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Card className="p-6 hover:shadow-lg transition-all duration-300">
-                  <h3 className="text-lg font-bold text-gray-900 mb-2">{faq.question}</h3>
-                  <p className="text-gray-600">{faq.answer}</p>
-                </Card>
-              </motion.div>
+              <div key={index}>
+                <dt className="text-lg">{faq.question}</dt>
+                <dd>{faq.answer}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
 

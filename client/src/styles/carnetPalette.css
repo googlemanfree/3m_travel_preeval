@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Série 23 : palette « carnet de voyage » sur toutes les pages publiques
+   --------------------------------------------------------------------------
+   Les pages publiques et l'espace candidat utilisent encore des centaines de
+   classes Tailwind bleu vif, indigo et violet (boutons bleu électrique, cartes
+   dégradé blanc → bleu ciel, pastilles violettes). C'est ce mélange qui donne
+   l'aspect « gabarit généré ».
+
+   Plutôt que de réécrire chaque page, la palette Tailwind est redéfinie une
+   seule fois, en mode clair, sous .secondary-page-surface (= toutes les routes
+   hors /admin) et dans l'en-tête public (bouton Inscription, recherche) : bleu vif → bleu nuit de la marque, fonds bleu ciel → ivoire,
+   bordures bleu pâle → sable. Les couleurs de statut (vert, ambre, rouge)
+   ne changent pas. Le mode sombre et l'administration ne sont pas touchés.
+
+   Fichier séparé de index.css (importé dans main.tsx) : aucune image, aucune
+   police, aucun mouvement ajouté ; seulement des variables CSS.
+   ========================================================================== */
+
+html:not(.dark) :is(.secondary-page-surface, [data-testid="site-header"][data-admin-area="false"]) {
+  /* Bleu : 50-200 = papier et sable ; 300-400 = encre délavée ; 500-950 = bleu nuit. */
+  --color-blue-50: #f7f3ea;
+  --color-blue-100: #efe7d6;
+  --color-blue-200: #e0d4ba;
+  --color-blue-300: #c9b58c;
+  --color-blue-400: #7d8fae;
+  --color-blue-500: #23477d;
+  --color-blue-600: #0a2b5c;
+  --color-blue-700: #082450;
+  --color-blue-800: #071a36;
+  --color-blue-900: #06162e;
+  --color-blue-950: #041022;
+
+  /* Indigo, violet, pourpre : même traitement, pour supprimer les dégradés bleu → violet restants. */
+  --color-indigo-50: #f7f3ea;
+  --color-indigo-100: #efe7d6;
+  --color-indigo-200: #e0d4ba;
+  --color-indigo-300: #c9b58c;
+  --color-indigo-400: #7d8fae;
+  --color-indigo-500: #23477d;
+  --color-indigo-600: #0a2b5c;
+  --color-indigo-700: #082450;
+  --color-indigo-800: #071a36;
+  --color-indigo-900: #06162e;
+  --color-indigo-950: #041022;
+
+  --color-violet-50: #f7f3ea;
+  --color-violet-100: #efe7d6;
+  --color-violet-200: #e0d4ba;
+  --color-violet-500: #23477d;
+  --color-violet-600: #0a2b5c;
+  --color-violet-700: #082450;
+
+  --color-purple-50: #f7f3ea;
+  --color-purple-100: #efe7d6;
+  --color-purple-200: #e0d4ba;
+  --color-purple-500: #23477d;
+  --color-purple-600: #0a2b5c;
+  --color-purple-700: #082450;
+
+  /* Bleu ciel : uniquement les fonds et bordures pâles (les pictogrammes gardent leur teinte). */
+  --color-sky-50: #f7f3ea;
+  --color-sky-100: #efe7d6;
+  --color-sky-200: #e0d4ba;
+}
+
+/* Cartes shadcn (.glass-card) sur les pages publiques : papier mat au lieu du verre dépoli bleuté.
+   Le flou d'arrière-plan (backdrop-filter) coûte cher sur les téléphones d'entrée de gamme : il est retiré ici.
+   Les cartes sombres (.bg-3m-chart) et les notes de terrain (.field-note) gardent leur règle dédiée. */
+html:not(.dark) .secondary-page-surface .glass-card:not(.bg-3m-chart):not(.field-note) {
+  background: #fffdf8;
+  border-color: rgba(16, 35, 63, 0.11);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05), 0 14px 32px -28px rgba(6, 26, 54, 0.35);
+}
+
+/* Liens de texte : soulignement fin couleur or, lisible sans dépendre de la seule couleur. */
+html:not(.dark) .secondary-page-surface :is(p, li, dd) > a:not([class*="bg-"]):not([class*="rounded"]) {
+  text-decoration-line: underline;
+  text-decoration-color: rgba(184, 137, 44, 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+html:not(.dark) .secondary-page-surface :is(p, li, dd) > a:not([class*="bg-"]):not([class*="rounded"]):hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Fiches de contact : chaque canal comme une fiche de carnet ---------- */
+.carnet-channel {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 1px solid rgba(16, 35, 63, 0.12);
+  border-radius: 0.9rem;
+  background: #fffdf8;
+  padding: 1.25rem 1.25rem 1.1rem;
+  text-align: left;
+}
+
+.carnet-channel__code {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1.5px dashed rgba(16, 35, 63, 0.18);
+  padding-bottom: 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a5a12;
+}
+
+.carnet-channel__code > [data-code] {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--brand-ink, #10233f);
+}
+
+.carnet-channel__number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--brand-ink, #10233f);
+}
+
+/* ---------- Liste de questions en rubriques numérotées (FAQ courtes, sans cartes) ---------- */
+.carnet-qa {
+  counter-reset: carnet-qa;
+  border-top: 1px solid rgba(16, 35, 63, 0.14);
+}
+
+.carnet-qa > div {
+  counter-increment: carnet-qa;
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  column-gap: 0.75rem;
+  border-bottom: 1px solid rgba(16, 35, 63, 0.14);
+  padding: 1.1rem 0;
+}
+
+.carnet-qa > div::before {
+  content: counter(carnet-qa, decimal-leading-zero);
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #b8892c;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.carnet-qa dt {
+  font-weight: 700;
+  color: var(--brand-ink, #10233f);
+}
+
+.carnet-qa dd {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+/* ---------- Étapes numérotées en escales (pages À propos, offres d'emploi) ---------- */
+.carnet-steps {
+  counter-reset: carnet-step;
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+.carnet-steps > li {
+  counter-increment: carnet-step;
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  column-gap: 0.9rem;
+  padding: 0 0 1.1rem;
+}
+
+.carnet-steps > li::before {
+  content: counter(carnet-step);
+  z-index: 1;
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #0a2b5c;
+  border-radius: 9999px;
+  background: #fffdf8;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0a2b5c;
+  font-variant-numeric: lining-nums;
+}
+
+/* Trajet pointillé entre deux escales. */
+.carnet-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 2.15rem;
+  bottom: 0.15rem;
+  left: calc(1rem - 1px);
+  border-left: 2px dashed rgba(184, 137, 44, 0.6);
+}
+
+.carnet-steps > li > * {
+  align-self: center;
+  min-height: 2rem;
+  padding-top: 0.3rem;
+}
+
+/* ---------- Page introuvable : escale manquée ---------- */
+.carnet-lost {
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 1rem;
+  background: #fffdf8;
+  box-shadow: 0 20px 44px -34px rgba(6, 26, 54, 0.45);
+  overflow: hidden;
+}
+
+.carnet-lost__board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: #071a36;
+  padding: 1rem 1.5rem;
+  color: #ffffff;
+}
+
+.carnet-lost__code {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+.carnet-lost__route {
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(239, 211, 138, 0.85) 0 6px, transparent 6px 11px);
+}
+
+.carnet-lost__status {
+  border: 1.5px solid #efd38a;
+  border-radius: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #efd38a;
+  transform: rotate(-2deg);
+}
+
+@media (max-width: 639px) {
+  .carnet-lost__code { font-size: 1.8rem; }
+  .carnet-lost__board { padding: 0.85rem 1rem; gap: 0.6rem; }
+}
