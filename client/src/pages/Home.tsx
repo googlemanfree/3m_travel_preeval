@@ -319,14 +319,14 @@ export default function Home() {
                 <a
                   href={CORRIDOR_ROUTES.employersRegister}
                   data-testid="home-employer-need-cta"
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-black text-[#071b3d] transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0a2b5c] px-4 py-3 text-center text-sm font-black text-white transition-colors hover:bg-[#071a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8892c] focus-visible:ring-offset-2 sm:w-auto sm:px-5"
                 >
                   {t("Transmettre un besoin de recrutement", "Submit a recruitment need")}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a
                   href={CORRIDOR_ROUTES.employersLogin}
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-indigo-300 hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-[#b8892c] hover:text-[#0a2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8892c] focus-visible:ring-offset-2 sm:w-auto sm:px-5"
                 >
                   {t("Déjà vérifié ? Accéder au portail", "Already verified? Open the portal")}
                 </a>

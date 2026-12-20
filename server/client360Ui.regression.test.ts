@@ -17,7 +17,8 @@ describe("améliorations UI du suivi client et de l’accès admin", () => {
     const source = read("client/src/components/AdminGuard.tsx");
     expect(source).toContain('aria-label="Chargement de l’espace administrateur"');
     expect(source).toContain("Connexion sécurisée en cours");
-    expect(source).toContain('animate={{ x: ["-120%", "280%"] }}');
+    // Série 33 : l'escale sur trajet pointillé remplace la barre bleue qui défilait en boucle.
+    expect(source).toContain("route-loader route-loader--on-light");
   });
 
   // TODO-VERIFY: legacy feature not found in EvaluationSpace.tsx after ClientCaseTracking.tsx removal — confirm intentionally dropped or re-add.
