@@ -2473,3 +2473,68 @@ span.bg-green-600.text-white {
 a.bg-green-600:hover {
   background-color: #166534;
 }
+
+/* ─── Carnet de voyage, série 22 (décembre 2026) : attrait visuel de l'accueil et des fiches pays ──────────────────────
+   Pastilles « tampon » à la place des carrés bleu clair, billet mis en avant par un liseré doré, annuaire replié sous un
+   fondu, mosaïque de photos. Formes CSS statiques, aucune image ajoutée, aucun mouvement en boucle. */
+@layer components {
+  /* Pastille d'icône façon tampon de passeport : cercle ivoire, encre bleu nuit, second filet doré. */
+  .stamp-badge {
+    display: inline-flex;
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid rgba(10, 43, 92, 0.55);
+    border-radius: 9999px;
+    background: #faf8f3;
+    color: #0a2b5c;
+    box-shadow: inset 0 0 0 3px #faf8f3, inset 0 0 0 4px rgba(184, 137, 44, 0.55);
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  a:hover > .stamp-badge,
+  a:focus-visible > .stamp-badge { background: #0a2b5c; color: #faf8f3; box-shadow: inset 0 0 0 3px #0a2b5c, inset 0 0 0 4px rgba(226, 194, 122, 0.8); }
+
+  /* Billet mis en avant (formule) : liseré doré, sans agrandissement ni halo coloré. */
+  .formula-ticket--featured {
+    border-color: #b8892c;
+    box-shadow: 0 0 0 1px #b8892c, 0 18px 36px -26px rgba(6, 26, 54, 0.55);
+  }
+
+  /* Annuaire des pays replié (ordinateur) : hauteur limitée et fondu vers le papier ; le bouton l'ouvre en entier. */
+  @media (min-width: 640px) {
+    .world-directory-folded {
+      max-height: 17rem;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+      mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+  }
+
+  /* Mosaïque photo des fiches pays : grande photo + photo d'appoint côte à côte, même hauteur, au lieu de deux photos
+     pleine largeur empilées. Sur téléphone, la photo d'appoint passe dessous en bandeau bas. */
+  .photo-mosaic {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .photo-mosaic > * { min-width: 0; height: 12rem; }
+  .photo-mosaic > :last-child { height: 8.5rem; }
+
+  @media (min-width: 640px) {
+    .photo-mosaic { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+    .photo-mosaic > *,
+    .photo-mosaic > :last-child { height: 18rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp-badge { transition: none; }
+  }
+}
+
+.dark .stamp-badge { background: #0d1b2e; color: #bfdbfe; border-color: rgba(191, 219, 254, 0.5); box-shadow: inset 0 0 0 3px #0d1b2e, inset 0 0 0 4px rgba(239, 211, 138, 0.5); }
+.dark a:hover > .stamp-badge,
+.dark a:focus-visible > .stamp-badge { background: #bfdbfe; color: #071426; }
+.dark .formula-ticket--featured { border-color: #d5a84b; box-shadow: 0 0 0 1px #d5a84b; }
