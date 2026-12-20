@@ -472,7 +472,7 @@ export default function Evisa() {
                 <ArrowRight size={20} />
               </motion.button>
             </Link>
-            <a href="https://wa.me/237698104832?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20le%20service%20eVisa." target="_blank" rel="noopener noreferrer">
+            <a href="https://wa.me/237694292843?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20le%20service%20eVisa." target="_blank" rel="noopener noreferrer">
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}

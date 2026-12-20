@@ -334,7 +334,7 @@ Format de sortie attendu en JSON strict (sans markdown autour si possible, ou da
           parsed = topQuestions.map(q => ({
             question: q.question,
             frequency: q.count,
-            suggestedAnswer: "Contactez notre agence au +237 698 104 832 ou par email à hello@3mtravelagency.com pour un accompagnement personnalisé sur cette démarche.",
+            suggestedAnswer: "Contactez notre agence au +237 694 292 843 ou par email à hello@3mtravelagency.com pour un accompagnement personnalisé sur cette démarche.",
           }));
         }
 

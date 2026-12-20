@@ -32,7 +32,7 @@ const configured = parsePaymentInstructions(JSON.stringify({
   agency: { address: "", hours: "", note: "" },
   generalNote: "",
 }));
-const agency = { address: "Yaoundé", hours: "8h–17h", whatsappNumber: "237698104832", whatsappDisplay: "+237 6 98 10 48 32", phoneDisplay: "+237 6 98 10 48 32" };
+const agency = { address: "Yaoundé", hours: "8h–17h", whatsappNumber: "237694292843", whatsappDisplay: "+237 6 94 29 28 43", phoneDisplay: "+237 6 94 29 28 43" };
 
 const reset = () => {
   state.publicData = { instructions: EMPTY_PAYMENT_INSTRUCTIONS, onlineEnabled: false, agency };
@@ -78,7 +78,7 @@ describe("panneau de repli après un échec de paiement", () => {
     expect(panel.textContent).toContain("Votre paiement en ligne n’a pas abouti");
     expect(panel.textContent).toContain("Aucun règlement n’est enregistré");
     const whatsapp = screen.getByText("Contacter l’agence sur WhatsApp").closest("a") as HTMLAnchorElement;
-    expect(whatsapp.href).toContain("https://wa.me/237698104832?text=");
+    expect(whatsapp.href).toContain("https://wa.me/237694292843?text=");
     expect(decodeURIComponent(whatsapp.href)).toContain("3M-2026-1234");
   });
 

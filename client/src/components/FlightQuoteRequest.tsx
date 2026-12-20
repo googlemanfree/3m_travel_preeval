@@ -34,7 +34,7 @@ export function FlightQuoteRequest({ prefill = null }: { prefill?: QuotePrefill 
       const whatsappText = watching
         ? "Bonjour 3M TRAVEL AGENCY, je viens de demander le suivi d'un tarif de vol. Merci de me prévenir en cas de baisse."
         : "Bonjour 3M TRAVEL AGENCY, je viens d'envoyer une demande de devis vol. Merci de me contacter.";
-      window.open(`https://wa.me/237698104832?text=${encodeURIComponent(whatsappText)}`, "_blank", "noopener,noreferrer");
+      window.open(`https://wa.me/237694292843?text=${encodeURIComponent(whatsappText)}`, "_blank", "noopener,noreferrer");
       toast({ title: "Demande envoyée", description: "Notre équipe reçoit votre besoin et vous contactera avec des options adaptées." });
     },
     onError: error => toast({ title: "Envoi impossible", description: error.message, variant: "destructive" }),

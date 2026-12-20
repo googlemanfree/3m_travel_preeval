@@ -105,7 +105,7 @@ function generateAdmissibilityReport(evaluation: any): string {
           <p>Nos conseillers sont disponibles :</p>
           <ul>
             <li>📧 Email : hello@3mtravelagency.com</li>
-            <li>💬 WhatsApp : +237 698 104 832</li>
+            <li>💬 WhatsApp : +237 694 292 843</li>
             <li>🏢 Agence : Douala, Yaoundé, Kinshasa</li>
           </ul>
         </div>

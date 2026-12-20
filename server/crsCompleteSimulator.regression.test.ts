@@ -17,7 +17,7 @@ describe("simulateur CRS complet", () => {
     expect(source).toContain("shareProfile");
     expect(source).toContain("handleShareWhatsApp");
     expect(source).toContain("?crs=");
-    expect(source).toContain("wa.me/237698104832");
+    expect(source).toContain("wa.me/237694292843");
   });
 
   it("anime les étapes et prépare l’envoi du PDF par e-mail", () => {

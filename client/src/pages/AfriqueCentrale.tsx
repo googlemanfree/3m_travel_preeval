@@ -7,7 +7,7 @@ import { setPageSeo } from "@/lib/pageSeo";
 import { CENTRAL_AFRICA_COMMITMENTS, CENTRAL_AFRICA_COUNTRIES, CENTRAL_AFRICA_DESTINATIONS, CENTRAL_AFRICA_DOCUMENTS, CENTRAL_AFRICA_FAQ, CENTRAL_AFRICA_STEPS } from "@/data/afriqueCentrale";
 
 const COMMITMENT_ICONS = [Compass, FileCheck2, MessageCircle, WalletCards];
-const WHATSAPP = "https://wa.me/237698104832?text=" + encodeURIComponent("Bonjour, je suis en Afrique centrale et je souhaite être accompagné pour mon projet de mobilité internationale.");
+const WHATSAPP = "https://wa.me/237694292843?text=" + encodeURIComponent("Bonjour, je suis en Afrique centrale et je souhaite être accompagné pour mon projet de mobilité internationale.");
 
 /** Page de référence pour les candidats d'Afrique centrale : ce que fait 3M, les étapes, les pièces à anticiper, les destinations et les réponses clés. */
 export default function AfriqueCentrale() {

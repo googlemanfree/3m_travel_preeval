@@ -72,13 +72,13 @@ describe("jeton de désinscription", () => {
 });
 
 describe("e-mail de rappel", () => {
-  const input = { fullName: "Aïcha Nkolo", stage: 1, missing: 3, replace: 0, total: 8, firstLabel: "Passeport valide", siteUrl: "https://site.example/", whatsappNumber: "237698104832", whatsappDisplay: "+237 6 98 10 48 32", stopUrl: "https://site.example/api/reminders/stop?e=a&t=b" };
+  const input = { fullName: "Aïcha Nkolo", stage: 1, missing: 3, replace: 0, total: 8, firstLabel: "Passeport valide", siteUrl: "https://site.example/", whatsappNumber: "237694292843", whatsappDisplay: "+237 6 94 29 28 43", stopUrl: "https://site.example/api/reminders/stop?e=a&t=b" };
 
   it("dit combien de pièces sont reçues, laquelle envoyer d'abord, et renvoie vers l'envoi, WhatsApp et la désinscription", () => {
     const { subject, html } = buildDocumentReminderEmail(input);
     expect(subject).toContain("Rappel de vos documents");
     expect(subject).toContain("3 pièces");
-    for (const expected of ["5 sur 8", "Passeport valide", "https://site.example/mon-espace?section=documents", "https://wa.me/237698104832", "Ne plus recevoir ces rappels", "3 rappels au maximum", "https://site.example/api/reminders/stop"]) expect(html, expected).toContain(expected);
+    for (const expected of ["5 sur 8", "Passeport valide", "https://site.example/mon-espace?section=documents", "https://wa.me/237694292843", "Ne plus recevoir ces rappels", "3 rappels au maximum", "https://site.example/api/reminders/stop"]) expect(html, expected).toContain(expected);
   });
 
   it("le dernier rappel le dit ; le message n'invente ni échéance ni conséquence", () => {

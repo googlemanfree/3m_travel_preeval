@@ -78,7 +78,7 @@ describe("CandidateDetailModal — traitement d’un compte pré-dossier", () =>
           folderCode: "COMPTE-00042",
           fullName: "Candidat pré-dossier",
           email: "candidat@example.com",
-          whatsapp: "+237698104832",
+          whatsapp: "+237694292843",
           city: "Compte en ligne",
           destinationCountry: "Canada",
           projectType: "À qualifier",

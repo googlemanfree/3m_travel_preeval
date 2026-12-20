@@ -28,7 +28,7 @@ const flightData = {
   quotedTotalPrice: 440_100,
   returnFlight: { airline: { name: "Royal Air Maroc" }, flightNumber: "AT 789", originCity: "Paris", destinationCity: "Douala", departureDate: "2026-12-05", departureTime: "17:35", arrivalTime: "23:50", stops: 1 },
 };
-const passengerData = [{ fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "6 98 10 48 32", comment: "Bagage en soute souhaité", travelers: 2 }];
+const passengerData = [{ fullName: "Aïcha Nkolo", email: "aicha@example.com", phone: "6 94 29 28 43", comment: "Bagage en soute souhaité", travelers: 2 }];
 const request = { requestRef: "FB-2026-ABC123", priority: "urgent", flightData, passengerData, candidateEmail: "aicha@example.com" };
 const data = extractDeskAlertData({ ...request, requesterEmail: request.candidateEmail });
 
@@ -36,7 +36,7 @@ afterEach(cleanup);
 
 describe("données de la demande pour le comptoir", () => {
   it("extrait client, voyage, retour et tarif retenu (celui du retour choisi), sans rien inventer", () => {
-    expect(data).toMatchObject({ requestRef: "FB-2026-ABC123", priority: "URGENTE", passengerName: "Aïcha Nkolo", passengerPhone: "6 98 10 48 32", travelers: 2, cabin: "Économique", quotedTotalPrice: 440_100, currency: "XAF" });
+    expect(data).toMatchObject({ requestRef: "FB-2026-ABC123", priority: "URGENTE", passengerName: "Aïcha Nkolo", passengerPhone: "6 94 29 28 43", travelers: 2, cabin: "Économique", quotedTotalPrice: 440_100, currency: "XAF" });
     expect(data.outbound).toMatchObject({ airline: "Royal Air Maroc", flightNumber: "AT 280", route: "Douala → Paris", date: "2026-11-20", stops: 1 });
     expect(data.inbound).toMatchObject({ flightNumber: "AT 789", route: "Paris → Douala" });
   });
@@ -51,7 +51,7 @@ describe("données de la demande pour le comptoir", () => {
 
   it("le résumé contient tout ce qu'il faut pour réserver et interdit l'émission avant paiement", () => {
     const summary = buildDeskAlertText(data);
-    for (const expected of ["Réf FB-2026-ABC123", "Priorité : URGENTE", "Aïcha Nkolo", "6 98 10 48 32", "aicha@example.com", "ALLER : Royal Air Maroc AT 280", "RETOUR : Royal Air Maroc AT 789", "440", "revalider", "PNR", "Aucune émission avant paiement validé", "Bagage en soute souhaité"]) {
+    for (const expected of ["Réf FB-2026-ABC123", "Priorité : URGENTE", "Aïcha Nkolo", "6 94 29 28 43", "aicha@example.com", "ALLER : Royal Air Maroc AT 280", "RETOUR : Royal Air Maroc AT 789", "440", "revalider", "PNR", "Aucune émission avant paiement validé", "Bagage en soute souhaité"]) {
       expect(summary, expected).toContain(expected);
     }
     expect(summary.length).toBeLessThanOrEqual(1600);
@@ -60,16 +60,16 @@ describe("données de la demande pour le comptoir", () => {
 
 describe("numéros WhatsApp et liens", () => {
   it("normalise les numéros camerounais et internationaux, refuse les invalides", () => {
-    expect(normalizeWhatsAppNumber("6 98 10 48 32")).toBe("237698104832");
-    expect(normalizeWhatsAppNumber("+237 698 104 832")).toBe("237698104832");
-    expect(normalizeWhatsAppNumber("00237698104832")).toBe("237698104832");
+    expect(normalizeWhatsAppNumber("6 94 29 28 43")).toBe("237694292843");
+    expect(normalizeWhatsAppNumber("+237 694 292 843")).toBe("237694292843");
+    expect(normalizeWhatsAppNumber("00237694292843")).toBe("237694292843");
     expect(normalizeWhatsAppNumber("+1 672 897 2999")).toBe("16728972999");
     for (const invalid of ["", "abc", "123", null, undefined, "1234567890123456789"]) expect(normalizeWhatsAppNumber(invalid as never), String(invalid)).toBeNull();
   });
 
   it("le lien wa.me encode le message", () => {
-    const link = whatsAppLink("6 98 10 48 32", "Bonjour & merci\nà bientôt");
-    expect(link.startsWith("https://wa.me/237698104832?text=")).toBe(true);
+    const link = whatsAppLink("6 94 29 28 43", "Bonjour & merci\nà bientôt");
+    expect(link.startsWith("https://wa.me/237694292843?text=")).toBe(true);
     expect(decodeURIComponent(link.split("?text=")[1])).toBe("Bonjour & merci\nà bientôt");
   });
 });
@@ -85,7 +85,7 @@ describe("e-mail d'alerte au comptoir", () => {
   });
 
   it("propose les trois actions : écrire au client, transmettre au comptoir, ouvrir la file", () => {
-    expect(email.html).toContain("https://wa.me/237698104832?text=");
+    expect(email.html).toContain("https://wa.me/237694292843?text=");
     expect(email.html).toContain("Écrire au client sur WhatsApp");
     expect(email.html).toContain("Transmettre au comptoir par WhatsApp");
     expect(email.html).toContain('href="https://www.3mtravelagency.com/admin"');
@@ -137,7 +137,7 @@ describe("tableau de bord : réservation à effectuer", () => {
     fireEvent.click(screen.getByRole("button", { name: /Copier le résumé/ }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(buildDeskAlertText(data)));
     const links = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "");
-    expect(links.some((href) => href.startsWith("https://wa.me/237698104832?text="))).toBe(true);
+    expect(links.some((href) => href.startsWith("https://wa.me/237694292843?text="))).toBe(true);
     expect(links).toHaveLength(2);
     expect(screen.getAllByRole("link").every((link) => (link.getAttribute("rel") ?? "").includes("noopener"))).toBe(true);
   });

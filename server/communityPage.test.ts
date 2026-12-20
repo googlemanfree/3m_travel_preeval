@@ -16,7 +16,7 @@ describe("page communautaire 3M", () => {
     expect(page).toContain("Formation professionnelle");
     expect(page).toContain("COMPANY_CONTACTS.yaounde.address");
     expect(contacts).toContain("Biyem-Assi, Montée Chapelle Obili");
-    expect(contacts).toContain("237698104832");
+    expect(contacts).toContain("237694292843");
     expect(contacts).toContain("hello@3mtravelagency.com");
   });
 

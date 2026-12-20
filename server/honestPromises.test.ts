@@ -23,7 +23,7 @@ const vipData = {
 describe("aucune promesse de résultat dans les messages au candidat", () => {
   it("le bilan VIP ne promet ni contrat, ni visa, ni accès Schengen, ni disponibilité 24/7", () => {
     const html = generateVIPEvaluationEmail(vipData);
-    for (const forbidden of ["Contrat garanti", "garantie d'accès", "24/7", "Officiel", "Hautement", "critères consulaires stricts", "Assistance WhatsApp : +237 698 104 832 / +237 620 996 045"]) {
+    for (const forbidden of ["Contrat garanti", "garantie d'accès", "24/7", "Officiel", "Hautement", "critères consulaires stricts", "Assistance WhatsApp : +237 694 292 843 / +237 620 996 045"]) {
       expect(html).not.toContain(forbidden);
     }
     expect(html).toContain("ne peuvent être garantis par une agence");

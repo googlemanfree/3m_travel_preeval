@@ -94,13 +94,13 @@ describe("pilotage avancé : calculs", () => {
     expect(phoneIssue("Non renseigné")).toBe("missing");
     expect(phoneIssue("123")).toBe("invalid");
     expect(phoneIssue("1111111111")).toBe("invalid");
-    expect(phoneIssue("+237 698 104 832")).toBeNull();
+    expect(phoneIssue("+237 694 292 843")).toBeNull();
     expect(emailTypoSuggestion("aicha@gmial.com")).toBe("aicha@gmail.com");
     expect(emailTypoSuggestion("aicha@gmail.com")).toBeNull();
   });
 
   it("repère doublons de téléphone et d'identité, et dossiers actifs sans destination", () => {
-    const base = { email: "x@example.test", phone: "+237 698 104 832", dateOfBirth: "1990-01-01", destination: "canada", preferredDestinations: '["Canada"]', dossierStatus: "nouveau" };
+    const base = { email: "x@example.test", phone: "+237 694 292 843", dateOfBirth: "1990-01-01", destination: "canada", preferredDestinations: '["Canada"]', dossierStatus: "nouveau" };
     const issues = findQualityIssues([
       { ...base, id: 1, fullName: "Aïcha Diallo" },
       { ...base, id: 2, fullName: "DIALLO Aicha" },

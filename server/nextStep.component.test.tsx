@@ -38,7 +38,7 @@ describe("prochaine étape du candidat", () => {
       evaluationStage: "pending",
       cvOnFile: true,
       evaluationReference: "3M-EVAL-42",
-      advisorWhatsAppUrl: "https://wa.me/237698104832",
+      advisorWhatsAppUrl: "https://wa.me/237694292843",
     });
     expect(step.id).toBe("waiting-review");
     expect(step.eyebrow).toMatch(/suivi actif/i);

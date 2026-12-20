@@ -78,7 +78,7 @@ describe("Pages anglaises tarifs / contact / procédures : validées le 2026-12-
   it("la page anglaise de contact lit les numéros dans la configuration centrale", () => {
     const contact = lire("client/src/pages/EnContact.tsx");
     expect(contact).toContain("COMPANY_PROFILE.offices");
-    expect(contact).not.toMatch(/\+237|\+1 672|698 ?104/);
+    expect(contact).not.toMatch(/\+237|\+1 672|69[48] ?(104|292)/);
   });
 });
 

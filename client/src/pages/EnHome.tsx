@@ -58,7 +58,7 @@ export default function EnHome() {
                 {INTERNATIONAL_BRAND.cta.evaluate.en} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </a>
-            <a href="https://wa.me/237698104832" target="_blank" rel="noopener noreferrer">
+            <a href="https://wa.me/237694292843" target="_blank" rel="noopener noreferrer">
               <Button variant="outline" className="h-12 rounded-xl border-white/30 bg-white/10 px-7 font-bold text-white hover:bg-white/20">
                 <MessageCircle className="mr-2 h-4 w-4" /> Chat on WhatsApp
               </Button>
@@ -183,7 +183,7 @@ export default function EnHome() {
         <h2 className="text-2xl font-black text-slate-950">{INTERNATIONAL_BRAND.cta.advisor.en}</h2>
         <p className="mt-3 text-slate-600">{COMPANY_PROFILE.offices.cameroon.addressLinesEn.join(", ")}</p>
         <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <a href="https://wa.me/237698104832" target="_blank" rel="noopener noreferrer">
+          <a href="https://wa.me/237694292843" target="_blank" rel="noopener noreferrer">
             <Button className="h-11 rounded-xl bg-emerald-700 px-6 font-bold text-white hover:bg-emerald-800">
               <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp: {COMPANY_PROFILE.offices.cameroon.whatsappDisplay}
             </Button>

@@ -13,7 +13,7 @@ describe("améliorations Procédures et suivi administratif", () => {
     expect(procedures).toContain("Vérifier votre score CRS");
     expect(procedures).toContain('href="/canada"');
     expect(procedures).toContain("VISA_DOCUMENT_CHECKLISTS");
-    expect(procedures).toContain("237698104832");
+    expect(procedures).toContain("237694292843");
   });
 
   it("préserve le pays et la procédure choisis jusqu’au formulaire d’évaluation", () => {

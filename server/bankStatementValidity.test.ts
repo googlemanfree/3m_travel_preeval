@@ -79,7 +79,7 @@ describe("relevés bancaires : messages", () => {
     expect(bankStatementSentence("soon", "2026-12-20")).not.toMatch(/\d+\s*(jours|mois)/);
   });
   it("e-mail candidat : échappé, lien de dépôt, lien de désinscription", () => {
-    const mail = buildBankStatementEmail({ fullName: "<b>Awa</b>", stage: "expired", validUntil: "2026-12-01", siteUrl: "https://www.3mtravelagency.com/", whatsappNumber: "237698104832", whatsappDisplay: "+237 698 104 832", stopUrl: "https://www.3mtravelagency.com/api/reminders/stop?e=a&t=b" });
+    const mail = buildBankStatementEmail({ fullName: "<b>Awa</b>", stage: "expired", validUntil: "2026-12-01", siteUrl: "https://www.3mtravelagency.com/", whatsappNumber: "237694292843", whatsappDisplay: "+237 694 292 843", stopUrl: "https://www.3mtravelagency.com/api/reminders/stop?e=a&t=b" });
     expect(mail.subject).toBe("Votre relevé bancaire — à remplacer");
     expect(mail.html).not.toContain("<b>Awa</b>");
     expect(mail.html).toContain("&lt;b&gt;Awa&lt;/b&gt;");

@@ -457,7 +457,7 @@ export const luxembourgGuide: CandidateGuide = {
         {
           type: "cards",
           items: [
-            { title: "3M TRAVEL AGENCY", text: "Yaoundé — Biyem-Assi, Montée Chapelle Obili, près du collège anglophone EHS. +237 698 104 832 / +237 620 996 045. hello@3mtravelagency.com • www.3mtravelagency.com. Ottawa : +1 672 897 2999, sur rendez-vous. [S1]" },
+            { title: "3M TRAVEL AGENCY", text: "Yaoundé — Biyem-Assi, Montée Chapelle Obili, près du collège anglophone EHS. +237 694 292 843 / +237 620 996 045. hello@3mtravelagency.com • www.3mtravelagency.com. Ottawa : +1 672 897 2999, sur rendez-vous. [S1]" },
           ],
         },
       ],

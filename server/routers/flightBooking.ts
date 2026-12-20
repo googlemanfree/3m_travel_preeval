@@ -901,7 +901,7 @@ export const flightBookingRouter = router({
       });
       let notificationEmailSent = false;
       try {
-        const decision = buildPaymentDecisionEmail({ requestRef: existing.requestRef, approved: input.approved, siteUrl: process.env.SITE_URL || "https://www.3mtravelagency.com", whatsappDisplay: "+237 6 98 10 48 32" });
+        const decision = buildPaymentDecisionEmail({ requestRef: existing.requestRef, approved: input.approved, siteUrl: process.env.SITE_URL || "https://www.3mtravelagency.com", whatsappDisplay: "+237 6 94 29 28 43" });
         await sendEmail({ to: existing.candidateEmail, subject: decision.subject, html: decision.html });
         notificationEmailSent = true;
       } catch (error) {

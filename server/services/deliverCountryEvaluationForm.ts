@@ -121,7 +121,7 @@ function buildInstructionEmailHtml(input: {
         <p style="text-align:center;margin:18px 0 6px;">
           <a href="${spaceUrl}" style="background:#0f766e;color:#fff;padding:12px 22px;text-decoration:none;border-radius:8px;display:inline-block;font-weight:700;">Ouvrir mon coffre documentaire</a>
         </p>
-        <p style="font-size:12px;color:#64748b;margin-top:22px;">Besoin d’aide ? WhatsApp +237 698 104 832 · hello@3mtravelagency.com · Yaoundé &amp; Ottawa</p>
+        <p style="font-size:12px;color:#64748b;margin-top:22px;">Besoin d’aide ? WhatsApp +237 694 292 843 · hello@3mtravelagency.com · Yaoundé &amp; Ottawa</p>
       </div>
     </div>
   `;

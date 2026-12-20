@@ -81,7 +81,7 @@ Consignes de notation et de structure :
 - Évalue la destination initiale (${destination}) : attribue un score entre 50 et 60/100 en expliquant les blocages légaux/ministériels de 2026 (contingentement, bilinguisme, ADEM, salaire social minimum).
 - Recommande les destinations fortes (Pologne: 95/100 pour la rapidité / Canada: 90/100 pour la Résidence Permanente).
 - Inclus la synthèse des scores visuelle avec barres (████), le tableau des critères (Formation/25, Expérience/25, Langues/20, Secteur/20, Ajustement/10).
-- Mentionne les points forts, points de vigilance, le cadre juridique, les frais d'ouverture obligatoires et non remboursables (leur montant dépend du type de profil et sera confirmé par écrit par l'agence avant tout paiement : n'annonce jamais de montant précis), la liste des pièces justificatives, le suivi WhatsApp (698 104 832) et les étapes immédiates.
+- Mentionne les points forts, points de vigilance, le cadre juridique, les frais d'ouverture obligatoires et non remboursables (leur montant dépend du type de profil et sera confirmé par écrit par l'agence avant tout paiement : n'annonce jamais de montant précis), la liste des pièces justificatives, le suivi WhatsApp (694 292 843) et les étapes immédiates.
 - N'utilise aucun formatage Markdown (pas de **, pas de #, pas de code blocks). Uniquement du texte brut lisible directement dans un e-mail.
 
 Signature obligatoire :
@@ -90,7 +90,7 @@ Cordialement,
 Aureol DONFACK - PDG
 3M GROUP SARL
 Yaoundé, Cameroun
-+237 698 104 832 | hello@3mtravelagency.com
++237 694 292 843 | hello@3mtravelagency.com
 RCCM CM-NSI-01-2026-B13-01038 | NIU: M092618996818Q
 
 "Votre mobilité, notre expertise. Votre réussite, notre mission."`;
@@ -206,7 +206,7 @@ PIÈCES JUSTIFICATIVES À FOURNIR
 
 DISPOSITIF DE SUIVI INTERNATIONAL
 
-Grâce à notre infrastructure numérique interconnectée, vous pouvez valider et suivre l'avancement de l'ensemble de vos démarches directement depuis notre plateforme ou à distance via notre canal d'assistance WhatsApp (698 104 832).
+Grâce à notre infrastructure numérique interconnectée, vous pouvez valider et suivre l'avancement de l'ensemble de vos démarches directement depuis notre plateforme ou à distance via notre canal d'assistance WhatsApp (694 292 843).
 
 ---
 
@@ -227,7 +227,7 @@ Cordialement,
 Aureol DONFACK - PDG
 3M GROUP SARL
 Yaoundé, Cameroun
-+237 698 104 832 | hello@3mtravelagency.com
++237 694 292 843 | hello@3mtravelagency.com
 RCCM CM-NSI-01-2026-B13-01038 | NIU: M092618996818Q
 
 "Votre mobilité, notre expertise. Votre réussite, notre mission."`;

@@ -42,7 +42,7 @@ export default function PaymentFailed() {
           <Link href="/open-dossier" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-700 px-5 py-3 text-sm font-black text-white hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2">
             <RefreshCw className="h-4 w-4" aria-hidden="true" /> Réessayer le paiement
           </Link>
-          <a href={`https://wa.me/237698104832?text=${whatsappMsg}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-5 py-3 text-sm font-bold text-green-800 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2">
+          <a href={`https://wa.me/237694292843?text=${whatsappMsg}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-5 py-3 text-sm font-bold text-green-800 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2">
             <MessageCircle className="h-4 w-4" aria-hidden="true" /> Aide sur WhatsApp
           </a>
         </div>

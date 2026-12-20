@@ -53,7 +53,7 @@ test.describe("Confiance mobile — évaluation, annuaire, avis", () => {
     await page.goto("/contact");
     const yaounde = page.getByTestId("contact-yaounde-numbers");
     await expect(yaounde).toBeVisible({ timeout: 15_000 });
-    await expect(yaounde.getByText(/698 104 832/)).toBeVisible();
+    await expect(yaounde.getByText(/694 292 843/)).toBeVisible();
     await expect(yaounde.getByText(/620 996 045/)).toBeVisible();
     await expect(yaounde.getByText(/appels vocaux uniquement/i)).toBeVisible();
 

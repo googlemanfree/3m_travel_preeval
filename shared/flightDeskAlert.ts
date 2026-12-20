@@ -5,7 +5,7 @@
  * Rien n'est supposé : un champ absent de la demande reste « à confirmer ».
  */
 
-export const DEFAULT_DESK_WHATSAPP = "237698104832";
+export const DEFAULT_DESK_WHATSAPP = "237694292843";
 
 const CABIN_LABELS: Record<string, string> = { ECONOMY: "Économique", PREMIUM_ECONOMY: "Éco Premium", BUSINESS: "Affaires", FIRST: "Première" };
 const PRIORITY_LABELS: Record<string, string> = { urgent: "URGENTE", high: "Haute", normal: "Normale", low: "Basse" };

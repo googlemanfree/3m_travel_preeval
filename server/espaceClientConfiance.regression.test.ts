@@ -31,10 +31,10 @@ describe("espace client confiance — priorité lecture seule", () => {
   });
 
   it("WhatsApp conseillé quand tout est à jour", () => {
-    const step = computeNextStep({ ...base, advisorWhatsAppUrl: "https://wa.me/237698104832?text=bonjour" });
+    const step = computeNextStep({ ...base, advisorWhatsAppUrl: "https://wa.me/237694292843?text=bonjour" });
     expect(step.id).toBe("all-clear");
     expect(step.actionLabel).toBe("Écrire sur WhatsApp");
-    expect(step.action).toEqual({ kind: "link", href: "https://wa.me/237698104832?text=bonjour" });
+    expect(step.action).toEqual({ kind: "link", href: "https://wa.me/237694292843?text=bonjour" });
   });
 
   it("EvaluationSpace n’écrit pas les dossiers actifs (mutations lecture seule UI)", () => {

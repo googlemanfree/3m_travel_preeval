@@ -22,7 +22,7 @@ const filled = {
   agency: { address: "", hours: "", note: "" },
   generalNote: "",
 };
-const agency = { address: "Yaoundé, Cameroun", hours: "Lun–Ven 8h–17h", whatsappNumber: "237698104832", whatsappDisplay: "+237 6 98 10 48 32", phoneDisplay: "+237 6 98 10 48 32" };
+const agency = { address: "Yaoundé, Cameroun", hours: "Lun–Ven 8h–17h", whatsappNumber: "237694292843", whatsappDisplay: "+237 6 94 29 28 43", phoneDisplay: "+237 6 94 29 28 43" };
 
 describe("coordonnées de paiement : saisie de l'administrateur", () => {
   it("aucune coordonnée n'est écrite dans le code : vide par défaut", () => {

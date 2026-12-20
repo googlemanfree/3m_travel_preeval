@@ -20,4 +20,4 @@
 - Contenu fourni par l’utilisateur : /home/ubuntu/upload/Pasted_content_06.txt
   - Utiliser comme base éditoriale pour expliquer CRS, langues, documents, tirages ciblés et accompagnement 3M Travel.
   - Reformuler les affirmations absolues ou non vérifiables. Remplacer « maximise ses chances », « voie la plus rapide » et « à l’épreuve d’un refus » par un langage prudent et vérifiable.
-  - Coordonnées fournies : +237 698 104 832, +237 620 996 045, hello@3mtravelagency.com, www.3mtravelagency.com, Biyem-Assi/Yaoundé, lundi–samedi 8h–18h. Utiliser la configuration canonique du projet avant publication.
+  - Coordonnées fournies : +237 694 292 843, +237 620 996 045, hello@3mtravelagency.com, www.3mtravelagency.com, Biyem-Assi/Yaoundé, lundi–samedi 8h–18h. Utiliser la configuration canonique du projet avant publication.

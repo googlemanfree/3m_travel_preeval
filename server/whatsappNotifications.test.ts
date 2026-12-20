@@ -17,7 +17,7 @@ const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 describe("normalizeWhatsAppPhone", () => {
   it("accepte les formats camerounais courants", () => {
     expect(normalizeWhatsAppPhone("6 99 12 34 56")).toBe("237699123456");
-    expect(normalizeWhatsAppPhone("+237 698 104 832")).toBe("237698104832");
+    expect(normalizeWhatsAppPhone("+237 694 292 843")).toBe("237694292843");
     expect(normalizeWhatsAppPhone("237620996045")).toBe("237620996045");
     expect(normalizeWhatsAppPhone("00237620996045")).toBe("237620996045");
     expect(toE164WhatsApp("699123456")).toBe("+237699123456");

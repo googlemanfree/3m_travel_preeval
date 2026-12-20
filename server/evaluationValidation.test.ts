@@ -323,7 +323,7 @@ describe("données sensibles interdites par e-mail", () => {
   });
 
   it("laisse passer un texte courant, y compris les numéros de téléphone de l'agence", () => {
-    for (const text of ["Bonjour Aïcha, votre rapport est prêt.", "WhatsApp : +237 698 104 832 | +237 620 996 045", "Bureau Canada : +1 672 897 2999", "Dossier 3M-AGN-270002 mis à jour"]) {
+    for (const text of ["Bonjour Aïcha, votre rapport est prêt.", "WhatsApp : +237 694 292 843 | +237 620 996 045", "Bureau Canada : +1 672 897 2999", "Dossier 3M-AGN-270002 mis à jour"]) {
       expect(findSensitiveData(text), text).toEqual([]);
     }
     expect(() => assertNoSensitiveData("Corps", "Votre passeport n° A1234567")).toThrow(SensitiveDataError);
@@ -524,7 +524,7 @@ describe("e-mail de notification", () => {
     const rendered = renderNotificationEmail({ ...email, portalUrl: "https://www.3mtravelagency.com/mon-espace?section=dossier" });
     expect(rendered.text).toContain("Lien sécurisé : https://www.3mtravelagency.com/mon-espace?section=dossier");
     expect(rendered.text).toContain("Direction de la Mobilité Internationale");
-    expect(rendered.text).toContain("+237 698 104 832 | +237 620 996 045");
+    expect(rendered.text).toContain("+237 694 292 843 | +237 620 996 045");
     expect(rendered.text).toContain("Bureau Canada : +1 672 897 2999");
     expect(rendered.text).toContain("hello@3mtravelagency.com");
     expect(rendered.html).toContain(">Consulter mon évaluation</a>");

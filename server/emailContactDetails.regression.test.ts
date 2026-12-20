@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
-// Le vrai numéro WhatsApp de l'agence (COMPANY_CONTACTS.yaounde) est 237698104832.
+// Le vrai numéro WhatsApp de l'agence (COMPANY_CONTACTS.yaounde) est 237694292843.
 // 237620996045 est un numéro d'appel distinct (phoneDisplay) : jamais un lien wa.me valide.
 const FILES_WITH_WHATSAPP_LINKS = [
   "server/emailService.ts",
@@ -23,7 +23,7 @@ describe("liens WhatsApp des e-mails et pages client", () => {
   });
 
   it("server/emailService.ts référence bien le vrai numéro WhatsApp de l'agence", () => {
-    expect(read("server/emailService.ts")).toContain("wa.me/237698104832");
+    expect(read("server/emailService.ts")).toContain("wa.me/237694292843");
   });
 });
 

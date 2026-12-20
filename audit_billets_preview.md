@@ -22,7 +22,7 @@ Le clic sur `Voir le vol` ouvre une modale accessible avec rôle dialog pour Eth
 
 ## Demande réelle de réservation
 
-Après confirmation explicite, le formulaire a été soumis avec `DomFac Sumo`, `+237 698 104 832`, `aureoldonfack@gmail.com`, le vol ET 948 Yaoundé–Paris et un commentaire indiquant qu’aucun billet ni paiement ne devait être émis. Le premier clic a affiché l’état `Envoi en cours…`; après réponse serveur, la modale a affiché `Demande envoyée avec succès` et la référence réelle **3M-FL-MU0DG25Z-C801**. Le message précise que 3M vérifiera la disponibilité et le tarif avant confirmation et propose le contact WhatsApp. Aucun paiement ni émission de billet n’a été déclenché.
+Après confirmation explicite, le formulaire a été soumis avec `DomFac Sumo`, `+237 694 292 843`, `aureoldonfack@gmail.com`, le vol ET 948 Yaoundé–Paris et un commentaire indiquant qu’aucun billet ni paiement ne devait être émis. Le premier clic a affiché l’état `Envoi en cours…`; après réponse serveur, la modale a affiché `Demande envoyée avec succès` et la référence réelle **3M-FL-MU0DG25Z-C801**. Le message précise que 3M vérifiera la disponibilité et le tarif avant confirmation et propose le contact WhatsApp. Aucun paiement ni émission de billet n’a été déclenché.
 
 ## Scénario aller simple
 

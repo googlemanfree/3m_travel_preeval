@@ -67,7 +67,7 @@ const application = (overrides: Record<string, unknown> = {}) => ({
   paymentTransactionId: "VIR-123",
   destination: "Canada",
   visaType: "etudes",
-  whatsappNumber: "+237698104832",
+  whatsappNumber: "+237694292843",
   candidateId: 7,
   ...overrides,
 });

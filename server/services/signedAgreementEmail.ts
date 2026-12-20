@@ -67,7 +67,7 @@ export function buildSignedAgreementEmail(input: {
       <div style="text-align:center;margin-top:24px;">
         <a href="${escapeHtml(site)}/mon-espace" style="background:#071a36;color:#ffffff;text-decoration:none;padding:14px 34px;border-radius:10px;font-weight:bold;font-size:15px;display:inline-block;box-shadow:0 6px 16px rgba(37,99,235,0.35);">Ouvrir mon espace client</a>
       </div>
-      <p style="font-size:12px;color:#64748b;margin-top:22px;line-height:1.6;">Conservez ce document. Vous pouvez aussi le télécharger depuis votre espace client (Documents). Une question ? Répondez à ce message ou WhatsApp +237 698 104 832.</p>
+      <p style="font-size:12px;color:#64748b;margin-top:22px;line-height:1.6;">Conservez ce document. Vous pouvez aussi le télécharger depuis votre espace client (Documents). Une question ? Répondez à ce message ou WhatsApp +237 694 292 843.</p>
     </div>
     <div style="border-top:2px solid #f1f5f9;padding:20px 30px;text-align:center;background:#fafbfc;">
       <p style="margin:0 0 6px;font-size:12px;color:#94a3b8;">Ce document est une preuve officielle de votre engagement. Conservez-le précieusement.</p>

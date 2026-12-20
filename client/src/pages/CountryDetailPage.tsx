@@ -754,7 +754,7 @@ export default function CountryDetailPage() {
             <Card className="p-6 bg-3m-chart text-white rounded-3xl shadow-lg space-y-4">
               <h4 className="font-bold text-lg">{L.needHelp} {country.name}?</h4>
               <p className="text-blue-200 text-sm">{L.needHelpBody}</p>
-              <a href="https://wa.me/237698104832" target="_blank" rel="noopener noreferrer" className="block">
+              <a href="https://wa.me/237694292843" target="_blank" rel="noopener noreferrer" className="block">
                 <Button className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow">
                   {L.chatWhatsapp}
                 </Button>

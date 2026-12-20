@@ -46,7 +46,7 @@ const EMPLOYER_PROFILE_DELIVERABLES = [
 const registrationYear = COMPANY_PROFILE.legalIdentifiers.registration.match(/\b(19|20)\d{2}\b/)?.[0];
 const yaoundeOffice = COMPANY_PROFILE.offices.cameroon;
 
-const WHATSAPP_NUMBER = "237698104832";
+const WHATSAPP_NUMBER = "237694292843";
 
 
 // Apparitions de la page d'accueil : mêmes durée et courbe que le reste du site (lib/motionTokens.ts).
@@ -740,7 +740,7 @@ function PricingSection() {
     },
   ];
 
-  const phoneNumber = "237698104832";
+  const phoneNumber = "237694292843";
 
   return (
     <section id="tarifs" className="section-pad bg-3m-paper">

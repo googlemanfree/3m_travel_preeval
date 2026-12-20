@@ -76,7 +76,7 @@ ${data.nextSteps.length ? `${emailRubric(5, "Prochaines étapes")}<ol style="mar
     preheader: `${reading} · voie étudiée : ${data.strategy}`,
     bodyHtml,
     cta: { label: "Ouvrir mon espace et mon dossier", url: `https://www.3mtravelagency.com/mon-espace?dossier=${encodeURIComponent(data.folderId)}` },
-    noteHtml: "Une question ? Répondez à cet e-mail ou écrivez-nous sur WhatsApp au +237 698 104 832 (le +237 620 996 045 reçoit les appels). Nous répondons aux heures d'ouverture de l'agence.",
+    noteHtml: "Une question ? Répondez à cet e-mail ou écrivez-nous sur WhatsApp au +237 694 292 843 (le +237 620 996 045 reçoit les appels). Nous répondons aux heures d'ouverture de l'agence.",
   });
 }
 

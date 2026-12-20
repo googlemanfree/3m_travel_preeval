@@ -183,16 +183,16 @@ export default function FlightBookingCheckout() {
     });
   };
 
-  const whatsappNumber = "237698104832";
+  const whatsappNumber = "237694292843";
   const agencyEmail = "hello@3mtravelagency.com";
-  const agencyPhone = "+237 698 10 48 32";
+  const agencyPhone = "+237 694 29 28 43";
   const destinationLabel = selectedFlight?.destinationCity || (typeof window !== "undefined"
     ? new URLSearchParams(window.location.search).get("destination") || "votre destination"
     : "votre destination");
   const destinationKey = destinationLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "destination";
   const shareLink = typeof window !== "undefined" ? window.location.href : "https://www.3mtravelagency.com/flights";
 
-  const shareText = `✈️ Ma demande de réservation 3M TRAVEL AGENCY\nRéf Dossier: ${dossierRef}\nPassager: ${formData.fullName}\nPasseport: ${formData.passportNumber}\nVol: ${selectedFlight?.flightNumber || params?.flightId || "REF"}\nItinéraire: ${selectedFlight?.originCity || selectedFlight?.origin || "Départ"} → ${selectedFlight?.destinationCity || selectedFlight?.destination || "Destination"}\nTarif relevé (à confirmer par un conseiller): ${selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "à confirmer"}\nContact Agence: +237 698 10 48 32`;
+  const shareText = `✈️ Ma demande de réservation 3M TRAVEL AGENCY\nRéf Dossier: ${dossierRef}\nPassager: ${formData.fullName}\nPasseport: ${formData.passportNumber}\nVol: ${selectedFlight?.flightNumber || params?.flightId || "REF"}\nItinéraire: ${selectedFlight?.originCity || selectedFlight?.origin || "Départ"} → ${selectedFlight?.destinationCity || selectedFlight?.destination || "Destination"}\nTarif relevé (à confirmer par un conseiller): ${selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "à confirmer"}\nContact Agence: +237 694 29 28 43`;
 
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(shareText)}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent("https://www.3mtravelagency.com")}&text=${encodeURIComponent(shareText)}`;
@@ -309,7 +309,7 @@ export default function FlightBookingCheckout() {
         "",
         "VALIDATION",
         "Le tarif, les places et l’émission doivent être revalidés par 3M TRAVEL AGENCY avant tout paiement ou émission définitive.",
-        "Contact : hello@3mtravelagency.com · +237 698 10 48 32",
+        "Contact : hello@3mtravelagency.com · +237 694 29 28 43",
       ];
 
       pdf.setTextColor(25, 55, 109);

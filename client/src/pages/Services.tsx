@@ -10,7 +10,7 @@ import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import { setPageSeo } from "@/lib/pageSeo";
 import { trpc } from "@/lib/trpc";
 
-const WHATSAPP_URL = `https://wa.me/237698104832?text=${encodeURIComponent("Bonjour, j’aimerais des informations sur vos services.")}`;
+const WHATSAPP_URL = `https://wa.me/237694292843?text=${encodeURIComponent("Bonjour, j’aimerais des informations sur vos services.")}`;
 
 const POLE_IDS: ServicePoleId[] = ["mobilite", "travel", "services"];
 

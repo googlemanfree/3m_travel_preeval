@@ -9,7 +9,7 @@ export const AUREOL_OFFICE_FACTS = {
   yaounde: {
     label: "Bureau de Yaoundé, Cameroun",
     address: "Biyem-Assi, Montée Chapelle Obili, Yaoundé, Cameroun",
-    whatsapp: "+237 698 104 832",
+    whatsapp: "+237 694 292 843",
     phone: "+237 620 996 045",
   },
   ottawa: {

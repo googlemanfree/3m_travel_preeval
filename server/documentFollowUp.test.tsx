@@ -35,7 +35,7 @@ const makeDb = () => ({
   }),
 });
 
-const candidate = (id: number, overrides: Record<string, unknown> = {}) => ({ id, email: `c${id}@example.com`, fullName: `Candidat ${id}`, phone: "6 98 10 48 32", emailVerified: true, dossierStatus: "documents", destination: "canada", preferredDestinations: '["Canada"]', lastLoginAt: null, createdAt: new Date(Date.now() - 10 * DAY), ...overrides });
+const candidate = (id: number, overrides: Record<string, unknown> = {}) => ({ id, email: `c${id}@example.com`, fullName: `Candidat ${id}`, phone: "6 94 29 28 43", emailVerified: true, dossierStatus: "documents", destination: "canada", preferredDestinations: '["Canada"]', lastLoginAt: null, createdAt: new Date(Date.now() - 10 * DAY), ...overrides });
 
 beforeEach(() => {
   state.rows = new Map();
@@ -68,7 +68,7 @@ describe("liste admin des candidats à relancer", () => {
     const result = await caller().listCandidatesToRemind({ sessionToken: "t" });
     expect(result.count).toBe(1);
     const [item] = result.items;
-    expect(item).toMatchObject({ candidateId: 1, fullName: "Candidat 1", hasWhatsApp: true, whatsappNumber: "237698104832", optedOut: false });
+    expect(item).toMatchObject({ candidateId: 1, fullName: "Candidat 1", hasWhatsApp: true, whatsappNumber: "237694292843", optedOut: false });
     expect(item.missing).toBeGreaterThan(2);
     expect(item.daysInactive).toBeGreaterThanOrEqual(9);
     expect(item.whatsappMessage).toContain("Candidat");
@@ -99,7 +99,7 @@ describe("liste admin des candidats à relancer", () => {
 });
 
 describe("panneau « Candidats à relancer »", () => {
-  const item = (overrides: Record<string, unknown> = {}) => ({ candidateId: 1, fullName: "Aïcha Nkolo", email: "aicha@example.com", hasWhatsApp: true, whatsappNumber: "237698104832", whatsappMessage: "Bonjour Aïcha, pièce à envoyer", daysInactive: 9, lastActivityAt: "2026-09-17T00:00:00Z", missing: 3, replace: 1, total: 8, firstLabel: "Passeport valide", remindersSinceActivity: 2, optedOut: false, ...overrides });
+  const item = (overrides: Record<string, unknown> = {}) => ({ candidateId: 1, fullName: "Aïcha Nkolo", email: "aicha@example.com", hasWhatsApp: true, whatsappNumber: "237694292843", whatsappMessage: "Bonjour Aïcha, pièce à envoyer", daysInactive: 9, lastActivityAt: "2026-09-17T00:00:00Z", missing: 3, replace: 1, total: 8, firstLabel: "Passeport valide", remindersSinceActivity: 2, optedOut: false, ...overrides });
 
   it("replié : affiche seulement le nombre ; déplié : une ligne par candidat avec le lien WhatsApp prérempli", () => {
     state.data = { count: 2, items: [item(), item({ candidateId: 2, fullName: "Paul Mbarga", hasWhatsApp: false, whatsappNumber: null, optedOut: true })] };
@@ -114,7 +114,7 @@ describe("panneau « Candidats à relancer »", () => {
     expect(rows[0].textContent).toContain("9 j sans activité");
     expect(rows[0].textContent).toContain("1 à remplacer");
     const link = screen.getByTestId("remind-whatsapp") as HTMLAnchorElement;
-    expect(link.href).toContain("https://wa.me/237698104832?text=");
+    expect(link.href).toContain("https://wa.me/237694292843?text=");
     expect(decodeURIComponent(link.href)).toContain("pièce à envoyer");
     expect(link.rel).toContain("noopener");
     expect(rows[1].textContent).toContain("Pas de numéro WhatsApp");

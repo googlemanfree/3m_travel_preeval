@@ -90,11 +90,11 @@ describe("bébés : tarif à chiffrer et passeport à recueillir", () => {
     expect(data.infants).toBe(1);
     expect(buildDeskAlertText(data)).toContain("BÉBÉ(S) : 1");
     expect(buildDeskAlertText(data)).toContain("NON inclus");
-    expect(buildDeskAlertEmail(data, { adminUrl: "https://x/admin", deskWhatsApp: "237698104832" }).html).toContain("Bébé(s)");
+    expect(buildDeskAlertEmail(data, { adminUrl: "https://x/admin", deskWhatsApp: "237694292843" }).html).toContain("Bébé(s)");
     const none = extractDeskAlertData({ requestRef: "R1", flightData: {}, passengerData: [{ fullName: "A B" }], requesterEmail: "a@b.cd" });
     expect(none.infants).toBe(0);
     expect(buildDeskAlertText(none)).not.toContain("BÉBÉ");
-    expect(buildDeskAlertEmail(none, { adminUrl: "https://x/admin", deskWhatsApp: "237698104832" }).html).not.toContain("Bébé(s)");
+    expect(buildDeskAlertEmail(none, { adminUrl: "https://x/admin", deskWhatsApp: "237694292843" }).html).not.toContain("Bébé(s)");
   });
 
   it("le formulaire de réservation envoie adultes + enfants et bébés", () => {

@@ -31,8 +31,8 @@ def with_css(html: str, css: str) -> str:
 footer_html = base
 # Bloc Cameroun resserré : adresse sur deux lignes, téléphones sur une seule
 footer_html = footer_html.replace(
-    "<span>+237 698 104 832 (WhatsApp)<br>+237 620 996 045 (appels)</span>",
-    "<span>+237 698 104 832 (WhatsApp) · +237 620 996 045</span>",
+    "<span>+237 694 292 843 (WhatsApp)<br>+237 620 996 045 (appels)</span>",
+    "<span>+237 694 292 843 (WhatsApp) · +237 620 996 045</span>",
 )
 footer_html = footer_html.replace(
     "<span>Yaoundé — Biyem-Assi,<br>Montée Chapelle Obili,<br>à 10 m de EHS</span>",

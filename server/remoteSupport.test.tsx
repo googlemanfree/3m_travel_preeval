@@ -61,7 +61,7 @@ describe("accompagnement à distance : règles", () => {
   it("n'accepte que des liens https de plateformes de visio connues, sans identifiant", () => {
     expect(normalizeJoinUrl("https://meet.google.com/abc-defg-hij")).toMatchObject({ ok: true });
     expect(normalizeJoinUrl("https://us02web.zoom.us/j/123456789?pwd=x")).toMatchObject({ ok: true });
-    expect(normalizeJoinUrl("https://wa.me/237698104832")).toMatchObject({ ok: true });
+    expect(normalizeJoinUrl("https://wa.me/237694292843")).toMatchObject({ ok: true });
     for (const bad of ["http://meet.google.com/x", "https://meet.google.com.evil.example/x", "https://evil.example/zoom.us", "javascript:alert(1)", "https://user:pass@meet.google.com/x", "", "pas un lien"]) {
       expect(normalizeJoinUrl(bad), bad).toMatchObject({ ok: false });
     }
@@ -99,8 +99,8 @@ describe("accompagnement à distance : règles", () => {
   });
 
   it("lien WhatsApp : chiffres seulement, numéro plausible", () => {
-    expect(whatsappLink("+237 698 104 832", "Bonjour & merci")).toBe("https://wa.me/237698104832?text=Bonjour%20%26%20merci");
-    expect(whatsappLink("00237698104832", "x")).toContain("wa.me/237698104832");
+    expect(whatsappLink("+237 694 292 843", "Bonjour & merci")).toBe("https://wa.me/237694292843?text=Bonjour%20%26%20merci");
+    expect(whatsappLink("00237694292843", "x")).toContain("wa.me/237694292843");
     expect(whatsappLink("12", "x")).toBeNull();
     expect(whatsappLink(null, "x")).toBeNull();
   });

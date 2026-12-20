@@ -60,15 +60,15 @@ describe("revue : les coordonnées, liens et données bancaires ne quittent jama
         {},
         {
           email: "jean@example.com",
-          telephone: "+237 698 104 832",
-          whatsapp: "698104832",
+          telephone: "+237 694 292 843",
+          whatsapp: "694292843",
           cvUrl: "https://files.example/cv.pdf",
           linkedin: "https://linkedin.com/in/jean",
           passportNumber: "AB1234567",
           ibanCompte: "FR7630006000011234567890189",
           contact: "écrire à jean@example.com",
           site: "www.exemple.org",
-          numero: "+237 698 104 832",
+          numero: "+237 694 292 843",
           budgetIndicatif: "8 000 000 FCFA",
           niveauDeLangue: "C1",
           canadaStudyPlan: "Programme de soins infirmiers",
@@ -80,7 +80,7 @@ describe("revue : les coordonnées, liens et données bancaires ne quittent jama
     );
     expect(Object.keys(profile.projectDetails ?? {}).sort()).toEqual(["age", "budgetIndicatif", "canadaStudyPlan", "niveauDeLangue", "urgent"]);
     const prompt = buildStructuredPrompt(profile);
-    for (const secret of ["jean@example.com", "698 104 832", "698104832", "files.example", "linkedin", "AB1234567", "FR7630", "exemple.org"]) {
+    for (const secret of ["jean@example.com", "694 292 843", "694292843", "files.example", "linkedin", "AB1234567", "FR7630", "exemple.org"]) {
       expect(prompt, secret).not.toContain(secret);
     }
   });

@@ -20,7 +20,7 @@ export const CNI_PASSPORT_REQUEST_TYPES = [
   "Autre demande (précisez dans le message)",
 ] as const;
 
-const WHATSAPP_NUMBER = "237698104832";
+const WHATSAPP_NUMBER = "237694292843";
 
 const STEPS = [
   { icon: UserCheck, title: "Vous nous décrivez votre situation", text: "Première demande, renouvellement, perte ou vol : indiquez-le dans le formulaire ci-dessous." },

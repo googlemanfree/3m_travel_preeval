@@ -22,7 +22,7 @@ describe("autre reçu de versement : mêmes options que le reçu d'ouverture", (
     expect(message).not.toContain("undefined");
   });
   it("le lien WhatsApp n'existe que si le numéro est exploitable", () => {
-    expect(whatsappLink("+237 6 98 10 48 32", "x")).toContain("https://wa.me/237698104832");
+    expect(whatsappLink("+237 6 94 29 28 43", "x")).toContain("https://wa.me/237694292843");
     expect(whatsappLink("", "x")).toBeNull();
     expect(whatsappLink(null, "x")).toBeNull();
   });

@@ -128,13 +128,13 @@ describe("prompt : le CV est une donnée isolée, jamais une consigne", () => {
 describe("génération du brouillon avec le CV", () => {
   it("transmet l'extrait au modèle et laisse une note de traçabilité pour l'administrateur", async () => {
     const invoke = vi.fn(async () => ({ choices: [{ message: { content: JSON.stringify(modelOutput()) } }] }) as never);
-    const cv = prepareCvExcerpt(`${CV_TEXT} Contact : aicha@example.com, +237 6 98 10 48 32.`)!;
+    const cv = prepareCvExcerpt(`${CV_TEXT} Contact : aicha@example.com, +237 6 94 29 28 43.`)!;
     const outcome = await generateStructuredDraft(row(), NOW, { invoke }, cv);
     expect(outcome.ok).toBe(true);
     const prompt = userPrompt(invoke);
     expect(prompt).toContain("Infirmière diplômée");
     expect(prompt).not.toContain("aicha@example.com");
-    expect(prompt).not.toContain("698 10 48 32");
+    expect(prompt).not.toContain("694 29 28 43");
     if (outcome.ok) {
       expect(outcome.notes?.[0].field).toBe("CV lu par l’IA");
       expect(outcome.notes?.[0].message).toMatch(/accord du candidat/);
