@@ -118,7 +118,7 @@ export default function Services() {
                     <PremiumCoverImage
                       visual={visual}
                       className="aspect-[16/9]"
-                      imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      imgClassName="h-full w-full object-cover photo-develop"
                     />
                     <span className="flex flex-1 flex-col p-5">
                       <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${pole.accent}`} aria-hidden="true">

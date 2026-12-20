@@ -66,7 +66,7 @@ Conservez ce numéro précieusement pour suivre votre dossier.
       <main className="min-h-screen bg-white">
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
+            <div className="route-loader route-loader--on-light mx-auto mb-4 max-w-[12rem]" role="progressbar" aria-label="Chargement en cours"></div>
             <p className="text-gray-600">Chargement...</p>
           </div>
         </div>

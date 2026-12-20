@@ -49,11 +49,11 @@ function DestinationVisualCard({
       href={href}
       className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
     >
-      <div className="relative aspect-[16/10] overflow-hidden">
+      <div className="photo-rule relative aspect-[16/10] overflow-hidden">
         <PremiumCoverImage
           visual={visual}
           className="h-full w-full"
-          imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          imgClassName="h-full w-full object-cover photo-develop"
         />
         <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-1 text-lg leading-none shadow-sm" aria-hidden="true">
           {flag}

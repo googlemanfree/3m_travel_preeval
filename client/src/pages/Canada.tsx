@@ -188,7 +188,7 @@ export default function Canada() {
                   height={860}
                   loading="lazy"
                   decoding="async"
-                  className="aspect-[4/5] h-full w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/3] lg:aspect-[4/3]"
+                  className="aspect-[4/5] h-full w-full object-cover photo-develop sm:aspect-[4/3] lg:aspect-[4/3]"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent p-3 pt-10 sm:p-4 sm:pt-12">
                   <p className="text-[11px] font-black uppercase tracking-[0.14em] text-amber-300">{item.region}</p>

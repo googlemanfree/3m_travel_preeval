@@ -356,7 +356,7 @@ export default function CountryDetailPage() {
 
               <div className="w-full sm:w-auto flex-1 md:flex-initial">
                 <a href={evaluationUrl} className="block">
-                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-6 py-3 rounded-xl shadow-lg transition-all hover:scale-105">
+                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-6 py-3 rounded-xl shadow-lg transition-colors">
                     {L.startProcedure}
                   </Button>
                 </a>
@@ -799,8 +799,9 @@ export default function CountryDetailPage() {
                   className="block"
                   data-testid="procedure-official-source-link"
                 >
-                  <Button variant="outline" className="w-full border-sky-200 bg-white text-sky-800 hover:bg-sky-50 font-bold">
-                    <ExternalLink className="w-4 h-4 mr-2" /> {L.consultSource} {institutionalSource.sourceTitle}
+                  {/* Titre de source long : retour à la ligne dans le bouton au lieu de déborder de la colonne. */}
+                  <Button variant="outline" className="h-auto min-h-10 w-full justify-start whitespace-normal border-sky-200 bg-white py-2.5 text-left leading-snug text-sky-800 hover:bg-sky-50 font-bold">
+                    <ExternalLink className="mr-2 h-4 w-4 shrink-0" /> <span className="min-w-0 break-words">{L.consultSource} {institutionalSource.sourceTitle}</span>
                   </Button>
                 </a>
                 <p className="break-all text-xs font-medium text-sky-900" data-testid="procedure-official-source-url">

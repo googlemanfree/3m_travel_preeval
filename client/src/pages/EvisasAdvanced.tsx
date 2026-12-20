@@ -122,14 +122,14 @@ export default function EvisasAdvanced() {
             >
               <div>
                 {/* Image d'en-tête */}
-                <div className="relative h-48 overflow-hidden bg-slate-900">
+                <div className="photo-rule relative h-48 overflow-hidden bg-slate-900">
                   {destination.image ? (
                     <img
                       src={destination.image}
                       alt={`Drapeau de ${destination.country}`}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
+                      className="w-full h-full object-cover photo-develop opacity-80"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-950 to-slate-800 text-7xl" role="img" aria-label={`Drapeau de ${destination.country}`}>{destination.flag}</div>

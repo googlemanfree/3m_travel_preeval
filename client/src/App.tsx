@@ -192,6 +192,7 @@ import ApiConnectionFallback from "./components/ApiConnectionFallback";
 import "./styles/carnetSerie24.css";
 import "./styles/carnetSerie25.css";
 import "./styles/carnetSerie26.css";
+import "./styles/carnetSerie32.css";
 
 const FlightFavorites = lazyWithTimeout(() => import("./pages/FlightFavorites"));
 const AdminAIEvaluationDashboard = lazyWithTimeout(() => import("./pages/AdminAIEvaluationDashboard"));

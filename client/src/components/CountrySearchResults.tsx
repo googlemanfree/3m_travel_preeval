@@ -52,7 +52,7 @@ export const CountrySearchResults: React.FC<CountrySearchResultsProps> = ({
       >
         {isLoading ? (
           <div className="p-8 text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+            <div className="route-loader mx-auto max-w-[12rem]" role="progressbar" aria-label="Recherche en cours"></div>
             <p className="text-white/60 mt-3">Recherche en cours...</p>
           </div>
         ) : (

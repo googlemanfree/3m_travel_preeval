@@ -63,14 +63,14 @@ export function IllustrativeDestinationStrip({
               >
                 <Link
                   href={item.href}
-                  className="group card-lift relative flex min-h-[160px] flex-col justify-end overflow-hidden rounded-2xl text-white shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2"
+                  className="group photo-rule card-lift relative flex min-h-[160px] flex-col justify-end overflow-hidden rounded-2xl text-white shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2"
                   data-testid={`illustrative-strip-${item.slug}`}
                 >
                   <PremiumCoverImage
                     visual={{ ...visual, alt: `3M TRAVEL AGENCY — ${item.label}` }}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 384px"
                     className="absolute inset-0"
-                    imgClassName="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    imgClassName="h-full w-full object-cover photo-develop"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#041428]/92 via-[#0a3264]/35 to-transparent" />
                   <div className="relative z-10 p-4">

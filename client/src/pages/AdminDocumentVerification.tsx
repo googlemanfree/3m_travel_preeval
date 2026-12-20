@@ -41,7 +41,7 @@ export function AdminDocumentVerification() {
     return (
       <main className="p-6">
         <Card className="p-8 text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <div className="route-loader route-loader--on-light mx-auto max-w-[12rem]" role="progressbar" aria-label="Chargement en cours"></div>
           <p className="mt-4 text-gray-600">Chargement des dossiers...</p>
         </Card>
       </main>

@@ -78,15 +78,15 @@ function DestinationCardTile({ item, collapsedOnMobile = false }: { item: Destin
   return (
     <a
       href={item.href}
-      className={`group flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md ${collapsedOnMobile ? "hidden sm:flex" : "flex"}`}
+      className={`group card-lift flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${collapsedOnMobile ? "hidden sm:flex" : "flex"}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-slate-800 to-slate-950">
+      <div className="photo-rule relative aspect-[4/3] overflow-hidden bg-[#0b2140]">
         {visual ? (
           <PremiumCoverImage
             visual={visual}
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 17vw"
             className="h-full w-full"
-            imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            imgClassName="h-full w-full object-cover photo-develop"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
@@ -152,7 +152,7 @@ export default function DestinationsShowcaseSection() {
             aria-expanded={expanded}
             aria-controls="world-destinations-list"
             data-testid="destinations-toggle"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-5 text-sm font-black text-blue-800 shadow-sm hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0a2b5c]/30 bg-white px-5 text-sm font-black text-[#0a2b5c] shadow-sm hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2"
           >
             {expanded ? "Réduire la liste des destinations" : "Voir toutes les destinations"}
           </button>
@@ -161,7 +161,7 @@ export default function DestinationsShowcaseSection() {
         <div className="mt-12 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" data-testid="world-destinations-directory">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h3 className="text-lg font-black text-slate-950">Tous les pays du monde ({WORLD_DESTINATION_COUNT})</h3>
+              <h3 className="carnet-title text-xl text-slate-950">Tous les pays du monde ({WORLD_DESTINATION_COUNT})</h3>
               <p className="mt-1 max-w-2xl text-sm text-slate-600">
                 Guide officiel disponible ou évaluation gratuite selon le pays — sélectionnez pour ouvrir la fiche ou démarrer votre dossier.
               </p>
@@ -180,7 +180,9 @@ export default function DestinationsShowcaseSection() {
             </label>
           </div>
 
-          <div id="world-destinations-list" className={`mt-6 space-y-6 ${expanded || normalizedQuery ? "" : "max-sm:hidden"}`}>
+          {/* Ordinateur : l'annuaire reste dans la page (liens lisibles par les moteurs), mais replié sous un fondu tant qu'on ne l'ouvre pas.
+              Téléphone : masqué tant qu'on ne le demande pas. Une recherche l'ouvre toujours en entier. */}
+          <div id="world-destinations-list" className={`mt-6 space-y-6 ${expanded || normalizedQuery ? "" : "max-sm:hidden"} ${expanded || normalizedQuery ? "" : "world-directory-folded"}`}>
             {regionsToShow.map((region) => {
               const items = normalizedQuery
                 ? filteredWorld.filter((entry) => entry.region === region)
@@ -196,7 +198,7 @@ export default function DestinationsShowcaseSection() {
                       <li key={entry.code}>
                         <a
                           href={entry.href}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 sm:min-h-0 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 sm:min-h-0 transition hover:border-[#0a2b5c]/40 hover:bg-[#faf8f3] hover:text-[#0a2b5c]"
                           title={entry.hasProcedurePage ? "Fiche procédure avec source officielle" : "Évaluation / orientation"}
                         >
                           <span aria-hidden="true">{entry.flag}</span>
@@ -212,13 +214,27 @@ export default function DestinationsShowcaseSection() {
               <p className="text-sm font-medium text-slate-600">Aucun pays ne correspond à « {query} ».</p>
             ) : null}
           </div>
+          {!normalizedQuery && (
+            <div className="mt-4 hidden justify-center sm:flex">
+              <button
+                type="button"
+                onClick={() => setExpanded((value) => !value)}
+                aria-expanded={expanded}
+                aria-controls="world-destinations-list"
+                data-testid="world-destinations-toggle-desktop"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0a2b5c]/30 bg-white px-5 text-sm font-bold text-[#0a2b5c] transition-colors hover:border-[#0a2b5c] hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2"
+              >
+                {expanded ? "Replier l’annuaire" : `Afficher les ${WORLD_DESTINATION_COUNT} pays`}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="mt-8 text-center">
           <p className="mb-4 text-base font-bold text-slate-800">Vous ne savez pas quelle destination choisir ?</p>
           <a
             href={buildFreeEvaluationHref("etudes")}
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-sm font-black text-white hover:bg-blue-800"
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-orange-700 px-6 py-3 text-sm font-black text-white transition-colors hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2"
           >
             Démarrez votre évaluation gratuite <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
