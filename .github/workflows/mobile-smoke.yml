@@ -4,6 +4,11 @@ name: mobile-smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Adresse du site à charger dans l'application (vide = site officiel)"
+        required: false
+        default: ""
   pull_request:
     paths: ["mobile/**", ".github/workflows/mobile-smoke.yml"]
 
@@ -32,6 +37,8 @@ jobs:
           java-version: 21
       - name: Compiler l'APK de test
         working-directory: mobile
+        env:
+          CAP_SERVER_URL: ${{ github.event.inputs.site_url }}
         run: |
           npm ci
           npx cap sync android

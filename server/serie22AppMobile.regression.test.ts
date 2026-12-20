@@ -15,8 +15,10 @@ describe("Application mobile iOS + Android", () => {
   const config = read("mobile/capacitor.config.ts");
 
   it("charge le site officiel et reste limité à ses domaines", () => {
-    expect(config).toContain('url: "https://www.3mtravelagency.com"');
-    expect(config).toContain('allowNavigation: ["www.3mtravelagency.com", "3mtravelagency.com"]');
+    // Sans CAP_SERVER_URL (builds de publication), l'adresse chargée est le site officiel ; la variable ne sert qu'aux tests.
+    expect(config).toContain('const SITE_URL = process.env.CAP_SERVER_URL || "https://www.3mtravelagency.com";');
+    expect(config).toContain("url: SITE_URL,");
+    expect(config).toContain('allowNavigation: ["www.3mtravelagency.com", "3mtravelagency.com", new URL(SITE_URL).host]');
     expect(config).toContain("cleartext: false");
   });
 
