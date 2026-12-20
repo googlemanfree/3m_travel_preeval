@@ -42,6 +42,7 @@ import { toast } from 'sonner';
 import { usePageReviewed } from "@/hooks/usePageReview";
 import { photoSrcSet } from "@/lib/responsivePhoto";
 import { trackCountryVisit } from "@/lib/countryVisit";
+import "@/styles/carnetSerie34.css";
 
 /** Avis clients déposés en français affichés sur une page anglaise : on marque leur langue pour les lecteurs d'écran (WCAG 3.1.2). */
 const looksFrench = (text?: string | null) => /[àâçéèêëîïôûùüÿœ]|\b(je|j'|le|la|les|des|pour|avec|mon|ma|nous|vous|est|une)\b/i.test(text ?? "");
@@ -318,11 +319,11 @@ export default function CountryDetailPage() {
                     {regionBadge} {regionLabel}
                   </Badge>
                   {destinationDetail && isDestinationRecentlyUpdated(destinationDetail) && (
-                    <Badge className="border border-emerald-300/40 bg-emerald-400/20 text-emerald-100 text-xs font-bold">{L.updatedBadge}</Badge>
+                    <Badge className="hero-seal text-xs font-bold">{L.updatedBadge}</Badge>
                   )}
                   {sourceVerifiedAt && (
                     <Badge
-                      className="border border-emerald-300/40 bg-emerald-400/20 text-emerald-50 text-xs font-bold"
+                      className="hero-seal text-xs font-bold"
                       role="status"
                       aria-label={`${L.verifiedOn} ${sourceVerifiedAt}`}
                     >
@@ -346,17 +347,17 @@ export default function CountryDetailPage() {
                 variant="outline"
                 className={`w-full sm:w-auto font-bold px-4 py-3 rounded-xl border transition-all flex items-center justify-center gap-2 ${
                   isFavorite 
-                    ? 'bg-rose-500 text-white border-rose-500 hover:bg-rose-600' 
+                    ? 'bg-[#faf8f3] text-[#071a36] border-[#e2c27a] hover:bg-white' 
                     : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                 }`}
               >
-                <Heart className={`w-5 h-5 ${isFavorite ? 'fill-current text-white' : ''}`} />
+                <Heart className={`w-5 h-5 ${isFavorite ? 'fill-[#9f1239] text-[#9f1239]' : ''}`} />
                 {isFavorite ? L.favoriteRemove : L.favoriteAdd}
               </Button>
 
               <div className="w-full sm:w-auto flex-1 md:flex-initial">
                 <a href={evaluationUrl} className="block">
-                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-6 py-3 rounded-xl shadow-lg transition-colors">
+                  <Button className="w-full bg-orange-700 hover:bg-orange-800 text-white font-extrabold px-6 py-3 rounded-xl shadow-lg transition-colors">
                     {L.startProcedure}
                   </Button>
                 </a>
@@ -728,13 +729,13 @@ export default function CountryDetailPage() {
               <div className="space-y-5">
                 {country.requiredDocuments.map((cat, idx) => (
                   <div key={idx} className="space-y-2">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-blue-900 bg-blue-50 px-3 py-1.5 rounded-lg">
+                    <h4 className="doc-rubric">
                       {cat.category}
                     </h4>
-                    <ul className="space-y-2 pl-2">
+                    <ul className="dash-list space-y-2">
                       {cat.documents.map((doc, dIdx) => (
-                        <li key={dIdx} className="text-sm text-slate-700 flex items-start gap-2">
-                          <span className="text-blue-600 font-bold">•</span> {doc}
+                        <li key={dIdx} className="text-sm text-slate-700">
+                          {doc}
                         </li>
                       ))}
                     </ul>

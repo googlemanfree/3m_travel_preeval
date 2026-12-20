@@ -5,6 +5,7 @@ import { OFFICIAL_CONSULAR_PORTALS } from "@/data/officialConsularPortals";
 import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";
 import { getServiceVisual } from "@/data/premiumVisuals";
+import "@/styles/carnetSerie34.css";
 
 const DESTINATIONS = [
   ["canada", "Canada", "Immigration, Réfugiés et Citoyenneté Canada"],
@@ -36,24 +37,24 @@ export default function OfficialSources() {
   );
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-slate-50 px-4 py-16 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#faf8f3] px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <header className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-6 py-10 text-center text-white shadow-xl sm:px-10">
+        <header className="sources-masthead px-6 py-10 sm:px-10 sm:py-12">
           <PremiumCoverImage visual={visual} priority className="absolute inset-0" imgClassName="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/90 via-[#0a3264]/78 to-[#0e5b9f]/50" />
-          <div className="relative z-10">
-          <p className="text-xs font-black uppercase tracking-[.18em] text-blue-100">Transparence documentaire</p>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#071a36] via-[#071a36]/90 to-[#071a36]/55" />
+          <div className="relative z-10 max-w-2xl">
+          <p className="text-xs font-black uppercase tracking-[.18em] text-[#efd38a]">Transparence documentaire</p>
           <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">Sources officielles par destination</h1>
-          <p className="mt-5 text-base leading-7 text-blue-50">
+          <p className="mt-5 text-base leading-7 text-white/85">
             Consultez les portails institutionnels avant toute démarche. Les conditions, frais et délais relèvent des autorités compétentes et peuvent évoluer.
           </p>
           </div>
         </header>
 
-        <section className="mt-10 rounded-2xl border border-blue-200 bg-blue-50 p-6 sm:p-8" aria-label="Limites des informations">
+        <section className="field-note mt-10 p-6 sm:p-8" aria-label="Limites des informations">
           <div className="flex gap-3">
-            <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-blue-800" aria-hidden="true" />
-            <p className="text-sm leading-6 text-blue-950">
+            <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-[#8a5a12]" aria-hidden="true" />
+            <p className="text-sm leading-6 text-slate-800">
               Les liens ci-dessous renvoient vers des ressources publiques d’autorités nationales. Ils ne constituent ni une garantie d’éligibilité, ni une soumission, ni une décision de visa. Vérifiez toujours la procédure adaptée à votre nationalité et à votre projet.
             </p>
           </div>
