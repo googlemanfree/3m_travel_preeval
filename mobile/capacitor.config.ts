@@ -8,15 +8,19 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * (cookies de session) reste identique au site.
  * `www/` ne sert que de page de secours quand le téléphone est hors ligne.
  */
+// L'adresse chargée peut être remplacée pour un test (CAP_SERVER_URL, ex. la version de test Railway) ; sans cette
+// variable, les builds de publication chargent toujours le site officiel.
+const SITE_URL = process.env.CAP_SERVER_URL || "https://www.3mtravelagency.com";
+
 const config: CapacitorConfig = {
   // ⚠️ Définitif une fois l'application publiée sur les magasins.
   appId: "com.mtravelagency.app",
   appName: "3M Travel Agency",
   webDir: "www",
   server: {
-    url: "https://www.3mtravelagency.com",
+    url: SITE_URL,
     cleartext: false,
-    allowNavigation: ["www.3mtravelagency.com", "3mtravelagency.com"],
+    allowNavigation: ["www.3mtravelagency.com", "3mtravelagency.com", new URL(SITE_URL).host],
     errorPath: "index.html",
   },
   ios: { contentInset: "automatic", backgroundColor: "#0a2b5c" },

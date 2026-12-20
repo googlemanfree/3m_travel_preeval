@@ -22,7 +22,11 @@ import "./index.css";
 import { registerQueryClient } from "./lib/queryClientRegistry";
 
 captureAcquisition();
-installNativePushRouting();
+try {
+  installNativePushRouting();
+} catch {
+  // le pont natif ne doit jamais empêcher le site de démarrer
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {

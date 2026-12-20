@@ -31,12 +31,20 @@ export const safeNotificationPath = (value: unknown): string | null =>
 
 /** Au toucher d'une alerte, ouvre la page indiquée. À appeler une fois au démarrage ; sans effet hors application. */
 export function installNativePushRouting(): void {
-  const push = plugin();
-  if (!push) return;
-  void push.addListener("pushNotificationActionPerformed", (action) => {
-    const path = safeNotificationPath(action.notification?.data?.path);
-    if (path && window.location.pathname + window.location.search !== path) window.location.assign(path);
-  }).catch(() => undefined);
+  // Ne doit JAMAIS faire échouer le démarrage du site : cette fonction s'exécute avant le montage de React. Dans la WebView
+  // de l'application, `addListener` ne renvoie pas toujours une vraie Promise (pas de `.catch`) : l'exception non
+  // interceptée laissait l'application sur le HTML statique du pré-rendu, sans aucune interaction.
+  try {
+    const push = plugin();
+    if (!push) return;
+    const handle: unknown = push.addListener("pushNotificationActionPerformed", (action) => {
+      const path = safeNotificationPath(action.notification?.data?.path);
+      if (path && window.location.pathname + window.location.search !== path) window.location.assign(path);
+    });
+    void Promise.resolve(handle).catch(() => undefined);
+  } catch {
+    /* alertes indisponibles : le site continue de fonctionner normalement */
+  }
 }
 
 export async function pushPermissionState(): Promise<PermissionState | "unavailable"> {
