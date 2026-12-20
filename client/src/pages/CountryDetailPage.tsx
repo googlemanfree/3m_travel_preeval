@@ -356,7 +356,7 @@ export default function CountryDetailPage() {
 
               <div className="w-full sm:w-auto flex-1 md:flex-initial">
                 <a href={evaluationUrl} className="block">
-                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-6 py-3 rounded-xl shadow-lg transition-all hover:scale-105">
+                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-6 py-3 rounded-xl shadow-lg transition-colors">
                     {L.startProcedure}
                   </Button>
                 </a>

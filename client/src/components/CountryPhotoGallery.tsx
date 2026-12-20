@@ -221,7 +221,7 @@ export function CountryPhotoGallery({ photos, country, lead }: Props) {
               className="group relative min-h-40 overflow-hidden rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               aria-label={`Ouvrir la photo de ${photo.place}`}
             >
-              <ProgressivePhoto photo={photo} sizes="(max-width: 640px) 100vw, 50vw" className="h-48 w-full object-cover transition duration-300 group-hover:scale-105 sm:h-56" />
+              <ProgressivePhoto photo={photo} sizes="(max-width: 640px) 100vw, 50vw" className="h-48 w-full object-cover photo-develop sm:h-56" />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent px-3 pb-2 pt-8 text-xs font-semibold text-white">{photo.place}</span>
               <span className="absolute right-2 top-2 rounded-full bg-slate-950/65 p-2 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"><Expand className="h-4 w-4" aria-hidden="true" /></span>
             </button>

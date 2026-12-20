@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { VisualSources } from "@/data/premiumVisuals";
 import { DEFAULT_PHOTO_SIZES, photoSrcSet } from "@/lib/responsivePhoto";
 
@@ -12,8 +12,11 @@ type PremiumCoverImageProps = {
   sizes?: string;
 };
 
-const FAILED_GRADIENT =
-  "bg-[radial-gradient(ellipse_at_30%_20%,rgba(14,91,159,0.55),transparent_50%),radial-gradient(ellipse_at_80%_70%,rgba(245,158,11,0.22),transparent_45%),linear-gradient(145deg,#041428_0%,#0a3264_48%,#0e5b9f_100%)]";
+/**
+ * Plaque bleu nuit à graticule (série 32) : visible pendant le chargement sur réseau lent et si la photo échoue,
+ * à la place de l'ancien dégradé bleu vif + halo orange.
+ */
+const PHOTO_PLATE = "photo-plate";
 
 const isHostedLocalPhoto = (path: string | undefined) =>
   Boolean(path && /^\/(photos-pays|photos-canada)\//.test(path));
@@ -34,6 +37,17 @@ export function PremiumCoverImage({
   const preferred = visual.desktop;
   const [src, setSrc] = useState(reliable);
   const [failed, setFailed] = useState(false);
+  // Photos différées : elles « se développent » sur la plaque une fois chargées. Le héros (priority) s'affiche tel quel.
+  // Visible par défaut (HTML pré-rendu, script absent) ; masquée seulement après montage si elle n'est pas encore chargée.
+  const [developed, setDeveloped] = useState(true);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (priority) return;
+    const img = imgRef.current;
+    // Déjà en cache : pas de fondu à attendre.
+    setDeveloped(Boolean(img && img.complete && img.naturalWidth > 0));
+  }, [src, priority]);
 
   useEffect(() => {
     const nextReliable = visual.localFallback || visual.desktop;
@@ -65,10 +79,12 @@ export function PremiumCoverImage({
   if (failed) {
     return (
       <div
-        className={`${FAILED_GRADIENT} ${className}`}
+        className={`${PHOTO_PLATE} ${className}`}
         aria-hidden="true"
         data-testid="premium-cover-fallback"
-      />
+      >
+        <span className="photo-plate__fallback">3M · photo indisponible</span>
+      </div>
     );
   }
 
@@ -77,10 +93,11 @@ export function PremiumCoverImage({
   );
 
   return (
-    <div className={`overflow-hidden ${FAILED_GRADIENT} ${className}`}>
+    <div className={`overflow-hidden ${PHOTO_PLATE} ${className}`}>
       <picture>
         {showMobileSource ? <source media="(max-width: 767px)" srcSet={visual.mobile} /> : null}
         <img
+          ref={imgRef}
           src={src}
           srcSet={photoSrcSet(src)}
           sizes={photoSrcSet(src) ? sizes : undefined}
@@ -89,6 +106,8 @@ export function PremiumCoverImage({
           decoding="async"
           fetchPriority={priority ? "high" : "auto"}
           className={imgClassName}
+          data-develop={priority ? undefined : developed ? "done" : "pending"}
+          onLoad={() => setDeveloped(true)}
           onError={() => {
             if (visual.localFallback && src !== visual.localFallback) {
               setSrc(visual.localFallback);

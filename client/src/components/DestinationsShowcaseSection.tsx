@@ -78,15 +78,15 @@ function DestinationCardTile({ item, collapsedOnMobile = false }: { item: Destin
   return (
     <a
       href={item.href}
-      className={`group flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md ${collapsedOnMobile ? "hidden sm:flex" : "flex"}`}
+      className={`group card-lift flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${collapsedOnMobile ? "hidden sm:flex" : "flex"}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-slate-800 to-slate-950">
+      <div className="photo-rule relative aspect-[4/3] overflow-hidden bg-[#0b2140]">
         {visual ? (
           <PremiumCoverImage
             visual={visual}
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 17vw"
             className="h-full w-full"
-            imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            imgClassName="h-full w-full object-cover photo-develop"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">

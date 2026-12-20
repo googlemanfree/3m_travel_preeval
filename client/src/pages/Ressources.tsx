@@ -34,13 +34,13 @@ function CountryResourceCard({ page, language }: { page: CountryResourcePage; la
   return (
     <Link
       href={page.path}
-      className="group relative flex min-h-[240px] flex-col justify-end overflow-hidden text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+      className="group photo-rule relative flex min-h-[240px] flex-col justify-end overflow-hidden text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
       data-testid={`resource-country-card-${page.slug}`}
     >
       <PremiumCoverImage
         visual={cover}
         className="absolute inset-0"
-        imgClassName="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+        imgClassName="h-full w-full object-cover photo-develop"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#041428]/95 via-[#0a3264]/40 to-transparent" />
       <div className="relative z-10 p-5">

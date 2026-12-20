@@ -4006,7 +4006,7 @@ export default function AdminDashboard() {
         )}
 
         {/* Tableau */}
-        <Card className="admin-glass-table border-0 overflow-hidden hover:-translate-y-0.5" aria-busy={isLoading}>
+        <Card className="admin-glass-table overflow-hidden" aria-busy={isLoading}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

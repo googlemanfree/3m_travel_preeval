@@ -20,7 +20,7 @@ describe("série 23 : palette carnet sur les pages publiques", () => {
   it("ne touche ni le mode sombre ni l'administration", () => {
     expect(palette).toContain("html:not(.dark) :is(.secondary-page-surface, [data-testid=\"site-header\"][data-admin-area=\"false\"])");
     // .secondary-page-surface n'est posé que hors /admin.
-    expect(read("client/src/App.tsx")).toContain('!location.startsWith("/admin") ? "secondary-page-surface" : ""');
+    expect(read("client/src/App.tsx")).toContain('!location.startsWith("/admin") ? "secondary-page-surface" : "admin-page-surface"');
     expect(palette).not.toMatch(/(^|\n)\s*\.dark\b/);
     expect(palette).not.toContain("admin-area=\"true\"");
   });

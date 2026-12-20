@@ -21,7 +21,9 @@ describe("export espace client et filtre premium admin", () => {
   it("conserve un chargement animé et accessible dans le tableau de bord client", () => {
     const source = readProjectFile("client/src/pages/EvaluationSpace.tsx");
     expect(source).toContain('aria-busy="true"');
-    expect(source).toContain("animate-pulse");
+    // Série 32 : l'escale sur trajet pointillé (route-loader, rôle progressbar) remplace le rond bleu et les lignes qui pulsent.
+    expect(source).toContain('className="route-loader route-loader--on-light');
+    expect(source).toContain('role="progressbar" aria-label="Chargement de votre espace"');
     expect(source).toContain("Récupération sécurisée de vos dossiers");
   });
 

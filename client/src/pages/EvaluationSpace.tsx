@@ -413,19 +413,15 @@ export default function EvaluationSpace() {
     return (
       <main className="min-h-screen bg-3m-paper p-4 flex items-center justify-center" aria-busy="true" aria-live="polite">
         <Card className="w-full max-w-md p-8 text-center shadow-xl">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-            <Loader2 className="h-9 w-9 animate-spin" aria-hidden="true" />
-          </div>
+          <p className="carnet-wait__label mb-3">Mon espace · 3M TRAVEL</p>
           <h2 className="mb-1 text-xl font-bold text-gray-900">Chargement de votre tableau de bord...</h2>
           <p className="text-sm text-gray-500">Récupération sécurisée de vos dossiers, documents et messages.</p>
-          <div className="mt-6 space-y-3" aria-hidden="true">
-            <div className="h-3 animate-pulse rounded-full bg-slate-200" />
-            <div className="h-3 w-5/6 animate-pulse rounded-full bg-slate-200" />
-            <div className="grid grid-cols-3 gap-2">
-              <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-14 animate-pulse rounded-xl bg-slate-100" />
-            </div>
+          {/* Série 32 : l'escale avance sur le trajet pointillé ; les lignes du carnet restent fixes (plus de rond bleu ni de pulsation). */}
+          <div className="route-loader route-loader--on-light mx-auto mt-6 max-w-[14rem]" role="progressbar" aria-label="Chargement de votre espace" />
+          <div className="carnet-wait-lines mt-6 text-left" aria-hidden="true">
+            <span />
+            <span />
+            <span />
           </div>
           <p className="mt-5 text-xs text-slate-500">Si cela dure, un bouton de reprise apparaîtra automatiquement.</p>
         </Card>

@@ -506,7 +506,7 @@ function CompanionServices() {
             <PremiumCoverImage
               visual={getServiceVisual(item.visualId)}
               className="aspect-[16/10]"
-              imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              imgClassName="h-full w-full object-cover photo-develop"
             />
             <span className="flex flex-1 flex-col p-5">
               <h3 className="text-base font-black text-slate-900">{item.title}</h3>
@@ -637,7 +637,7 @@ export function FlightMobilityProofBridge() {
                   src={photo.src}
                   alt={photo.alt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-500 ease-out hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100"
+                  className="h-full w-full object-cover photo-develop"
                 />
               </div>
               <figcaption className="p-4">

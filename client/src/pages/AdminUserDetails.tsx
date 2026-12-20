@@ -45,7 +45,7 @@ export default function AdminUserDetails() {
   if (isLoading) {
     return (
       <main className="p-12 text-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="route-loader route-loader--on-light mx-auto max-w-[12rem]" role="progressbar" aria-label="Chargement en cours"></div>
         <p className="mt-4 text-gray-600">Chargement des détails utilisateur...</p>
       </main>
     );
