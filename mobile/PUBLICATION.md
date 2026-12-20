@@ -103,3 +103,17 @@ Le script copie le fichier dans `client/public/telechargements/`, puis recalcule
 Un test échoue si le fichier et ces valeurs divergent. Limites : cet APK de test est signé avec une clé de débogage différente à chaque
 construction CI, donc une mise à jour demande de désinstaller l'ancienne version d'abord ; l'APK signé de `mobile-release` n'a pas
 cette limite.
+
+## Lien public TestFlight sur le site (iPhone)
+
+Un iPhone ne peut pas installer de fichier directement : il faut TestFlight ou l'App Store. En attendant, le site guide déjà les
+visiteurs iPhone vers « Sur l'écran d'accueil » (le site s'ouvre alors comme une application, sans alertes ni appareil photo natif).
+
+Pour proposer aussi la vraie application en test :
+1. Lancer `mobile-release` en `ios` (secrets Apple déjà posés, voir la section iPhone) et attendre que la version apparaisse dans TestFlight.
+2. App Store Connect, TestFlight, créer un groupe de testeurs externes, activer **Lien public** (limite de testeurs au choix).
+   La première version doit passer l'examen bêta d'Apple (en général un jour ou deux) avant que le lien fonctionne.
+3. Coller `https://testflight.apple.com/join/<code>` dans `TESTFLIGHT_URL` de `shared/mobileApp.ts`, fusionner, faire publier.
+
+Le bouton « Tester sur iPhone (TestFlight) » apparaît alors au-dessus du mode d'emploi pour les visiteurs sur iPhone. Quand la
+fiche App Store est publiée, renseigner `MOBILE_APP_STORE_URLS.ios` : le bouton « Télécharger sur l'App Store » remplace le tout.
