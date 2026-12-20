@@ -23,6 +23,10 @@ adb exec-out screencap -p > "$OUT/ecran.png"
 adb logcat -d -v time > "$OUT/logcat-complet.txt"
 grep -E "AndroidRuntime|FATAL EXCEPTION|Capacitor|chromium|ActivityManager.*$PKG|Process: $PKG|ANR" "$OUT/logcat-complet.txt" | tail -n 200 > "$OUT/logcat-utile.txt"
 
+# Inspection de la page dans la WebView (styles appliqués, erreurs JavaScript au rechargement).
+PID="$(cat "$OUT/pid.txt" | tr -d '\r\n ' )"
+if [ -n "$PID" ]; then node mobile/scripts/cdp-inspect.mjs "$PID" "$OUT" 2>&1 | tee "$OUT/cdp.txt" || true; fi
+
 echo "=== Résumé ==="
 echo "Version Android : $(cat "$OUT/android-version.txt")"
 if [ -s "$OUT/pid.txt" ]; then echo "Processus en vie : oui ($(cat "$OUT/pid.txt"))"; else echo "Processus en vie : NON (l'application s'est arrêtée)"; fi
