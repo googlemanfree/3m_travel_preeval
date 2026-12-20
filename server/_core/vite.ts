@@ -221,6 +221,14 @@ export function serveStatic(app: Express) {
         res.setHeader("Expires", "0");
         return;
       }
+      // Application Android à télécharger : toujours enregistrée comme fichier, jamais indexée, revalidée chaque minute (un nouvel APK remplace l'ancien sans attente).
+      if (filePath.toLowerCase().endsWith(".apk")) {
+        res.setHeader("Content-Type", "application/vnd.android.package-archive");
+        res.setHeader("Content-Disposition", `attachment; filename="${path.basename(filePath)}"`);
+        res.setHeader("Cache-Control", "public, max-age=60, must-revalidate");
+        res.setHeader("X-Robots-Tag", "noindex");
+        return;
+      }
       // Les bundles Vite portent un hash de contenu et peuvent être conservés
       // longtemps par le navigateur et le CDN sans risque de version périmée.
       if (filePath.includes(`${path.sep}assets${path.sep}`)) {

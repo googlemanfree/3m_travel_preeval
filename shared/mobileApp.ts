@@ -12,6 +12,18 @@ export const MOBILE_APP_STORE_URLS: { ios: string; android: string } = {
   android: "",
 };
 
+/**
+ * Téléchargement direct de l'application Android (APK), proposé aux visiteurs sur téléphone Android tant que la fiche Google
+ * Play n'est pas publiée. C'est une version de test : à mettre à jour avec `node scripts/update-android-apk.mjs <apk>`, qui
+ * recopie le fichier dans client/public/telechargements/ et recalcule `sha256` et `sizeMb`.
+ */
+export const ANDROID_APK: { path: string; version: string; sizeMb: number; sha256: string } = {
+  path: "/telechargements/3m-travel-agency-android.apk",
+  version: "1.0",
+  sizeMb: 10.6,
+  sha256: "ade3e1e7cf20a24488eedad56ba8e0767ff84deabada22852cfe7a682a7e326b",
+};
+
 export type MobileAppStore = "ios" | "android";
 
 /** Adresse publique d'un magasin, ou null si l'application n'y est pas encore publiée (ou si l'adresse n'est pas sûre). */
