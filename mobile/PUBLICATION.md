@@ -86,3 +86,34 @@ Envoyez-moi les deux adresses (App Store et Google Play) : je les saisis dans `s
 ## Limites connues
 - Le fichier Android signé est testé ici de bout en bout (clé de test, version et signature vérifiées). L'envoi iPhone a besoin d'un Mac et de votre compte Apple : il n'a pas pu être exécuté avant votre premier lancement. Si l'exécution échoue, envoyez le journal du workflow : l'ajustement est généralement une capacité manquante sur l'identifiant ou le rôle de la clé API.
 - Une clé perdue ou divulguée se remplace : clé d'envoi Android via Play Console (« Réinitialiser la clé d'envoi »), clé API Apple en la révoquant dans App Store Connect puis en en créant une nouvelle.
+
+## Lien de téléchargement direct de l'APK (en attendant Google Play)
+
+Le pied de page du site propose aux visiteurs sur téléphone Android un téléchargement direct de l'application, tant que l'adresse
+Google Play n'est pas renseignée dans `shared/mobileApp.ts` (dès qu'elle l'est, le bouton devient « Disponible sur Google Play »).
+
+Pour remplacer l'APK proposé par une nouvelle version :
+
+```bash
+gh run download <numéro-du-run-mobile-build> -n 3m-travel-agency-android-debug -D /tmp/apk
+node scripts/update-android-apk.mjs /tmp/apk/app-debug.apk 1.1
+```
+
+Le script copie le fichier dans `client/public/telechargements/`, puis recalcule la taille et l'empreinte SHA-256 affichées sur le site.
+Un test échoue si le fichier et ces valeurs divergent. Limites : cet APK de test est signé avec une clé de débogage différente à chaque
+construction CI, donc une mise à jour demande de désinstaller l'ancienne version d'abord ; l'APK signé de `mobile-release` n'a pas
+cette limite.
+
+## Lien public TestFlight sur le site (iPhone)
+
+Un iPhone ne peut pas installer de fichier directement : il faut TestFlight ou l'App Store. En attendant, le site guide déjà les
+visiteurs iPhone vers « Sur l'écran d'accueil » (le site s'ouvre alors comme une application, sans alertes ni appareil photo natif).
+
+Pour proposer aussi la vraie application en test :
+1. Lancer `mobile-release` en `ios` (secrets Apple déjà posés, voir la section iPhone) et attendre que la version apparaisse dans TestFlight.
+2. App Store Connect, TestFlight, créer un groupe de testeurs externes, activer **Lien public** (limite de testeurs au choix).
+   La première version doit passer l'examen bêta d'Apple (en général un jour ou deux) avant que le lien fonctionne.
+3. Coller `https://testflight.apple.com/join/<code>` dans `TESTFLIGHT_URL` de `shared/mobileApp.ts`, fusionner, faire publier.
+
+Le bouton « Tester sur iPhone (TestFlight) » apparaît alors au-dessus du mode d'emploi pour les visiteurs sur iPhone. Quand la
+fiche App Store est publiée, renseigner `MOBILE_APP_STORE_URLS.ios` : le bouton « Télécharger sur l'App Store » remplace le tout.

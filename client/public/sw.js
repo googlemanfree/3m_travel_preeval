@@ -61,6 +61,9 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  // Fichiers à télécharger (application Android) : laissés au navigateur, sans cache ni page hors ligne de remplacement.
+  if (new URL(event.request.url).pathname.startsWith('/telechargements/')) return;
+
   // La prévisualisation utilise Vite ; il ne faut jamais y intercepter ni
   // mettre en cache les scripts du serveur de développement.
   if (IS_PREVIEW_HOST) {
