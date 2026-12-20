@@ -50,14 +50,12 @@ describe("page d'accueil : « Nos services » et preuves de visas Schengen", () 
 
   it("est affichée sur l'accueil, avant les procédures les plus demandées, après les preuves sociales", () => {
     const home = read("client/src/pages/Home.tsx");
-    expect(home).toContain('import ServicesOverviewSection from "@/components/ServicesOverviewSection"');
-    expect(home.indexOf("<ServicesOverviewSection />")).toBeGreaterThan(-1);
+    expect(home).toContain('href="/services"');
     expect(home.indexOf("<HomePrimaryPathsSection />")).toBeLessThan(home.indexOf("<ProofGallerySection kickerNo=\"02\" />"));
     expect(home.indexOf("<ProofGallerySection kickerNo=\"02\" />")).toBeLessThan(home.indexOf("<ApprovedReviewsSection />"));
-    expect(home.indexOf("<ApprovedReviewsSection />")).toBeLessThan(home.indexOf("<QuickActionsSection />"));
-    expect(home.indexOf("<QuickActionsSection />")).toBeLessThan(home.indexOf("<ServicesOverviewSection />"));
-    // La grille « Procédures les plus demandées » a été retirée (doublon de la vitrine des destinations).
-    expect(home.indexOf("<ServicesOverviewSection />")).toBeLessThan(home.indexOf("<DestinationsShowcaseSection />"));
+    expect(home.indexOf("<ApprovedReviewsSection />")).toBeLessThan(home.indexOf('id="evaluation-multi"'));
+    expect(home).not.toContain("<ServicesOverviewSection />");
+    expect(home).not.toContain("<DestinationsShowcaseSection />");
   });
 
 

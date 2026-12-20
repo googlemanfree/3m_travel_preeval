@@ -24,9 +24,9 @@ describe("traits de liaison du parcours", () => {
   });
 
   it("l'accueil applique la classe sur la liste des étapes et le bouton d'aide passe devant le filet", () => {
-    const home = read("client/src/pages/Home.tsx");
-    expect(home.match(/journey-connectors/g)?.length).toBe(1);
-    expect(home).toMatch(/relative z-\[2\] inline-flex min-h-11 min-w-11[^"]*bg-white/);
+    const partners = read("client/src/pages/PartnersHub.tsx");
+    expect(partners.match(/journey-connectors/g)?.length).toBe(1);
+    expect(partners).toMatch(/relative z-\[2\] inline-flex min-h-11 min-w-11[^"]*bg-white/);
   });
 
   it("les bandeaux défilants sont montés sur Procédures (actualités + preuves) et Destinations (procédures + preuves)", () => {

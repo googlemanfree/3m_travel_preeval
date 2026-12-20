@@ -58,7 +58,7 @@ describe("accueil allégé et accès CRS", () => {
     expect(home).not.toContain("<SimulatorExpress");
     expect(home).not.toContain("Ouvrir le simulateur express");
     expect(home).not.toContain("Envoyer une question à l’agence");
-    expect(home).toContain("Honoraires d’agence — en toute clarté");
+    expect(home).toContain('href="/tarifs"');
   });
 });
 

@@ -26,9 +26,10 @@ describe("série 22 : attrait visuel de l'accueil (langage carnet de voyage)", (
   });
 
   it("formules d'honoraires en billets, sans agrandissement ni halo bleu", () => {
-    const pricing = home.slice(home.indexOf("function PricingSection()"));
-    expect(pricing).toContain('className={`route-ticket ${plan.highlight ? "formula-ticket--featured" : ""}`}');
-    expect(pricing).not.toMatch(/md:scale-|shadow-blue-200|#2563eb/);
+    const tarifs = read("client/src/pages/Tarifs.tsx");
+    expect(home).toContain('href="/tarifs"');
+    expect(home).not.toContain("function PricingSection()");
+    expect(tarifs).toContain('className="route-ticket"');
     expect(css).toContain(".formula-ticket--featured {");
   });
 
