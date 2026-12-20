@@ -1,5 +1,8 @@
-import { CRS_SOURCE, CRS_TOTAL_MAX, type CrsBreakdown } from "@shared/crsScore";
+import { CRS_GRID_VERSION, CRS_SOURCE, CRS_TOTAL_MAX, type CrsBreakdown } from "@shared/crsScore";
 import { resultSections } from "@/lib/crsResultModel";
+import { applyLetterhead, letterheadLayout, type LetterheadOptions } from "@shared/brandLetterhead";
+import { loadClientBrandLogo } from "@/lib/brandLogo";
+import { CRS_HISTORY_SOURCE, LATEST_INVITATION_ROUNDS, LATEST_ROUNDS_VERIFIED_AT } from "@/data/crsHistoricalRounds";
 
 /**
  * Export PDF du résultat de la calculatrice CRS Canada : mêmes sections, mêmes libellés et mêmes points que l'écran
@@ -28,38 +31,37 @@ export async function buildCrsPdf(input: CrsPdfInput) {
   const date = input.generatedAt ?? new Date();
   const doc = new JsPDF({ unit: "mm", format: "a4" });
   const width = doc.internal.pageSize.getWidth();
-  const height = doc.internal.pageSize.getHeight();
-  const margin = 15;
+  // Papier à en-tête officiel de l'agence (logo, coordonnées légales, filigrane, pied de page) : peint sur chaque page APRÈS le contenu.
+  const logo = await loadClientBrandLogo();
+  const letterhead: LetterheadOptions = {
+    logoDataUri: logo?.dataUri,
+    logoFormat: logo?.format,
+    documentKind: "Estimation du score CRS",
+    subject: CRS_GRID_VERSION.statement,
+    serviceFocus: "Immigration Canada · Entrée express",
+    dateLabel: date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }),
+  };
+  const layout = letterheadLayout(letterhead);
+  const margin = layout.marginLeft;
   const lastY = (fallback: number) => (doc as typeof doc & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? fallback;
   const ensureSpace = (y: number, needed: number) => {
-    if (y > height - needed) {
+    if (y + needed > layout.contentBottom) {
       doc.addPage();
-      return 18;
+      return layout.nextPageTop;
     }
     return y;
   };
-
-  doc.setFillColor(15, 48, 95);
-  doc.rect(0, 0, width, 38, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(17);
-  doc.text("3M TRAVEL AGENCY", margin, 15);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text("Estimation du score CRS — Entrée express (Canada)", margin, 23);
-  doc.text(`Établie le ${date.toLocaleDateString("fr-FR")}`, width - margin, 23, { align: "right" });
-  doc.text("Grille IRCC en vigueur depuis le 3 novembre 2026", margin, 30);
+  const tableMargin = { left: layout.marginLeft, right: width - layout.marginRight, top: layout.nextPageTop, bottom: 297 - layout.contentBottom };
 
   doc.setTextColor(15, 23, 42);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text("Note totale du SCG", margin, 52);
+  doc.text("Note totale du SCG", margin, layout.firstPageTop + 4);
   doc.setFontSize(28);
   doc.setTextColor(30, 64, 175);
-  doc.text(`${plainNumber(breakdown.total)} / ${plainNumber(CRS_TOTAL_MAX)}`, width - margin, 54, { align: "right" });
+  doc.text(`${plainNumber(breakdown.total)} / ${plainNumber(CRS_TOTAL_MAX)}`, layout.marginRight, layout.firstPageTop + 6, { align: "right" });
 
-  let y = 62;
+  let y = layout.firstPageTop + 14;
   for (const section of resultSections(breakdown, withSpouse)) {
     y = ensureSpace(y, 60);
     doc.setTextColor(15, 23, 42);
@@ -73,7 +75,7 @@ export async function buildCrsPdf(input: CrsPdfInput) {
         [{ content: section.subtotalLabel, styles: { fontStyle: "bold", fillColor: [226, 236, 250] } }, { content: String(section.subtotal), styles: { fontStyle: "bold", fillColor: [226, 236, 250] } }],
       ],
       theme: "grid",
-      margin: { left: margin, right: margin },
+      margin: tableMargin,
       styles: { fontSize: 9, cellPadding: 2.2, textColor: [15, 23, 42] },
       columnStyles: { 0: { cellWidth: "auto" }, 1: { cellWidth: 22, halign: "right" } },
     });
@@ -82,12 +84,12 @@ export async function buildCrsPdf(input: CrsPdfInput) {
 
   y = ensureSpace(y, 30);
   doc.setFillColor(15, 48, 95);
-  doc.rect(margin, y, width - margin * 2, 11, "F");
+  doc.rect(margin, y, layout.contentWidth, 11, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text("Note totale du SCG", margin + 3, y + 7.3);
-  doc.text(`${plainNumber(breakdown.total)} / ${plainNumber(CRS_TOTAL_MAX)}`, width - margin - 3, y + 7.3, { align: "right" });
+  doc.text(`${plainNumber(breakdown.total)} / ${plainNumber(CRS_TOTAL_MAX)}`, layout.marginRight - 3, y + 7.3, { align: "right" });
   y += 20;
 
   if (breakdown.labourMarketSource === "job_offer") {
@@ -97,7 +99,7 @@ export async function buildCrsPdf(input: CrsPdfInput) {
     doc.setFontSize(8.5);
     const note = doc.splitTextToSize(
       `Pour le facteur d’intégration sur le marché du travail, l’offre d’emploi (${breakdown.jobOfferPoints} points) vaut plus que votre expérience canadienne (${breakdown.canadianExperience + breakdown.highWageExperience} points) : IRCC retient la plus élevée.`,
-      width - margin * 2,
+      layout.contentWidth,
     );
     doc.text(note, margin, y);
     y += note.length * 4.2 + 4;
@@ -113,7 +115,7 @@ export async function buildCrsPdf(input: CrsPdfInput) {
       startY: y + 2,
       body: levers.map((lever) => [lever.label, `+${lever.gain} points`]),
       theme: "grid",
-      margin: { left: margin, right: margin },
+      margin: tableMargin,
       styles: { fontSize: 9, cellPadding: 2.2, textColor: [15, 23, 42] },
       columnStyles: { 1: { cellWidth: 30, halign: "right", fontStyle: "bold" } },
     });
@@ -121,9 +123,34 @@ export async function buildCrsPdf(input: CrsPdfInput) {
     doc.setTextColor(71, 85, 105);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text("Écarts calculés avec la même grille : des simulations, pas des promesses. Seul IRCC fixe la note de chaque ronde d’invitations.", margin, y, { maxWidth: width - margin * 2 });
+    doc.text("Écarts calculés avec la même grille : des simulations, pas des promesses. Seul IRCC fixe la note de chaque ronde d’invitations.", margin, y, { maxWidth: layout.contentWidth });
     y += 12;
   }
+
+  // Derniers tirages par catégorie, avec la date de chaque tirage (même fichier que l'écran).
+  const seenCategories = new Set<string>();
+  const rounds = LATEST_INVITATION_ROUNDS.filter((round) => (seenCategories.has(round.category) ? false : (seenCategories.add(round.category), true)));
+  y = ensureSpace(y, 45);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Derniers tirages Entrée express, par catégorie", margin, y);
+  autoTable(doc, {
+    startY: y + 2,
+    head: [["Catégorie", "Date du tirage", "Note minimale"]],
+    body: rounds.map((round) => [`${round.type} (${round.roundNum})`, round.date, String(round.minScore)]),
+    theme: "grid",
+    margin: tableMargin,
+    styles: { fontSize: 8.5, cellPadding: 2, textColor: [15, 23, 42] },
+    headStyles: { fillColor: [15, 48, 95], textColor: [255, 255, 255] },
+    columnStyles: { 2: { halign: "right", fontStyle: "bold" } },
+  });
+  y = lastY(y + 25) + 4;
+  doc.setTextColor(71, 85, 105);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text(`Relevé le ${new Date(LATEST_ROUNDS_VERIFIED_AT).toLocaleDateString("fr-FR")} (${CRS_HISTORY_SOURCE.url}). Des tirages plus récents ont pu avoir lieu ; le seuil PNP inclut les 600 points de la désignation.`, margin, y, { maxWidth: layout.contentWidth });
+  y += 12;
 
   y = ensureSpace(y, 35);
   doc.setTextColor(100, 116, 139);
@@ -131,17 +158,11 @@ export async function buildCrsPdf(input: CrsPdfInput) {
   doc.setFontSize(8);
   const legal = doc.splitTextToSize(
     `Estimation indicative établie à partir de la grille publiée par IRCC (${CRS_SOURCE.url}), relue le ${new Date(CRS_SOURCE.verifiedAt).toLocaleDateString("fr-FR")}. Les niveaux de langue sont convertis avec les tranches de notes officielles. En cas de divergence avec le résultat du système électronique Entrée express, c’est ce dernier qui prévaut. Ce document ne constitue ni une invitation à présenter une demande ni une promesse de visa.`,
-    width - margin * 2,
+    layout.contentWidth,
   );
   doc.text(legal, margin, y);
 
-  const pages = doc.getNumberOfPages();
-  for (let page = 1; page <= pages; page += 1) {
-    doc.setPage(page);
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`3M Travel Agency — page ${page}/${pages}`, width / 2, height - 8, { align: "center" });
-  }
+  applyLetterhead(doc, letterhead);
   return doc;
 }
 
