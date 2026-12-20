@@ -7,6 +7,18 @@ Numéro de version : choisi au lancement (ex. `1.0.0`). Le numéro de build est 
 
 ## 1. Android (Google Play)
 
+### Voie rapide : une seule commande (recommandée)
+Sur votre ordinateur, avec Java et [GitHub CLI](https://cli.github.com) installés, après `gh auth login` :
+```bash
+curl -fsSL -o setup-android-signing.sh https://raw.githubusercontent.com/googlemanfree/3m_travel_preeval/main/mobile/scripts/setup-android-signing.sh
+less setup-android-signing.sh      # relisez-le avant de l'exécuter (q pour quitter)
+bash setup-android-signing.sh
+```
+Le script crée la clé avec un mot de passe aléatoire, vérifie qu'elle s'ouvre, l'enregistre dans `~/3m-cles-android/` (droits privés),
+puis pose les 4 secrets GitHub. Rien ne s'affiche à l'écran, et il refuse d'écraser une clé existante.
+**Copiez ensuite le dossier `~/3m-cles-android/` dans votre gestionnaire de mots de passe et sur une clé USB.**
+Les étapes 1.1 et 1.2 ci-dessous font la même chose à la main.
+
 ### 1.1 Créer la clé de signature (une seule fois, sur votre ordinateur)
 ```bash
 keytool -genkeypair -v -keystore 3m-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
