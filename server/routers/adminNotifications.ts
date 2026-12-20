@@ -14,6 +14,7 @@ import { adminNotifications } from "../../drizzle/schema";
 import { eq, desc, or, isNull, and, gte, sql } from "drizzle-orm";
 import { isSuperAdminEmail, requireValidAdminSession } from "./adminAuth";
 import { logger } from "../_core/logger";
+import { withAdminNotificationLinks } from "../services/adminNotificationLinks";
 
 /**
  * Créer une notification admin. Utilisé en interne par les autres routeurs
@@ -102,19 +103,21 @@ export const adminNotificationsRouter = router({
    * sans type ciblé), les plus récentes en premier.
    */
   list: publicProcedure
-    .input(z.object({ sessionToken: z.string().min(1).max(512), limit: z.number().min(1).max(100).default(30) }))
+    .input(z.object({ sessionToken: z.string().min(1).max(512), limit: z.number().min(1).max(100).default(30), unreadOnly: z.boolean().optional() }))
     .query(async ({ input }) => {
       const admin = await requireValidAdminSession(input.sessionToken);
       const db = await getDb();
       if (!db) return { notifications: [], unreadCount: 0 };
 
       const visible = visibleTo(admin);
-      const [rows, [unread]] = await Promise.all([
-        db.select().from(adminNotifications).where(visible).orderBy(desc(adminNotifications.createdAt)).limit(input.limit),
+      const [rawRows, [unread]] = await Promise.all([
+        db.select().from(adminNotifications).where(input.unreadOnly ? and(visible, eq(adminNotifications.isRead, false)) : visible).orderBy(desc(adminNotifications.createdAt)).limit(input.limit),
         // Compté en base : avant, seules les `limit` dernières étaient comptées (le badge plafonnait et cachait les non-lues plus anciennes).
         db.select({ total: sql<number>`count(*)` }).from(adminNotifications).where(and(visible, eq(adminNotifications.isRead, false))),
       ]);
 
+      // Chaque alerte porte sa destination (fiche 360° ou section) : un clic dans la cloche mène au bon endroit.
+      const rows = await withAdminNotificationLinks(db, rawRows);
       return { notifications: rows, unreadCount: Number(unread?.total ?? rows.filter((n) => !n.isRead).length) };
     }),
 

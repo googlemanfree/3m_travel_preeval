@@ -17,6 +17,8 @@ type SchedulerMode = keyof typeof modeLabels;
 
 export function SchedulerModeBadge({ compact = false }: { compact?: boolean }) {
   const statusQuery = trpc.schedulerAdmin.getStatus.useQuery(undefined, { refetchOnWindowFocus: true, retry: false });
+  // Compte sans accès plateforme (403) : on n'affiche rien plutôt qu'un faux « Désactivé ».
+  if (statusQuery.isError) return null;
   const mode = (statusQuery.data?.mode ?? "off") as SchedulerMode;
   return (
     <Badge variant="outline" className={`gap-1.5 ${modeStyles[mode]}`} title="Mode du planificateur interne">

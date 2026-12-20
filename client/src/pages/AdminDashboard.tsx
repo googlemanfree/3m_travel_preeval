@@ -153,6 +153,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { lazyWithTimeout } from "@/lib/lazyWithTimeout";
 import { parseOpenRequest } from "@/lib/openAndEvaluate";
+import { ADMIN_NAVIGATE_EVENT, type AdminNavigateDetail } from "@/lib/adminNavigation";
 import { AdminClientHandover, type HandoverResult } from "@/components/AdminClientHandover";
 import {
   Search,
@@ -2217,6 +2218,23 @@ export default function AdminDashboard() {
     // Lien direct (?tab=candidates) : le contenu apparaît tout de suite, sans descendre dans la page.
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab")) window.setTimeout(() => document.getElementById("admin-workspace")?.scrollIntoView({ block: "start" }), 400);
   }, []);
+  // Clic dans la cloche alors que le tableau de bord est déjà ouvert : fiche 360° ou section affichée sans recharger la page.
+  useEffect(() => {
+    const onNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<AdminNavigateDetail>).detail;
+      if (!detail) return;
+      const request = detail.open ? parseOpenRequest(`?open=${encodeURIComponent(detail.open)}`) : null;
+      if (request) {
+        setOpenEvaluationEditor(false);
+        setReviewSeries(false);
+        setSelectedCandidateId(request.candidateId);
+        return;
+      }
+      if (detail.tab && ADMIN_TAB_LABELS[detail.tab]) setActiveAdminTab(detail.tab);
+    };
+    window.addEventListener(ADMIN_NAVIGATE_EVENT, onNavigate);
+    return () => window.removeEventListener(ADMIN_NAVIGATE_EVENT, onNavigate);
+  }, [setActiveAdminTab]);
   const [guichetMode, setGuichetMode] = useState(false);
   const [showHeaderTools, setShowHeaderTools] = useState(false);
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
