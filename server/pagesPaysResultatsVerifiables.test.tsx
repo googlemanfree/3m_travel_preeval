@@ -27,11 +27,11 @@ const root = resolve(__dirname, "..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
 describe("preuves par pays", () => {
-  it("chaque document de l'archive porte son pays ; les preuves réellement publiées sont les lettres IRCC (Canada)", () => {
+  it("chaque document de l'archive porte son pays ; les preuves publiées sont les lettres IRCC et le lot de visas masqués du 2026-12-20", () => {
     expect(PROOF_PHOTO_ARCHIVE.every((photo) => Boolean(photo.country))).toBe(true);
     const live = publishableProofs(PROOF_PHOTO_ARCHIVE);
     expect(live.length).toBeGreaterThan(0);
-    expect(live.every((photo) => photo.country === "Canada" && /lettre-passeport-ircc/.test(photo.src))).toBe(true);
+    expect(live.every((photo) => (photo.country === "Canada" && /lettre-passeport-ircc/.test(photo.src)) || /^\/proof-photos\/visa-[a-z0-9-]+\.webp$/.test(photo.src))).toBe(true);
   });
 
   it("les 4 lettres IRCC à l'authenticité non confirmée restent hors de l'archive", () => {
