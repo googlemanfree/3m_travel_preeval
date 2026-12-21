@@ -15,9 +15,9 @@ import {
   Search,
   Share2,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import "@/styles/carnetSerie35.css";
 import { getLocalizedPdfUrl } from "@shared/pdfResources";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -233,10 +233,10 @@ export default function ProcedureResourceGuide() {
   };
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#eef4ff_0%,#f8fafc_28%,#ffffff_100%)] text-slate-900">
+    <div className="premium-page-shell min-h-screen text-slate-900">
       <header className="bg-3m-chart px-4 py-14 text-white md:py-20">
         <div className="mx-auto max-w-6xl">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur">
+          <p className="section-kicker on-dark mb-4">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             3M TRAVEL AGENCY · Guide des procédures
           </p>
@@ -278,25 +278,25 @@ export default function ProcedureResourceGuide() {
               <ShieldCheck className="h-4 w-4" />
             </a>
           </div>
-          <div className="mt-8 flex flex-wrap gap-3 text-sm text-blue-50">
-            <span className="rounded-full bg-white/10 px-3 py-1.5">{allResources} ressources cataloguées</span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5">
+          <div className="mt-8 flex flex-wrap gap-3 text-sm text-blue-50" data-testid="guide-hero-counts">
+            <span className="rounded-md border border-amber-200/40 px-3 py-1.5">{allResources} ressources cataloguées</span>
+            <span className="rounded-md border border-amber-200/40 px-3 py-1.5">
               {categoryCounts.travail || 0} travail · {categoryCounts.etudes || 0} études · {categoryCounts.visiteur || 0} visiteur
             </span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5">Accès public · synchronisé admin / client</span>
+            <span className="rounded-md border border-amber-200/40 px-3 py-1.5">Accès public · synchronisé admin / client</span>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 md:py-12">
         <section
-          className="mb-8 overflow-hidden rounded-3xl border border-red-100 bg-gradient-to-br from-rose-50 via-white to-sky-50 p-5 shadow-sm md:p-6"
+          className="feature-sheet mb-8 overflow-hidden p-5 shadow-sm md:p-6"
           data-testid="guide-featured-canada"
           aria-labelledby="guide-canada-title"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-rose-700">À la une · Canada</p>
+              <p className="feature-sheet__rubric">À la une · Canada</p>
               <h2 id="guide-canada-title" className="mt-1 text-xl font-bold text-slate-950 md:text-2xl">
                 Guides PDF Canada (travail & études)
               </h2>
@@ -307,7 +307,7 @@ export default function ProcedureResourceGuide() {
             </div>
             <a
               href="/procedures/canada-travail"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#0a2b5c] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#071a36]"
             >
               Fiche Canada travail <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -320,13 +320,13 @@ export default function ProcedureResourceGuide() {
         </section>
 
         <section
-          className="mb-8 overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-5 shadow-sm md:p-6"
+          className="feature-sheet mb-8 overflow-hidden p-5 shadow-sm md:p-6"
           data-testid="guide-featured-luxembourg"
           aria-labelledby="guide-luxembourg-title"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-800">Corridor prioritaire · Luxembourg</p>
+              <p className="feature-sheet__rubric">Corridor prioritaire · Luxembourg</p>
               <h2 id="guide-luxembourg-title" className="mt-1 text-xl font-bold text-slate-950 md:text-2xl">
                 Guides PDF Luxembourg (travail, études, visiteur)
               </h2>
@@ -337,7 +337,7 @@ export default function ProcedureResourceGuide() {
             </div>
             <a
               href="/procedures/luxembourg"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#0a2b5c] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#071a36]"
             >
               Fiche Luxembourg travail <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -423,7 +423,7 @@ export default function ProcedureResourceGuide() {
         <div className="space-y-6">
           {filteredCategories.map((category) => (
             <section key={category.id} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between gap-4 border-b border-slate-100 bg-slate-50 px-5 py-4 md:px-6">
+              <div className="flex items-center justify-between gap-4 border-b border-dashed border-slate-200 bg-[#fffdf7] px-5 py-4 md:px-6">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">{category.resources[0]?.flag || "🌍"}</span>
                   <div>
@@ -431,7 +431,7 @@ export default function ProcedureResourceGuide() {
                     <p className="text-xs text-slate-500">{category.resources.length} ressource(s)</p>
                   </div>
                 </div>
-                <Sparkles className="h-5 w-5 text-blue-700" aria-hidden="true" />
+                <span className="place-code text-[#8a6417]" aria-hidden="true">{String(category.resources.length).padStart(2, "0")}</span>
               </div>
               <div className="grid gap-3 p-4 md:grid-cols-2 md:p-6">
                 {(compactList && !openCategories.includes(category.id) ? category.resources.slice(0, CATEGORY_PREVIEW_SIZE) : category.resources).map((resource) => (
@@ -473,11 +473,11 @@ export default function ProcedureResourceGuide() {
         )}
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <div className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950 md:p-6">
+          <div className="field-note p-5 text-sm leading-6 text-slate-800 md:p-6">
             <strong>Besoin d’une orientation personnalisée ?</strong> Posez votre question à l’Assistant virtuel 3M (assistant automatique) depuis
             l’accueil ou utilisez WhatsApp pour être accompagné par un conseiller.
           </div>
-          <div className="rounded-3xl border border-amber-100 bg-amber-50 p-5 text-sm leading-6 text-amber-950 md:p-6">
+          <div className="field-note p-5 text-sm leading-6 text-slate-800 md:p-6">
             <strong>Vérification obligatoire.</strong> Les PDF 3M sont des guides de préparation. Les
             exigences exactes, délais et décisions relèvent des autorités compétentes (IRCC, ADEM,
             France-Visas, etc.) — consultez toujours le portail officiel lié à chaque ressource.
