@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { EASE_OUT } from "@/lib/motionTokens";
-import { CheckCircle, AlertCircle, Loader, ArrowRight, Mail, Shield, Zap } from "lucide-react";
+import { EASE_OUT, MOTION_DURATION } from "@/lib/motionTokens";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { toast } from "sonner";
+import { SuccessAnimation } from "@/components/SuccessAnimation";
 import EmailDeliveryHelp from "@/components/EmailDeliveryHelp";
 import { useResendCooldown } from "@/hooks/useResendCooldown";
-
-const LOGO_URL = "/logo-3m.webp";
+import "@/styles/carnetSerie27.css";
+import "@/styles/carnetSerie36.css";
+import "@/styles/carnetSerie37.css";
 
 export default function VerifyEmailLink() {
   const [location, navigate] = useLocation();
@@ -121,300 +123,94 @@ export default function VerifyEmailLink() {
     }
   }, [token]);
 
+  const nextStops = [
+    ...(requiresEvaluation ? [{ title: "Faites votre évaluation", desc: "Votre projet, votre destination et la procédure concernée." }] : []),
+    { title: "Déposez vos documents", desc: "Passeport, diplômes et pièces demandées." },
+    { title: "Suivez votre dossier", desc: "Chaque avancée apparaît dans votre espace." },
+  ];
+  const enter = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: MOTION_DURATION.enter, ease: EASE_OUT } };
+
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-8 bg-[var(--brand-paper,#faf8f3)]">
+    <main className="flex min-h-[70vh] items-center justify-center px-4 py-10">
       <AnimatePresence mode="wait">
         {status === "loading" && (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="w-full max-w-md"
-          >
-            <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
-              <div className="px-8 pt-12 pb-8 text-center">
-                <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <Loader className="w-10 h-10 text-[#0a2b5c] animate-spin" />
-                </div>
-                <h1 className="text-3xl font-black text-gray-900 mb-2">Vérification en cours...</h1>
-                <p className="text-gray-600 text-lg">Nous confirmons votre adresse email</p>
-                
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.1 }}
-                  className="mt-8 flex justify-center gap-2 text-[#0a2b5c]"
-                  aria-hidden="true"
-                >
-                  <span className="typing-dot" />
-                  <span className="typing-dot" />
-                  <span className="typing-dot" />
-                </motion.div>
-              </div>
-            </div>
+          <motion.div key="loading" {...enter} className="pay-sheet w-full max-w-md p-8 text-center" role="status">
+            <div className="route-loader route-loader--on-light mx-auto mb-6 w-44" aria-hidden="true" />
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Vérification en cours</h1>
+            <p className="mt-2 text-slate-700 dark:text-slate-300">Nous confirmons votre adresse e-mail.</p>
           </motion.div>
         )}
 
         {status === "success" && (
-          <motion.div
-            key="success"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-2xl"
-          >
-            <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
-              {/* Success Header */}
-              {/* Bandeau de marque plein (bleu nuit + graticule), coche posée une fois : plus de cercles qui tournent
-                  ni de coche qui palpite en boucle. */}
-              <div className="bg-3m-chart px-8 pt-12 pb-8 text-center relative overflow-hidden">
-                <motion.div
-                  initial={{ opacity: 0, scale: 1.12, rotate: -8 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  transition={{ duration: 0.38, delay: 0.1, ease: EASE_OUT }}
-                  className="relative z-10"
-                >
-                  <CheckCircle className="w-24 h-24 text-amber-200 mx-auto mb-4" />
-                </motion.div>
-
-                <motion.h1
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.1 }}
-                  className="text-4xl font-black text-white mb-2 relative z-10"
-                >
-                  Félicitations ! 🎉
-                </motion.h1>
-                <motion.p
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.14 }}
-                  className="text-green-50 text-lg relative z-10"
-                >
-                  Votre compte est activé avec succès
-                </motion.p>
-              </div>
-
-              {/* Success Body */}
-              <div className="px-8 py-10">
-                {/* Confirmation Message */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.17 }}
-                  className="field-note rounded-2xl p-6 mb-8"
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="flex-shrink-0 w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                      <Mail className="w-6 h-6 text-green-600" />
+          <motion.div key="success" {...enter} className="trip-sheet w-full max-w-xl">
+            <div className="trip-sheet__stub px-6 py-6 sm:px-8">
+              <h1 className="text-3xl font-semibold text-white">Votre compte est activé</h1>
+              <p className="mt-2 text-slate-200">
+                {priorEvaluationRecognized
+                  ? "Votre adresse est confirmée et votre évaluation déjà remise par l’équipe est reconnue. Vous pouvez accéder à votre dossier et déposer les pièces justificatives demandées."
+                  : "Votre adresse e-mail est confirmée."}
+              </p>
+            </div>
+            <div className="p-6 sm:p-8">
+              <SuccessAnimation />
+              <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                {requiresEvaluation ? "Votre évaluation s’ouvre dans" : "Votre espace s’ouvre dans"} <span className="tabular-nums">{countdown} s</span>
+              </p>
+              <div className="redirect-route mx-auto mb-6 mt-2 max-w-xs" aria-hidden="true" />
+              <Button onClick={() => navigate(nextPath)} className="h-12 w-full rounded-lg bg-[#0a2b5c] text-base font-bold text-white hover:bg-[#071a36]">
+                {requiresEvaluation ? "Commencer mon évaluation" : priorEvaluationRecognized ? "Accéder à mon dossier et mes pièces" : "Accéder à mon espace candidat"}
+                <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+              </Button>
+              <h2 className="mb-4 mt-8 text-lg font-semibold text-slate-900 dark:text-slate-50">La suite</h2>
+              <ol className="itinerary">
+                {nextStops.map((stop, index) => (
+                  <li key={stop.title} data-state={index === 0 ? "current" : "todo"}>
+                    <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+                    <div>
+                      <p className="font-semibold text-slate-900 dark:text-slate-50">{stop.title}</p>
+                      <p className="text-sm text-slate-700 dark:text-slate-300">{stop.desc}</p>
                     </div>
-                    <div className="flex-1">
-                      <h3 className="text-lg font-bold text-green-900 mb-1">Email Confirmé</h3>
-                      <p className="text-green-700">
-                        {priorEvaluationRecognized
-                          ? "Votre adresse est confirmée et votre évaluation déjà remise par l’équipe est reconnue. Vous pouvez accéder à votre dossier et déposer les pièces justificatives demandées."
-                          : "Votre adresse e-mail est confirmée. Vous pouvez maintenant accéder à votre espace candidat."}
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-
-                {/* Features */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.21 }}
-                  className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8"
-                >
-                  {[
-                    { icon: Shield, label: "Compte Sécurisé", desc: "Authentification vérifiée" },
-                    { icon: Zap, label: "Prêt à Commencer", desc: "Accès immédiat" },
-                    { icon: Mail, label: "Email Confirmé", desc: "Notifications actives" },
-                  ].map((feature, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.24 + i * 0.05 }}
-                      className="bg-slate-50 rounded-xl p-4 text-center border border-slate-200"
-                    >
-                      <feature.icon className="w-8 h-8 text-[#0a2b5c] mx-auto mb-2" />
-                      <p className="font-semibold text-gray-900 text-sm">{feature.label}</p>
-                      <p className="text-gray-600 text-xs mt-1">{feature.desc}</p>
-                    </motion.div>
-                  ))}
-                </motion.div>
-
-                {/* Countdown */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.28 }}
-                  className="text-center mb-8"
-                >
-                  <p className="text-gray-600 mb-3">{requiresEvaluation ? "Redirection automatique vers votre évaluation dans" : "Redirection automatique vers votre espace dans"}</p>
-                  <div className="h-2 w-full max-w-xs mx-auto mb-4 overflow-hidden rounded-full bg-gray-100" aria-label={`Redirection dans ${countdown} secondes`}>
-                    <motion.div
-                      className="h-full rounded-full bg-emerald-700"
-                      initial={{ width: "100%" }}
-                      animate={{ width: `${(countdown / 4) * 100}%` }}
-                      transition={{ duration: 0.9, ease: "linear" }}
-                    />
-                  </div>
-                  <motion.div
-                    key={countdown}
-                    initial={{ y: -6, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ duration: 0.24, ease: EASE_OUT }}
-                    className="text-6xl font-black text-emerald-700"
-                  >
-                    {countdown}s
-                  </motion.div>
-                </motion.div>
-
-                {/* CTA Button */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                >
-                  <Button
-                    onClick={() => navigate(nextPath)}
-                    className="w-full bg-[#0a2b5c] hover:bg-[#123d7a] text-white font-bold py-4 rounded-xl transition-all duration-200 hover:shadow-xl flex items-center justify-center gap-3 text-lg"
-                  >
-                    {requiresEvaluation ? "Commencer mon évaluation" : priorEvaluationRecognized ? "Accéder à mon dossier et mes pièces" : "Accéder à mon espace candidat"}
-                    <ArrowRight className="w-6 h-6" />
-                  </Button>
-                </motion.div>
-
-                {/* Next Steps */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.32 }}
-                  className="mt-8 pt-8 border-t border-gray-200"
-                >
-                  <p className="text-gray-600 font-semibold mb-4 text-center">Prochaines étapes :</p>
-                  <div className="space-y-3">
-                    {[
-                      { num: "1", title: "Complétez votre profil", desc: "Ajoutez vos informations personnelles" },
-                      { num: "2", title: "Téléchargez vos documents", desc: "Passeport, diplômes, etc." },
-                      { num: "3", title: "Suivez votre dossier", desc: "Recevez des mises à jour en temps réel" },
-                    ].map((step, i) => (
-                      <motion.div
-                        key={i}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.36 + i * 0.05 }}
-                        className="flex items-start gap-4 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                      >
-                        <div className="flex-shrink-0 w-8 h-8 bg-[#0a2b5c] rounded-full flex items-center justify-center text-white font-bold text-sm">
-                          {step.num}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-gray-900">{step.title}</p>
-                          <p className="text-gray-600 text-sm">{step.desc}</p>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </motion.div>
-              </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </motion.div>
         )}
 
         {status === "error" && (
-          <motion.div
-            key="error"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="w-full max-w-md"
-          >
-            <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
-              <div className="bg-red-700 px-8 pt-12 pb-8 text-center">
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.32, ease: EASE_OUT }}
-                >
-                  <AlertCircle className="w-24 h-24 text-white mx-auto mb-4" />
-                </motion.div>
-                <h1 className="text-3xl font-black text-white mb-2">Lien Invalide</h1>
-                <p className="text-red-50 text-lg">{message}</p>
-              </div>
+          <motion.div key="error" {...enter} className="pay-sheet w-full max-w-lg p-6 sm:p-8">
+            <h1 className="text-3xl font-semibold text-slate-900 dark:text-slate-50">Ce lien ne fonctionne pas</h1>
+            <p role="alert" className="mt-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">
+              <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />{message}
+            </p>
+            <p className="mt-4 text-sm leading-6 text-slate-700 dark:text-slate-300">Un lien d’activation est valable 24 heures et ne sert qu’une fois. Il peut aussi avoir été coupé par votre messagerie.</p>
 
-              <div className="px-8 py-8">
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                  className="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-6"
-                >
-                  <p className="text-red-900 font-semibold mb-2">Que s'est-il passé ?</p>
-                  <ul className="text-red-700 text-sm space-y-2">
-                    <li>• Le lien a expiré (valide 24 heures)</li>
-                    <li>• Le lien a déjà été utilisé</li>
-                    <li>• Le lien est incorrect ou corrompu</li>
-                  </ul>
-                </motion.div>
+            <h2 className="mt-7 text-lg font-semibold text-slate-900 dark:text-slate-50">Recevoir un nouveau lien</h2>
+            <label htmlFor="resend-email" className="mt-3 block text-sm font-semibold text-slate-700 dark:text-slate-200">Votre adresse e-mail</label>
+            <div className="mt-1 space-y-3">
+              <input
+                id="resend-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={320}
+                className="h-12 w-full rounded-lg border border-slate-400 bg-white px-4 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2"
+              />
+              <EmailDeliveryHelp
+                email={email}
+                kind="verification"
+                onResend={resendVerificationEmail}
+                isSending={isResending || resendMutation.isPending}
+                secondsLeft={resendCooldown.secondsLeft}
+                sentAt={resendSentAt}
+                errorMessage={resendError}
+              />
+            </div>
 
-                {/* Resend Email Section */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.14 }}
-                  className="bg-blue-50 border-2 border-blue-200 rounded-xl p-6 mb-6"
-                >
-                  <p className="text-blue-900 font-semibold mb-4">Renvoyer l'email de vérification</p>
-                  <div className="space-y-3">
-                    <input
-                      type="email"
-                      placeholder="Votre adresse email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      maxLength={320}
-                      className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg focus:outline-none focus:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 bg-white text-gray-900"
-                    />
-                    <EmailDeliveryHelp
-                      email={email}
-                      kind="verification"
-                      onResend={resendVerificationEmail}
-                      isSending={isResending || resendMutation.isPending}
-                      secondsLeft={resendCooldown.secondsLeft}
-                      sentAt={resendSentAt}
-                      errorMessage={resendError}
-                    />
-                  </div>
-                </motion.div>
-
-                {/* Action Buttons */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.17 }}
-                  className="space-y-3"
-                >
-                  <Button
-                    onClick={() => navigate("/register")}
-                    className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-3 rounded-xl transition-all duration-200 hover:shadow-lg"
-                  >
-                    Créer un Nouveau Compte
-                  </Button>
-                  <Button
-                    onClick={() => navigate("/login")}
-                    variant="outline"
-                    className="w-full border-2 border-gray-300 text-gray-900 font-bold py-3 rounded-xl hover:bg-gray-50"
-                  >
-                    Retourner à la Connexion
-                  </Button>
-                </motion.div>
-              </div>
+            <div className="mt-6 grid gap-2 border-t-2 border-dashed border-[#10233f]/15 pt-6 sm:grid-cols-2">
+              <button type="button" onClick={() => navigate("/login")} className="desk-action">Aller à la connexion</button>
+              <button type="button" onClick={() => navigate("/register")} className="desk-action">Créer un compte</button>
             </div>
           </motion.div>
         )}

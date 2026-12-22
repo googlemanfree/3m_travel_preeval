@@ -32,8 +32,8 @@ export default function AdminDossierVerification() {
         <Button type="button" variant="ghost" className="mb-5 gap-2 text-slate-700" onClick={() => navigate("/admin/dashboard")}>
           <ArrowLeft className="h-4 w-4" /> Retour au pilotage
         </Button>
-        <Card className="border-slate-200 shadow-sm">
-          <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-[#071b3d] to-[#123a7a] text-white">
+        <Card className="gap-0 overflow-hidden border-slate-200 pt-0 shadow-sm">
+          <CardHeader className="border-b border-slate-100 pt-6 bg-gradient-to-r from-[#071b3d] to-[#123a7a] text-white">
             <CardTitle className="flex items-center gap-3 text-xl"><ClipboardCheck className="h-6 w-6 text-[#d4af37]" /> Vérifier une référence de dossier</CardTitle>
             <p className="text-sm text-blue-100">Contrôle réservé à l’administration. Il ne modifie pas le dossier et chaque recherche est auditée.</p>
           </CardHeader>

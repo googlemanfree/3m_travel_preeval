@@ -19,14 +19,19 @@ function formatUptime(value: number) {
   return hours ? `${hours} h ${totalMinutes % 60} min` : `${Math.max(1, totalMinutes)} min`;
 }
 
+const isForbidden = (error: unknown) => (error as { data?: { code?: string } } | null)?.data?.code === "FORBIDDEN";
+
 export function AdminSystemStatus() {
   const [browserOnline, setBrowserOnline] = useState(() => navigator.onLine);
+  // Réservé au compte de la plateforme : pour une session d'équipe, un refus n'est ni une panne ni à redemander toutes les 30 s.
   const statusQuery = trpc.monitoring.getConnectivityStatus.useQuery(undefined, {
-    refetchInterval: 30_000,
+    retry: false,
+    refetchInterval: (query) => isForbidden(query.state.error) ? false : 30_000,
     refetchOnWindowFocus: true,
   });
   const deliveryHealthQuery = trpc.monitoring.getEvaluationDeliveryHealth.useQuery(undefined, {
-    refetchInterval: 30_000,
+    retry: false,
+    refetchInterval: (query) => isForbidden(query.state.error) ? false : 30_000,
     refetchOnWindowFocus: true,
   });
   const diagnosis = trpc.monitoring.runConnectivityDiagnostic.useMutation({
@@ -48,6 +53,15 @@ export function AdminSystemStatus() {
   const serverTone = status?.server.status ?? "degraded";
   const databaseTone = status?.database.status ?? "unavailable";
   const pdfTone = deliveryHealth?.pdf.status === "operational" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : deliveryHealth?.pdf.status === "degraded" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-slate-600";
+
+  if (isForbidden(statusQuery.error)) {
+    return (
+      <section aria-labelledby="system-status-title" className="rounded-xl border border-slate-200 bg-white p-4" data-testid="system-status-restricted">
+        <h2 id="system-status-title" className="flex items-center gap-2 text-lg font-bold text-slate-900"><Activity className="h-5 w-5 text-blue-700" /> État du système</h2>
+        <p className="mt-1 text-sm text-slate-600">Le suivi technique du serveur est réservé au compte de la plateforme. Votre suivi des e-mails ci-dessous n’est pas concerné.</p>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="system-status-title" className="space-y-4">

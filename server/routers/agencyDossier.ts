@@ -3,7 +3,8 @@
  * Permet aux administrateurs d'ajouter et gérer des dossiers manuellement
  */
 
-import { protectedProcedure, router } from "../_core/trpc";
+import { router } from "../_core/trpc";
+import { teamAdminProcedure } from "./teamAdminProcedure";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getDb } from "../db";
@@ -20,7 +21,7 @@ export const agencyDossierRouter = router({
   /**
    * Créer un nouveau dossier en agence
    */
-  createDossier: protectedProcedure
+  createDossier: teamAdminProcedure
     .input(z.object({
       fullName: z.string().min(2).max(255),
       email: z.string().email().max(320),
@@ -124,7 +125,7 @@ export const agencyDossierRouter = router({
    * L’identité et le contexte pays/visa restent éditables uniquement par un admin,
    * avec une trace avant/après pour préserver la continuité agence → espace client.
    */
-  updateDossier: protectedProcedure
+  updateDossier: teamAdminProcedure
     .input(z.object({
       dossierId: z.number().int().positive(),
       fullName: z.string().min(2).max(255),
@@ -175,7 +176,7 @@ export const agencyDossierRouter = router({
   /**
    * Récupérer tous les dossiers en agence
    */
-  getDossiers: protectedProcedure
+  getDossiers: teamAdminProcedure
     .input(z.object({
       status: z.string().max(50).optional(),
       destination: z.string().max(100).optional(),
@@ -249,7 +250,7 @@ export const agencyDossierRouter = router({
   /**
    * Récupérer un dossier spécifique
    */
-  getDossierById: protectedProcedure
+  getDossierById: teamAdminProcedure
     .input(z.object({
       dossierId: z.number().int().positive(),
     }))
@@ -302,7 +303,7 @@ export const agencyDossierRouter = router({
   /**
    * Mettre à jour le statut d'un dossier
    */
-  updateStatus: protectedProcedure
+  updateStatus: teamAdminProcedure
     .input(z.object({
       dossierId: z.number().int().positive(),
       newStatus: z.enum(AGENCY_DOSSIER_STATUS_VALUES),
@@ -435,7 +436,7 @@ export const agencyDossierRouter = router({
   /**
    * Ajouter des notes au dossier
    */
-  validateEvaluation: protectedProcedure
+  validateEvaluation: teamAdminProcedure
     .input(z.object({ dossierId: z.number().int().positive(), note: z.string().trim().max(1000).optional() }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -449,7 +450,7 @@ export const agencyDossierRouter = router({
       await db.insert(agencyDossierHistory).values({ dossierId: input.dossierId, action: "evaluation_validated", changedBy: validatedBy, oldValue: dossier.evaluationValidatedAt ? "validated" : "pending", newValue: "validated", details: input.note?.trim() || "Évaluation validée indépendamment du rattachement automatique." });
       return { success: true, validatedAt, validatedBy };
     }),
-  addNotes: protectedProcedure
+  addNotes: teamAdminProcedure
     .input(z.object({
       dossierId: z.number().int().positive(),
       notes: z.string().min(1).max(2000),
@@ -514,7 +515,7 @@ export const agencyDossierRouter = router({
   /**
    * Supprimer un dossier
    */
-  deleteDossier: protectedProcedure
+  deleteDossier: teamAdminProcedure
     .input(z.object({
       dossierId: z.number().int().positive(),
       confirmation: z.literal("SUPPRIMER"),
@@ -574,7 +575,7 @@ export const agencyDossierRouter = router({
       }
     }),
 
-  restoreDossier: protectedProcedure
+  restoreDossier: teamAdminProcedure
     .input(z.object({ dossierId: z.number().int().positive(), reason: z.string().trim().min(3).max(500) }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -588,7 +589,7 @@ export const agencyDossierRouter = router({
       return { success: true };
     }),
 
-  sendManualReminder: protectedProcedure
+  sendManualReminder: teamAdminProcedure
     .input(z.object({ dossierId: z.number().int().positive(), message: z.string().trim().min(10).max(1200) }))
     .mutation(async ({ input, ctx }) => {
       const db = await getDb();

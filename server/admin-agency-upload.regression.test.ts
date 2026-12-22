@@ -21,7 +21,7 @@ describe("admin agency document upload", () => {
 
   it("exposes a separate audited metadata update for agency pre-dossiers", () => {
     const source = readFileSync(resolve(process.cwd(), "server/routers/agencyDossier.ts"), "utf8");
-    expect(source).toContain("updateDossier: protectedProcedure");
+    expect(source).toContain("updateDossier: teamAdminProcedure");
     expect(source).toContain('action: "metadata_updated"');
     expect(source).toContain("isNull(agencyDossiers.deletedAt)");
   });

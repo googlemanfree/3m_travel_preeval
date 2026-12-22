@@ -402,11 +402,11 @@ export default function EvisaRequestForm() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+    <main className="min-h-screen">
       <div className="max-w-2xl mx-auto px-4 py-12">
         {/* En-tête */}
         <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <Button
               variant="ghost"
               onClick={() => navigate('/evisas')}
@@ -415,7 +415,7 @@ export default function EvisaRequestForm() {
               <ArrowLeft className="w-4 h-4 mr-2" />
               Retour aux e-visas
             </Button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Sélecteur de devises */}
               <select
                 value={currency}
@@ -433,7 +433,7 @@ export default function EvisaRequestForm() {
                 onClick={handleSaveDraft}
                 className="border-blue-200 text-blue-700 hover:bg-blue-50 text-xs font-semibold rounded-xl"
               >
-                💾 Sauvegarder
+                Sauvegarder
               </Button>
 
               <Button
@@ -443,7 +443,7 @@ export default function EvisaRequestForm() {
                 disabled={isGeneratingPdf}
                 className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold rounded-xl"
               >
-                {isGeneratingPdf ? 'Génération...' : '📄 PDF Proforma'}
+                {isGeneratingPdf ? 'Génération...' : 'PDF proforma'}
               </Button>
             </div>
           </div>
@@ -460,7 +460,7 @@ export default function EvisaRequestForm() {
             <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center justify-between">
               <span>{draftSavedMessage}</span>
               {getCloudDraftQuery.data?.data && (
-                <span className="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-bold">Synchronisé Cloud ☁️</span>
+                <span className="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-bold">Sauvegardé en ligne</span>
               )}
             </div>
           )}
@@ -468,14 +468,14 @@ export default function EvisaRequestForm() {
           {/* Lien PDF Proforma généré (affiché uniquement si généré) */}
           {proformaUrl && (
             <div className="mb-4 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-900 font-medium flex items-center justify-between shadow-sm">
-              <span className="font-semibold">📄 Récapitulatif proforma prêt au téléchargement :</span>
+              <span className="font-semibold">Récapitulatif proforma prêt au téléchargement :</span>
               <a
                 href={proformaUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl font-bold shadow text-xs flex items-center gap-1.5"
               >
-                📥 Télécharger le PDF Proforma
+                Télécharger le PDF Proforma
               </a>
             </div>
           )}
@@ -505,7 +505,7 @@ export default function EvisaRequestForm() {
                   }}
                   className="text-xs text-blue-700 hover:bg-blue-100 h-7 px-2.5 rounded-lg border border-blue-200 font-semibold"
                 >
-                  📂 Reprendre mon brouillon
+                  Reprendre mon brouillon
                 </Button>
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">Estimé : {ACCOMPANIMENT_FEE.toLocaleString()} {CURRENCY}</span>
               </div>
@@ -513,11 +513,11 @@ export default function EvisaRequestForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-blue-900 pt-1 border-t border-blue-200/40">
               <div>
-                <p className="font-semibold text-blue-950">⏱️ Délai estimé :</p>
+                <p className="font-semibold text-blue-950">Délai estimé :</p>
                 <p className="text-slate-700">{evisaDetails?.data?.processingTime || '48h - 72h ouvrées'}</p>
               </div>
               <div>
-                <p className="font-semibold text-blue-950">📋 Pièces obligatoires :</p>
+                <p className="font-semibold text-blue-950">Pièces obligatoires :</p>
                 <p className="text-slate-700">{evisaDetails?.data?.docs || "Passeport valide, Photo d'identité, Justificatif de domicile"}</p>
               </div>
             </div>
@@ -536,13 +536,12 @@ export default function EvisaRequestForm() {
         )}
 
         {/* Contenu selon l'étape */}
-        <Card className="p-8">
+        <Card className="p-5 sm:p-8">
           {currentStep === 'upload' && (
             <div className="space-y-6">
               <PassportAssistanceWidget />
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-blue-600" />
                   Téléchargement du passeport
                 </h3>
                 <p className="text-sm text-gray-600 mb-4">

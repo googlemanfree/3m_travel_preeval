@@ -203,8 +203,8 @@ export default function AdminAgencyDossiers() {
   const filtered = dossiers.filter((d) => {
     const normalizedSearch = normalizeSearch(search);
     const activationDate = new Date(d.createdAt);
+    // `createdAt` arrive en objet Date (superjson) : le passer tel quel à normalizeSearch faisait planter toute la page.
     const activationDateValues = [
-      d.createdAt,
       activationDate.toISOString().slice(0, 10),
       activationDate.toLocaleDateString("fr-FR"),
       activationDate.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }),
@@ -461,7 +461,7 @@ export default function AdminAgencyDossiers() {
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="bg-[#0a2b5c] text-white shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col gap-4 md:flex-row md:justify-between md:items-center">
           <div className="flex items-center gap-4">
             <Button
               variant="ghost"
@@ -481,7 +481,7 @@ export default function AdminAgencyDossiers() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               onClick={() => refetch()}
@@ -609,7 +609,7 @@ export default function AdminAgencyDossiers() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="admin-card-table">
                   <TableHeader>
                     <TableRow className="border-slate-700 hover:bg-transparent">
                       <TableHead className="text-slate-400">Candidat</TableHead>
@@ -685,7 +685,7 @@ export default function AdminAgencyDossiers() {
                                 )}
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Contact">
                               <div className="space-y-0.5">
                                 <p className="text-slate-300 text-sm flex items-center gap-1">
                                   <Mail className="w-3 h-3 text-slate-500" />
@@ -697,13 +697,13 @@ export default function AdminAgencyDossiers() {
                                 </p>
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Destination">
                               <span className="text-slate-200">{d.destination}</span>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Visa">
                               <span className="text-slate-300 text-sm">{d.visaType}</span>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Statut">
                               <Badge
                                 className={`${cfg.color} border text-xs flex items-center gap-1 w-fit`}
                               >
@@ -711,13 +711,13 @@ export default function AdminAgencyDossiers() {
                                 {cfg.label}
                               </Badge>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Date">
                               <span className="text-slate-400 text-sm">
                                 {formatDate(d.createdAt)}
                               </span>
                             </TableCell>
                             <TableCell onClick={(event) => event.stopPropagation()}>
-                              <div className="flex items-center justify-end gap-1">
+                              <div className="flex items-center gap-1 md:justify-end">
                                 <Button
                                   size="icon"
                                   variant="ghost"
@@ -788,7 +788,7 @@ export default function AdminAgencyDossiers() {
           MODAL — Ajouter un Dossier
       ═══════════════════════════════════════════════════════════════════════ */}
       <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-        <DialogContent className="bg-slate-800 border-slate-700 text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-slate-800 border-slate-700 text-white grid-cols-[minmax(0,1fr)] max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
               <DialogTitle className="text-xl flex items-center gap-2">
                 <Plus className="w-5 h-5 text-blue-400" />
@@ -1016,7 +1016,7 @@ export default function AdminAgencyDossiers() {
           MODAL — Détail du dossier
       ═══════════════════════════════════════════════════════════════════════ */}
       <Dialog open={showDetailModal} onOpenChange={setShowDetailModal}>
-        <DialogContent className="bg-slate-800 border-slate-700 text-white max-w-xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-slate-800 border-slate-700 text-white grid-cols-[minmax(0,1fr)] max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-xl flex items-center gap-2">
               <Eye className="w-5 h-5 text-blue-400" />
@@ -1294,8 +1294,8 @@ export default function AdminAgencyDossiers() {
               <p className="text-red-400 text-sm bg-red-400/10 border border-red-400/30 rounded-lg p-3">
                 Cette action est irréversible. Le dossier sera définitivement supprimé.
               </p>
-              <div className="space-y-2"><Label htmlFor="delete-reason">Motif de suppression</Label><Textarea id="delete-reason" value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="Ex. doublon créé par erreur" maxLength={500} className="border-slate-600 bg-slate-900 text-white" /></div>
-              <div className="space-y-2"><Label htmlFor="delete-confirmation">Tapez SUPPRIMER pour confirmer</Label><Input id="delete-confirmation" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value.toUpperCase())} maxLength={9} className="border-slate-600 bg-slate-900 text-white" /></div>
+              <div className="space-y-2"><Label htmlFor="delete-reason" className="text-slate-300">Motif de suppression</Label><Textarea id="delete-reason" value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="Ex. doublon créé par erreur" maxLength={500} className="border-slate-600 bg-slate-900 text-white" /></div>
+              <div className="space-y-2"><Label htmlFor="delete-confirmation" className="text-slate-300">Tapez SUPPRIMER pour confirmer</Label><Input id="delete-confirmation" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value.toUpperCase())} maxLength={9} className="border-slate-600 bg-slate-900 text-white" /></div>
             </div>
           )}
           <DialogFooter className="gap-2 mt-4">
@@ -1341,8 +1341,8 @@ function InfoRow({
   return (
     <div className="flex items-start gap-2">
       <span className="text-slate-500 mt-0.5 shrink-0">{icon}</span>
-      <span className="text-slate-400 text-sm w-32 shrink-0">{label}</span>
-      <span className="text-white text-sm">{value}</span>
+      <span className="text-slate-400 text-sm w-28 shrink-0 sm:w-32">{label}</span>
+      <span className="min-w-0 text-white text-sm [overflow-wrap:anywhere]">{value}</span>
     </div>
   );
 }

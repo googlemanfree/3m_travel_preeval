@@ -97,12 +97,12 @@ describe("page de paiement en ligne des vols : intégration site", () => {
 
   it("le paiement n'est confirmé côté client qu'après la revérification serveur, jamais sur le seul retour de CinetPay", () => {
     const page = read("client/src/pages/CinetPayFlightPayment.tsx");
-    const waitResponseIndex = page.indexOf("CinetPay.waitResponse");
-    const verifyCallIndex = page.indexOf("verifyQuery.refetch()");
-    const setSuccessIndex = page.indexOf('setStatus("success")');
-    expect(waitResponseIndex).toBeGreaterThan(-1);
-    expect(verifyCallIndex).toBeGreaterThan(waitResponseIndex);
-    expect(setSuccessIndex).toBeGreaterThan(verifyCallIndex);
+    // Le retour « ACCEPTED » ne fait que lancer la revérification ; l'état « success » dépend uniquement de la réponse du serveur.
+    const callback = page.slice(page.indexOf("CinetPay.waitResponse"), page.indexOf("CinetPay.getCheckout"));
+    expect(callback).toContain("void verifyPayment();");
+    expect(callback).not.toContain("success");
+    expect(page).toMatch(/const result = await verifyQuery\.refetch\(\)[^;]*;\s*setStatus\(result\?\.data\?\.success && result\.data\.status === "SUCCESS" \? "success" : "unconfirmed"\);/);
+    expect(page).not.toContain('setStatus("success")');
   });
 
   it("le repli (virement, dépôt, agence) reste disponible sur la page en ligne", () => {

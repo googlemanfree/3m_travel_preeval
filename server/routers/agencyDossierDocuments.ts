@@ -5,7 +5,8 @@ import { agencyDossierDocuments, agencyDossierDocumentAnnotations, agencyDossier
 import { getDb } from "../db";
 import { publishAgencyDocumentsToCase } from "../services/publishAgencyDocumentsToCase";
 import { storageGetSignedUrl } from "../storage";
-import { protectedProcedure, router } from "../_core/trpc";
+import { router } from "../_core/trpc";
+import { teamAdminProcedure } from "./teamAdminProcedure";
 
 const adminOnly = (role: string | null | undefined): void => {
   if (role !== "admin") {
@@ -14,7 +15,7 @@ const adminOnly = (role: string | null | undefined): void => {
 };
 
 export const agencyDossierDocumentsRouter = router({
-  listForAdmin: protectedProcedure
+  listForAdmin: teamAdminProcedure
     .input(z.object({
       dossierId: z.number().int().positive(),
       verificationStatus: z.enum(["pending", "verified", "rejected"]).optional(),
@@ -39,7 +40,7 @@ export const agencyDossierDocumentsRouter = router({
       return { documents: documentsWithPrivateUrls };
     }),
 
-  updateVerificationStatus: protectedProcedure
+  updateVerificationStatus: teamAdminProcedure
     .input(z.object({
       documentId: z.number().int().positive(),
       verificationStatus: z.enum(["pending", "verified", "rejected"]),
@@ -99,7 +100,7 @@ export const agencyDossierDocumentsRouter = router({
       return { success: true, coffreSync };
     }),
 
-  listAnnotationsForAdmin: protectedProcedure
+  listAnnotationsForAdmin: teamAdminProcedure
     .input(z.object({ documentId: z.number().int().positive() }))
     .query(async ({ input, ctx }) => {
       adminOnly(ctx.user?.role);
@@ -111,7 +112,7 @@ export const agencyDossierDocumentsRouter = router({
         .limit(200);
     }),
 
-  addCorrectionAnnotation: protectedProcedure
+  addCorrectionAnnotation: teamAdminProcedure
     .input(z.object({
       documentId: z.number().int().positive(),
       message: z.string().trim().min(3).max(2000),
@@ -152,7 +153,7 @@ export const agencyDossierDocumentsRouter = router({
       return { success: true, annotationId: annotation?.id };
     }),
 
-  resolveCorrectionAnnotation: protectedProcedure
+  resolveCorrectionAnnotation: teamAdminProcedure
     .input(z.object({ annotationId: z.number().int().positive() }))
     .mutation(async ({ input, ctx }) => {
       adminOnly(ctx.user?.role);

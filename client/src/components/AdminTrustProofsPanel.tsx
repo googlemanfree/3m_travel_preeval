@@ -114,7 +114,7 @@ export default function AdminTrustProofsPanel({ sessionToken }: { sessionToken: 
           </p>
         </div>
         {!form && (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <Button size="sm" onClick={() => setForm({ ...EMPTY })} data-testid="trust-add-result">Ajouter un résultat</Button>
             <Button size="sm" variant="outline" onClick={() => setForm({ ...EMPTY, kind: "partner", category: "employer" })} data-testid="trust-add-partner">Ajouter un partenaire</Button>
           </div>
