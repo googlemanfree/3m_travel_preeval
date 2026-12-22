@@ -7,6 +7,7 @@ import { notifyNavigationStart } from "./NavigationProgress";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocation } from "wouter";
 import { COMPANY_PROFILE } from "@/lib/companyContacts";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 import {
   BookOpen,
   Building2,
@@ -420,8 +421,11 @@ export default function Navbar() {
               <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a5a12]">
                 Agency
               </span>
+              <span className="mt-0.5 text-[9px] font-semibold tracking-[0.04em] text-[#0a2b5c]/75" data-testid="navbar-brand-ownership">
+                3M GROUP SARL
+              </span>
             </span>
-            <span className="sr-only">3M TRAVEL AGENCY</span>
+            <span className="sr-only">{language === "en" ? BRAND_OWNERSHIP_EN : BRAND_OWNERSHIP_FR}</span>
           </a>
 
           <form

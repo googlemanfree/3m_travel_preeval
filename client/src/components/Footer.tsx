@@ -8,7 +8,7 @@ import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AppDownloadBlock from "@/components/AppDownloadBlock";
 import { trpc } from "@/lib/trpc";
-import { LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR, LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
 import { usePageReviewDate } from "@/hooks/usePageReview";
 
 type Language = "fr" | "en";
@@ -236,6 +236,9 @@ export default function Footer() {
             <img src="/logo-3m.webp" alt="Logo 3M TRAVEL AGENCY" className="h-12 w-12 shrink-0 rounded-full bg-white object-contain" />
             <div className="min-w-0">
               <p className="carnet-title text-xl text-white sm:text-2xl">{COMPANY_PROFILE.publicName}</p>
+              <p className="mt-1 text-sm font-semibold tracking-[0.04em] text-amber-100" data-testid="footer-ownership">
+                {language === "fr" ? BRAND_OWNERSHIP_FR : BRAND_OWNERSHIP_EN}
+              </p>
               <p className="mt-1 max-w-xl text-base leading-relaxed text-slate-200">{copy(footerCopy.agencySummary)}</p>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">{copy(footerCopy.aboutText)}</p>
             </div>

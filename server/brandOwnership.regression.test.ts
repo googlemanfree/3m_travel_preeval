@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR } from "../shared/legalIdentity";
+
+const root = resolve(import.meta.dirname, "..");
+const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+
+describe("3M TRAVEL AGENCY appartient à 3M GROUP SARL", () => {
+  it("fixe la phrase d'appartenance dans la source légale", () => {
+    expect(BRAND_OWNERSHIP_FR).toBe("3M TRAVEL AGENCY appartient à 3M GROUP SARL.");
+    expect(BRAND_OWNERSHIP_EN).toBe("3M TRAVEL AGENCY belongs to 3M GROUP SARL.");
+  });
+
+  it("l'affiche sur l'accueil, le bandeau, le pied de page et la page anglaise", () => {
+    expect(read("client/src/pages/Home.tsx")).toContain("BRAND_OWNERSHIP_FR");
+    expect(read("client/src/components/HeroSectionVIP.tsx")).toContain('data-testid="hero-ownership"');
+    expect(read("client/src/components/Navbar.tsx")).toContain('data-testid="navbar-brand-ownership"');
+    expect(read("client/src/components/Footer.tsx")).toContain('data-testid="footer-ownership"');
+    expect(read("client/src/pages/EnHome.tsx")).toContain("BRAND_OWNERSHIP_EN");
+    expect(read("server/publicPrerender.ts")).toContain("BRAND_OWNERSHIP_FR");
+  });
+});
+
+describe("carnet de voyage : cartes papier et filet de titre", () => {
+  const css = read("client/src/index.css");
+
+  it("habille les cartes d'accueil et pose un filet doré sous les titres de section", () => {
+    expect(read("client/src/pages/Home.tsx")).toContain("paper-card");
+    expect(css).toContain(".paper-card");
+    expect(css).toContain("@keyframes paper-settle");
+    expect(css).toContain("@keyframes home-rule-draw");
+    expect(css).toContain(".premium-page-shell :is(h1, h2):not(.keep-sans)");
+    expect(css).toContain("html.motion-disabled .paper-card");
+    expect(css).not.toMatch(/paper-settle[^;]*infinite/);
+    expect(css).not.toMatch(/home-rule-draw[^;]*infinite/);
+  });
+
+  it("oriente Destinations vers /destinations et Contact vers l'agence", () => {
+    const home = read("client/src/pages/Home.tsx");
+    expect(home).toContain('href="/destinations"');
+    expect(home).toContain("Contacter l’agence");
+    expect(home).not.toContain("Services et accompagnement");
+  });
+});

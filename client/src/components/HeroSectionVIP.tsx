@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 interface HeroSectionVIPProps {
   onEvalClick?: () => void;
@@ -137,6 +138,17 @@ export default function HeroSectionVIP({
           initial="hidden"
           animate="visible"
           variants={fadeIn}
+          custom={0.7}
+          className="hero-ownership mt-3 max-w-xl text-sm font-medium text-amber-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-base"
+          data-testid="hero-ownership"
+        >
+          {t(BRAND_OWNERSHIP_FR, BRAND_OWNERSHIP_EN)}
+        </motion.p>
+
+        <motion.p
+          initial="hidden"
+          animate="visible"
+          variants={fadeIn}
           custom={1}
           className="hero-tagline mt-3 font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 drop-shadow-[0_3px_12px_rgba(0,0,0,0.5)] sm:text-4xl md:text-5xl"
           data-testid="hero-tagline"
@@ -215,7 +227,7 @@ export default function HeroSectionVIP({
         >
           <a
             href={CORRIDOR_ROUTES.partnersHub}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-200/70 bg-[#071b3d]/55 px-4 py-2 text-xs font-bold text-amber-100 backdrop-blur-sm transition-colors hover:bg-[#071b3d]/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:text-sm"
+            className="inline-flex min-h-11 max-w-[20.5rem] items-center justify-center gap-2 rounded-full border border-amber-200/70 bg-[#071b3d]/55 px-4 py-2 text-center text-xs font-bold leading-5 text-amber-100 backdrop-blur-sm transition-colors hover:bg-[#071b3d]/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:max-w-none sm:text-sm"
           >
             {t("Employeur ou agence de placement ? Devenir partenaire", "Employer or placement agency? Become a partner")}
             <span aria-hidden="true">→</span>
