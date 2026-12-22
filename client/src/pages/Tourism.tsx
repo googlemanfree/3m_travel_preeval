@@ -1,3 +1,5 @@
+import "@/styles/carnetSerie27.css";
+import "@/styles/carnetSerie36.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { FaqSection, StepsSection } from "@/components/PageEnrichment";
 import { TOURISM_FAQ, TOURISM_STEPS } from "@/data/pageEnrichment";
@@ -12,14 +14,14 @@ import {
   Loader2,
   MapPin,
   Plane,
-  Sparkles,
+  Search,
   Users,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { initialTourismServices } from "@/lib/tourismService";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";
-import { getServiceVisual } from "@/data/premiumVisuals";
+import { getDestinationVisual, getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
 
 type Service = "hotel" | "vehicle" | "pack";
@@ -31,6 +33,7 @@ const PACKS = [
     text: "Hébergement et repères de destination.",
     services: ["hotel"] as Service[],
     icon: Compass,
+    photo: "maroc",
   },
   {
     id: "explorer",
@@ -38,6 +41,7 @@ const PACKS = [
     text: "Hôtel, véhicule et suggestions locales.",
     services: ["hotel", "vehicle"] as Service[],
     icon: MapPin,
+    photo: "emirats",
   },
   {
     id: "business",
@@ -45,6 +49,7 @@ const PACKS = [
     text: "Coordination professionnelle sur mesure.",
     services: ["hotel", "vehicle"] as Service[],
     icon: Plane,
+    photo: "royaume-uni",
   },
 ];
 
@@ -147,7 +152,7 @@ export default function Tourism() {
   }, [heroVisual.desktop, heroVisual.alt]);
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-16">
+    <main className="carnet-rubrics min-h-screen pb-16">
       <section className="relative overflow-hidden">
         <PremiumCoverImage
           visual={heroVisual}
@@ -157,13 +162,11 @@ export default function Tourism() {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#071a36]/92 via-[#071a36]/78 to-[#071a36]/50" />
         <div className="relative z-10 mx-auto max-w-6xl px-5 py-16">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-blue-100">
-            <Sparkles className="h-4 w-4" /> Tourisme sur mesure 3M
-          </p>
+          <p className="section-kicker on-dark">Tourisme sur mesure 3M</p>
           <h1 className="mt-4 max-w-3xl text-4xl font-black text-white sm:text-5xl">
             Hôtels, véhicules et packs professionnels pour votre voyage.
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-blue-100">
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-white/85">
             Préparez votre séjour avec des repères de destination sélectionnés. L’agence
             confirme toujours les disponibilités et le devis.
           </p>
@@ -177,19 +180,18 @@ export default function Tourism() {
             {PACKS.map(item => {
               const Icon = item.icon;
               const active = pack === item.id && services.includes("pack");
-              const packVisual = getServiceVisual(item.services.includes("vehicle") && item.id === "business" ? "vehicules" : item.services.includes("hotel") ? "hotels" : "travel");
+              const packVisual = getDestinationVisual(item.photo) ?? getServiceVisual("hotels");
               return (
                 <button
                   type="button"
                   key={item.id}
                   onClick={() => selectPack(item.id, item.services)}
-                  className={`overflow-hidden rounded-2xl border text-left ${
-                    active ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white"
-                  }`}
+                  aria-pressed={active}
+                  className="desk-choice group flex flex-col overflow-hidden"
                 >
-                  <PremiumCoverImage visual={packVisual} className="aspect-[16/10]" imgClassName="h-full w-full object-cover" />
-                  <span className="block p-5">
-                    <Icon className="h-6 w-6 text-blue-700" />
+                  <PremiumCoverImage visual={packVisual} className="aspect-[16/10] w-full" imgClassName="photo-develop h-full w-full object-cover" />
+                  <span className="block p-4">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                     <h3 className="mt-3 font-bold">{item.title}</h3>
                     <p className="mt-2 text-sm text-slate-600">{item.text}</p>
                     <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-blue-700">
@@ -202,7 +204,7 @@ export default function Tourism() {
             })}
           </div>
 
-          <div className="mt-7 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mt-7 pay-sheet p-6">
             <h2 className="text-xl font-bold">Services à inclure</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(
@@ -218,11 +220,10 @@ export default function Tourism() {
                     type="button"
                     onClick={() => toggle(item.id)}
                     key={item.id}
-                    className={`flex items-center gap-3 rounded-xl border p-4 text-left ${
-                      active ? "border-blue-600 bg-blue-50" : "border-slate-200"
-                    }`}
+                    aria-pressed={active}
+                    className="desk-choice flex items-center gap-3 p-4"
                   >
-                    <Icon className="h-6 w-6 text-blue-700" />
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>
                       <strong className="block">{item.label}</strong>
                       <small className="text-slate-500">{item.text}</small>
@@ -235,8 +236,8 @@ export default function Tourism() {
           </div>
 
           {enrichment && (
-            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <p className="font-semibold text-amber-900">Aperçu de destination</p>
+            <div className="mt-6 field-note p-5">
+              <p className="font-semibold text-slate-950">Aperçu de destination</p>
               <p className="mt-2 text-sm text-slate-700">{enrichment.briefing}</p>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {enrichment.places.map(place => (
@@ -254,7 +255,7 @@ export default function Tourism() {
           )}
         </section>
 
-        <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <form onSubmit={submit} className="pay-sheet self-start p-5 sm:p-6">
           <div className="flex items-center gap-3">
             <BedDouble className="h-6 w-6 text-blue-700" />
             <div>
@@ -286,7 +287,7 @@ export default function Tourism() {
               }
               className="inline-flex w-fit items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-700"
             >
-              {discover.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {discover.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" aria-hidden="true" />}
               Rechercher les repères
             </button>
 
@@ -347,7 +348,7 @@ export default function Tourism() {
               <textarea value={form.notes} onChange={event => change("notes", event.target.value)} maxLength={1500} className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" />
             </label>
 
-            {notice && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{notice}</p>}
+            {notice && <p role="status" className="field-note p-3 text-sm text-slate-800">{notice}</p>}
             <button disabled={create.isPending} className="rounded-xl bg-blue-700 px-4 py-3 font-bold text-white disabled:opacity-60">
               {create.isPending ? "Envoi…" : "Demander un devis personnalisé"}
             </button>

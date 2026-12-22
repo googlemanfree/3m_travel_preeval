@@ -48,8 +48,10 @@ describe("premium /flights Afrique — logos, hero, mobilité", () => {
 
   it("anime les cartes résultats avec stagger et reduced-motion", () => {
     expect(flights).toContain("staggerIndex");
-    expect(flights).toContain("Math.min(staggerIndex, 10) * 0.045");
-    expect(flights).toContain("premium-card-enter");
+    expect(flights).toContain("Math.min(staggerIndex, 4) * 0.05");
+    // Une seule animation d'entrée (motionTokens) ; le mouvement réduit est appliqué par MotionPreferenceBridge.
+    expect(flights).toContain("duration: MOTION_DURATION.enter, delay: Math.min(staggerIndex");
+    expect(flights).not.toContain("premium-card-enter");
   });
 
   it("affiche la preuve sociale approuvée immédiatement sous le hero", () => {

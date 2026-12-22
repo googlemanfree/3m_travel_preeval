@@ -1,10 +1,14 @@
+import "@/styles/carnetSerie36.css";
 import ConsultationSlotPicker from "@/components/ConsultationSlotPicker";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChecklistSection, FaqSection, StepsSection } from "@/components/PageEnrichment";
 import { CONSULTATION_FAQ, CONSULTATION_PREPARE, CONSULTATION_STEPS } from "@/data/pageEnrichment";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader, Plane, Globe, Briefcase, GraduationCap, Users, MapPin } from "lucide-react";
+import { StepEscales } from "@/components/StepEscales";
+import { scrollBehavior } from "@/lib/motion";
+import { EASE_OUT, MOTION_DURATION, stepSlide } from "@/lib/motionTokens";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader, Plane, Globe, Briefcase, GraduationCap, Users, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,25 +39,28 @@ interface FormData {
 
 const empty: FormData = { service: "", targetCountry: "", fullName: "", email: "", phone: "", message: "" };
 
-function StepIndicator({ step, total }: { step: number; total: number }) {
-  return (
-    <div className="flex items-center justify-center gap-2 mb-8" role="progressbar" aria-label={`Étape ${step} sur ${total}`} aria-valuemin={1} aria-valuemax={total} aria-valuenow={step}>
-      {Array.from({ length: total }, (_, i) => (
-        <div key={i} className={`h-2 rounded-full transition-all duration-300 ${i + 1 === step ? "w-8 bg-blue-600" : i + 1 < step ? "w-4 bg-blue-300" : "w-4 bg-slate-200"}`} />
-      ))}
-    </div>
-  );
-}
+const BOOKING_STEPS = ["Votre projet", "Pays cible", "Coordonnées"] as const;
 
 export default function ConsultationBooking() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormData>(empty);
   const [error, setError] = useState("");
   const [slot, setSlot] = useState("");
+  const [direction, setDirection] = useState(1);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const submitMutation = trpc.consultationRequest.submit.useMutation();
 
   const update = (key: keyof FormData, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  // Sur téléphone, le bouton « Suivant » est en bas d'une longue liste : l'étape suivante s'ouvre sur son titre, pas au milieu de la page.
+  const changeStep = (next: number) => {
+    setError("");
+    setDirection(next > step ? 1 : -1);
+    setStep(next);
+    const card = cardRef.current;
+    if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  };
 
   const goNext = () => {
     setError("");
@@ -75,19 +82,17 @@ export default function ConsultationBooking() {
       });
       return;
     }
-    setStep((s) => s + 1);
+    changeStep(step + 1);
   };
 
   const selectedService = SERVICE_OPTIONS.find((s) => s.id === form.service);
 
   if (submitMutation.data) {
     return (
-      <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white flex items-center justify-center px-4 py-16">
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md" role="status" aria-live="polite">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
-            <CheckCircle2 className="h-10 w-10 text-emerald-600" />
-          </div>
-          <h1 className="text-3xl font-black text-slate-950">Demande envoyée !</h1>
+      <main className="min-h-screen flex items-center justify-center px-4 py-16">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }} className="text-center max-w-md" role="status" aria-live="polite">
+          <span className="access-stamp mb-6" aria-hidden="true"><Check className="h-6 w-6" /></span>
+          <h1 className="text-3xl font-black text-slate-950">Demande envoyée</h1>
           <p className="mt-4 text-slate-600">{slot ? "Votre rendez-vous est réservé. Une confirmation avec un fichier pour votre agenda vient de vous être envoyée à " : "Votre demande de consultation a été reçue. Un conseiller 3M TRAVEL AGENCY vous contactera à "}<strong>{form.email}</strong>{slot ? "." : " dès que possible (objectif : 24 à 48 h ouvrées, sans engagement ferme)."}</p>
           <a href="/" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800">
             Retour à l'accueil
@@ -98,20 +103,21 @@ export default function ConsultationBooking() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white py-12 px-4">
+    <main className="carnet-rubrics min-h-screen py-12 px-4">
       <div className="mx-auto max-w-xl">
-        <div className="text-center mb-6">
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">Prise de rendez-vous gratuite</span>
-          <h1 className="mt-3 text-3xl font-black text-slate-950">Consultation personnalisée</h1>
-          <p className="mt-2 text-slate-500">Un conseiller 3M TRAVEL AGENCY analysera votre projet et vous guidera vers les meilleures options.</p>
+        <div className="mb-7">
+          <p className="section-kicker">Prise de rendez-vous gratuite</p>
+          <h1 className="mt-3 text-3xl font-black text-slate-950 sm:text-4xl">Consultation personnalisée</h1>
+          <p className="mt-2 text-slate-600">Un conseiller 3M TRAVEL AGENCY analysera votre projet et vous guidera vers les meilleures options.</p>
         </div>
 
-        <StepIndicator step={step} total={3} />
+        <StepEscales steps={BOOKING_STEPS} current={step} label={`Étape ${step} sur ${BOOKING_STEPS.length}`} className="mb-7" testId="consultation-escales" />
 
-        <Card className="p-6 md:p-8">
-          <AnimatePresence mode="wait">
+        <div ref={cardRef} className="scroll-mt-28">
+        <Card className="p-5 md:p-8">
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
             {step === 1 && (
-              <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+              <motion.div key="step1" custom={direction} variants={stepSlide} initial="enter" animate="center" exit="exit">
                 <h2 className="mb-1 text-xl font-black text-slate-950">Type de consultation</h2>
                 <p className="mb-5 text-sm text-slate-500">Quel est l'objet principal de votre projet ?</p>
                 <div className="grid gap-3">
@@ -120,13 +126,15 @@ export default function ConsultationBooking() {
                       key={id}
                       type="button"
                       onClick={() => update("service", id)}
-                      className={`flex items-start gap-4 rounded-xl border-2 p-4 text-left transition ${form.service === id ? "border-blue-600 bg-blue-50" : "border-slate-200 hover:border-blue-300 hover:bg-slate-50"}`}
+                      aria-pressed={form.service === id}
+                      className="desk-choice flex items-start gap-4 p-4"
                     >
-                      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${form.service === id ? "text-blue-600" : "text-slate-400"}`} />
-                      <div>
-                        <p className={`font-bold ${form.service === id ? "text-blue-900" : "text-slate-800"}`}>{label}</p>
-                        <p className="text-xs text-slate-500">{desc}</p>
-                      </div>
+                      <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold">{label}</span>
+                        <span className="mt-0.5 block text-xs leading-5 text-slate-600">{desc}</span>
+                      </span>
+                      {form.service === id && <Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />}
                     </button>
                   ))}
                 </div>
@@ -134,7 +142,7 @@ export default function ConsultationBooking() {
             )}
 
             {step === 2 && (
-              <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+              <motion.div key="step2" custom={direction} variants={stepSlide} initial="enter" animate="center" exit="exit">
                 <h2 className="mb-1 text-xl font-black text-slate-950">Pays cible</h2>
                 <p className="mb-5 text-sm text-slate-500">
                   {selectedService ? `${selectedService.label} — quel pays vous intéresse ?` : "Dans quel pays se déroule votre projet ?"}
@@ -145,7 +153,8 @@ export default function ConsultationBooking() {
                       key={country}
                       type="button"
                       onClick={() => update("targetCountry", country)}
-                      className={`rounded-xl border-2 py-3 px-2 text-sm font-semibold transition ${form.targetCountry === country ? "border-blue-600 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-slate-50"}`}
+                      aria-pressed={form.targetCountry === country}
+                      className="desk-choice min-h-12 px-4 py-3 text-sm font-semibold"
                     >
                       {country}
                     </button>
@@ -168,7 +177,7 @@ export default function ConsultationBooking() {
             )}
 
             {step === 3 && (
-              <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+              <motion.div key="step3" custom={direction} variants={stepSlide} initial="enter" animate="center" exit="exit">
                 <h2 className="mb-1 text-xl font-black text-slate-950">Vos informations</h2>
                 <p className="mb-5 text-sm text-slate-500">Pour vous recontacter et personnaliser votre accompagnement.</p>
                 <div className="space-y-4">
@@ -191,7 +200,7 @@ export default function ConsultationBooking() {
                     <Textarea id="cb-message" value={form.message} onChange={(e) => update("message", e.target.value)} placeholder="Décrivez brièvement votre situation ou vos questions…" rows={3} className="mt-1" maxLength={1800} />
                   </div>
                   <ConsultationSlotPicker value={slot} onChange={setSlot} />
-                  <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
+                  <div className="field-note p-4 text-sm text-slate-800">
                     <p className="font-bold">Récapitulatif</p>
                     <p className="mt-1">{selectedService?.label} → {form.targetCountry}</p>
                   </div>
@@ -208,7 +217,7 @@ export default function ConsultationBooking() {
 
           <div className={`mt-6 flex ${step > 1 ? "justify-between" : "justify-end"}`}>
             {step > 1 && (
-              <Button type="button" variant="outline" onClick={() => { setError(""); setStep((s) => s - 1); }} className="gap-1.5">
+              <Button type="button" variant="outline" onClick={() => changeStep(step - 1)} className="gap-1.5">
                 <ArrowLeft className="h-4 w-4" /> Retour
               </Button>
             )}
@@ -223,6 +232,7 @@ export default function ConsultationBooking() {
             </Button>
           </div>
         </Card>
+        </div>
 
         <p className="mt-6 text-center text-xs text-slate-500">
           Service gratuit · Aucun engagement · Réponse dès que possible (objectif : 24 à 48 h ouvrées)

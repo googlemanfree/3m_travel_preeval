@@ -45,7 +45,7 @@ describe("wizard de prise de rendez-vous", () => {
   it("réutilise la mutation serveur existante et valide chaque étape avant de continuer", () => {
     const page = source("client/src/pages/ConsultationBooking.tsx");
     expect(page).toContain("trpc.consultationRequest.submit.useMutation");
-    expect(page).toContain('<StepIndicator step={step} total={3} />');
+    expect(page).toContain('<StepEscales steps={BOOKING_STEPS} current={step}');
     expect(page).toContain("Merci de choisir le type de consultation.");
     expect(page).toContain("Merci d'indiquer votre pays cible.");
     expect(page).toContain("Adresse email invalide.");
@@ -71,8 +71,8 @@ describe("wizard de prise de rendez-vous", () => {
   it("annonce les erreurs et l'étape courante aux technologies d'assistance", () => {
     const page = source("client/src/pages/ConsultationBooking.tsx");
     expect(page.match(/role="alert"/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(page).toContain('role="progressbar"');
-    expect(page).toContain("aria-valuenow={step}");
+    expect(page).toContain("label={`Étape ${step} sur ${BOOKING_STEPS.length}`}");
+    expect(source("client/src/components/StepEscales.tsx")).toContain('aria-current={state === "current" ? "step" : undefined}');
   });
 
   it("s'appuie sur une mutation publique qui notifie l'équipe et confirme au client", () => {

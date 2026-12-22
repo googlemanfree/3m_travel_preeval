@@ -1,6 +1,8 @@
+import "@/styles/carnetSerie36.css";
 import { scrollBehavior } from "@/lib/motion";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { EASE_OUT, MOTION_DURATION } from "@/lib/motionTokens";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,10 +11,10 @@ import {
   Plane, ArrowLeftRight, Calendar, Users, ChevronDown, Search,
   Filter, X, ArrowRight, Clock, MapPin, Star, MessageCircle,
   Briefcase, Baby, ChevronLeft, ChevronRight, AlertCircle, Wifi,
-  Luggage, RefreshCw, SlidersHorizontal, Sparkles, ShoppingBag, BedDouble, History, Trash2, Share2,
+  Luggage, RefreshCw, SlidersHorizontal, ShoppingBag, BedDouble, History, Trash2, Share2,
 } from "lucide-react";
 import { Link } from "wouter";
-import { Mail, Check, Heart } from "lucide-react";
+import { Mail, Check, Compass, Heart } from "lucide-react";
 import { arrivalDayLabel, formatFlightDateFr } from "@shared/flightLegDisplay";
 import { useToast } from "@/components/ui/use-toast";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
@@ -87,14 +89,14 @@ function EmailSummaryButton({ flight, compact = false }: { flight: Flight; compa
         onClick={() => setOpen(true)}
         aria-label="Recevoir par e-mail"
         title="Recevoir par e-mail"
-        className={`ease-pill border-blue-200 text-[#1E3A8A] hover:bg-blue-50 dark:text-blue-200 dark:hover:bg-blue-400/15 font-semibold text-xs rounded-xl w-full ${compact ? "px-2 py-1.5" : "px-4 py-1.5"}`}
+        className={`ease-pill border-blue-200 text-[#0a2b5c] hover:bg-blue-50 dark:text-blue-200 dark:hover:bg-blue-400/15 font-semibold text-xs rounded-xl w-full ${compact ? "px-2 py-1.5" : "px-4 py-1.5"}`}
       >
         <Mail className={compact ? "w-3.5 h-3.5" : "w-3.5 h-3.5 mr-1"} /> {!compact && "Recevoir par e-mail"}
       </Button>
 
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-slate-950/55 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <motion.div initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.2 }} className="glass-dialog bg-white/85 dark:bg-slate-950/85 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-white/10 backdrop-blur-2xl">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/70 flex items-center justify-center p-4">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION_DURATION.step, ease: EASE_OUT }} className="bg-[#fffdf8] dark:bg-slate-950 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-white/10">
             <h3 className="font-bold text-slate-800 text-base mb-2">Recevoir le récapitulatif par e-mail</h3>
             <p className="text-xs text-slate-500 mb-4">Entrez votre adresse e-mail pour recevoir le récapitulatif de cette sélection (sans engagement).</p>
             
@@ -106,13 +108,13 @@ function EmailSummaryButton({ flight, compact = false }: { flight: Flight; compa
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 maxLength={320}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0a2b5c]/20"
               />
               <div className="flex gap-2 justify-end">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-xl text-xs">
                   Annuler
                 </Button>
-                <Button type="submit" disabled={sendEmailMutation.isPending || sent} className="bg-[#1E3A8A] text-white rounded-xl text-xs font-bold">
+                <Button type="submit" disabled={sendEmailMutation.isPending || sent} className="bg-[#0a2b5c] text-white rounded-xl text-xs font-bold">
                   {sent ? <Check className="w-4 h-4 mr-1 text-emerald-400" /> : null}
                   {sent ? "Envoyé !" : sendEmailMutation.isPending ? "Envoi..." : "Envoyer"}
                 </Button>
@@ -237,9 +239,9 @@ export function AirportInput({
 
   return (
     <div ref={ref} className="relative">
-      <label className="block text-xs font-semibold text-[#1E3A8A] mb-1 uppercase tracking-wide">{label}</label>
+      <label className="block text-xs font-semibold text-[#0a2b5c] mb-1 uppercase tracking-wide">{label}</label>
       <div className="relative">
-        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#2563EB]">{icon}</span>}
+        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0a2b5c]">{icon}</span>}
         <input
           type="text"
           value={query}
@@ -248,7 +250,7 @@ export function AirportInput({
           aria-label={label}
           placeholder={placeholder}
           maxLength={200}
-          className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#2563EB] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors"
+          className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#0a2b5c] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors"
         />
       </div>
       <AnimatePresence>
@@ -270,7 +272,7 @@ export function AirportInput({
                 }}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors"
               >
-                <span className="text-xs font-bold text-[#2563EB] bg-blue-100 px-2 py-0.5 rounded">{airport.iata}</span>
+                <span className="text-xs font-bold text-[#0a2b5c] bg-blue-100 px-2 py-0.5 rounded">{airport.iata}</span>
                 <div>
                   <div className="text-sm font-semibold text-gray-800">{airport.city}</div>
                   <div className="text-xs text-gray-500">{airport.name} · {airport.country}</div>
@@ -315,23 +317,23 @@ export function PassengerSelector({
       </div>
       <div className="flex items-center gap-3">
         <button onClick={onDec} disabled={value <= min}
-          className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#2563EB] hover:text-[#2563EB] disabled:opacity-30 transition-colors font-bold">−</button>
-        <span className="w-6 text-center font-bold text-[#1E3A8A]">{value}</span>
+          className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#0a2b5c] hover:text-[#0a2b5c] disabled:opacity-30 transition-colors font-bold">−</button>
+        <span className="w-6 text-center font-bold text-[#0a2b5c]">{value}</span>
         <button onClick={onInc} disabled={value >= max}
-          className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#2563EB] hover:text-[#2563EB] disabled:opacity-30 transition-colors font-bold">+</button>
+          className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#0a2b5c] hover:text-[#0a2b5c] disabled:opacity-30 transition-colors font-bold">+</button>
       </div>
     </div>
   );
 
   return (
     <div ref={ref} className="relative">
-      <label className="block text-xs font-semibold text-[#1E3A8A] mb-1 uppercase tracking-wide">Passagers & Classe</label>
+      <label className="block text-xs font-semibold text-[#0a2b5c] mb-1 uppercase tracking-wide">Passagers & Classe</label>
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 border-2 border-gray-200 rounded-xl hover:border-[#2563EB] bg-white transition-colors text-sm font-medium"
+        className="w-full flex items-center justify-between px-4 py-3 border-2 border-gray-200 rounded-xl hover:border-[#0a2b5c] bg-white transition-colors text-sm font-medium"
       >
         <span className="flex items-center gap-2 truncate text-xs sm:text-sm">
-          <Users className="w-4 h-4 text-[#2563EB] flex-shrink-0" />
+          <Users className="w-4 h-4 text-[#0a2b5c] flex-shrink-0" />
           <span className="font-semibold text-gray-800">
             {adults} Ad.{children > 0 ? ` · ${children} Enf.` : ""}{infants > 0 ? ` · ${infants} Béb.` : ""}
           </span>
@@ -343,9 +345,9 @@ export function PassengerSelector({
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.97 }}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
             className="absolute z-50 top-full mt-2 w-full bg-white border border-gray-200 rounded-2xl shadow-2xl p-4"
           >
@@ -359,11 +361,11 @@ export function PassengerSelector({
               onInc={() => onChange({ adults, children, infants: infants + 1, cabinClass })}
               onDec={() => onChange({ adults, children, infants: infants - 1, cabinClass })} />
             <div className="mt-3">
-              <div className="text-xs font-semibold text-[#1E3A8A] mb-2 uppercase tracking-wide">Classe de voyage</div>
+              <div className="text-xs font-semibold text-[#0a2b5c] mb-2 uppercase tracking-wide">Classe de voyage</div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(CABIN_LABELS).map(([val, lbl]) => (
                   <button key={val} onClick={() => onChange({ adults, children, infants, cabinClass: val })}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold border-2 transition-colors ${cabinClass === val ? "border-[#2563EB] bg-blue-50 text-[#1E3A8A]" : "border-gray-200 text-gray-600 hover:border-blue-300"}`}>
+                    className={`py-2 px-3 rounded-lg text-xs font-semibold border-2 transition-colors ${cabinClass === val ? "border-[#0a2b5c] bg-blue-50 text-[#0a2b5c]" : "border-gray-200 text-gray-600 hover:border-blue-300"}`}>
                     {lbl}
                   </button>
                 ))}
@@ -440,15 +442,16 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
     return `https://wa.me/237694292843?text=${encodeURIComponent(msg)}`;
   }
 
-  const stopColor = flight.stops === 0 ? "text-green-600 bg-green-50" : flight.stops === 1 ? "text-orange-600 bg-orange-50" : "text-red-600 bg-red-50";
+  // Une escale dessinée par correspondance (quatre au plus, pour garder la ligne lisible).
+  const drawnStops = Math.max(0, Math.min(flight.stops || 0, 4));
 
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(staggerIndex, 10) * 0.045, ease: [0.22, 1, 0.36, 1] }}
-      className="premium-card-enter bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-shadow overflow-hidden relative motion-reduce:animate-none"
+      transition={{ duration: MOTION_DURATION.enter, delay: Math.min(staggerIndex, 4) * 0.05, ease: EASE_OUT }}
+      className="bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-gray-200 hover:border-[#0a2b5c]/40 transition-colors overflow-hidden relative motion-reduce:animate-none"
     >
       {/* Provenance : dans le fil normal de la carte (jamais en survol du tarif, comme quand elles flottaient par-dessus). */}
       {/* Le badge « En direct de Google Flights » n'est plus affiché sur les cartes (la provenance reste indiquée au-dessus de la liste). */}
@@ -476,43 +479,42 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
           {/* Route */}
           <div className="flex-1 flex items-center gap-3">
             <div className="text-center">
-              <div className="text-xl font-black text-[#1E3A8A]">{flight.departureTime}</div>
+              <div className="text-xl font-black text-[#0a2b5c]">{flight.departureTime}</div>
               <div className="text-xs font-bold text-gray-600">{flight.origin}</div>
-              <div className="text-xs text-gray-400">{flight.originCity}</div>
+              <div className="text-xs text-gray-600">{flight.originCity}</div>
             </div>
             <div className="flex-1 flex flex-col items-center gap-1">
-              <div className="text-xs text-gray-400">{flight.duration}</div>
-              <div className="relative w-full flex items-center">
-                <div className="h-px bg-gray-300 flex-1" />
-                <Plane className="w-4 h-4 text-[#2563EB] mx-1" />
-                <div className="h-px bg-gray-300 flex-1" />
+              <div className="text-xs text-gray-600">{flight.duration}</div>
+              <div className="leg-route" aria-hidden="true" data-testid="flight-card-route">
+                {Array.from({ length: drawnStops }, (_, i) => <span key={i} className="leg-route__stop" />)}
               </div>
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${stopColor}`}>
+              <span className="leg-stops" data-direct={flight.stops === 0}>
                 {flight.stops === 0 ? "Direct" : `${flight.stops} escale${flight.stops > 1 ? "s" : ""}`}
+                {flight.stops > 0 && flight.stopDetails?.length > 0 && ` · ${flight.stopDetails.map((stop) => stop.airport).join(", ")}`}
               </span>
             </div>
             <div className="text-center">
-              <div className="text-xl font-black text-[#1E3A8A]">{flight.arrivalTime}{arrivalDayLabel(flight) && <sup className="ml-0.5 text-[10px] font-bold text-orange-700" data-testid="flight-card-arrival-day">{arrivalDayLabel(flight)}</sup>}</div>
+              <div className="text-xl font-black text-[#0a2b5c]">{flight.arrivalTime}{arrivalDayLabel(flight) && <sup className="ml-0.5 text-[10px] font-bold text-orange-700" data-testid="flight-card-arrival-day">{arrivalDayLabel(flight)}</sup>}</div>
               <div className="text-xs font-bold text-gray-600">{flight.destination}</div>
-              <div className="text-xs text-gray-400">{flight.destinationCity}</div>
+              <div className="text-xs text-gray-600">{flight.destinationCity}</div>
             </div>
           </div>
 
           {/* Price & Actions : le tarif d'abord, bien visible et seul sur sa ligne, puis une seule action principale,
               puis les actions secondaires groupées pour ne pas noyer le prix sous une pile de boutons. */}
-          <div className="flex flex-col items-stretch gap-3 md:min-w-[180px] md:items-end">
+          <div className="fare-stub flex flex-col items-stretch gap-3 md:min-w-[200px] md:items-end">
             <div className="text-center md:text-right">
-              <div className="text-3xl font-black leading-none text-[#1E3A8A]" data-testid="flight-card-price">{formatXAF(flight.totalPrice)}</div>
+              <div className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none text-[#0a2b5c]" data-testid="flight-card-price">{formatXAF(flight.totalPrice)}</div>
               <div className="mt-1 text-xs text-gray-500">pour {searchParams.adults + searchParams.children} passager{searchParams.adults + searchParams.children > 1 ? "s" : ""}</div>
             </div>
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
-                <Button type="button" onClick={() => onChooseReturn(flight)} data-testid="choose-return-flight" className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
+                <Button type="button" onClick={() => onChooseReturn(flight)} data-testid="choose-return-flight" className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-sm px-5 py-2 rounded-xl transition-colors active:scale-[0.97] w-full">
                   <Plane className="w-4 h-4 mr-1" /> Réserver
                 </Button>
               ) : (
                 <a href={`/flight-booking/${flight.id}`} onClick={handleOpenCheckout} data-testid="flight-reserve-online">
-                  <Button className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-sm px-5 py-2 rounded-xl shadow-md transition-all active:scale-[0.97] w-full">
+                  <Button className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-sm px-5 py-2 rounded-xl transition-colors active:scale-[0.97] w-full">
                     <Plane className="w-4 h-4 mr-1" /> Réserver en ligne
                   </Button>
                 </a>
@@ -522,7 +524,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
                 Tarif relevé → revalidation agence → paiement en attente → billet
               </p>
               <a href={buildWhatsAppMsg()} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="border-green-500 text-green-700 hover:bg-green-50 font-semibold text-xs px-4 py-1.5 rounded-xl w-full">
+                <Button variant="outline" className="border-emerald-700/50 text-emerald-800 hover:bg-emerald-50 font-semibold text-xs px-4 py-1.5 rounded-xl w-full">
                   <MessageCircle className="w-3.5 h-3.5 mr-1" /> Conseiller
                 </Button>
               </a>
@@ -537,7 +539,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
                   onClick={handleSaveFavorite}
                   disabled={saveFavoriteMutation.isPending}
                   title={saveFavoriteMutation.isPending ? "Enregistrement..." : "Sauvegarder"}
-                  className="border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs px-2 py-1.5 rounded-xl w-full"
+                  className="border-blue-200 text-blue-700 hover:bg-blue-50 font-semibold text-xs px-2 py-1.5 rounded-xl w-full"
                 >
                   <Heart className={`w-3.5 h-3.5 ${saveFavoriteMutation.isPending ? "animate-pulse" : ""}`} />
                 </Button>
@@ -549,7 +551,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
         {/* Details toggle */}
         <button
           onClick={() => setExpanded(!expanded)}
-          className="mt-3 flex items-center gap-1 text-xs text-[#2563EB] font-semibold hover:underline"
+          className="mt-3 flex items-center gap-1 text-xs text-[#0a2b5c] font-semibold hover:underline"
         >
           {expanded ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           {expanded ? "Masquer les détails" : "Voir les détails"}
@@ -567,14 +569,14 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
           >
             <div className="px-5 pb-5 pt-2 border-t border-gray-100 bg-blue-50/30 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-[#2563EB]" />
+                <Briefcase className="w-4 h-4 text-[#0a2b5c]" />
                 <div>
                   <div className="text-xs text-gray-500">Cabine</div>
                   <div className="font-semibold text-gray-800">{CABIN_LABELS[flight.cabinClass]}</div>
                 </div>
               </div>
               <div className="flex items-start gap-2 col-span-2 md:col-span-3">
-                <Luggage className="mt-0.5 w-4 h-4 shrink-0 text-[#2563EB]" />
+                <Luggage className="mt-0.5 w-4 h-4 shrink-0 text-[#0a2b5c]" />
                 <div>
                   <div className="text-xs text-gray-500">Bagages, changement, remboursement et taxes</div>
                   <div className="font-semibold text-gray-800">Confirmés par un conseiller avant réservation : ils dépendent du tarif exact de la compagnie.</div>
@@ -1026,7 +1028,7 @@ export default function Flights() {
             decoding="async"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#020C3B]/88 via-[#0B1F55]/78 to-[#061a36]/92" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#061a36]/90 via-[#071a36]/80 to-[#061a36]/92" />
         </div>
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-12 md:pb-12 md:pt-16">
           <motion.div
@@ -1045,10 +1047,10 @@ export default function Flights() {
             </p>
           </motion.div>
 
-          <div className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#0F2A6B]/95 via-[#0B1F55]/95 to-[#020C3B]/95 p-4 shadow-2xl backdrop-blur-sm md:p-6">
+          <div className="rounded-2xl border border-[#e2c27a]/35 bg-[#071a36]/95 p-3 sm:p-4 md:p-6">
           <FlightServiceTabs />
           {recentSearches.length > 0 && !searchEnabled && (
-            <section aria-label="Recherches récentes" className="mb-5 rounded-2xl border border-white/15 bg-white/10 p-3 text-white backdrop-blur-sm">
+            <section aria-label="Recherches récentes" className="mb-5 rounded-2xl border border-white/15 bg-white/10 p-3 text-white">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-sm font-black">
                   <History className="h-4 w-4 text-blue-200" aria-hidden="true" /> Recherches récentes
@@ -1090,8 +1092,8 @@ export default function Flights() {
           {/* Trip type tabs */}
           <div className="flex gap-2 mb-6 justify-center">
             {TRIP_TYPES.map((t) => (
-              <button key={t.value} onClick={() => setTripType(t.value as any)}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${tripType === t.value ? "bg-white text-[#1E3A8A] shadow-md" : "bg-white/20 text-white hover:bg-white/30"}`}>
+              <button key={t.value} type="button" aria-pressed={tripType === t.value} onClick={() => setTripType(t.value as any)}
+                className={`min-h-11 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tripType === t.value ? "bg-white text-[#0a2b5c] dark:!bg-slate-100 dark:!text-[#0a2b5c]" : "bg-white/10 text-white hover:bg-white/20"}`}>
                 {t.label}
               </button>
             ))}
@@ -1101,7 +1103,7 @@ export default function Flights() {
           <motion.div
             initial={false}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-3xl shadow-2xl p-5 md:p-6"
+            className="bg-[#fffdf8] dark:bg-slate-900 rounded-xl p-4 sm:p-5 md:p-6"
             aria-busy={isSearchBusy}
             data-testid="flight-search-panel"
           >
@@ -1115,7 +1117,7 @@ export default function Flights() {
               {/* Swap button : centré sur la jointure des deux champs, sans couvrir leurs icônes. */}
               <div className="relative">
                 <button type="button" onClick={swapAirports} aria-label="Inverser les aéroports de départ et d’arrivée"
-                  className="absolute -left-[22px] top-7 z-10 w-7 h-7 rounded-full bg-[#2563EB] text-white flex items-center justify-center shadow-md hover:bg-[#1E3A8A] transition-colors hidden md:flex">
+                  className="absolute -left-[22px] top-7 z-10 w-7 h-7 rounded-full bg-[#0a2b5c] text-white flex items-center justify-center shadow-md hover:bg-[#061a36] transition-colors hidden md:flex">
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                 </button>
                 <AirportInput label="Arrivée" value={airportLabel(destination)} onChange={(iata) => setDestination(iata)}
@@ -1127,22 +1129,22 @@ export default function Flights() {
                 partageait sa colonne avec l'arrivée et les voyageurs). */}
             <div className={`mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 ${tripType === "ROUND_TRIP" ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
               <div>
-                <label className="block text-xs font-semibold text-[#1E3A8A] mb-1 uppercase tracking-wide">Départ</label>
+                <label className="block text-xs font-semibold text-[#0a2b5c] mb-1 uppercase tracking-wide">Départ</label>
                 <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#2563EB]" />
+                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0a2b5c]" />
                   <input type="date" aria-label="Date de départ" value={departureDate} min={today()}
                     onChange={(e) => handleDepartureDateChange(e.target.value)}
-                    className="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl focus:border-[#2563EB] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors" />
+                    className="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl focus:border-[#0a2b5c] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors" />
                 </div>
               </div>
               {tripType === "ROUND_TRIP" && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#1E3A8A] mb-1 uppercase tracking-wide">Retour</label>
+                  <label className="block text-xs font-semibold text-[#0a2b5c] mb-1 uppercase tracking-wide">Retour</label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#2563EB]" />
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0a2b5c]" />
                     <input type="date" aria-label="Date de retour" value={returnDate} min={departureDate}
                       onChange={(e) => handleReturnDateChange(e.target.value)}
-                      className="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl focus:border-[#2563EB] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors" />
+                      className="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl focus:border-[#0a2b5c] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors" />
                   </div>
                 </div>
               )}
@@ -1150,12 +1152,12 @@ export default function Flights() {
             </div>
 
             <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
-              <label htmlFor="flight-max-stops" className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">Escales</label>
+              <label htmlFor="flight-max-stops" className="text-xs font-bold uppercase tracking-wide text-[#0a2b5c]">Escales</label>
               <select
                 id="flight-max-stops"
                 value={maxStops === null ? "" : String(maxStops)}
                 onChange={(event) => setMaxStops(event.target.value === "" ? null : Number(event.target.value))}
-                className="rounded-xl border-2 border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 focus:border-[#2563EB] focus:outline-none"
+                className="rounded-xl border-2 border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 focus:border-[#0a2b5c] focus:outline-none"
               >
                 {FLIGHT_STOP_OPTIONS.map((option) => (
                   <option key={String(option.value)} value={option.value === null ? "" : String(option.value)}>{option.label}</option>
@@ -1169,7 +1171,7 @@ export default function Flights() {
                 onClick={handleSearch}
                 disabled={isSearchBusy}
                 aria-busy={isSearchBusy}
-                className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-black text-base px-12 py-4 rounded-2xl shadow-xl transition-all active:scale-[0.97] gap-3 disabled:cursor-wait"
+                className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-black text-base w-full px-12 py-6 rounded-xl transition-colors sm:w-auto active:scale-[0.97] gap-3 disabled:cursor-wait"
               >
                 {isSearchBusy ? (
                   <span className="flex items-center gap-3" role="status" aria-live="polite">
@@ -1211,15 +1213,14 @@ export default function Flights() {
 
       {/* Travel planner section */}
       <div className="order-4 max-w-7xl mx-auto px-4 py-6">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-card bg-[#071a36] text-white rounded-3xl p-6 md:p-8 shadow-2xl border border-blue-500/20 relative overflow-hidden">
-          <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="bg-3m-chart rounded-2xl p-6 text-white md:p-8">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
             <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-400/30 px-3 py-1 rounded-full text-xs font-semibold text-blue-200">
-                <Sparkles className="w-3.5 h-3.5 text-blue-300 animate-pulse" /> Aureol · Conseiller voyage
+              <div className="section-kicker on-dark">
+                Aureol · Conseiller voyage
               </div>
               <h2 className="text-xl md:text-2xl font-black">Besoin d'un itinéraire sur-mesure ou de conseils pour votre correspondance ?</h2>
-              <p className="text-blue-100 text-xs md:text-sm">Décrivez votre projet pour préparer un itinéraire et des recommandations adaptés à votre voyage.</p>
+              <p className="text-sm text-white/80">Décrivez votre projet pour préparer un itinéraire et des recommandations adaptés à votre voyage.</p>
             </div>
             
             <div className="w-full md:w-auto flex flex-col sm:flex-row gap-3">
@@ -1228,22 +1229,22 @@ export default function Flights() {
                   const modal = document.getElementById("ai-planner-modal");
                   if (modal) modal.style.display = "flex";
                 }}
-                className="bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold text-xs px-6 py-3.5 rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-[#0a2b5c] transition-colors hover:bg-[#f7f1e3] active:scale-[0.98]"
               >
-                <Sparkles className="w-4 h-4" /> Planifier avec Aureol
+                <Compass className="w-4 h-4" aria-hidden="true" /> Planifier avec Aureol
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Travel planner modal */}
-      <div id="ai-planner-modal" className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md hidden items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+      <div id="ai-planner-modal" className="fixed inset-0 z-50 bg-slate-950/60 hidden items-center justify-center p-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-5 md:p-8 border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-[#2563EB] dark:text-blue-300">
-                <Sparkles className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-[#0a2b5c] dark:text-blue-300">
+                <Compass className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Aureol • Préparer mon itinéraire</h3>
@@ -1264,7 +1265,7 @@ export default function Flights() {
           </div>
 
           <AIPlannerForm />
-        </motion.div>
+        </div>
       </div>
 
       <div className="order-3"><FlightLowerSections onPick={pickRoute} /><FlightBookingFAQ /></div>
@@ -1285,11 +1286,11 @@ export default function Flights() {
             <div className={`lg:w-72 flex-shrink-0 ${showFilters ? "block" : "hidden lg:block"}`}>
               <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sticky top-24">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-black text-[#1E3A8A] flex items-center gap-2">
+                  <h3 className="font-black text-[#0a2b5c] flex items-center gap-2">
                     <SlidersHorizontal className="w-4 h-4" /> Filtres
                   </h3>
                   <button onClick={() => { setMaxStops(null); setSelectedAirlines([]); setPriceRange([minPrice, maxPrice]); }}
-                    className="text-xs text-[#2563EB] font-semibold hover:underline">Réinitialiser</button>
+                    className="text-xs text-[#0a2b5c] font-semibold hover:underline">Réinitialiser</button>
                 </div>
 
                 {/* Alliance */}
@@ -1299,7 +1300,7 @@ export default function Flights() {
                     aria-label="Alliance aérienne"
                     value={selectedAlliance}
                     onChange={(e) => setSelectedAlliance(e.target.value)}
-                    className="w-full bg-slate-50 border border-gray-200 rounded-xl p-2.5 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                    className="w-full bg-slate-50 border border-gray-200 rounded-xl p-2.5 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0a2b5c]/20"
                   >
                     <option value="ALL">Toutes les alliances</option>
                     <option value="SkyTeam">SkyTeam (Air France, Kenya...)</option>
@@ -1316,7 +1317,7 @@ export default function Flights() {
                     <label key={String(opt.value)} className="flex items-center gap-2 py-1.5 cursor-pointer">
                       <input type="radio" name="stops" checked={maxStops === opt.value}
                         onChange={() => setMaxStops(opt.value)}
-                        className="accent-[#2563EB]" />
+                        className="accent-[#0a2b5c]" />
                       <span className="text-sm text-gray-700">{opt.label}</span>
                     </label>
                   ))}
@@ -1332,7 +1333,7 @@ export default function Flights() {
                           if (e.target.checked) setSelectedAirlines([...selectedAirlines, airline.code]);
                           else setSelectedAirlines(selectedAirlines.filter((c) => c !== airline.code));
                         }}
-                        className="accent-[#2563EB]" />
+                        className="accent-[#0a2b5c]" />
                       <img src={airline.logo} alt={airline.name} className="w-5 h-5 object-contain"
                         onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
                       <span className="text-sm text-gray-700">{airline.name}</span>
@@ -1349,7 +1350,7 @@ export default function Flights() {
                     onValueChange={([v]) => setPriceRange([minPrice, v])}
                     className="mb-2"
                   />
-                  <div className="text-sm font-bold text-[#1E3A8A]">≤ {formatXAF(priceRange[1])}</div>
+                  <div className="text-sm font-bold text-[#0a2b5c]">≤ {formatXAF(priceRange[1])}</div>
                 </div>
               </div>
             </div>
@@ -1359,26 +1360,26 @@ export default function Flights() {
               {/* Sort & count bar */}
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <div className="text-sm font-semibold text-gray-600">
-                  <span className="text-[#1E3A8A] font-black text-lg">{filtered.length}</span> vol{filtered.length > 1 ? "s" : ""} trouvé{filtered.length > 1 ? "s" : ""}
+                  <span className="text-[#0a2b5c] font-black text-lg">{filtered.length}</span> vol{filtered.length > 1 ? "s" : ""} trouvé{filtered.length > 1 ? "s" : ""}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => void shareSearch()}
                     data-testid="flight-share-search"
-                    className="touch-target inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-[#1E3A8A] transition hover:border-blue-300 hover:bg-blue-50"
+                    className="touch-target inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-[#0a2b5c] transition hover:border-blue-300 hover:bg-blue-50"
                   >
                     <Share2 className="h-4 w-4" aria-hidden="true" /> Partager
                   </button>
                   <button onClick={() => setShowFilters(!showFilters)}
-                    className="lg:hidden flex items-center gap-1 text-sm font-semibold text-[#2563EB] border border-[#2563EB] px-3 py-1.5 rounded-lg min-h-10">
+                    className="lg:hidden flex items-center gap-1 text-sm font-semibold text-[#0a2b5c] border border-[#0a2b5c] px-3 py-1.5 rounded-lg min-h-10">
                     <Filter className="w-4 h-4" /> Filtres
                   </button>
                   <div className="flex items-center gap-1 text-xs">
                     <span className="text-gray-500">Trier par :</span>
                     {[{ v: "price", l: "Prix" }, { v: "duration", l: "Durée" }, { v: "stops", l: "Escales" }].map((s) => (
                       <button key={s.v} onClick={() => setSortBy(s.v as any)}
-                        className={`px-3 py-1 rounded-full font-semibold transition-colors ${sortBy === s.v ? "bg-[#1E3A8A] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
+                        className={`min-h-9 px-3 py-1 rounded-lg font-semibold transition-colors ${sortBy === s.v ? "bg-[#0a2b5c] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
                         {s.l}
                       </button>
                     ))}
@@ -1397,7 +1398,7 @@ export default function Flights() {
                       type="button"
                       onClick={() => setVisibleFlights((current) => current + FLIGHTS_PAGE_SIZE)}
                       data-testid="flights-show-more"
-                      className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-6 text-sm font-black text-[#1E3A8A] shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                      className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-6 text-sm font-black text-[#0a2b5c] shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
                     >
                       Voir plus de vols ({hiddenFlightsCount} autre{hiddenFlightsCount > 1 ? "s" : ""})
                     </button>
@@ -1411,7 +1412,7 @@ export default function Flights() {
                       <button
                         type="button"
                         onClick={() => { setMaxStops(null); setSelectedAirlines([]); setPriceRange([minPrice, maxPrice]); }}
-                        className="touch-target min-h-10 rounded-xl bg-[#1E3A8A] px-4 text-sm font-black text-white"
+                        className="touch-target min-h-10 rounded-xl bg-[#0a2b5c] px-4 text-sm font-black text-white"
                       >
                         Réinitialiser les filtres
                       </button>
@@ -1430,15 +1431,15 @@ export default function Flights() {
                 )}
               </div>
 
-              <div className="mt-8 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3" data-testid="fare-provenance">
-                <Check className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-emerald-900">
+              <div className="field-note mt-8 p-4 flex items-start gap-3" data-testid="fare-provenance">
+                <Check className="w-5 h-5 text-[#8a5a12] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="text-sm text-slate-900">
                   <strong>
                     {data?.retrievedAt ? `Tarifs relevés à ${new Date(data.retrievedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} auprès de Google Flights` : "Tarifs relevés auprès de Google Flights"}
                     {servedFromCache ? " (résultat mémorisé)" : ""}
                   </strong>
-                  <p className="text-xs text-emerald-800 mt-1">Prix converti en FCFA (parité fixe : 1 € = 655,957 FCFA), total pour les voyageurs demandés. Bagages, conditions, taxes et disponibilité sont confirmés par l’agence avant toute réservation ou paiement.</p>
-                  {data?.providerNotice && <p className="text-xs text-emerald-800 mt-1">{data.providerNotice}</p>}
+                  <p className="text-xs text-slate-700 mt-1">Prix converti en FCFA (parité fixe : 1 € = 655,957 FCFA), total pour les voyageurs demandés. Bagages, conditions, taxes et disponibilité sont confirmés par l’agence avant toute réservation ou paiement.</p>
+                  {data?.providerNotice && <p className="text-xs text-slate-700 mt-1">{data.providerNotice}</p>}
                 </div>
               </div>
             </div>
@@ -1492,7 +1493,7 @@ export default function Flights() {
               onClick={() => {
                 document.querySelector('[data-testid="flight-search-panel"]')?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
               }}
-              className="touch-target inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-center text-sm font-bold text-[#1E3A8A] transition active:scale-[0.98]"
+              className="touch-target inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-center text-sm font-bold text-[#0a2b5c] transition active:scale-[0.98]"
             >
               <Search className="h-4 w-4" aria-hidden="true" /> Modifier
             </button>
@@ -1578,8 +1579,8 @@ function AIPlannerForm() {
             <input type="text" aria-label="Préférences particulières" value={preferences} onChange={(e) => setPreferences(e.target.value)} maxLength={500} className="w-full mt-1 px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
           </div>
 
-          <button type="submit" disabled={planMutation.isPending} className="w-full mt-3 bg-[#1E3A8A] hover:bg-blue-900 text-white font-bold py-3 rounded-xl text-sm shadow-lg flex items-center justify-center gap-2">
-            {planMutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+          <button type="submit" disabled={planMutation.isPending} className="w-full mt-3 bg-[#0a2b5c] hover:bg-blue-900 text-white font-bold py-3 rounded-xl text-sm shadow-lg flex items-center justify-center gap-2">
+            {planMutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Compass className="w-4 h-4" aria-hidden="true" />}
             {planMutation.isPending ? "Préparation de votre plan..." : "Préparer mon plan de voyage"}
           </button>
         </form>

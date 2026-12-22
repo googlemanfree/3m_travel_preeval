@@ -1,3 +1,4 @@
+import "@/styles/carnetSerie36.css";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Check, CreditCard, MessageCircle, Search } from "lucide-react";
@@ -50,19 +51,22 @@ export default function SuiviVol() {
         {track.error && <p role="alert" className="mt-4 max-w-xl rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" data-testid="track-error">{track.error.message}</p>}
 
         {result && (
-          <div className="mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" data-testid="track-result">
+          <div className="trip-sheet mt-8 max-w-2xl" data-testid="track-result">
+            <div className="trip-sheet__stub">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-sm font-bold text-blue-700">{result.requestRef}</p>
+              <p className="trip-sheet__ref">{result.requestRef}</p>
               <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${flightStatusTone(result.status)}`} data-testid="track-status">{result.statusLabel}</span>
             </div>
-            <p className="mt-2 text-lg font-black text-slate-950">{result.route}</p>
-            {!result.outbound && <p className="text-sm text-slate-600">{result.departureDate ? `Départ le ${result.departureDate}` : "Date à confirmer"}{result.returnDate ? ` · retour le ${result.returnDate}` : ""}</p>}
-            {result.outbound && <div className="mt-2 grid gap-2 text-sm" data-testid="track-legs">
+            <p className="trip-sheet__route">{result.route.split(" → ").map((place, index) => <span key={`${place}-${index}`}>{index > 0 && <span className="font-sans"> → </span>}{place}</span>)}</p>
+            {!result.outbound && <p className="mt-1 text-sm text-white/80">{result.departureDate ? `Départ le ${result.departureDate}` : "Date à confirmer"}{result.returnDate ? ` · retour le ${result.returnDate}` : ""}</p>}
+            </div>
+            <div className="p-5">
+            {result.outbound && <div className="grid gap-3 text-sm sm:grid-cols-2" data-testid="track-legs">
               {[["Vol aller", result.outbound], ...(result.inbound ? [["Vol retour", result.inbound]] : [])].map(([title, leg]) => {
                 const info = leg as NonNullable<typeof result.outbound>;
                 return (
-                  <div key={String(title)} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <p className="text-[11px] font-black uppercase tracking-wide text-blue-700">{String(title)}</p>
+                  <div key={String(title)} className="border-dashed border-slate-300 [&+&]:border-t-2 [&+&]:pt-3 sm:[&+&]:border-t-0 sm:[&+&]:pt-0">
+                    <p className="text-xs font-black uppercase tracking-wide text-[#8a5a12]">{String(title)}</p>
                     <p className="font-semibold text-slate-900">{info.route}</p>
                     <p className="text-slate-800">{info.when}</p>
                     <p className="text-xs text-slate-600">{info.carrier} · {info.details}</p>
@@ -71,10 +75,10 @@ export default function SuiviVol() {
               })}
             </div>}
             {result.timeline && (
-              <ol className="mt-4 space-y-2" aria-label="Avancement de la réservation" data-testid="track-timeline">
+              <ol className="itinerary mt-6" aria-label="Avancement de la réservation" data-testid="track-timeline">
                 {result.timeline.map((step, index) => (
-                  <li key={step.key} className="flex items-center gap-2 text-sm" aria-current={step.state === "current" ? "step" : undefined} data-state={step.state}>
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${step.state === "done" ? "bg-emerald-700 text-white" : step.state === "current" ? "bg-blue-700 text-white ring-4 ring-blue-100" : "bg-slate-200 text-slate-700"}`}>{step.state === "done" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}</span>
+                  <li key={step.key} className="min-h-8 pt-1.5 text-sm" aria-current={step.state === "current" ? "step" : undefined} data-state={step.state}>
+                    <span className="itinerary__stop">{step.state === "done" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}</span>
                     <span className={step.state === "todo" ? "text-slate-600" : "font-semibold text-slate-900"}>{step.label}</span>
                   </li>
                 ))}
@@ -83,7 +87,7 @@ export default function SuiviVol() {
             {result.pnrReference && (
               <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid="track-pnr">Référence de réservation (PNR) : <span className="font-mono text-base font-black">{result.pnrReference}</span></p>
             )}
-            <p className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-950" data-testid="track-next-step">{result.nextStep}</p>
+            <p className="field-note mt-5 p-4 text-sm leading-6 text-slate-800" data-testid="track-next-step">{result.nextStep}</p>
 
             {result.payUrl && (
               <a href={result.payUrl} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-black text-white hover:bg-blue-800" data-testid="track-pay"><CreditCard className="h-4 w-4" aria-hidden="true" />Comment payer</a>
@@ -100,6 +104,7 @@ export default function SuiviVol() {
             )}
 
             <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-emerald-700 underline"><MessageCircle className="h-4 w-4" aria-hidden="true" />Écrire à l’agence sur WhatsApp ({office.whatsappDisplay})</a>
+            </div>
           </div>
         )}
       </ServiceSection>
