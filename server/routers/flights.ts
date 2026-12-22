@@ -1,4 +1,5 @@
-﻿import { publicProcedure, router } from "../_core/trpc";
+﻿import { readBaggage, readSegmentExtras } from "../../shared/flightItinerary";
+import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { getDb } from "../db";
 import { COMMISSION_HISTORY_KEY, appendCommissionChange, parseCommissionHistory } from "../../shared/commissionHistory";
@@ -231,6 +232,8 @@ function mapLegToSegment(leg: any) {
     departureDate: leg?.departure_airport?.date ?? "",
     departureTime: leg?.departure_airport?.time ?? "--:--",
     arrivalTime: leg?.arrival_airport?.time ?? "--:--",
+    // Avion, durée, jour d'arrivée, vol de nuit… : seulement si le fournisseur les donne.
+    ...readSegmentExtras(leg),
   };
 }
 
@@ -247,11 +250,14 @@ function mapSearchApiFlightItem(item: any, index: number, params: SearchApiLegPa
     airport: l.id,
     airportName: l.name,
     duration: formatDuration(l.duration),
+    durationMinutes: l.duration,
+    ...(l.overnight === true || l.is_overnight === true ? { overnight: true } : {}),
   }));
 
   const airline = resolveLegAirline(firstLeg);
   // Correspondances réelles : un segment par étape effectivement volée par le fournisseur, jamais devinées.
   const segments = (item.flights || []).map(mapLegToSegment);
+  const baggage = readBaggage(item);
 
   // Le fournisseur renvoie le prix TOTAL pour les voyageurs demandés (adultes + enfants), pas un prix par personne :
   // le multiplier encore par le nombre de voyageurs doublait le total dès deux adultes. Les bébés ne sont pas
@@ -279,6 +285,9 @@ function mapSearchApiFlightItem(item: any, index: number, params: SearchApiLegPa
     stops,
     stopDetails,
     segments,
+    ...(lastLeg.arrival_airport?.date ? { arrivalDate: lastLeg.arrival_airport.date as string } : {}),
+    // Bagages annoncés avec ce tarif : champ absent si la source n'en dit rien. Le conseiller les confirme toujours.
+    ...(baggage ? { baggage } : {}),
     cabinClass: params.cabinClass,
     pricePerPax: Math.round(totalPriceXaf / pricedPassengers),
     totalPrice: totalPriceXaf,

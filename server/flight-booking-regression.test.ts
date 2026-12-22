@@ -29,11 +29,12 @@ describe("flight booking regression contracts", () => {
     const checkout = readProjectFile("client/src/pages/FlightBookingCheckout.tsx");
 
     expect(checkout).toContain('await import("jspdf")');
-    expect(checkout).toContain('pdf.save(`Billet_3M_Travel_${dossierRef}.pdf`)');
+    // Une demande n'est pas un billet : le nom du fichier non plus.
+    expect(checkout).toContain('pdf.save(`Demande_vol_3M_${dossierRef}.pdf`)');
+    expect(checkout).not.toContain("Billet_3M_Travel_");
     expect(checkout).toContain("isTicketExporting");
     expect(checkout).toContain('toast({ title: "PDF téléchargé"');
-    expect(checkout).not.toContain("Billet_3M_Travel_${dossierRef}.txt");
-    expect(checkout).toContain("toCalendarStamp(selectedFlight.departureDate");
+    expect(checkout).toContain("calendarRange(selectedFlight)");
     expect(checkout).not.toContain("20260901T100000Z");
   });
 

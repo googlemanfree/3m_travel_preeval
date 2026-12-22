@@ -22,6 +22,9 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({ flightFollowUp: { myOverview: { invalidate: () => undefined }, deskOverview: { invalidate: () => undefined } }, flightBooking: { getRequest: { invalidate: () => undefined } } }),
     flightFollowUp: {
+      myTravelCard: state.mutation("myTravelCard"),
+      trackTravelCard: state.mutation("trackTravelCard"),
+      publishFlightUpdate: state.mutation("publishFlightUpdate"),
       recheckFare: state.mutation("recheckFare"),
       adminSaveTravelers: state.mutation("adminSaveTravelers"),
       setOptionDeadline: state.mutation("setOptionDeadline"),

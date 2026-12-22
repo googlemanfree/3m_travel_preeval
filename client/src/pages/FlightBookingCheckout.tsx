@@ -9,12 +9,14 @@ import { useToast } from "@/components/ui/use-toast";
 import { useMultiServiceCart } from "@/contexts/MultiServiceCartContext";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StepEscales } from "@/components/StepEscales";
+import { FlightTripBar, FlightTripDetails } from "@/components/FlightTripSummary";
 import { SuccessAnimation } from "@/components/SuccessAnimation";
 import PassportScanUploader from "@/components/PassportScanUploader";
 import { trpc } from "@/lib/trpc";
 import { saveLastFlightBooking } from "@/data/flightDiscovery";
 import { flightStatusLabel } from "@shared/flightRequestStatus";
 import { cabinLabelFr, describeFlightLeg } from "@shared/flightLegDisplay";
+import { baggageLines, buildFlightIcs, calendarRange, mergeBaggage, type ItineraryLeg } from "@shared/flightItinerary";
 import "@/styles/carnetSerie27.css";
 import "@/styles/carnetSerie36.css";
 import "@/styles/carnetSerie37.css";
@@ -23,15 +25,9 @@ function formatXaf(amount: number) {
   return `${new Intl.NumberFormat("fr-FR").format(amount)} FCFA`;
 }
 
-function toCalendarStamp(date: string, time: string) {
-  const safeDate = date.replace(/-/g, "");
-  const safeTime = time.replace(/:/g, "").slice(0, 4).padEnd(4, "0");
-  return `${safeDate}T${safeTime}00`;
-}
-
 const BOOKING_STEPS = ["Vol", "Passager", "Confirmation", "Demande envoyée"] as const;
 
-type CheckoutFlight = {
+type CheckoutFlight = ItineraryLeg & {
   id: string;
   airline: { name: string; code: string };
   flightNumber: string;
@@ -64,23 +60,6 @@ function passengerSummary(params: { adults: number; children: number; infants: n
   if (params.children > 0) parts.push(`${params.children} enfant${params.children > 1 ? "s" : ""}`);
   if (params.infants > 0) parts.push(`${params.infants} bébé${params.infants > 1 ? "s" : ""}`);
   return parts.join(", ");
-}
-
-/** Un vol du récapitulatif : trajet, jour et heures, compagnie et numéro, escales et durée (aller et retour avec le même niveau de détail). */
-function RecapLeg({ title, leg, testId }: { title: string; leg: CheckoutFlight; testId: string }) {
-  const text = describeFlightLeg(leg);
-  return (
-    <div className="border-b border-dashed border-slate-300 pb-4" data-testid={testId}>
-      <p className="text-xs font-bold uppercase tracking-wide text-[#8a5a12]">{title}</p>
-      <div className="leg-route my-1" aria-hidden="true">
-        {Array.from({ length: Math.min(3, Math.max(0, leg.stops)) }, (_, index) => <span key={index} className="leg-route__stop" />)}
-      </div>
-      <p className="mt-0.5 font-semibold text-slate-900">{text.route}</p>
-      <p className="text-slate-800">{text.when}</p>
-      <p className="text-xs text-slate-600">{text.carrier}</p>
-      <p className="text-xs text-slate-600">{text.details}</p>
-    </div>
-  );
 }
 
 export default function FlightBookingCheckout() {
@@ -194,7 +173,7 @@ export default function FlightBookingCheckout() {
   const destinationKey = destinationLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "destination";
   const shareLink = typeof window !== "undefined" ? window.location.href : "https://www.3mtravelagency.com/flights";
 
-  const shareText = `✈️ Ma demande de réservation 3M TRAVEL AGENCY\nRéf Dossier: ${dossierRef}\nPassager: ${formData.fullName}\nPasseport: ${formData.passportNumber}\nVol: ${selectedFlight?.flightNumber || params?.flightId || "REF"}\nItinéraire: ${selectedFlight?.originCity || selectedFlight?.origin || "Départ"} → ${selectedFlight?.destinationCity || selectedFlight?.destination || "Destination"}\nTarif relevé (à confirmer par un conseiller): ${selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "à confirmer"}\nContact Agence: +237 694 29 28 43`;
+  const shareText = `✈️ Ma demande de réservation 3M TRAVEL AGENCY\nRéf Dossier: ${dossierRef}\nPassager: ${formData.fullName}\nVol: ${selectedFlight?.flightNumber || params?.flightId || "REF"}\nItinéraire: ${selectedFlight?.originCity || selectedFlight?.origin || "Départ"} → ${selectedFlight?.destinationCity || selectedFlight?.destination || "Destination"}\nTarif relevé (à confirmer par un conseiller): ${selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "à confirmer"}\nContact Agence: +237 694 29 28 43`;
 
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(shareText)}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent("https://www.3mtravelagency.com")}&text=${encodeURIComponent(shareText)}`;
@@ -239,9 +218,14 @@ export default function FlightBookingCheckout() {
       return;
     }
     const title = encodeURIComponent(`Vol ${selectedFlight.airline.name} — ${selectedFlight.flightNumber}`);
-    const details = encodeURIComponent(`Demande de réservation 3M TRAVEL AGENCY.\nPassager: ${formData.fullName}\nPasseport: ${formData.passportNumber}\nRéférence: ${dossierRef}`);
+    const details = encodeURIComponent(`Demande de réservation 3M TRAVEL AGENCY.\nPassager: ${formData.fullName}\nRéférence: ${dossierRef}`);
     const location = encodeURIComponent(`${selectedFlight.originCity} → ${selectedFlight.destinationCity}`);
-    const dates = `${toCalendarStamp(selectedFlight.departureDate, selectedFlight.departureTime)}/${toCalendarStamp(selectedFlight.departureDate, selectedFlight.arrivalTime)}`;
+    const range = calendarRange(selectedFlight);
+    if (!range) {
+      toast({ title: "Date du vol illisible", description: "Un conseiller vous communiquera la date exacte de votre vol.", variant: "destructive" });
+      return;
+    }
+    const dates = `${range.start}/${range.end}`;
     const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${dates}`;
     window.open(googleUrl, "_blank");
   };
@@ -251,19 +235,7 @@ export default function FlightBookingCheckout() {
       toast({ title: "Vol introuvable", description: "Sélectionnez un vol avant de télécharger l’événement calendrier.", variant: "destructive" });
       return;
     }
-    const icsContent = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//3M TRAVEL AGENCY//Vol Confirme//FR",
-      "BEGIN:VEVENT",
-      `SUMMARY:Vol ${selectedFlight.airline.name} - ${selectedFlight.flightNumber}`,
-      `DESCRIPTION:Demande de réservation pour ${formData.fullName} (Passeport: ${formData.passportNumber}, Réf: ${dossierRef}).`,
-      `LOCATION:${selectedFlight.originCity} → ${selectedFlight.destinationCity}`,
-      `DTSTART:${toCalendarStamp(selectedFlight.departureDate, selectedFlight.departureTime)}`,
-      `DTEND:${toCalendarStamp(selectedFlight.departureDate, selectedFlight.arrivalTime)}`,
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\r\n");
+    const icsContent = buildFlightIcs({ reference: dossierRef, legs: returnFlight ? [selectedFlight, returnFlight] : [selectedFlight], now: new Date() });
 
     const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -284,48 +256,58 @@ export default function FlightBookingCheckout() {
     try {
       const { default: JsPDF } = await import("jspdf");
       const pdf = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const lines = [
-        "3M TRAVEL AGENCY",
-        "RÉCAPITULATIF PROVISOIRE DE DEMANDE DE VOL",
-        `Référence : ${dossierRef}`,
-        `Émis le : ${new Date().toLocaleDateString("fr-FR")}`,
-        "",
-        "PASSAGER",
-        `Nom complet : ${formData.fullName}`,
-        `E-mail : ${formData.email}`,
-        `Téléphone : ${formData.phone}`,
-        `Passeport : ${formData.passportNumber}`,
-        `Nationalité : ${formData.nationality}`,
-        `Date de naissance : ${formData.dateOfBirth || "Non renseignée"}`,
-        "",
-        "VOL SÉLECTIONNÉ",
-        `Compagnie / vol : ${selectedFlight.airline.name} — ${selectedFlight.flightNumber}`,
-        `Itinéraire : ${selectedFlight.originCity} (${selectedFlight.origin}) → ${selectedFlight.destinationCity} (${selectedFlight.destination})`,
-        `Départ : ${selectedFlight.departureDate} à ${selectedFlight.departureTime}`,
-        ...(returnFlight ? [`Vol retour : ${returnFlight.airline.name} ${returnFlight.flightNumber} — ${returnFlight.departureDate} à ${returnFlight.departureTime} (${returnFlight.origin} → ${returnFlight.destination})`] : []),
-        `Arrivée : ${selectedFlight.arrivalTime} · Durée : ${selectedFlight.duration}`,
-        `Escales : ${selectedFlight.stops === 0 ? "Vol direct" : `${selectedFlight.stops} escale(s)`}`,
-        `Classe : ${cabinLabelFr(selectedFlight.cabinClass)}`,
-        "Bagages, conditions et taxes : confirmés par un conseiller avant réservation",
-        `Tarif relevé${returnFlight ? " aller-retour" : ""} (à confirmer) : ${formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice)}`,
-        "",
-        "VALIDATION",
-        "Le tarif, les places et l’émission doivent être revalidés par 3M TRAVEL AGENCY avant tout paiement ou émission définitive.",
-        "Contact : hello@3mtravelagency.com · +237 694 29 28 43",
-      ];
-
-      pdf.setTextColor(25, 55, 109);
-      pdf.setFontSize(16);
-      pdf.setFont("helvetica", "bold");
-      pdf.text(lines[0], 15, 20);
-      pdf.setFontSize(11);
-      pdf.text(lines[1], 15, 28);
-      pdf.setFont("helvetica", "normal");
-      pdf.setTextColor(35, 45, 60);
-      pdf.setFontSize(10);
-      const body = pdf.splitTextToSize(lines.slice(2).join("\n"), 180);
-      pdf.text(body, 15, 40);
-      pdf.save(`Billet_3M_Travel_${dossierRef}.pdf`);
+      const navy = [7, 26, 54] as const;
+      const gold = [138, 90, 18] as const;
+      const ink = [31, 41, 55] as const;
+      // Les polices de base de jsPDF n'ont ni la flèche ni l'espace fine des montants.
+      const plain = (value: string) => value.replace(/→/g, "-").replace(/[\u202f\u00a0]/g, " ").replace(/’/g, "'");
+      let y = 0;
+      const write = (value: string, options: { size?: number; bold?: boolean; color?: readonly [number, number, number]; gap?: number } = {}) => {
+        pdf.setFont("helvetica", options.bold ? "bold" : "normal");
+        pdf.setFontSize(options.size ?? 10);
+        pdf.setTextColor(...(options.color ?? ink));
+        const rows = pdf.splitTextToSize(plain(value), 174) as string[];
+        const height = rows.length * (options.size ?? 10) * 0.46;
+        if (y + height > 282) { pdf.addPage(); y = 20; }
+        pdf.text(rows, 18, y);
+        y += height + (options.gap ?? 1.5);
+      };
+      const rubric = (label: string) => {
+        y += 4;
+        if (y > 262) { pdf.addPage(); y = 20; }
+        pdf.setDrawColor(228, 220, 203);
+        pdf.line(18, y - 5, 192, y - 5);
+        write(label.toUpperCase(), { size: 9, bold: true, color: gold, gap: 2.5 });
+      };
+      pdf.setFillColor(...navy);
+      pdf.rect(0, 0, 210, 34, "F");
+      y = 14;
+      write("3M TRAVEL AGENCY", { size: 16, bold: true, color: [255, 255, 255], gap: 2 });
+      write("Récapitulatif provisoire de demande de vol. Ce document n'est pas un billet.", { color: [239, 211, 138] });
+      y = 44;
+      write(`Référence ${dossierRef}`, { size: 13, bold: true, color: navy });
+      write(`Émis le ${new Date().toLocaleDateString("fr-FR")}`);
+      for (const [title, leg] of [["Vol aller", selectedFlight], ...(returnFlight ? [["Vol retour", returnFlight] as const] : [])] as Array<readonly [string, CheckoutFlight]>) {
+        const text = describeFlightLeg(leg);
+        rubric(title);
+        write(text.route, { size: 12, bold: true, color: navy });
+        write(text.when);
+        write(`${text.carrier}. ${text.details}`);
+        for (const stop of leg.stopDetails ?? []) write(`Escale à ${stop.airportName || stop.airport} : ${stop.duration} d'attente`);
+      }
+      rubric("Voyage");
+      write(`Classe : ${cabinLabelFr(selectedFlight.cabinClass)}`);
+      if (selection) write(`Voyageurs : ${passengerSummary(selection.searchParams)}`);
+      for (const line of baggageLines(mergeBaggage(selectedFlight.baggage, returnFlight?.baggage, Boolean(returnFlight)))) write(`${line.label} : ${line.value}`);
+      write(`Tarif relevé${returnFlight ? " aller-retour" : ""}, à confirmer : ${formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice)}`, { size: 12, bold: true, color: navy });
+      rubric("Passager");
+      write(formData.fullName, { bold: true });
+      write([formData.email, formData.phone].filter(Boolean).join(" · "));
+      write(`Passeport ${formData.passportNumber.toUpperCase()}, nationalité ${formData.nationality || "non renseignée"}, naissance ${formData.dateOfBirth || "non renseignée"}`);
+      rubric("À savoir");
+      write("Le tarif, les places, les bagages et les conditions sont revalidés par 3M TRAVEL AGENCY avant tout paiement ou toute émission.");
+      write("hello@3mtravelagency.com · +237 694 29 28 43");
+      pdf.save(`Demande_vol_3M_${dossierRef}.pdf`);
       toast({ title: "PDF téléchargé", description: "Votre récapitulatif provisoire a été généré avec succès." });
     } catch (error) {
       console.error("Erreur lors du téléchargement du billet PDF", error);
@@ -335,10 +317,14 @@ export default function FlightBookingCheckout() {
     }
   };
 
+  const totalText = selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "À confirmer";
+  const passengersText = selection ? passengerSummary(selection.searchParams) : null;
+  const showTripBar = Boolean(selectedFlight) && !submitted;
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className={`min-h-screen flex flex-col ${showTripBar ? "has-trip-bar" : ""}`}>
       <main className="flex-1 px-4 py-10 md:py-14">
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-5xl">
           <div className="mb-8 text-center">
             <p className="section-kicker justify-center"><Plane className="h-4 w-4" aria-hidden="true" /> Réservation de vol</p>
             <h1 className="mt-3 text-3xl font-semibold text-slate-900 md:text-4xl">Finalisation de votre vol</h1>
@@ -353,7 +339,7 @@ export default function FlightBookingCheckout() {
           <StepEscales steps={BOOKING_STEPS} current={currentStep} label={`Étape ${currentStep} sur ${BOOKING_STEPS.length}`} className="mx-auto mb-10 max-w-2xl" testId="booking-steps" />
 
           {!submitted ? (
-            <form onSubmit={handleOpenConfirm} className="grid gap-8 lg:grid-cols-[1fr_360px]">
+            <form onSubmit={handleOpenConfirm} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
               <div className={`pay-sheet space-y-6 p-5 md:p-8 ${!hasSelectedFlight ? "opacity-70" : ""}`}>
                 <h2 className="text-xl font-semibold text-slate-900">
                   Passager et passeport
@@ -445,21 +431,8 @@ export default function FlightBookingCheckout() {
                   {selectedFlight && <p className="trip-sheet__route">{selectedFlight.originCity || selectedFlight.origin}<span className="font-sans"> → </span>{selectedFlight.destinationCity || selectedFlight.destination}</p>}
                 </div>
                 <div className="space-y-4 p-5">
-                <div className="space-y-3 text-sm text-slate-600">
-                  {selectedFlight ? (
-                    <>
-                      <RecapLeg title="Vol aller" leg={selectedFlight} testId="checkout-outbound-leg" />
-                      {returnFlight && <RecapLeg title="Vol retour" leg={returnFlight} testId="checkout-return-leg" />}
-                    </>
-                  ) : (
-                    <div className="flex justify-between gap-3"><span>Vol :</span><span className="font-semibold text-slate-900">Non sélectionné</span></div>
-                  )}
-                  <div className="flex justify-between gap-3"><span>Classe :</span><span className="font-semibold text-blue-700">{selectedFlight ? cabinLabelFr(selectedFlight.cabinClass) : "À confirmer"}</span></div>
-                  {selection && <div className="flex justify-between gap-3" data-testid="checkout-passengers"><span>Voyageurs :</span><span className="text-right font-semibold text-slate-900">{passengerSummary(selection.searchParams)}</span></div>}
-                  <div className="flex justify-between gap-3"><span>Bagages et conditions :</span><span className="text-right font-semibold text-slate-900">Confirmés par un conseiller</span></div>
-                </div>
-                <div className="flex items-end justify-between gap-3"><span className="text-sm font-semibold text-slate-600">Tarif relevé{returnFlight ? " aller-retour" : ""} (à confirmer)</span><span className="text-right text-2xl font-black text-blue-950">{selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "À confirmer"}</span></div>
-                
+                <FlightTripDetails flight={selectedFlight} returnFlight={returnFlight} total={totalText} passengers={passengersText} />
+
                 <div className="field-note rounded-lg p-3 text-xs">
                   <p className="font-bold">Programme 3M Rewards</p>
                   <p className="mt-1 leading-relaxed">
@@ -608,11 +581,15 @@ export default function FlightBookingCheckout() {
             </div>
           )}
 
+          {selectedFlight && showTripBar && <FlightTripBar flight={selectedFlight} returnFlight={returnFlight} total={totalText} passengers={passengersText} />}
+
           {/* Fenêtre modale de confirmation */}
           <Dialog open={showConfirmModal} onOpenChange={(open) => { if (!open) { setBookingSubmitError(null); setShowConfirmModal(false); } }}>
             <DialogContent aria-labelledby="booking-confirmation-title" className="max-h-[90vh] overflow-y-auto border-[#e0d4ba] bg-[#fffdf8] sm:max-w-lg dark:border-slate-700 dark:bg-[#0d1b2e]">
               <DialogTitle id="booking-confirmation-title" className="carnet-title pr-8 text-xl text-slate-900 dark:text-slate-50">Vérifiez avant d’envoyer</DialogTitle>
               <dl>
+                {selectedFlight && <div className="pay-line"><dt>Aller</dt><dd>{describeFlightLeg(selectedFlight).when}</dd></div>}
+                {returnFlight && <div className="pay-line"><dt>Retour</dt><dd>{describeFlightLeg(returnFlight).when}</dd></div>}
                 <div className="pay-line"><dt>Passager</dt><dd>{formData.fullName}</dd></div>
                 <div className="pay-line"><dt>E-mail</dt><dd>{formData.email}</dd></div>
                 <div className="pay-line"><dt>Téléphone</dt><dd>{formData.phone}</dd></div>

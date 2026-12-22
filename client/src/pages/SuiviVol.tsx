@@ -1,10 +1,14 @@
 import "@/styles/carnetSerie36.css";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, CreditCard, MessageCircle, Search } from "lucide-react";
+import { Check, CreditCard, Download, MessageCircle, Search } from "lucide-react";
 import { ServicePageShell, ServiceSection } from "@/components/ServicePageShell";
 import FlightTravelersForm from "@/components/FlightTravelersForm";
 import { COMPANY_PROFILE } from "@/lib/companyContacts";
+import FlightNotices from "@/components/FlightNotices";
+import { BaggageRows, FlightItinerary } from "@/components/FlightItinerary";
+import { mergeBaggage } from "@shared/flightItinerary";
+import { downloadPdf } from "@/lib/downloadPdf";
 import { trpc } from "@/lib/trpc";
 import { flightStatusTone } from "@shared/flightRequestStatus";
 
@@ -26,6 +30,10 @@ export default function SuiviVol() {
       toast.success(result.warnings.length ? `Passeports enregistrés — à vérifier : ${result.warnings[0]}` : "Passeports enregistrés. L’agence les contrôle avant l’émission.");
       track.mutate({ requestRef: requestRef.trim(), email: email.trim() });
     },
+    onError: (error) => toast.error(error.message),
+  });
+  const travelCard = trpc.flightFollowUp.trackTravelCard.useMutation({
+    onSuccess: (card) => { downloadPdf(card.filename, card.pdfBase64); toast.success("Carte de voyage téléchargée."); },
     onError: (error) => toast.error(error.message),
   });
   const result = track.data;
@@ -61,6 +69,7 @@ export default function SuiviVol() {
             {!result.outbound && <p className="mt-1 text-sm text-white/80">{result.departureDate ? `Départ le ${result.departureDate}` : "Date à confirmer"}{result.returnDate ? ` · retour le ${result.returnDate}` : ""}</p>}
             </div>
             <div className="p-5">
+            <FlightNotices updates={result.flightUpdates} className="mb-5" />
             {result.outbound && <div className="grid gap-3 text-sm sm:grid-cols-2" data-testid="track-legs">
               {[["Vol aller", result.outbound], ...(result.inbound ? [["Vol retour", result.inbound]] : [])].map(([title, leg]) => {
                 const info = leg as NonNullable<typeof result.outbound>;
@@ -74,6 +83,16 @@ export default function SuiviVol() {
                 );
               })}
             </div>}
+            {(result.itinerary?.outbound?.segments?.length ?? 0) > 0 && (
+              <details className="leg-details" data-testid="track-itinerary">
+                <summary>Voir le détail des vols et des bagages</summary>
+                <div className="grid gap-5 pt-2 sm:grid-cols-2">
+                  <FlightItinerary leg={result.itinerary.outbound!} />
+                  {result.itinerary.inbound && <FlightItinerary leg={result.itinerary.inbound} />}
+                </div>
+                <div className="mt-4"><BaggageRows baggage={mergeBaggage(result.itinerary.outbound?.baggage, result.itinerary.inbound?.baggage, Boolean(result.itinerary.inbound))} /></div>
+              </details>
+            )}
             {result.timeline && (
               <ol className="itinerary mt-6" aria-label="Avancement de la réservation" data-testid="track-timeline">
                 {result.timeline.map((step, index) => (
@@ -88,6 +107,10 @@ export default function SuiviVol() {
               <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid="track-pnr">Référence de réservation (PNR) : <span className="font-mono text-base font-black">{result.pnrReference}</span></p>
             )}
             <p className="field-note mt-5 p-4 text-sm leading-6 text-slate-800" data-testid="track-next-step">{result.nextStep}</p>
+
+            {result.cardAvailable && (
+              <button type="button" disabled={travelCard.isPending} onClick={() => travelCard.mutate({ requestRef: requestRef.trim(), email: email.trim() })} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-4 text-sm font-black text-white hover:bg-[#071a36] disabled:opacity-60 sm:w-auto" data-testid="track-travel-card"><Download className="h-4 w-4" aria-hidden="true" />{travelCard.isPending ? "Préparation…" : "Télécharger ma carte de voyage (PDF)"}</button>
+            )}
 
             {result.payUrl && (
               <a href={result.payUrl} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-black text-white hover:bg-blue-800" data-testid="track-pay"><CreditCard className="h-4 w-4" aria-hidden="true" />Comment payer</a>

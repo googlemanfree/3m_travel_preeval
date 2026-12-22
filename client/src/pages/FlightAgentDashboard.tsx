@@ -12,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 import { useToast } from "@/components/ui/use-toast";
 import { FlightDeskActions } from "@/components/FlightDeskActions";
 import FlightDeskOverview from "@/components/FlightDeskOverview";
+import FlightUpdatePanel from "@/components/FlightUpdatePanel";
 import FlightRequestChecks from "@/components/FlightRequestChecks";
 import { paymentMethodLabel } from "@shared/paymentMethods";
 import { departureLabel, departureUrgency, passengerCount } from "@shared/flightUrgency";
@@ -402,6 +403,7 @@ export default function FlightAgentDashboard() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start"><div><p className="text-xs font-black uppercase tracking-wider text-blue-600">Dossier {detailQuery.data.request.requestRef}</p><h2 className="mt-1 text-xl font-black text-slate-900">Détails de la demande</h2></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{STATUS_LABELS[detailQuery.data.request.status as RequestStatus]}</span><Button type="button" size="sm" variant="outline" onClick={printOperationalFile}><Printer className="mr-1.5 h-4 w-4" /> Imprimer</Button>{detailQuery.data.request.issuedPdfUrl && <Button type="button" size="sm" className="bg-blue-700 text-white hover:bg-blue-800" onClick={() => setPreviewPnr({ url: detailQuery.data.request.issuedPdfUrl, title: `PNR ${detailQuery.data.request.pnrReference || detailQuery.data.request.requestRef}` })}><Eye className="mr-1.5 h-4 w-4" /> Aperçu PNR</Button>}</div></div>
                 <FlightRequestOverview request={detailQuery.data.request} />
                 <FlightRequestChecks request={detailQuery.data.request} history={detailQuery.data.history} sessionToken={sessionToken} />
+                <FlightUpdatePanel key={detailQuery.data.request.id} request={detailQuery.data.request} history={detailQuery.data.history} sessionToken={sessionToken} />
                 <section className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>

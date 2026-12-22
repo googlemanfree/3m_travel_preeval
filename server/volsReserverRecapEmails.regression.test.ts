@@ -78,8 +78,8 @@ describe("parcours de réservation : bouton Réserver et récapitulatif cohéren
   });
 
   it("le récapitulatif détaille aller et retour au même niveau, la classe en français et les voyageurs", () => {
-    const checkout = read("client/src/pages/FlightBookingCheckout.tsx");
-    for (const needle of ['title="Vol aller"', 'title="Vol retour"', 'testId="checkout-return-leg"', "cabinLabelFr(selectedFlight.cabinClass)", 'data-testid="checkout-passengers"']) expect(checkout, needle).toContain(needle);
+    const checkout = read("client/src/components/FlightTripSummary.tsx");
+    for (const needle of ['title="Vol aller"', 'title="Vol retour"', 'testId="checkout-return-leg"', "cabinLabelFr(flight.cabinClass)", 'data-testid="checkout-passengers"']) expect(checkout, needle).toContain(needle);
     expect(checkout).not.toContain("{selectedFlight?.cabinClass || \"À confirmer\"}");
   });
 

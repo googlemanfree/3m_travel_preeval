@@ -4,6 +4,7 @@
  * un conseiller, aucun paiement à ce stade. Aucune promesse de billet ni de prix.
  */
 
+import { baggageLines, publicLeg } from "../../shared/flightItinerary";
 import { cabinLabelFr, describeFlightLeg, type FlightLegLike } from "../../shared/flightLegDisplay";
 
 const escapeHtml = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -31,11 +32,18 @@ const oneLine = (value: string, max: number): string => value.replace(/[\r\n\t]+
 
 const legBlock = (title: string, leg: FlightLegLike) => {
   const text = describeFlightLeg(leg);
-  return `<div style="margin:0 0 10px;padding:10px 12px;background:#f8fafc;border-left:4px solid #2563eb;border-radius:6px">
-<p style="margin:0 0 2px;font-size:12px;font-weight:bold;color:#2563eb;text-transform:uppercase">${escapeHtml(title)}</p>
+  // Attente à chaque escale et bagages : seulement ce que la source du tarif a donné.
+  const detail = publicLeg(leg);
+  const extras = [
+    ...(detail?.stopDetails ?? []).filter((stop) => stop.airport && stop.duration).map((stop) => `Escale à ${stop.airportName || stop.airport} : ${stop.duration} d’attente`),
+    ...(detail?.baggage ? [baggageLines(detail.baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")] : []),
+  ];
+  return `<div style="margin:0 0 10px;padding:10px 12px;background:#f4f0e6;border-left:3px solid #b8892c;border-radius:6px">
+<p style="margin:0 0 2px;font-size:12px;font-weight:bold;color:#8a5a12;text-transform:uppercase">${escapeHtml(title)}</p>
 <p style="margin:0 0 2px;font-weight:bold">${escapeHtml(oneLine(text.route, 160))}</p>
 <p style="margin:0 0 2px">${escapeHtml(oneLine(text.when, 80))}</p>
-<p style="margin:0;font-size:13px;color:#475569">${escapeHtml(oneLine(text.carrier, 120))} · ${escapeHtml(oneLine(text.details, 80))}</p>
+<p style="margin:0;font-size:13px;color:#475569">${escapeHtml(oneLine(text.carrier, 120))} · ${escapeHtml(oneLine(text.details, 80))}</p>${extras.map((line) => `
+<p style="margin:2px 0 0;font-size:13px;color:#475569">${escapeHtml(oneLine(line, 160))}</p>`).join("")}
 </div>`;
 };
 
@@ -65,10 +73,10 @@ export function buildBookingConfirmationEmail(input: BookingConfirmationInput): 
   const legsHtml = renderFlightLegsHtml({ outbound: input.outbound, inbound: input.inbound, cabin: input.cabin, travelers: input.travelers, lastMargin: quotedTotal ? 4 : 16 });
   const subject = `Votre demande de réservation ${requestRef} — 3M TRAVEL AGENCY`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#172554">
-<h2 style="margin:0 0 12px;color:#1d4ed8">Nous avons bien reçu votre demande</h2>
+<h2 style="margin:0 0 12px;color:#071a36">Nous avons bien reçu votre demande</h2>
 <p style="margin:0 0 16px">${escapeHtml(greeting)},</p>
 <p style="margin:0 0 16px">Votre demande de réservation de vol a été transmise à 3M TRAVEL AGENCY. Conservez votre référence :</p>
-<p style="margin:0 0 16px;padding:14px;background:#eff6ff;border:2px dashed #2563eb;border-radius:10px;font-size:18px;font-weight:bold;text-align:center;color:#1e3a8a">${escapeHtml(requestRef)}</p>
+<p style="margin:0 0 16px;padding:14px;background:#f4f0e6;border:2px dashed #b8892c;border-radius:10px;font-size:18px;font-weight:bold;text-align:center;color:#071a36">${escapeHtml(requestRef)}</p>
 ${legsHtml || `<p style="margin:0 0 4px"><strong>Trajet :</strong> ${escapeHtml(route)}</p>
 <p style="margin:0 0 4px"><strong>Compagnie :</strong> ${escapeHtml(airline)}</p>
 <p style="margin:0 0 ${returnDeparture || quotedTotal ? "4" : "16"}px"><strong>Départ :</strong> ${escapeHtml(departure)}</p>
@@ -80,7 +88,7 @@ ${returnDeparture ? `<p style="margin:0 0 ${quotedTotal ? "4" : "16"}px"><strong
 <li>Aucun paiement n’est demandé avant cette confirmation.</li>
 </ol>
 <p style="margin:0 0 16px;font-size:13px;color:#475569">Le tarif affiché sur le site est indicatif : il peut évoluer jusqu’à la confirmation. Cette demande n’est pas un billet.</p>
-<p style="margin:0 0 12px"><a href="${trackHref}" style="display:inline-block;background:#1d4ed8;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Suivre ma réservation et renseigner les passeports</a></p>
+<p style="margin:0 0 12px"><a href="${trackHref}" style="display:inline-block;background:#071a36;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Suivre ma réservation et renseigner les passeports</a></p>
 <p style="margin:0 0 20px"><a href="${whatsappHref}" style="display:inline-block;background:#16a34a;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Suivre ma demande sur WhatsApp</a></p>
 <p style="margin:0;font-size:12px;color:#94a3b8">3M TRAVEL AGENCY · Yaoundé · hello@3mtravelagency.com. Vous recevez ce message parce qu’une demande a été envoyée avec cette adresse ; si ce n’est pas vous, ignorez-le.</p>
 </div>`;

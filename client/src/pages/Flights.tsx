@@ -1,3 +1,5 @@
+import { BaggageRows, FlightItinerary } from "@/components/FlightItinerary";
+import type { FlightBaggage } from "@shared/flightItinerary";
 import "@/styles/carnetSerie36.css";
 import { scrollBehavior } from "@/lib/motion";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -136,6 +138,8 @@ export type FlightSegment = {
   destination: string; destinationName: string;
   departureDate: string;
   departureTime: string; arrivalTime: string;
+  /** Détails donnés par la source pour cette étape ; absents sinon. */
+  arrivalDate?: string; durationMinutes?: number; aircraft?: string; legroom?: string; overnight?: boolean; oftenDelayed?: boolean;
 };
 
 export type Flight = {
@@ -148,10 +152,13 @@ export type Flight = {
   departureTime: string; arrivalTime: string;
   duration: string; durationMinutes: number;
   stops: number;
-  stopDetails: { airport: string; airportName: string; duration: string }[];
+  stopDetails: { airport: string; airportName: string; duration: string; durationMinutes?: number; overnight?: boolean }[];
   /** Un segment réel par étape effectivement volée (correspondances interlignes comprises) ; jamais devinés. */
   segments?: FlightSegment[];
   cabinClass: string;
+  arrivalDate?: string;
+  /** Bagages annoncés avec le tarif relevé ; absent si la source n'en dit rien. */
+  baggage?: FlightBaggage;
   /** Prix total en FCFA pour les voyageurs demandés (adultes + enfants), relevé auprès du fournisseur. */
   pricePerPax: number; totalPrice: number;
   pricedPassengers?: number;
@@ -505,7 +512,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
           <div className="fare-stub flex flex-col items-stretch gap-3 md:min-w-[200px] md:items-end">
             <div className="text-center md:text-right">
               <div className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none text-[#0a2b5c]" data-testid="flight-card-price">{formatXAF(flight.totalPrice)}</div>
-              <div className="mt-1 text-xs text-gray-500">pour {searchParams.adults + searchParams.children} passager{searchParams.adults + searchParams.children > 1 ? "s" : ""}</div>
+              <div className="mt-1 text-xs text-slate-600" data-testid="flight-card-price-scope">{roundTrip ? "total aller-retour" : "total"} pour {searchParams.adults + searchParams.children} passager{searchParams.adults + searchParams.children > 1 ? "s" : ""}{roundTrip ? ", selon le retour choisi" : ""}</div>
             </div>
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
@@ -582,32 +589,15 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
                   <div className="font-semibold text-gray-800">Confirmés par un conseiller avant réservation : ils dépendent du tarif exact de la compagnie.</div>
                 </div>
               </div>
-              {flight.segments && flight.segments.length > 1 && (
+              <div className="col-span-2 md:col-span-4">
+                <BaggageRows baggage={flight.baggage} testId="flight-card-baggage" />
+              </div>
+              {flight.segments && (flight.segments.length > 1 || flight.segments[0]?.aircraft) && (
                 <div className="col-span-2 md:col-span-4">
-                  <div className="mb-2 text-xs text-gray-500">
-                    Itinéraire complet {flight.segments.some((s) => s.airline.code !== flight.segments![0].airline.code) && "(correspondance avec une autre compagnie)"}
+                  <div className="mb-2 text-xs font-semibold text-slate-600">
+                    {flight.segments.length > 1 ? "Itinéraire complet" : "Détail du vol"} {flight.segments.some((s) => s.airline.code !== flight.segments![0].airline.code) && "(correspondance avec une autre compagnie)"}
                   </div>
-                  <div className="space-y-2" data-testid="flight-segments">
-                    {flight.segments.map((segment, i) => (
-                      <div key={`${segment.flightNumber}-${i}`}>
-                        <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-2.5" data-testid="flight-segment">
-                          <AirlineLogo airline={segment.airline} className="h-8 w-8 rounded-lg" />
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-bold text-gray-800">{segment.airline.name} · {segment.flightNumber}</div>
-                            <div className="text-xs text-gray-500">
-                              {segment.origin} {segment.departureTime} <ArrowRight className="inline h-3 w-3" aria-hidden="true" /> {segment.destination} {segment.arrivalTime}
-                            </div>
-                          </div>
-                        </div>
-                        {i < flight.segments!.length - 1 && flight.stopDetails[i] && (
-                          <div className="my-1.5 flex items-center gap-2 pl-3 text-xs font-semibold text-orange-700">
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400" aria-hidden="true" />
-                            Escale à {flight.stopDetails[i].airportName} ({flight.stopDetails[i].airport}) · {flight.stopDetails[i].duration} d'attente
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <FlightItinerary leg={flight} testId="flight-segments" />
                 </div>
               )}
             </div>

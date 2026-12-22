@@ -8,7 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 (globalThis as any).React = React;
 
 const state = vi.hoisted(() => ({ requests: undefined as any }));
-vi.mock("@/lib/trpc", () => ({ trpc: { useUtils: () => ({ flightFollowUp: { myOverview: { invalidate: () => undefined } }, flightBooking: { getMyRequests: { invalidate: () => undefined } } }), flightBooking: { getMyRequests: { useQuery: () => ({ data: state.requests }) }, clientValidate: { useMutation: () => ({ mutate: () => undefined, isPending: false }) } }, flightFollowUp: { myOverview: { useQuery: () => ({ data: [] }) }, submitTravelers: { useMutation: () => ({ mutate: () => undefined, isPending: false }) }, requestChange: { useMutation: () => ({ mutate: () => undefined, isPending: false }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { useUtils: () => ({ flightFollowUp: { myOverview: { invalidate: () => undefined } }, flightBooking: { getMyRequests: { invalidate: () => undefined } } }), flightBooking: { getMyRequests: { useQuery: () => ({ data: state.requests }) }, clientValidate: { useMutation: () => ({ mutate: () => undefined, isPending: false }) } }, flightFollowUp: { myTravelCard: { useMutation: () => ({ mutate: () => undefined, isPending: false }) }, myOverview: { useQuery: () => ({ data: [] }) }, submitTravelers: { useMutation: () => ({ mutate: () => undefined, isPending: false }) }, requestChange: { useMutation: () => ({ mutate: () => undefined, isPending: false }) } } } }));
 
 import DossierPaymentCard from "@/components/DossierPaymentCard";
 import ClientPaymentStatusTable from "@/components/ClientPaymentStatusTable";
