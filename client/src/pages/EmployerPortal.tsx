@@ -19,6 +19,7 @@ import { PartnerNeeds, PartnerTracking } from "@/components/PartnerRecruitment";
 import { PartnerOverview } from "@/components/PartnerOverview";
 import { EmployerJobOffers } from "@/components/EmployerJobOffers";
 import { EMPLOYER_COMMITMENTS, EMPLOYER_FAQ, EMPLOYER_HIDDEN, EMPLOYER_HOW_STEPS, EMPLOYER_VISIBLE } from "@/data/contentCampaignPartners";
+import "@/styles/carnetSerie37.css";
 
 const sessionKey = "3m_placement_employer_session";
 const orgKey = "3m_placement_employer_org";
@@ -299,14 +300,14 @@ export default function EmployerPortal() {
 
   if (!sessionToken) {
     return (
-      <main className="reveal-on-scroll bg-[radial-gradient(circle_at_top_right,_rgba(135,185,255,0.28),_transparent_28rem),linear-gradient(145deg,_#071b3d_0%,_#0b2f6f_100%)] px-4 py-10 sm:py-14">
+      <main className="reveal-on-scroll bg-3m-chart px-4 py-10 sm:py-14">
         <div className={`mx-auto space-y-4 ${authTab === "register" ? "max-w-3xl" : "max-w-lg"}`}>
-          <div className="rounded-2xl border border-white/25 bg-white/10 p-1 text-white backdrop-blur">
+          <div className="rounded-xl border border-white/25 bg-[#0d2547] p-1 text-white">
             <div className="grid grid-cols-2 gap-1" role="tablist" aria-label={t("Connexion ou inscription partenaire", "Partner sign-in or registration")}>
               <button type="button" role="tab" data-testid="employer-auth-tab-login" aria-selected={authTab === "login"} className={`min-h-11 rounded-xl px-3 text-sm font-black transition ${authTab === "login" ? "bg-white text-[#071b3d]" : "text-blue-100 hover:bg-white/10"}`} onClick={() => selectAuthTab("login")}>
                 <span className="inline-flex items-center gap-2"><LockKeyhole className="h-4 w-4" />{t("Connexion", "Sign in")}</span>
               </button>
-              <button type="button" role="tab" data-testid="employer-auth-tab-register" aria-selected={authTab === "register"} className={`min-h-11 rounded-xl px-3 text-sm font-black transition ${authTab === "register" ? "bg-amber-300 text-[#071b3d]" : "text-blue-100 hover:bg-white/10"}`} onClick={() => selectAuthTab("register")}>
+              <button type="button" role="tab" data-testid="employer-auth-tab-register" aria-selected={authTab === "register"} className={`min-h-11 rounded-xl px-3 text-sm font-black transition ${authTab === "register" ? "bg-white text-[#071b3d]" : "text-blue-100 hover:bg-white/10"}`} onClick={() => selectAuthTab("register")}>
                 <span className="inline-flex items-center gap-2"><IdCard className="h-4 w-4" />{t("Inscription", "Register")}</span>
               </button>
             </div>
@@ -317,7 +318,7 @@ export default function EmployerPortal() {
             <Card className="premium-surface overflow-hidden border-blue-100" data-testid="partner-auth-login">
               <CardHeader>
                 <h1 className="flex items-center gap-2 font-semibold leading-none text-[#071b3d]">
-                  {isAgencyPortal ? <BriefcaseBusiness className="h-5 w-5 text-[#1463ff]" /> : <Building2 className="h-5 w-5 text-[#1463ff]" />}
+                  {isAgencyPortal ? <BriefcaseBusiness className="h-5 w-5 text-[#8a5a12]" /> : <Building2 className="h-5 w-5 text-[#8a5a12]" />}
                   {isAgencyPortal
                     ? t("Espace agence de placement", "Placement agency workspace")
                     : t("Portail employeur vérifié", "Verified employer portal")}
@@ -410,10 +411,10 @@ export default function EmployerPortal() {
     );
   }
 
-  return <main className="min-h-screen bg-slate-50 px-4 py-10" data-testid="partner-workspace"><div className="mx-auto max-w-5xl space-y-5">
-    <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-950 p-5 text-white">
+  return <main className="min-h-screen px-4 py-10" data-testid="partner-workspace"><div className="mx-auto max-w-5xl space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-3m-chart p-5 text-white md:p-7">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-indigo-200">
+        <p className="section-kicker on-dark">
           {isAgencyPortal ? t("Agence de placement vérifiée", "Verified placement agency") : t("Organisation vérifiée", "Verified organisation")}
         </p>
         <h1 className="mt-1 text-2xl font-black">{organization?.name ?? (isAgencyPortal ? t("Espace agence", "Agency workspace") : t("Portail employeur", "Employer portal"))}</h1>
@@ -424,14 +425,14 @@ export default function EmployerPortal() {
       </Button>
     </header>
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" data-testid="partner-help-strip">
-      <p className="min-w-0 flex-1">{t("Une question sur un profil, un retour de sélection ou votre accès ? Écrivez à l’équipe 3M en rappelant le nom de votre organisation.", "A question about a profile, selection feedback or your access? Write to the 3M team and mention your organisation’s name.")}</p>
-      <a href={`mailto:hello@3mtravelagency.com?subject=${encodeURIComponent(t("Espace partenaire — question", "Partner workspace — question"))}${organization?.name ? encodeURIComponent(` · ${organization.name}`) : ""}`} className="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800">{t("Contacter l’équipe 3M", "Contact the 3M team")}</a>
+      <p className="basis-full sm:min-w-0 sm:flex-1 sm:basis-0">{t("Une question sur un profil, un retour de sélection ou votre accès ? Écrivez à l’équipe 3M en rappelant le nom de votre organisation.", "A question about a profile, selection feedback or your access? Write to the 3M team and mention your organisation’s name.")}</p>
+      <a href={`mailto:hello@3mtravelagency.com?subject=${encodeURIComponent(t("Espace partenaire — question", "Partner workspace — question"))}${organization?.name ? encodeURIComponent(` · ${organization.name}`) : ""}`} className="inline-flex h-11 items-center rounded-md bg-[#0a2b5c] px-4 text-sm font-semibold text-white hover:bg-[#071a36]">{t("Contacter l’équipe 3M", "Contact the 3M team")}</a>
     </section>
-    <section className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950">
+    <section className="field-note rounded-xl p-4 text-sm">
       <p className="flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4" />{t("Règle de confidentialité", "Privacy rule")}</p>
       <p className="mt-1">{t("Les décisions enregistrées ici sont des retours de sélection. 3M les examine avant toute communication ou transmission de pièces au candidat.", "Decisions recorded here are selection feedback. 3M reviews them before any communication or document transfer to a candidate.")}</p>
     </section>
-    <nav className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 sm:grid-cols-5 lg:grid-cols-10" role="tablist" aria-label={t("Sections de l’espace partenaire", "Partner workspace sections")}>
+    <nav className="flex gap-1 overflow-x-auto rounded-xl border border-[#10233f]/15 bg-[#fffdf8] p-1 md:flex-wrap" role="tablist" aria-label={t("Sections de l’espace partenaire", "Partner workspace sections")}>
       {([
         ["overview", t("Tableau de bord", "Dashboard"), LayoutDashboard],
         ["profiles", t("Profils", "Profiles"), BriefcaseBusiness],
@@ -450,7 +451,7 @@ export default function EmployerPortal() {
           role="tab"
           data-testid={`partner-tab-${id}`}
           aria-selected={workspaceTab === id}
-          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-black transition ${workspaceTab === id ? "bg-[#0f2460] text-white" : "text-slate-600 hover:bg-slate-50"}`}
+          className="desk-tab"
           onClick={() => setWorkspaceTab(id)}
         >
           <Icon className="h-4 w-4" />{label}

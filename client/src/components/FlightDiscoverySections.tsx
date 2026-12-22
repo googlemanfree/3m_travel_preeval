@@ -16,6 +16,7 @@ import {
 import { PROOF_CATEGORY_LABELS, PROOF_PHOTOS } from "@/data/proofPhotos";
 import { getDestinationVisual, getServiceVisual } from "@/data/premiumVisuals";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";
+import "@/styles/carnetSerie37.css";
 
 type PickRoute = (route: FlightRoute) => void;
 
@@ -24,15 +25,13 @@ const tripLabel = (route: FlightRoute) => (route.tripType === "ROUND_TRIP" ? "Al
 /** Passerelle vers les autres services 3M, au-dessus du formulaire de recherche. */
 export function FlightServiceTabs() {
   return (
-    <nav aria-label="Services de voyage 3M" className="mb-5 -mx-1 flex justify-start gap-2 overflow-x-auto px-1 pb-1 sm:justify-center" data-testid="flight-service-tabs">
+    <nav aria-label="Services de voyage 3M" className="mb-5 -mx-1 flex justify-start gap-1 overflow-x-auto px-1 sm:justify-center" data-testid="flight-service-tabs">
       {FLIGHT_SERVICE_TABS.map((tab) => (
         <a
           key={tab.id}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
-          className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-            tab.active ? "bg-white text-[#1E3A8A] shadow-md" : "bg-white/15 text-white hover:bg-white/30"
-          }`}
+          className="service-tab"
         >
           {tab.label}
         </a>
