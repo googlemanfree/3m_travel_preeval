@@ -72,6 +72,7 @@ const EnFaq = lazyWithTimeout(() => import("./pages/EnFaq"));
 const HireAfricanTalentFr = lazyWithTimeout(() => import("./pages/HireAfricanTalent").then((m) => ({ default: m.HireAfricanTalentFr })));
 const HireAfricanTalentEn = lazyWithTimeout(() => import("./pages/HireAfricanTalent").then((m) => ({ default: m.HireAfricanTalentEn })));
 const VerifiedPartners = lazyWithTimeout(() => import("./pages/VerifiedPartners"));
+const ApplicationMobile = lazyWithTimeout(() => import("./pages/ApplicationMobile"));
 const PreEvaluation = lazyWithTimeout(() => import("./pages/PreEvaluation"));
 const AlerteArnaque = lazyWithTimeout(() => import("./pages/AlerteArnaque"));
 const EnVerifyAgency = lazyWithTimeout(() => import("./pages/EnVerifyAgency"));
@@ -508,6 +509,7 @@ function Router() {
       <Route path={"/en/hire-african-talent"} component={HireAfricanTalentEn} />
       <Route path={"/en/partners"} component={PartnersHub} />
       <Route path={"/partenaires-verifies"} component={VerifiedPartners} />
+      <Route path={"/application"} component={ApplicationMobile} />
       <Route path={"/verifier-document"} component={VerifierDocument} />
       <Route path={"/guides"} component={GuidesHub} />
       <Route path={"/guides/:slug"} component={GuidePage} />

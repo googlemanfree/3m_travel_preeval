@@ -42,10 +42,11 @@ describe("Série 32 : téléchargement de l'application Android depuis le site",
     expect(read("client/public/sw.js")).toContain("pathname.startsWith('/telechargements/')");
   });
 
-  it("le pied de page ne propose le fichier qu'aux téléphones Android, hors application, avec mode d'emploi", () => {
+  it("le pied de page propose le fichier sur tous les appareils (hors iPhone et hors application), avec mode d'emploi", () => {
     const block = read("client/src/components/AppDownloadBlock.tsx");
     expect(block).toContain("if (isNativeApp()) return null;");
-    expect(block).toMatch(/\/Android\/i\.test\(userAgent\)\s*&&\s*ANDROID_APK\.sizeMb > 0\s*&&\s*!mobileAppStoreUrl\("android"\)/);
+    expect(block).toMatch(/const apkAvailable = ANDROID_APK\.sizeMb > 0\s*&&\s*!mobileAppStoreUrl\("android"\)/);
+    expect(block).not.toContain("/Android/i.test(userAgent) && ANDROID_APK");
     expect(block).toContain("href={ANDROID_APK.path}");
     expect(block).toContain("download");
     expect(block).toContain("autorisez l’installation depuis cette source");
