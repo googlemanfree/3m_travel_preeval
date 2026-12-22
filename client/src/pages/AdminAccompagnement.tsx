@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { AlertCircle, CheckCircle2, MessageSquare, Zap } from 'lucide-react';
 
+const EVALUATION_STATUS_LABELS: Record<string, string> = { pending: "En attente", reviewed: "Révisée", contacted: "Contactée", closed: "Fermée" };
+
 export default function AdminAccompagnement() {
   const sessionToken = getAdminSessionToken();
   const [selectedEval, setSelectedEval] = useState<any>(null);
@@ -138,18 +140,18 @@ export default function AdminAccompagnement() {
                     className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition"
                     onClick={() => setSelectedEval(eval_)}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1 break-words">
                         <h3 className="font-semibold text-gray-900">{eval_.fullName}</h3>
                         <p className="text-sm text-gray-600">{eval_.email}</p>
                         <p className="text-sm text-gray-600">{eval_.phone}</p>
-                        <div className="flex gap-2 mt-2">
+                        <div className="flex flex-wrap gap-2 mt-2">
                           <Badge variant="outline">{eval_.destinationCountry}</Badge>
                           <Badge variant="outline">{eval_.visaType}</Badge>
                         </div>
                       </div>
                       <div>
-                        <Badge className="bg-blue-600">{eval_.status}</Badge>
+                        <Badge className="bg-blue-600">{EVALUATION_STATUS_LABELS[eval_.status] ?? eval_.status}</Badge>
                       </div>
                     </div>
                   </div>

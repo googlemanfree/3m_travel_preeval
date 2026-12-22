@@ -287,7 +287,7 @@ export default function AdminEmailDeliveryManagement() {
               <div className="p-10 text-center text-sm text-slate-500">Aucun e-mail ne correspond aux filtres actuels.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-sm">
+                <table className="admin-card-table w-full text-sm md:min-w-[720px]">
                   <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr><th className="px-5 py-3">Destinataire</th><th className="px-5 py-3">Sujet</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Date</th><th className="px-5 py-3">Détail</th><th className="px-5 py-3">Actions</th></tr>
                   </thead>
@@ -296,7 +296,7 @@ export default function AdminEmailDeliveryManagement() {
                       <tr key={log.id} className="align-top hover:bg-slate-50/70">
                         <td className="px-5 py-3 font-medium text-slate-800">
                           {editingLogId === log.id ? (
-                            <div className="flex min-w-[250px] items-center gap-2">
+                            <div className="flex items-center md:min-w-[250px] gap-2">
                               <Input
                                 type="email"
                                 value={editingEmail}
@@ -322,10 +322,10 @@ export default function AdminEmailDeliveryManagement() {
                             </div>
                           ) : log.recipientEmail}
                         </td>
-                        <td className="max-w-[260px] px-5 py-3 text-slate-600">{log.subject}</td>
-                        <td className="px-5 py-3"><Badge variant={log.status === "sent" ? "default" : log.status === "failed" ? "destructive" : "secondary"}>{statusLabel[log.status] ?? log.status}</Badge></td>
-                        <td className="whitespace-nowrap px-5 py-3 text-xs text-slate-500">{new Date(log.createdAt).toLocaleString("fr-FR")}</td>
-                        <td className="max-w-[280px] px-5 py-3 text-xs text-red-600">
+                        <td data-label="Sujet" className="px-5 py-3 md:max-w-[260px] text-slate-600">{log.subject}</td>
+                        <td data-label="Statut" className="px-5 py-3"><Badge variant={log.status === "sent" ? "default" : log.status === "failed" ? "destructive" : "secondary"}>{statusLabel[log.status] ?? log.status}</Badge></td>
+                        <td data-label="Date" className="whitespace-nowrap px-5 py-3 text-xs text-slate-500">{new Date(log.createdAt).toLocaleString("fr-FR")}</td>
+                        <td data-label="Détail" className="px-5 py-3 text-xs text-red-600 md:max-w-[280px]">
                           {log.errorDetails ? (
                             <div className="flex items-start gap-1.5">
                               <span className="line-clamp-3 break-words">{log.errorDetails}</span>
