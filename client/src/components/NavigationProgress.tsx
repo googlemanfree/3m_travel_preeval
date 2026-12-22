@@ -87,7 +87,7 @@ export default function NavigationProgress() {
         <div
           aria-label="Chargement de la page"
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-1 overflow-hidden bg-blue-950/10"
+          className="nav-route pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -95,7 +95,7 @@ export default function NavigationProgress() {
           aria-valuetext={announcement || "Navigation en cours"}
         >
           <div
-            className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-600 shadow-[0_0_10px_rgba(37,99,235,0.7)]"
+            className="nav-route__line"
             style={{
               width: `${value}%`,
               transition: animationsEnabled ? "width 220ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms ease-out" : "none",

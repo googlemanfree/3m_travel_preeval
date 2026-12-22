@@ -13,7 +13,7 @@ import { trpc } from "@/lib/trpc";
 import { CountrySelect } from "@/components/CountryPicker";
 import { parseReviewInviteParams } from "@/lib/reviewInvitation";
 
-export default function SubmitReview({ embedded = false, initialFullName = "", initialEmail = "" }: { embedded?: boolean; initialFullName?: string; initialEmail?: string }) {
+export default function SubmitReview({ embedded = false, hideHeading = false, initialFullName = "", initialEmail = "" }: { embedded?: boolean; hideHeading?: boolean; initialFullName?: string; initialEmail?: string }) {
   // Un lien d'invitation de l'équipe peut préremplir le service et la destination (rien d'autre, jamais de données personnelles).
   const invite = parseReviewInviteParams(typeof window !== "undefined" ? window.location.search : "");
   const [formData, setFormData] = useState({
@@ -115,10 +115,14 @@ export default function SubmitReview({ embedded = false, initialFullName = "", i
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-12"
         >
-          <Heading className="text-4xl font-bold text-slate-900 mb-4">Partagez votre Expérience</Heading>
-          <p className="text-lg text-slate-600">
-            Réservé aux clients ayant réellement échangé avec 3M TRAVEL AGENCY. Chaque avis est vérifié avant publication.
-          </p>
+          {hideHeading ? null : (
+            <>
+              <Heading className="text-4xl font-bold text-slate-900 mb-4">Partagez votre Expérience</Heading>
+              <p className="text-lg text-slate-600">
+                Réservé aux clients ayant réellement échangé avec 3M TRAVEL AGENCY. Chaque avis est vérifié avant publication.
+              </p>
+            </>
+          )}
           <p className="field-note mx-auto mt-4 max-w-xl px-4 py-3 text-left text-sm leading-6 text-slate-700" data-testid="review-eligibility-note">
             <strong>Éligibilité :</strong> évaluation, dossier ou accompagnement initié avec l’agence.{" "}
             <strong>Vérification :</strong> contrôle manuel de cohérence + consentement de publication — jamais d’avis inventés ni de mise en ligne automatique.

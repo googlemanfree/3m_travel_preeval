@@ -237,7 +237,7 @@ export default function AiCopilotWidgetEnhanced() {
               aria-label="Ouvrir l’Assistant virtuel 3M (assistant automatique)"
               aria-busy={isOpening}
               data-assistant-opener="copilot"
-              className="touch-target w-11 h-11 md:w-14 md:h-14 rounded-full bg-[#0a2b5c] shadow-lg flex items-center justify-center text-white hover:shadow-xl transition-[box-shadow,transform] duration-200 hover:scale-110 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
+              className="touch-target w-11 h-11 md:w-14 md:h-14 rounded-full bg-[#0a2b5c] shadow-lg flex items-center justify-center text-white hover:shadow-xl hover:bg-[#071a36] transition-[box-shadow,background-color] duration-200 focus-visible:ring-4 focus-visible:ring-[#e2c27a] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none"
             >
               {isOpening ? <Loader className="w-5 h-5 animate-spin md:w-6 md:h-6" aria-hidden="true" /> : <MessageSquare className="w-5 h-5 md:w-6 md:h-6" aria-hidden="true" />}
             </motion.button>

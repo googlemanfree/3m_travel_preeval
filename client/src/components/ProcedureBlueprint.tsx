@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, ClipboardList, Compass, ExternalLink, File
 import { Card } from "@/components/ui/card";
 import { getProcedureBlueprint, resolveProcedureKind, type BlueprintLocale } from "@/data/procedureBlueprints";
 import { getProgramCatalog } from "@/data/procedurePrograms";
+import "@/styles/carnetSerie34.css";
 
 type Props = {
   countryName: string;
@@ -163,8 +164,8 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
                 <div className="min-w-0 space-y-2 pt-1">
                   <h4 className="font-bold text-slate-900"><span className="sr-only">{t.stepWord} {index + 1} : </span>{step.title}</h4>
                   <p className="text-sm leading-6 text-slate-700">{step.what}</p>
-                  <p className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950"><AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" /><span><strong>{t.watch} : </strong>{step.watch}</span></p>
-                  <p className="flex gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-950"><HandHeart className="mt-1 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" /><span><strong>{t.help} : </strong>{step.help}</span></p>
+                  <p className="margin-note" data-tone="watch"><AlertTriangle aria-hidden="true" /><span><strong>{t.watch} : </strong>{step.watch}</span></p>
+                  <p className="margin-note" data-tone="help"><HandHeart aria-hidden="true" /><span><strong>{t.help} : </strong>{step.help}</span></p>
                 </div>
               </div>
             </li>
@@ -217,11 +218,11 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
             ))}
           </ul>
         </Card>
-        <Card className="space-y-3 rounded-3xl border-amber-200 bg-amber-50/60 p-8 shadow-sm">
-          <h3 className="flex items-center gap-2 text-xl font-bold text-amber-950"><AlertTriangle className="h-5 w-5 text-amber-700" aria-hidden="true" /> {t.mistakes}</h3>
-          <ul className="space-y-1.5">
+        <Card className="field-note space-y-3 p-8 shadow-sm">
+          <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><AlertTriangle className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.mistakes}</h3>
+          <ul className="dash-list space-y-1.5">
             {blueprint.mistakes.map((mistake) => (
-              <li key={mistake} className="flex gap-2 text-sm text-amber-950"><span aria-hidden="true">•</span>{mistake}</li>
+              <li key={mistake} className="text-sm text-slate-800">{mistake}</li>
             ))}
           </ul>
         </Card>
@@ -230,16 +231,16 @@ export function ProcedureBlueprint({ countryName, visaType, slug, locale, evalua
       <Card id="blueprint-after" className="scroll-mt-24 space-y-4 rounded-3xl border-slate-200 bg-white p-8 shadow-sm">
         <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Scale className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.after}</h3>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4"><h4 className="font-bold text-emerald-950">{t.approved}</h4><p className="mt-1 text-sm leading-6 text-emerald-950">{blueprint.afterApproved}</p></div>
-          <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4"><h4 className="font-bold text-rose-950">{t.refused}</h4><p className="mt-1 text-sm leading-6 text-rose-950">{blueprint.afterRefused}</p></div>
+          <div className="verdict-sheet" data-tone="approved"><h4 className="verdict-sheet__stamp">{t.approved}</h4><p className="mt-2 text-sm leading-6">{blueprint.afterApproved}</p></div>
+          <div className="verdict-sheet" data-tone="refused"><h4 className="verdict-sheet__stamp">{t.refused}</h4><p className="mt-2 text-sm leading-6">{blueprint.afterRefused}</p></div>
         </div>
       </Card>
 
       <Card className="field-note space-y-4 p-8 shadow-sm">
         <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900"><ShieldCheck className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" /> {t.role}</h3>
         <div className="grid gap-4 md:grid-cols-2">
-          <div><h4 className="font-bold text-slate-900">{t.does}</h4><ul className="mt-2 space-y-1.5">{t.doesList.map((item) => <li key={item} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />{item}</li>)}</ul></div>
-          <div><h4 className="font-bold text-slate-900">{t.doesNot}</h4><ul className="mt-2 space-y-1.5">{t.doesNotList.map((item) => <li key={item} className="flex gap-2 text-sm text-slate-700"><span className="mt-0.5 h-4 w-4 shrink-0 text-center font-black text-rose-600" aria-hidden="true">×</span>{item}</li>)}</ul></div>
+          <div><h4 className="font-bold text-slate-900">{t.does}</h4><ul className="mt-2 space-y-1.5">{t.doesList.map((item) => <li key={item} className="flex gap-2 text-sm text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#14532d]" aria-hidden="true" />{item}</li>)}</ul></div>
+          <div><h4 className="font-bold text-slate-900">{t.doesNot}</h4><ul className="mt-2 space-y-1.5">{t.doesNotList.map((item) => <li key={item} className="flex gap-2 text-sm text-slate-700"><span className="mt-0.5 h-4 w-4 shrink-0 text-center font-black text-[#9f1239]" aria-hidden="true">×</span>{item}</li>)}</ul></div>
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <a href={evaluationUrl} data-testid="blueprint-cta" className="inline-flex min-h-11 items-center rounded-xl bg-[#0a2b5c] px-5 py-2.5 text-sm font-black text-white hover:bg-[#061a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">{t.cta}</a>

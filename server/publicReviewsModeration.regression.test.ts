@@ -15,7 +15,7 @@ describe("recueil d’avis à validation humaine", () => {
 
   it("intègre le formulaire de dépôt à la page Avis sans afficher de témoignage non vérifié", () => {
     const page = read("client/src/pages/Avis.tsx");
-    expect(page).toContain("<SubmitReview embedded />");
+    expect(page).toContain("<SubmitReview embedded hideHeading />");
     expect(page).toContain("n’est jamais affiché automatiquement");
     expect(page).not.toContain("4.9/5");
   });

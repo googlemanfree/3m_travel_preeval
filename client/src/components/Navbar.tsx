@@ -555,10 +555,10 @@ export default function Navbar() {
               onFocus={() => handleNavigationIntent("/evisas")}
               onClick={handleNavigationClick}
               aria-label={copy({ fr: "E-Visa", en: "e-Visa" })}
-              className="group inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#b98525] via-[#d5a84b] to-[#f0d88f] px-3 text-sm font-black text-white shadow-[0_8px_18px_-10px_rgba(195,146,49,0.85)] ring-1 ring-[#f4dc9c]/70 transition duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:from-[#9f6f16] hover:via-[#c39231] hover:to-[#e8c56f] hover:shadow-[0_12px_24px_-10px_rgba(159,111,22,0.9)] focus-visible:ring-2 focus-visible:ring-[#c39231] active:scale-[0.98]"
+              className="evisa-stamp group inline-flex h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8892c] focus-visible:ring-offset-2"
             >
               <Smartphone
-                className="h-4 w-4 transition-transform duration-200 group-hover:rotate-6"
+                className="evisa-stamp__icon h-4 w-4"
                 aria-hidden="true"
               />{" "}
               E-Visa

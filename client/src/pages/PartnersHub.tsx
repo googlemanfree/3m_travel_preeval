@@ -1,10 +1,11 @@
-import { ArrowRight, BriefcaseBusiness, Building2, Download, Globe2, ShieldCheck, UsersRound } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Building2, CheckCircle, Download, Globe2, Info, ShieldCheck, UsersRound } from "lucide-react";
 import { FaqSection } from "@/components/PageEnrichment";
 import { PARTNERS_FAQ } from "@/data/pageEnrichment";
 
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CORRIDOR_REGIONS, CORRIDOR_ROUTES } from "@shared/talentCorridor";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PremiumCoverImage } from "@/components/PremiumCoverImage";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
@@ -13,6 +14,17 @@ import { PARTNERS_HERO, PARTNERS_SEO } from "@/data/partnersJourney";
 import { setPageSeo } from "@/lib/pageSeo";
 import { PartnersJourneySections } from "@/components/PartnersJourneySections";
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_LABELS, PARTNER_ROUTES } from "@shared/partnerModule";
+import { PRESENTATION_JOURNEY_INTRO, PRESENTATION_JOURNEY_STEPS } from "@shared/presentationJourney";
+
+const EMPLOYER_PROFILE_DELIVERABLES = [
+  { fr: "Un CV actualisé.", en: "An updated CV." },
+  { fr: "Une synthèse de l’expérience pertinente pour votre poste.", en: "A summary of experience relevant to your role." },
+  { fr: "Les qualifications et justificatifs disponibles.", en: "Available qualifications and supporting documents." },
+  { fr: "L’état des vérifications effectuées.", en: "The status of checks already completed." },
+  { fr: "Les points restant à confirmer.", en: "Points still to be confirmed." },
+  { fr: "La disponibilité du candidat.", en: "The candidate’s availability." },
+  { fr: "Un interlocuteur 3M pour organiser les échanges et les entretiens.", en: "A 3M contact to organise exchanges and interviews." },
+] as const;
 
 /**
  * Hub public des 4 interfaces — porte d’entrée internationale pour recruteurs
@@ -22,6 +34,7 @@ export default function PartnersHub() {
   const { language } = useLanguage();
   const en = language === "en";
   const lang = en ? "en" : "fr";
+  const t = (fr: string, english: string) => (en ? english : fr);
   const hero = PARTNERS_HERO[lang];
   useEffect(() => {
     setPageSeo(PARTNERS_SEO[lang]);
@@ -291,6 +304,98 @@ export default function PartnersHub() {
             {en ? "Download PDF example" : "Télécharger l’exemple PDF"}
           </Button>
         </aside>
+      </section>
+      <section
+        id="home-employer-b2b"
+        className="section-pad-tight border-y border-[#ece6d8] bg-3m-paper"
+        data-testid="home-employer-b2b"
+        aria-labelledby="home-employer-deliverables-title"
+      >
+        <div className="mx-auto max-w-6xl px-4">
+          <div
+            className="min-w-0 rounded-2xl border border-amber-200/70 bg-white p-4 shadow-sm sm:p-6 md:p-8"
+            data-testid="home-employer-deliverables"
+          >
+            <p className="section-kicker">{t("Pour les employeurs", "For employers")}</p>
+            <h2 id="home-employer-deliverables-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
+              {t("Ce que vous recevez pour chaque profil", "What you receive for each profile")}
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+              {t(
+                "Avant toute présentation, un administrateur 3M examine le dossier. Vous ne recevez que des profils préparés, consentants et alignés sur vos critères.",
+                "Before any presentation, a 3M administrator reviews the file. You only receive prepared, consenting profiles aligned with your criteria.",
+              )}
+            </p>
+            <ul className="mt-4 grid min-w-0 gap-2.5 sm:mt-5 sm:grid-cols-2">
+              {EMPLOYER_PROFILE_DELIVERABLES.map((item) => (
+                <li key={item.fr} className="flex items-start gap-2.5 text-sm font-medium leading-6 text-slate-800">
+                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <span>{item[lang]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 max-w-3xl text-sm leading-6 text-slate-700">
+              {t(
+                "Transmettez-nous vos critères : notre équipe examine les profils correspondants avant toute présentation.",
+                "Send us your criteria: our team reviews matching profiles before any presentation.",
+              )}
+            </p>
+            <div className="mt-5 flex min-w-0 flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center">
+              <a
+                href={CORRIDOR_ROUTES.employersRegister}
+                data-testid="home-employer-need-cta"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0a2b5c] px-4 py-3 text-center text-sm font-black text-white transition-colors hover:bg-[#071a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8892c] focus-visible:ring-offset-2 sm:w-auto sm:px-5"
+              >
+                {t("Transmettre un besoin de recrutement", "Submit a recruitment need")}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href={CORRIDOR_ROUTES.employersLogin}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-indigo-300 hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:w-auto sm:px-5"
+              >
+                {t("Déjà vérifié ? Accéder au portail", "Already verified? Open the portal")}
+              </a>
+            </div>
+          </div>
+
+          <div
+            className="mt-6 min-w-0 rounded-2xl border border-[#ece6d8] bg-white p-4 sm:mt-8 sm:p-6 md:p-8"
+            data-testid="home-presentation-journey"
+            aria-labelledby="home-presentation-journey-title"
+          >
+            <p className="section-kicker">{PRESENTATION_JOURNEY_INTRO.badge[lang]}</p>
+            <h3 id="home-presentation-journey-title" className="mt-2 text-xl font-black text-slate-950 md:text-2xl">
+              {PRESENTATION_JOURNEY_INTRO.title[lang]}
+            </h3>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{PRESENTATION_JOURNEY_INTRO.lead[lang]}</p>
+            <ol className="journey-connectors mt-5 grid gap-3 sm:mt-6 sm:grid-cols-2 lg:grid-cols-5">
+              {PRESENTATION_JOURNEY_STEPS.map((step) => (
+                <li key={step.id} className="min-w-0 rounded-xl border border-slate-200 bg-[#faf8f3] p-3.5 sm:p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-none text-[#0a2b5c] [font-variant-numeric:lining-nums]">{String(step.n).padStart(2, "0")}</span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="relative z-[2] inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white text-[#0a2b5c] transition hover:bg-[#faf8f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          aria-label={lang === "fr" ? `Explication : ${step.short.fr}` : `Explanation: ${step.short.en}`}
+                        >
+                          <Info className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" sideOffset={8} className="max-w-[min(18rem,calc(100vw-2rem))]">
+                        <span className="font-bold">{step.short[lang]}</span>
+                        <span className="mt-1 block">{step.body[lang]}</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <p className="mt-3 text-sm font-black text-slate-950">{step.title[lang]}</p>
+                  <p className="mt-1.5 text-xs leading-5 text-slate-600">{step.body[lang]}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </section>
       <FaqSection title={en ? "Frequently asked questions" : "Questions fréquentes"} introduction={en ? "How candidate profiles are shared, and who decides what." : "Comment les profils candidats sont partagés, et qui décide de quoi."} items={en ? PARTNERS_FAQ.en : PARTNERS_FAQ.fr} tone="slate" testId="partners-faq" />
     </main>

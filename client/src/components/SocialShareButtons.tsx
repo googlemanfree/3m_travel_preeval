@@ -79,13 +79,13 @@ export function SocialShareButtons({ title, className = "", lang = "fr" }: Socia
   return (
     <section aria-labelledby="social-share-title" className={`flex flex-wrap items-center gap-3 ${className}`}>
       <h2 id="social-share-title" className="mr-1 text-sm font-bold text-slate-700">{copy.heading}</h2>
-      <button type="button" onClick={copyLink} aria-label={copy.copyAria} className="group inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-sm transition motion-safe:hover:-translate-y-0.5 motion-safe:hover:scale-[1.02] hover:border-blue-400 hover:bg-blue-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+      <button type="button" onClick={copyLink} aria-label={copy.copyAria} className="group inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-sm transition hover:border-[#b8892c] hover:bg-[#fbf6ea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8892c] focus-visible:ring-offset-2">
         {copied ? <Check className="h-4 w-4 text-emerald-600 value-pop" aria-hidden="true" /> : <Copy className="h-4 w-4 transition-transform duration-200 group-active:scale-90" aria-hidden="true" />}
         <span>{copied ? copy.copiedLabel : copy.copyLabel}</span>
       </button>
       <p role="status" aria-live="polite" className="sr-only">{copied ? copy.copiedStatus : ""}</p>
       {buttons.map(({ key, label, icon: Icon, tone }) => (
-        <button key={key} type="button" onClick={() => share(key)} aria-label={label} className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-white shadow-sm transition motion-safe:hover:-translate-y-0.5 motion-safe:hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${tone}`}>
+        <button key={key} type="button" onClick={() => share(key)} aria-label={label} className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8892c] focus-visible:ring-offset-2 ${tone}`}>
           <Icon className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{key === "twitter" ? "Twitter" : key[0].toUpperCase() + key.slice(1)}</span>
         </button>

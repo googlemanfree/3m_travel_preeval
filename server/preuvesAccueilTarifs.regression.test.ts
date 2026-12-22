@@ -10,7 +10,7 @@ describe("lot preuves, accueil allégé et tarifs chiffrés", () => {
     const home = read("client/src/pages/Home.tsx");
     const primary = read("client/src/components/HomePrimaryPathsSection.tsx");
     expect(home).toContain("HomePrimaryPathsSection");
-    expect(home.indexOf("<HomePrimaryPathsSection />")).toBeLessThan(home.indexOf("<QuickActionsSection />"));
+    expect(home.indexOf("<HomePrimaryPathsSection />")).toBeLessThan(home.indexOf('id="evaluation-multi"'));
     expect(primary).toContain('data-testid="home-primary-paths"');
     expect(primary).toContain("Études");
     expect(primary).toContain("Travail");

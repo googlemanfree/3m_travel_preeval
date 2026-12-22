@@ -62,8 +62,9 @@ describe("Navbar avec icônes Lucide", () => {
   it("anime le ciblage slash et distingue visuellement E-Visa au survol", () => {
     expect(source).toContain("searchShortcutActive");
     expect(source).toContain("rgba(195,146,49,0.18)");
-    expect(source).toContain("hover:scale-[1.03]");
-    expect(source).toContain("group-hover:rotate-6");
+    // Série 33 : E-Visa reste distinct (tampon ivoire à bord doré) sans zoom ni rotation d'icône.
+    expect(source).toContain("evisa-stamp");
+    expect(source).not.toContain("group-hover:rotate-6");
   });
 
   it("permet de parcourir les suggestions au clavier et de valider avec Entrée", () => {

@@ -150,7 +150,7 @@ export default function Avis() {
               Formulaire court ci-dessous. Indiquez le même e-mail que celui de votre dossier lorsque c’est possible : cela accélère la vérification. Votre retour n’est jamais affiché automatiquement et ne peut être publié qu’après contrôle humain et consentement explicite.
             </p>
           </div>
-          <SubmitReview embedded />
+          <SubmitReview embedded hideHeading />
         </section>
       </section>
     </main>

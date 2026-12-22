@@ -16,7 +16,7 @@ describe("hero : lisibilité et hiérarchie", () => {
     expect(hero).toContain("h-[6.5rem] w-[6.5rem] overflow-hidden rounded-full");
     expect(hero).toContain("scale-[1.08] object-contain");
     expect(hero).toContain("lg:h-[9.5rem] lg:w-[9.5rem]");
-    expect(hero).toContain("text-5xl font-semibold uppercase tracking-[0.03em] text-white");
+    expect(hero).toContain("text-5xl font-semibold uppercase tracking-[0.02em] text-white");
     expect(hero).toContain("font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200");
     expect(hero).toContain("text-xl font-bold tracking-tight text-white");
     expect(hero).toContain("slogan");

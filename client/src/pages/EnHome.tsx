@@ -94,7 +94,10 @@ export default function EnHome() {
 
       <section aria-label="Where to start" className="mx-auto max-w-6xl px-4 pb-6 sm:px-6 lg:px-8" data-testid="en-home-pathways">
         <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">Where to start</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">Three clear pathways. Pick yours — flights, insurance and other services come after.</p>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">
+          Three clear pathways. Pick yours. Flights, insurance and other services are listed on the{" "}
+          <a href="/services" className="font-bold text-blue-700 hover:text-blue-900">Services page</a>.
+        </p>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {EN_HOME_PATHWAYS.map((item) => (
             <a key={item.href} href={item.href} className="block">

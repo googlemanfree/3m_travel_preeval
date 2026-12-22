@@ -8,34 +8,31 @@ describe("positionnement 3M — dossier hub + traçabilité", () => {
   it("met le corridor recrutement avant les services annexes sur l’accueil", () => {
     const home = readFileSync(path.resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
     const corridorIdx = home.indexOf('data-testid="home-talent-corridor"');
-    const quickIdx = home.indexOf("<QuickActionsSection");
     const proofsIdx = home.indexOf("<ProofGallerySection");
-    const employerB2bIdx = home.indexOf('data-testid="home-employer-b2b"');
     expect(corridorIdx).toBeGreaterThan(0);
-    expect(corridorIdx).toBeGreaterThan(quickIdx);
-    expect(proofsIdx).toBeLessThan(quickIdx);
-    expect(employerB2bIdx).toBeGreaterThan(proofsIdx);
+    expect(corridorIdx).toBeGreaterThan(proofsIdx);
     expect(home).toContain("3M prépare et suit — les partenaires recrutent");
+    expect(home).toContain('href="/partenaires#home-employer-b2b"');
     expect(home).not.toContain("Voir les 107 procédures");
   });
 
   it("explique aux employeurs ce qu’ils reçoivent et propose de transmettre un besoin", () => {
-    const home = readFileSync(path.resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
-    expect(home).toContain('data-testid="home-employer-deliverables"');
-    expect(home).toContain("Ce que vous recevez pour chaque profil");
-    expect(home).toContain("Un CV actualisé.");
-    expect(home).toContain("What you receive for each profile");
-    expect(home).toContain("Submit a recruitment need");
-    expect(home).toContain('data-testid="home-employer-need-cta"');
-    expect(home).toContain("Transmettre un besoin de recrutement");
-    expect(home).toContain("CORRIDOR_ROUTES.employersRegister");
-    expect(home).toContain("examine les profils correspondants avant toute présentation");
+    const partners = readFileSync(path.resolve(import.meta.dirname, "../client/src/pages/PartnersHub.tsx"), "utf8");
+    expect(partners).toContain('data-testid="home-employer-deliverables"');
+    expect(partners).toContain("Ce que vous recevez pour chaque profil");
+    expect(partners).toContain("Un CV actualisé.");
+    expect(partners).toContain("What you receive for each profile");
+    expect(partners).toContain("Submit a recruitment need");
+    expect(partners).toContain('data-testid="home-employer-need-cta"');
+    expect(partners).toContain("Transmettre un besoin de recrutement");
+    expect(partners).toContain("CORRIDOR_ROUTES.employersRegister");
+    expect(partners).toContain("examine les profils correspondants avant toute présentation");
   });
 
   it("expose le parcours de présentation public aligné sur l’admin", () => {
-    const home = readFileSync(path.resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
-    expect(home).toContain('data-testid="home-presentation-journey"');
-    expect(home).toContain("PRESENTATION_JOURNEY_STEPS");
+    const partners = readFileSync(path.resolve(import.meta.dirname, "../client/src/pages/PartnersHub.tsx"), "utf8");
+    expect(partners).toContain('data-testid="home-presentation-journey"');
+    expect(partners).toContain("PRESENTATION_JOURNEY_STEPS");
     expect(PRESENTATION_JOURNEY_STEPS).toHaveLength(5);
     expect(PRESENTATION_JOURNEY_STEPS.map((step) => step.id)).toEqual([
       "criteria",

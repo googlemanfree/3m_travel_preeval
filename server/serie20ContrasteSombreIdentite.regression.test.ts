@@ -24,9 +24,8 @@ describe("identité 3M : variantes sombres des fonds et textes écrits en dur", 
     expect(css).toContain('[class*="text-indigo-900/"]');
     expect(css).toContain('.dark section[class*="bg-white/"] { background-color: rgba(13, 27, 46, 0.55); }');
   });
-  it("le sous-titre de la carte « Paiement Différé » reste lisible sur son fond vert (texte clair, plus de emerald-300)", () => {
-    expect(home).toContain('textAccent: "text-emerald-100"');
-    expect(home).not.toContain('textAccent: "text-emerald-300"');
+  it("le sous-titre emerald-300 peu lisible ne revient pas sur l'accueil (cartes de formules retirées)", () => {
+    expect(home).not.toContain("text-emerald-300");
   });
 });
 

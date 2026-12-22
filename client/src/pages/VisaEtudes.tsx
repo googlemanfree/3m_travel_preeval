@@ -139,8 +139,8 @@ export default function VisaEtudes() {
       </section>
 
       <section className="section-pad-tight border-b border-slate-200/70 bg-white/70 px-4 sm:px-6 lg:px-8" aria-label="Illustration parcours études">
-        <div className="mx-auto max-w-xl">
-          <StudyAbroadIllustration className="h-auto w-full" />
+        <div className="mx-auto max-w-3xl">
+          <StudyAbroadIllustration />
         </div>
       </section>
 

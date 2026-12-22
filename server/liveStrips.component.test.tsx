@@ -141,13 +141,10 @@ describe("câblage et styles", () => {
   const css = read("client/src/index.css");
   const block = css.slice(css.indexOf("Bandeaux défilants de l'accueil"));
 
-  it("monté une seule fois dans l'accueil, avant la galerie de preuves, dont l'ancre existe", () => {
+  it("l'accueil renvoie vers les pages dédiées, et la galerie de preuves garde son ancre", () => {
     const home = read("client/src/pages/Home.tsx");
-    // Série 22 : sur l'accueil, les preuves ne défilent plus (la galerie complète suit juste dessous) — actualités et procédures seulement.
-    const mount = '<HomeLiveStrips bands={["news", "procedures"]} />';
-    expect(home.split("<HomeLiveStrips").length - 1).toBe(1);
-    expect(home).toContain(mount);
-    expect(home.indexOf(mount)).toBeLessThan(home.indexOf("<ProofGallerySection kickerNo=\"02\" />"));
+    expect(home).not.toContain("<HomeLiveStrips");
+    expect(home).toContain('href="/procedures"');
     expect(read("client/src/components/ProofGallerySection.tsx")).toContain('id="preuves-dossiers"');
   });
 
