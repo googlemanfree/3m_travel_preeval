@@ -28,6 +28,7 @@ import { getServiceVisual } from '@/data/premiumVisuals';
 import { setPageSeo } from '@/lib/pageSeo';
 import { useCandidateAuth } from '@/hooks/useCandidateAuth';
 import { toast } from 'sonner';
+import "@/styles/carnetSerie37.css";
 
 interface FormState {
   fullName: string; email: string; phone: string; dateOfBirth: string; nationality: string;
@@ -240,6 +241,7 @@ export default function Evaluation() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dynamicSections, dynamicValues, form.destinationCountry, form.projectDetails.programId, form.fullName, form.email, form.phone]);
   const progressPercent = Math.round((progressSteps.filter((step) => step.done).length / progressSteps.length) * 100);
+  const nextStepIndex = progressSteps.findIndex((step) => !step.done);
   const draftStatusLabel = draftStatus === 'saving'
     ? 'Sauvegarde du brouillon…'
     : draftStatus === 'saved'
@@ -596,7 +598,7 @@ export default function Evaluation() {
 
   if (submitMutation.data?.success) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-b from-blue-50 to-white">
+      <main className="min-h-screen flex items-center justify-center px-4">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -638,7 +640,7 @@ export default function Evaluation() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+    <main className="min-h-screen">
       <section className="relative overflow-hidden px-4 pb-12 pt-16 text-white sm:px-6">
         <PremiumCoverImage
           visual={heroVisual}
@@ -646,12 +648,9 @@ export default function Evaluation() {
           className="absolute inset-0"
           imgClassName="h-full w-full object-cover object-center opacity-90"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/92 via-[#0a3264]/80 to-[#0e5b9f]/55" />
+        <div className="absolute inset-0 bg-[#071a36]/80" />
         <div className="relative z-10 mx-auto max-w-2xl text-center">
           <p className="text-xs font-black uppercase tracking-[.18em] text-blue-100">3M TRAVEL AGENCY</p>
-          <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-blue-50 ring-1 ring-white/25">
-            <Sparkles className="w-3 h-3" /> Évaluation structurée du profil
-          </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-4xl">Évaluation complète de votre profil</h1>
           <p className="mt-3 text-base leading-7 text-blue-50">Ces informations nous permettent d&apos;évaluer votre éligibilité pour n&apos;importe quelle destination — Canada RP, Europe, et bien d&apos;autres.</p>
           {acquisitionSource !== "direct" && (
@@ -686,35 +685,29 @@ export default function Evaluation() {
           </div>
         )}
 
-        {/* Barre de progression multi-étapes */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Progression du formulaire</span>
-            <span className="text-xs font-black text-blue-700">{progressPercent} %</span>
+        {/* Progression : une escale par rubrique réellement affichée */}
+        <div className="mb-8">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <span className="text-sm font-bold text-slate-700">Progression du formulaire</span>
+            <span className="text-sm font-bold tabular-nums text-[#0a2b5c]">{progressPercent} %</span>
           </div>
           <div
-            className="relative h-2 w-full overflow-hidden rounded-full bg-slate-200"
+            className="progress-route"
             role="progressbar"
             aria-label="Progression du formulaire"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progressPercent}
+            data-testid="progress-steps"
           >
-            <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-[#0a2b5c]"
-              initial={false}
-              animate={{ width: `${progressPercent}%` }}
-              transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}
-            />
-          </div>
-          <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${progressSteps.length}, minmax(0, 1fr))` }} aria-hidden="true" data-testid="progress-steps">
-            {progressSteps.map((step) => (
-              <div key={step.label} className="text-center">
-                <div className={`mx-auto mb-1 h-1.5 rounded-full transition-colors duration-300 ${step.done ? "bg-[#0a2b5c]" : "bg-slate-200"}`} />
-                <span className={`hidden text-[10px] font-medium leading-tight sm:block ${step.done ? "text-blue-700" : "text-slate-500"}`}>{step.label}</span>
+            {progressSteps.map((step, index) => (
+              <div key={step.label} className="progress-route__step" data-done={step.done} data-next={index === nextStepIndex}>
+                <span className="progress-route__stop" />
+                <span className="progress-route__label">{step.label}</span>
               </div>
             ))}
           </div>
+          {nextStepIndex >= 0 && <p className="mt-3 text-sm text-slate-600">À compléter ensuite : <strong className="text-slate-900">{progressSteps[nextStepIndex].label}</strong></p>}
         </div>
 
         <Card className="p-6 md:p-8">
@@ -943,14 +936,14 @@ export default function Evaluation() {
               </div>
             )}
 
-            <Button type="submit" disabled={submitMutation.isPending} className="w-full py-6 text-base bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" disabled={submitMutation.isPending} className="w-full bg-orange-700 py-6 text-base font-bold text-white hover:bg-orange-800">
               {submitMutation.isPending ? (
                 <span className="flex items-center gap-2"><Loader className="w-4 h-4 animate-spin" /> Envoi en cours...</span>
               ) : (
                 'Envoyer mon évaluation'
               )}
             </Button>
-            <p className="text-xs text-gray-400 text-center">Limité à 2 évaluations gratuites par personne.</p>
+            <p className="text-xs text-slate-600 text-center">Limité à 2 évaluations gratuites par personne.</p>
           </form>
         </Card>
       </div>

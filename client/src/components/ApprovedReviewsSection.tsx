@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpDown, Filter, Quote, Share2, Star } from 
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import "@/styles/carnetSerie37.css";
 
 const REVIEWS_PAGE_SIZE = 6;
 /** Hauteur réservée pendant le chargement : proche de la section réelle (≈ 2 560 px sur téléphone, ≈ 1 850 px sur écran large), pour que la page ne saute pas quand les avis arrivent. */
@@ -323,28 +323,18 @@ export default function ApprovedReviewsSection() {
 
   if (showLoadingSkeleton) {
     return (
-      <div id="approved-reviews-title" className="deferred-section-reserve scroll-mt-24 py-16 px-4 bg-gradient-to-b from-white to-slate-50" style={REVIEWS_RESERVED_HEIGHT} aria-busy="true" aria-label={labels.loading} data-testid="approved-reviews-loading">
+      <div id="approved-reviews-title" className="deferred-section-reserve scroll-mt-24 py-16 px-4" style={REVIEWS_RESERVED_HEIGHT} aria-busy="true" aria-label={labels.loading} data-testid="approved-reviews-loading">
         <div className="max-w-6xl mx-auto">
-          <div className="mx-auto mb-10 max-w-2xl text-center">
-            <Skeleton className="mx-auto h-8 w-64" />
-            <Skeleton className="mx-auto mt-4 h-4 w-80" />
-          </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="rounded-lg bg-white p-6 shadow-md">
-                <Skeleton className="h-8 w-8 rounded-full" />
-                <div className="mt-3 flex gap-1">
-                  {Array.from({ length: 5 }).map((__, starIndex) => (
-                    <Skeleton key={starIndex} className="h-4 w-4 rounded-sm" />
-                  ))}
-                </div>
-                <Skeleton className="mt-4 h-3 w-full" />
-                <Skeleton className="mt-2 h-3 w-5/6" />
-                <Skeleton className="mt-2 h-3 w-2/3" />
-                <div className="mt-4 border-t pt-4">
-                  <Skeleton className="h-3 w-28" />
-                  <Skeleton className="mt-2 h-3 w-20" />
-                </div>
+          <p className="text-center text-sm font-semibold text-slate-700">{labels.loading}</p>
+          <div className="route-loader route-loader--on-light mx-auto mb-10 mt-4 max-w-[14rem]" aria-hidden="true" />
+          <div className="grid gap-6 md:grid-cols-3" aria-hidden="true">
+            {["82%", "64%", "74%"].map((width) => (
+              <div key={width} className="review-slip">
+                <Quote className="h-7 w-7 text-[#b8892c]/50" />
+                <span className="review-slip__line" />
+                <span className="review-slip__line" />
+                <span className="review-slip__line" style={{ width }} />
+                <div className="review-slip__foot"><span className="review-slip__line" style={{ width: "45%" }} /></div>
               </div>
             ))}
           </div>
@@ -357,7 +347,7 @@ export default function ApprovedReviewsSection() {
     return (
       <section
         id="approved-reviews-title"
-        className="scroll-mt-24 py-16 px-4 bg-gradient-to-b from-white to-slate-50"
+        className="scroll-mt-24 py-16 px-4"
         aria-labelledby="no-reviews-yet-title"
         data-testid="approved-reviews-empty"
         data-reviews-resolved="true"
@@ -382,16 +372,16 @@ export default function ApprovedReviewsSection() {
     );
   }
 
-  const filterOptions: Array<{ value: DestinationFilter; label: string; flag?: string }> = [
+  const filterOptions: Array<{ value: DestinationFilter; label: string }> = [
     { value: "all", label: labels.all },
-    { value: "canada", label: labels.canada, flag: "🇨🇦" },
-    { value: "schengen", label: labels.schengen, flag: "🇪🇺" },
-    { value: "chine", label: labels.chine, flag: "🇨🇳" },
-    { value: "other", label: labels.other, flag: "🌍" },
+    { value: "canada", label: labels.canada },
+    { value: "schengen", label: labels.schengen },
+    { value: "chine", label: labels.chine },
+    { value: "other", label: labels.other },
   ];
 
   return (
-    <section className="py-16 px-4 bg-gradient-to-b from-white to-slate-50" aria-labelledby="approved-reviews-title" data-testid="approved-reviews-list" data-reviews-resolved="true">
+    <section className="py-16 px-4" aria-labelledby="approved-reviews-title" data-testid="approved-reviews-list" data-reviews-resolved="true">
       <div className="max-w-6xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -400,7 +390,7 @@ export default function ApprovedReviewsSection() {
           className="text-center mb-12"
         >
           <h2 id="approved-reviews-title" className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-            ⭐ {labels.title}
+            {labels.title}
           </h2>
           <p className="premium-section-lead mb-6 text-lg">{labels.subtitle}</p>
 
@@ -424,7 +414,7 @@ export default function ApprovedReviewsSection() {
                 <p className="text-sm text-slate-600 mt-2">{labels.average}</p>
               </div>
               <div className="text-center">
-                <p className="text-3xl font-bold text-blue-600">{stats.approvedReviews}</p>
+                <p className="text-3xl font-bold text-[#0a2b5c]">{stats.approvedReviews}</p>
                 <p className="text-sm text-slate-600 mt-2">{labels.verified}</p>
               </div>
             </div>
@@ -464,19 +454,9 @@ export default function ApprovedReviewsSection() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setDestinationFilter(option.value)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
-                    isActive
-                      ? option.value === "canada"
-                        ? "bg-red-600 text-white shadow-md shadow-red-500/25"
-                        : option.value === "schengen"
-                          ? "bg-blue-800 text-white shadow-md shadow-blue-900/25"
-                          : option.value === "chine"
-                            ? "bg-amber-700 text-white shadow-md shadow-amber-800/25"
-                            : "bg-blue-600 text-white shadow-md shadow-blue-500/25"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                  }`}
+                  className="desk-tab border border-[#10233f]/20"
                 >
-                  {option.value === "all" ? <Filter className="w-3.5 h-3.5" aria-hidden="true" /> : <span aria-hidden="true">{option.flag}</span>}
+                  {option.value === "all" ? <Filter className="w-3.5 h-3.5" aria-hidden="true" /> : null}
                   <span>{option.label}</span>
                 </button>
               );
@@ -506,7 +486,7 @@ export default function ApprovedReviewsSection() {
         </motion.div>
 
         {approvedReviews.length > 0 && (
-          <div className="mb-10 rounded-3xl bg-gradient-to-br from-[#0b1f4d] to-[#173d84] p-6 text-white shadow-xl md:p-8" aria-roledescription="carrousel" aria-label="Témoignages approuvés">
+          <div className="mb-10 rounded-xl bg-3m-chart p-6 text-white md:p-8" aria-roledescription="carrousel" aria-label="Témoignages approuvés">
             {(() => {
               const review = approvedReviews[carouselIndex % approvedReviews.length];
               return <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
@@ -528,7 +508,7 @@ export default function ApprovedReviewsSection() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.25, delay: (index % REVIEWS_PAGE_SIZE) * 0.04 }}
-                className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
+                className="review-slip"
               >
                 <Quote className="w-8 h-8 text-orange-500 mb-4 opacity-50" aria-hidden="true" />
                 <div className="flex gap-1 mb-3" role="img" aria-label={`${review.rating ?? 0} / 5`}>

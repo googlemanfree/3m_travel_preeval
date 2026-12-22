@@ -32,7 +32,7 @@ describe("campagne d’invitation CM/CI — 40 créneaux (pas de faux avis)", ()
   it("filtre les avis publics par Chine en plus de Canada et Schengen", () => {
     expect(reviews).toContain('"chine"');
     expect(reviews).toContain("isChineReview");
-    expect(reviews).toContain('flag: "🇨🇳"');
+    expect(reviews).toContain('{ value: "chine", label: labels.chine }');
   });
 
   it("conserve l’interdiction de témoignages fabriqués sur /avis", () => {
