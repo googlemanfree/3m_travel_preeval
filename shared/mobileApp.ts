@@ -1,11 +1,11 @@
 /**
  * Application mobile 3M TRAVEL AGENCY : adresses de téléchargement affichées sur le site.
  *
- * INTERRUPTEUR UNIQUE : tant que les deux adresses sont vides, le site annonce « bientôt » sans lien cassé.
+ * INTERRUPTEUR UNIQUE : tant qu'une adresse est vide, le site n'affiche pas de bouton de magasin.
  * Le jour de la publication sur les magasins, coller ici les adresses publiques des fiches :
  *   ios     : https://apps.apple.com/fr/app/3m-travel-agency/id<identifiant>
  *   android : https://play.google.com/store/apps/details?id=com.mtravelagency.app
- * Un magasin sans adresse reste « bientôt » ; l'autre s'affiche déjà comme téléchargeable.
+ * En attendant, l'iPhone peut ajouter le site à l'écran d'accueil et Android peut installer l'APK de test.
  */
 export const MOBILE_APP_STORE_URLS: { ios: string; android: string } = {
   ios: "",

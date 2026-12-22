@@ -41,11 +41,13 @@ describe("Photos de pays : poids raisonnable", () => {
 
 describe("Accueil sur téléphone : bloc employeurs replié", () => {
   const accueil = readFileSync(join(process.cwd(), "client/src/pages/Home.tsx"), "utf-8");
+  const partenaires = readFileSync(join(process.cwd(), "client/src/pages/PartnersHub.tsx"), "utf-8");
   const pli = readFileSync(join(process.cwd(), "client/src/components/MobileFold.tsx"), "utf-8");
 
-  it("le détail employeurs est replié sur mobile mais reste affiché sur écran large et dans la page", () => {
-    expect(accueil).toContain('<MobileFold anchorId="home-employer-b2b"');
-    expect(accueil.indexOf("<MobileFold")).toBeLessThan(accueil.indexOf('data-testid="home-employer-b2b"'));
+  it("le détail employeurs est sur la page partenaires, et l'accueil y renvoie", () => {
+    expect(accueil).toContain('href="/partenaires#home-employer-b2b"');
+    expect(accueil).not.toContain('data-testid="home-employer-b2b"');
+    expect(partenaires).toContain('id="home-employer-b2b"');
     expect(pli).toContain('hidden md:block');
     expect(pli).toContain('md:hidden');
     expect(pli).toContain("aria-expanded");
