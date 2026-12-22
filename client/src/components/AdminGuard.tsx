@@ -159,9 +159,10 @@ export default function AdminGuard({ children, message = "Accès réservé aux a
     <>
       {/* Rendue dans <body> : le conteneur de page crée son propre empilement (isolation: isolate), donc une cloche
           « fixe » y restait sous l'en-tête fixe du site et n'était pas cliquable. Placée sous l'en-tête, et omise sur
-          le tableau de bord, qui a sa propre cloche dans son bandeau. */}
+          le tableau de bord, qui a sa propre cloche dans son bandeau. Sur téléphone, elle se loge dans l'en-tête, à droite
+          du logo : sous l'en-tête, elle recouvrait le titre de chaque page. */}
       {showFloatingBell && typeof document !== "undefined" && createPortal(
-        <div className="fixed right-4 top-[8.75rem] z-[60] rounded-full border border-gray-100 bg-white shadow-md" data-testid="admin-floating-bell">
+        <div className="fixed left-[4.25rem] top-2 z-50 rounded-full md:left-auto md:right-4 md:top-[8.75rem] md:z-[60] border border-gray-100 bg-white shadow-md" data-testid="admin-floating-bell">
           <AdminNotificationBell />
         </div>,
         document.body,

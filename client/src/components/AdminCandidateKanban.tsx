@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useIsMobile } from "@/hooks/useMobile";
 import { AlertTriangle, ArrowRight, CheckCircle, Clock, FileCheck, Globe, GripVertical, History, Loader2, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,9 @@ export interface KanbanCandidate {
     stageLabels?: Partial<Record<KanbanStatus, string>>;
   } | null;
 }
+
+/** Sur téléphone, les colonnes sont empilées : deux dossiers par étape, puis « Voir les autres ». */
+const MOBILE_COLUMN_PREVIEW = 2;
 
 /** Colonnes opérationnelles stables ; le libellé précis pays/procédure est sur chaque carte. */
 const columns: Array<{ status: KanbanStatus; label: string; tone: string; icon: typeof Clock }> = [
@@ -86,6 +90,8 @@ export function AdminCandidateKanban({ candidates, onMove, onAdvance, onOpen }: 
   const [advancingId, setAdvancingId] = useState<string | null>(null);
   const [destinationFilter, setDestinationFilter] = useState("ALL");
   const [advisorFilter, setAdvisorFilter] = useState("ALL");
+  const isMobile = useIsMobile();
+  const [expandedColumns, setExpandedColumns] = useState<Partial<Record<KanbanStatus, boolean>>>({});
   const destinations = useMemo(() => Array.from(new Set(candidates.map((candidate) => candidate.destinationCountry).filter(Boolean))).sort(), [candidates]);
   const advisors = useMemo(() => Array.from(new Set(candidates.map((candidate) => candidate.advisorName || "Non attribué"))).sort(), [candidates]);
   const visibleCandidates = useMemo(() => filterKanbanCandidates(candidates, destinationFilter, advisorFilter), [advisorFilter, candidates, destinationFilter]);
@@ -106,7 +112,7 @@ export function AdminCandidateKanban({ candidates, onMove, onAdvance, onOpen }: 
           <div key={status} className={`min-w-[270px] rounded-2xl border p-3 ${tone}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const candidate = candidates.find((item) => item.id === event.dataTransfer.getData("text/plain")); if (candidate && candidate.status !== status) onMove(candidate, status); setDraggedId(null); }}>
             <div className="mb-3 flex items-center justify-between gap-2"><h3 className="flex min-w-0 items-center gap-2 text-sm font-black text-slate-900"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span></h3><Badge className="bg-white text-slate-700">{grouped[status].length}</Badge></div>
             <div className="space-y-3" aria-label={`Dossiers : ${label}`}>
-              {grouped[status].map((candidate) => {
+              {(isMobile && !expandedColumns[status] ? grouped[status].slice(0, MOBILE_COLUMN_PREVIEW) : grouped[status]).map((candidate) => {
                 const deadline = deadlineState(candidate.dueAt);
                 const DeadlineIcon = deadline.icon;
                 const nextStatus = getNextKanbanStatus(candidate.status);
@@ -116,6 +122,11 @@ export function AdminCandidateKanban({ candidates, onMove, onAdvance, onOpen }: 
                   <CardContent className="space-y-3 text-xs text-slate-600"><p>{candidate.destinationCountry || "Destination à confirmer"} · {candidate.projectType || "Procédure à qualifier"}</p><p className="text-[11px] text-slate-500">Origine : {candidate.source === "AGENCY_PHYSICAL" ? "Agence" : candidate.source === "ACCOUNT_ONLY" ? "Compte créé" : "En ligne"} · Conseiller : {candidate.advisorName || "Non attribué"}</p><Tooltip><TooltipTrigger asChild><div tabIndex={0} role="status" aria-label={`Alerte SLA : ${deadline.label}`} className={`flex cursor-help items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${deadline.className}`}><DeadlineIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{deadline.label}</span></div></TooltipTrigger><TooltipContent side="top" className="max-w-xs">{deadline.explanation}</TooltipContent></Tooltip><div className="rounded-md border border-slate-200 bg-slate-50/70 p-2"><p className="flex items-center gap-1 text-[11px] font-bold text-slate-700"><History className="h-3.5 w-3.5" aria-hidden="true" />Historique récent</p>{candidate.history?.length ? <ol className="mt-1.5 space-y-1 border-l border-slate-300 pl-2.5">{candidate.history.slice(0, 3).map((entry, index) => <li key={`${entry.status}-${index}`} className="text-[10px] text-slate-600"><span className="font-semibold text-slate-800">{entry.label}</span>{entry.at ? ` · ${new Date(entry.at).toLocaleDateString("fr-FR")}` : ""}</li>)}</ol> : <p className="mt-1 text-[10px] text-slate-500">Les changements apparaîtront ici.</p>}</div><Select value={candidate.status} onValueChange={(value) => onMove(candidate, value as KanbanStatus)}><SelectTrigger className="h-8 bg-white text-xs" aria-label={`Déplacer ${candidate.fullName}`}><SelectValue placeholder="Déplacer vers…" /></SelectTrigger><SelectContent>{columns.map((option) => <SelectItem key={option.status} value={option.status}>{candidate.procedureJourney?.stageLabels?.[option.status] || option.label}</SelectItem>)}</SelectContent></Select><Button type="button" variant="outline" size="sm" className="w-full" disabled={!nextStatus || isAdvancing} data-testid="kanban-advance-button" aria-label={nextStatus ? `Passer ${candidate.fullName} à l’étape suivante` : `${candidate.fullName} est à l’étape finale`} onClick={async () => { if (!nextStatus || isAdvancing) return; setAdvancingId(candidate.id); try { await onAdvance(candidate, nextStatus); } finally { setAdvancingId(null); } }}>{isAdvancing ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />Mise à jour…</> : nextStatus ? <><ArrowRight className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />{candidate.procedureJourney?.stageLabels?.[nextStatus] || "Étape suivante"}</> : <><CheckCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Étape finale atteinte</>}</Button><Button type="button" variant="outline" size="sm" className="w-full" onClick={() => onOpen(candidate)}>Ouvrir la fiche</Button></CardContent>
                 </Card>;
               })}
+              {isMobile && grouped[status].length > MOBILE_COLUMN_PREVIEW && (
+                <Button type="button" variant="outline" className="w-full bg-white" aria-expanded={Boolean(expandedColumns[status])} data-testid={`kanban-more-${status}`} onClick={() => setExpandedColumns((current) => ({ ...current, [status]: !current[status] }))}>
+                  {expandedColumns[status] ? "Réduire" : `Voir les ${grouped[status].length - MOBILE_COLUMN_PREVIEW} autres`}
+                </Button>
+              )}
               {grouped[status].length === 0 && <p className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-4 text-center text-xs text-slate-500">Aucun dossier dans cette étape.</p>}
             </div>
           </div>

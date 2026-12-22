@@ -78,7 +78,11 @@
             console.log('SW registration failed: ', err);
           });
 
+          // Première visite : la page n'avait pas encore de service worker, elle vient d'être chargée à jour.
+          // La recharger faisait tout télécharger et tout demander deux fois ; seul un remplacement de version recharge.
+          let hadController = Boolean(navigator.serviceWorker.controller);
           navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController) { hadController = true; return; }
             const reloadKey = '3m_pwa_controller_reloaded';
             if (!sessionStorage.getItem(reloadKey)) {
               sessionStorage.setItem(reloadKey, '1');

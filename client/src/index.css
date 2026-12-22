@@ -494,6 +494,17 @@
   -webkit-backdrop-filter: none;
 }
 
+/* Même écrasement sur les cartes sombres de l'espace équipe (pré-dossiers agence, médiathèque) : texte clair sur fond blanc.
+   !important : la palette carnet de l'administration (carnetSerie24.css) repeint ensuite toutes les cartes en papier. */
+.glass-card.bg-slate-800 {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+.glass-card:is([class~="bg-slate-900/60"], [class~="bg-slate-900/90"]) {
+  background: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
 .glass-card.field-note {
   background: #fffdf7;
   border: 1px solid rgba(16, 35, 63, 0.12);
@@ -1669,6 +1680,55 @@ html.high-contrast .btn-submit { color: #ffffff !important; background: #082b5c 
     height: auto;
     min-height: 2.25rem;
     max-width: 100%;
+  }
+}
+
+/* Tableaux de l'espace équipe sur téléphone (audit du 22/12/2026) : chaque ligne devient une fiche, l'intitulé de colonne
+   (attribut data-label) est affiché à gauche de la valeur. Rien ne change à partir de 768 px. */
+@media (max-width: 767px) {
+  table.admin-card-table,
+  table.admin-card-table > tbody,
+  table.admin-card-table > tbody > tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  table.admin-card-table > thead {
+    display: none;
+  }
+  table.admin-card-table > tbody > tr {
+    padding: 0.875rem 1rem;
+  }
+  table.admin-card-table > tbody > tr > td {
+    display: block;
+    position: relative;
+    max-width: none;
+    padding: 0.25rem 0 !important;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  table.admin-card-table > tbody > tr > td[data-label] {
+    min-height: 1.75rem;
+    padding-left: 6.75rem !important;
+  }
+  table.admin-card-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 0.375rem;
+    width: 6.25rem;
+    color: #55637a;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .glass-card.bg-slate-800 table.admin-card-table > tbody > tr > td[data-label]::before,
+  .dark table.admin-card-table > tbody > tr > td[data-label]::before {
+    color: #b6c2d3;
+  }
+  /* Boutons et listes de l'espace équipe : au moins 40 px de haut sous le doigt. */
+  .admin-page-surface :is(button, select, [role="tab"]):not([role="checkbox"], [role="switch"], [role="radio"]) {
+    min-height: 2.5rem !important;
   }
 }
 

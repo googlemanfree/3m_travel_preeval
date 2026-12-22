@@ -136,7 +136,7 @@ export default function AdminUsersManagement() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
+    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         {/* En-tête */}
         <motion.div
@@ -144,7 +144,7 @@ export default function AdminUsersManagement() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <div className="flex items-center justify-between mb-6">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-blue-600 rounded-lg p-3">
                 <Users className="w-6 h-6 text-white" />
@@ -239,7 +239,7 @@ export default function AdminUsersManagement() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="admin-card-table w-full">
                   <thead className="bg-gray-50 border-b border-gray-200">
                     <tr>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-900">Email</th>
@@ -265,20 +265,20 @@ export default function AdminUsersManagement() {
                             <span className="text-sm font-medium text-gray-900">{user.email}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Nom" className="px-6 py-4">
                           <span className="text-sm text-gray-600">{user.name || "N/A"}</span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Dossiers" className="px-6 py-4">
                           <Badge className="bg-blue-100 text-blue-800 font-semibold">
                             {user.applicationCount}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Dernier dossier" className="px-6 py-4">
                           <span className="text-sm text-gray-600">
                             {user.lastApplication?.displayReference || user.lastApplication?.dossierNumber || "—"}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Statut" className="px-6 py-4">
                           <div className="flex items-center gap-2">
                             {getStatusIcon(getLastApplicationStatus(user))}
                             <Badge className={getStatusColor(getLastApplicationStatus(user))}>
@@ -286,7 +286,7 @@ export default function AdminUsersManagement() {
                             </Badge>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Inscription" className="px-6 py-4">
                           <div className="flex items-center gap-2 text-sm text-gray-600">
                             <Calendar className="w-4 h-4" />
                             {new Date(user.createdAt).toLocaleDateString("fr-FR")}

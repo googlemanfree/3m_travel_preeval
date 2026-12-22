@@ -3210,11 +3210,11 @@ export default function AdminDashboard() {
               ) : visibleAdvisorDeadlineGroups.length === 0 ? (
                 <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Aucune échéance ne correspond à cette priorité.</p>
               ) : (
-                <div className="mt-4 grid gap-3 xl:grid-cols-2">
+                <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
                   {visibleAdvisorDeadlineGroups.map((group) => (
                     <article key={group.advisorId ?? "unassigned"} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div><h3 className="font-bold text-slate-950">{group.advisorName}</h3><p className="text-xs text-slate-500">{group.advisorEmail ?? "À attribuer à un conseiller"}</p></div>
+                        <div className="min-w-0"><h3 className="font-bold text-slate-950">{group.advisorName}</h3><p className="break-words text-xs text-slate-500">{group.advisorEmail ?? "À attribuer à un conseiller"}</p></div>
                         <Badge className="bg-blue-100 text-blue-800">{group.items.length} échéance{group.items.length > 1 ? "s" : ""}</Badge>
                       </div>
                       <ul className="mt-3 space-y-2">
