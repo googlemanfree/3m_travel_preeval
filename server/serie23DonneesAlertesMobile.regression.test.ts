@@ -171,7 +171,10 @@ describe("Série 23 : téléchargement de l'application sur le site", () => {
     expect(read("client/src/components/Footer.tsx")).toContain("<AppDownloadBlock language={language} />");
     const block = read("client/src/components/AppDownloadBlock.tsx");
     expect(block).toContain("if (isNativeApp()) return null;");
-    expect(block).toContain("aria-disabled=\"true\"");
+    // Sans fiche magasin : ni bouton inactif ni libellé « bientôt », et le bloc disparaît s'il est vide.
+    expect(block).toContain("if (!url) return [];");
+    expect(block).toContain("if (items.length === 0) return null;");
+    expect(block).not.toContain("soon");
   });
 });
 

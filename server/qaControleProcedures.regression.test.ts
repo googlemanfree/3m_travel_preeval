@@ -99,12 +99,16 @@ describe("QA contrôle — procédures, évaluation, vols, marque", () => {
   });
 
   it("formules tarifaires : conditions écrites (éligibilité, remboursement, arrêt, exclusivité visa)", () => {
-    expect(home).toContain("Prestations incluses listées avant engagement");
-    expect(home).toContain("Arrêt du dossier : conditions de remboursement écrites");
-    expect(home).toContain("Échéancier écrit avant le 1er règlement");
+    // Cartes de formules retirées de l'accueil (accueil raccourci) : les conditions écrites sont sur la page Tarifs.
+    const tarifs = read("client/src/pages/Tarifs.tsx");
+    expect(tarifs).toContain("Devis écrit avant engagement");
+    expect(tarifs).toContain("Annulation et remboursement");
+    expect(tarifs).toContain("Le protocole signé avant paiement précise votre cas");
+    expect(tarifs).toContain('href="/conditions-utilisation#annulation"');
+    expect(tarifs).not.toMatch(/permis garanti/i);
     // Mention « Permis Garanti » retirée en attendant l'avis du juriste : aucune promesse de résultat.
     expect(home).not.toMatch(/permis garanti/i);
-    expect(home).toContain('href="/conditions-utilisation"');
+    expect(home).toContain('href="/tarifs"');
   });
 
   it("moteur vols : recherche publique + demande réservation + alerte agence", () => {

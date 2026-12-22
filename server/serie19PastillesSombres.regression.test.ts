@@ -13,10 +13,9 @@ describe("pastilles pleines lisibles en thème sombre", () => {
     expect(css).toContain(".dark :is(.bg-amber-300, .bg-amber-400, .bg-yellow-300, .bg-yellow-400, .bg-orange-300, .bg-orange-400):is(.text-amber-900");
     expect(css).toMatch(/\.text-orange-900\) \{\n  color: #451a03 !important;/);
   });
-  it("le badge « Sur éligibilité » de l'accueil reste lisible : depuis la série 22, pastille foncée à texte clair dans les deux thèmes", () => {
+  it("la pastille vert clair à texte vert foncé ne revient pas sur l'accueil (cartes de formules retirées)", () => {
     const home = readFileSync("client/src/pages/Home.tsx", "utf8");
-    expect(home).toContain('badgeBg: "border border-emerald-100/60 bg-[#14532d] text-emerald-50"');
-    expect(home).not.toContain('badgeBg: "bg-emerald-400 text-emerald-900"');
+    expect(home).not.toContain("bg-emerald-400 text-emerald-900");
   });
 });
 
