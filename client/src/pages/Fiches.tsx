@@ -10,7 +10,7 @@ import {
   Search, Filter, Clock, DollarSign, FileText, CheckCircle,
   AlertTriangle, Briefcase, GraduationCap, Eye, Globe,
   ChevronDown, ChevronUp, Download, ArrowRight, Info,
-  Building, Users, Star
+  Building, Users
 } from "lucide-react";
 import { procedureData, type ProcedureInfo } from "@shared/procedureData";
 import { getAllResources, type PdfResource } from "@shared/pdfResources";
@@ -310,16 +310,16 @@ export default function Fiches() {
   }, [dedupedData]);
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+    <main className="premium-page-shell min-h-screen">
 
       {/* Hero */}
       <section className="relative overflow-hidden py-14 text-white">
         <PremiumCoverImage visual={visual} priority className="absolute inset-0" imgClassName="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/90 via-[#0a3264]/80 to-[#312e81]/60" />
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061a36]/90 via-[#071a36]/80 to-[#071a36]/55" />
+        <div className="relative max-w-7xl mx-auto px-4">
           <div className="flex items-center gap-3 mb-4">
-            <FileText className="w-8 h-8 text-blue-200" />
-            <span className="text-blue-200 font-semibold text-sm uppercase tracking-wider">Fiches officielles 2026</span>
+            <FileText className="w-7 h-7 text-amber-200" aria-hidden="true" />
+            <span className="text-amber-200 font-semibold text-sm uppercase tracking-wider">Fiches officielles 2026</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-black mb-4">
             Procédures détaillées par pays
@@ -446,16 +446,16 @@ export default function Fiches() {
       </section>
 
       {/* CTA bas de page */}
-      <section className="bg-blue-700 text-white py-12">
+      <section className="bg-3m-chart border-t-[3px] border-[#b8892c] text-white py-12" data-testid="fiches-cta-band">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <Star className="w-10 h-10 mx-auto mb-4 text-amber-400" />
+          <div className="premium-gold-rule mx-auto mb-5" aria-hidden="true" />
           <h2 className="text-2xl font-bold mb-3">Votre projet de mobilité commence ici</h2>
           <p className="text-blue-100 mb-6 max-w-2xl mx-auto">
             Nos conseillers analysent votre profil gratuitement et vous orientent vers la procédure la plus adaptée à votre situation.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <a href="/open-dossier">
-              <Button className="bg-amber-700 hover:bg-amber-800 text-white font-bold px-8 py-3 text-base">
+              <Button className="bg-orange-700 hover:bg-orange-800 text-white font-bold px-8 py-3 text-base">
                 Ouvrir mon dossier
               </Button>
             </a>

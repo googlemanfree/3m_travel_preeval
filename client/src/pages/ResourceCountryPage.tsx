@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { Link, useRoute } from "wouter";
 import { motion } from "framer-motion";
+import "@/styles/carnetSerie35.css";
 import {
   ArrowLeft,
   ArrowRight,
@@ -82,7 +83,7 @@ export default function ResourceCountryPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e8eef8_0%,_#f1f5f9_45%,_#e2e8f0_100%)] text-slate-900">
+    <main className="premium-page-shell min-h-screen text-slate-900">
       <section className="relative min-h-[72vh] overflow-hidden px-4 pb-16 pt-20 text-white sm:min-h-[78vh] sm:px-6 sm:pb-20 lg:px-8">
         <PremiumCoverImage
           visual={coverVisual}
@@ -90,14 +91,10 @@ export default function ResourceCountryPage() {
           className="absolute inset-0"
           imgClassName="h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#041428]/94 via-[#0a3264]/72 to-[#0e5b9f]/35" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#041428]/94 via-[#071a36]/72 to-[#071a36]/35" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#041428]/80 via-transparent to-[#041428]/35" />
         <div className="relative z-10 mx-auto flex min-h-[56vh] max-w-6xl flex-col justify-end sm:min-h-[62vh]">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <div>
             <Link
               href="/ressources"
               className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 transition hover:text-white"
@@ -122,7 +119,7 @@ export default function ResourceCountryPage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href={`/?project=${evalProject}&destination=${encodeURIComponent(page.slug)}#evaluation-multi`}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-black text-blue-950 shadow-lg transition hover:bg-blue-50"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-700 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:bg-orange-800"
                 data-testid="resource-country-eval-cta"
               >
                 Évaluer mon profil {displayCountry}
@@ -149,7 +146,7 @@ export default function ResourceCountryPage() {
                 </a>
               ) : null}
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -166,7 +163,7 @@ export default function ResourceCountryPage() {
               transition={{ duration: 0.4, delay: Math.min(sectionIndex * 0.05, 0.2) }}
             >
               <div className="mb-5 flex items-center gap-3">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-800">
+                <span className="stamp-badge h-10 w-10">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>

@@ -1,0 +1,292 @@
+/* ==========================================================================
+   Effets série 35 : parcours /parcours, fiche e-Visa par pays, guide des
+   procédures, fiches officielles et ressources par pays au style carnet.
+   --------------------------------------------------------------------------
+   Importé par les pages elles-mêmes (pas par App.tsx ni main.tsx), pour ne
+   rien partager avec les autres séries en attente de fusion.
+
+   Règles de la marque : papier ivoire, bleu nuit, filet doré, aucune boucle
+   décorative, mouvements courts (une seule fois, à l'action de l'utilisateur),
+   tout est coupé par « réduire les animations ».
+   ========================================================================== */
+
+/* --- Escales du parcours (onglets de /parcours) ---------------------------
+   Chaque étape est une escale numérotée reliée à la suivante par un trajet.
+   Trait pointillé = étape à venir ; trait plein doré = étape déjà parcourue.
+   Quand on avance, le trait plein se trace une fois (320 ms) par-dessus le
+   pointillé, du haut vers le bas. */
+.journey-escales {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-escales > li {
+  position: relative;
+  padding-bottom: 0.35rem;
+}
+
+.journey-escales > li:last-child { padding-bottom: 0; }
+
+/* Trajet pointillé vers l'escale suivante. */
+.journey-escales > li:not(:last-child)::before,
+.journey-escales > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 3.35rem;
+  bottom: -0.35rem;
+  left: calc(0.75rem + 1.375rem - 1px);
+  width: 0;
+  pointer-events: none;
+}
+
+.journey-escales > li:not(:last-child)::before {
+  border-left: 2px dashed rgba(16, 35, 63, 0.22);
+}
+
+/* Trait plein tracé par-dessus quand l'escale est passée. */
+.journey-escales > li:not(:last-child)::after {
+  border-left: 2px solid #b8892c;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.journey-escales > li[data-state="done"]:not(:last-child)::after { transform: scaleY(1); }
+
+.journey-escale {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  padding: 0.6rem 0.75rem;
+  background: transparent;
+  text-align: left;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.journey-escale:hover { background: rgba(255, 253, 247, 0.85); border-color: rgba(16, 35, 63, 0.1); }
+
+.journey-escale:focus-visible {
+  outline: 2px solid #0a2b5c;
+  outline-offset: 2px;
+}
+
+.journey-escale[aria-selected="true"] {
+  border-color: rgba(184, 137, 44, 0.55);
+  background: #fffdf7;
+  box-shadow: 0 14px 30px -26px rgba(6, 26, 54, 0.55);
+}
+
+/* Le numéro d'escale : cercle encre, rempli en bleu nuit + anneau doré quand l'étape est ouverte. */
+.journey-escale__stop {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(16, 35, 63, 0.35);
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #475569;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+[data-state="done"] > .journey-escale > .journey-escale__stop {
+  border-color: #0a2b5c;
+  color: #0a2b5c;
+}
+
+.journey-escale[aria-selected="true"] > .journey-escale__stop {
+  border-color: #0a2b5c;
+  background: #0a2b5c;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px #fffdf7, 0 0 0 4.5px #b8892c;
+}
+
+.journey-escale__label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.journey-escale[aria-selected="true"] .journey-escale__label { color: #8a6417; }
+
+/* Flèche : immobile, change seulement de couleur (pas de glissement en boucle). */
+.journey-escale__arrow { color: #cbd5e1; transition: color 200ms ease; }
+.journey-escale:hover .journey-escale__arrow,
+.journey-escale[aria-selected="true"] .journey-escale__arrow { color: #b8892c; }
+
+/* --- Compteur d'avancement sur fond bleu nuit (carte « Votre point d'entrée ») ---
+   Piste pointillée, part parcourue en trait doré plein ; la largeur glisse en 320 ms au changement d'étape. */
+.route-meter {
+  position: relative;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 11px) center / 100% 2px no-repeat;
+}
+
+.route-meter__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9999px;
+  background: linear-gradient(#e2c27a, #e2c27a) center / 100% 2px no-repeat;
+  transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Point d'arrivée de la part parcourue : petite escale dorée. */
+.route-meter__fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -0.3rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 9999px;
+  background: #e2c27a;
+  box-shadow: 0 0 0 3px rgba(7, 26, 54, 0.9);
+  transform: translateY(-50%);
+}
+
+/* Carte sombre « Votre point d'entrée » : bleu nuit mat, filet doré en tête, sans flou ni halo. */
+.entry-sheet {
+  border: 1px solid rgba(226, 194, 122, 0.35);
+  border-top: 3px solid #b8892c;
+  border-radius: 1.25rem;
+  background: rgba(4, 16, 34, 0.72);
+}
+
+/* En-tête du panneau d'étape : bandeau bleu nuit et numéro d'écran en filigrane serif. */
+.journey-panel-head {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 3px solid #b8892c;
+}
+
+.journey-panel-head__no {
+  position: absolute;
+  right: 1.25rem;
+  bottom: -1.4rem;
+  font-family: var(--font-display);
+  font-size: 7rem;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(226, 194, 122, 0.14);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Petites fiches numérotées (contenu des étapes) : papier, numéro serif doré. */
+.journey-card {
+  border: 1px solid rgba(16, 35, 63, 0.1);
+  border-radius: 1rem;
+  background: #fffdf7;
+}
+
+.journey-card__no {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #8a6417;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Étiquette de famille de destinations : étiquette bagage, pas de pastille colorée. */
+.journey-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(16, 35, 63, 0.18);
+  border-radius: 0.4rem;
+  background: #ffffff;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #10233f;
+}
+
+.journey-tag::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border: 1.5px solid #b8892c;
+  border-radius: 9999px;
+}
+
+/* --- Fiche e-Visa par pays (/evisa/:id) ------------------------------------ */
+/* Sceau « e-Visa » du héros : bordure dorée, encre ivoire, sans bleu vif. */
+.evisa-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(226, 194, 122, 0.7);
+  border-radius: 0.4rem;
+  background: rgba(7, 26, 54, 0.55);
+  padding: 0.25rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #efd38a;
+}
+
+/* Cases de chiffres clés : papier sombre, filet doré en tête. */
+.evisa-figure {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 2px solid rgba(226, 194, 122, 0.75);
+  border-radius: 0.9rem;
+  background: rgba(4, 16, 34, 0.55);
+}
+
+/* --- Feuilles « à la une » du guide des procédures -------------------------
+   Papier ivoire, filet doré en tête et rubrique en capitales : remplace les
+   dégradés rose → bleu ciel et bleu ciel → indigo. */
+.feature-sheet {
+  border: 1px solid rgba(16, 35, 63, 0.12);
+  border-top: 3px solid #b8892c;
+  border-radius: 1.25rem;
+  background: #fffdf7;
+}
+
+.feature-sheet__rubric {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a6417;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-escales > li::after,
+  .journey-escale,
+  .journey-escale__stop,
+  .journey-escale__arrow,
+  .route-meter__fill { transition: none; }
+}
+
+/* Le réglage « Animations » du site (html.motion-disabled, index.css) coupe déjà toutes les transitions. */
+
+/* Thème sombre. */
+.dark .journey-escale:hover,
+.dark .journey-escale[aria-selected="true"] { background: #0d1b2e; border-color: rgba(226, 194, 122, 0.35); }
+.dark .journey-escale__stop { background: #0d1b2e; color: #cbd5e1; border-color: rgba(203, 213, 225, 0.45); }
+.dark .journey-escale[aria-selected="true"] > .journey-escale__stop { background: #e2c27a; color: #071426; border-color: #e2c27a; box-shadow: 0 0 0 3px #0d1b2e, 0 0 0 4.5px #e2c27a; }
+.dark .journey-escales > li:not(:last-child)::before { border-color: rgba(226, 232, 240, 0.25); }
+.dark :is(.journey-card, .feature-sheet) { background: #0d1b2e; border-color: rgba(226, 194, 122, 0.25); color: #e2e8f0; }
+.dark .journey-tag { background: #0d1b2e; color: #e2e8f0; border-color: rgba(226, 232, 240, 0.25); }
+.dark :is(.journey-card__no, .feature-sheet__rubric, .journey-escale[aria-selected="true"] .journey-escale__label) { color: #efd38a; }
