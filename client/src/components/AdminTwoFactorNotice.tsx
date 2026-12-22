@@ -27,8 +27,9 @@ export default function AdminTwoFactorNotice({ sessionToken }: { sessionToken: s
       role="status"
       aria-live="polite"
       data-testid="admin-2fa-notice"
-      // Sur téléphone : bandeau bas compact (le texte détaillé n'apparaît qu'à partir de 640 px) pour ne plus masquer un tiers de l'écran.
-      className="fixed inset-x-2 bottom-2 z-[60] rounded-2xl border border-amber-300 bg-amber-50 p-3 shadow-xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm sm:p-4"
+      // Sur téléphone : bandeau dans la page, au-dessus du contenu (fixé en bas, il recouvrait les boutons d'enregistrement).
+      // Le texte détaillé n'apparaît qu'à partir de 640 px, où le rappel redevient flottant.
+      className="relative m-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 sm:fixed sm:z-[60] sm:m-0 sm:shadow-xl sm:bottom-4 sm:left-4 sm:max-w-sm sm:p-4"
     >
       <div className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 
+const SEND_STATUS_LABELS: Record<string, string> = { pending: "En attente", sent: "Envoyé", failed: "Échec d'envoi", bounced: "Adresse refusée" };
+
 export default function AdminEvaluation() {
   const [selectedReport, setSelectedReport] = useState<any>(null);
 
@@ -145,8 +147,8 @@ export default function AdminEvaluation() {
                     className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition"
                     onClick={() => setSelectedReport(report)}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1 break-words">
                         <h3 className="font-semibold text-gray-900">{report.candidateName}</h3>
                         <p className="text-sm text-gray-600">{report.candidateEmail}</p>
                         <p className="text-sm text-gray-500 mt-1">
@@ -158,7 +160,7 @@ export default function AdminEvaluation() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={report.sendStatus === 'sent' ? 'default' : 'secondary'}>
-                          {report.sendStatus}
+                          {SEND_STATUS_LABELS[report.sendStatus] ?? report.sendStatus}
                         </Badge>
                         <Button
                           onClick={(e) => {

@@ -99,8 +99,8 @@ export default function AdminLogin() {
           <p className="premium-copy mt-2 text-sm">Connexion sécurisée à l’espace administrateur</p>
         </div>
 
-        <Card className="premium-surface border-0 shadow-xl">
-          <CardHeader className="rounded-t-lg bg-3m-chart text-white">
+        <Card className="premium-surface gap-0 border-0 pt-0 shadow-xl">
+          <CardHeader className="rounded-t-lg bg-3m-chart py-4 text-white">
             <CardTitle className="flex items-center gap-2 text-base">
               <Lock className="h-5 w-5" />
               Espace administrateur

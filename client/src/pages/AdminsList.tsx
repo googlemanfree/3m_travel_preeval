@@ -162,23 +162,23 @@ export default function AdminsList() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
+    <main className="min-h-screen bg-gray-50 p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-8 flex justify-between items-center"
+          className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
         >
           <div>
-            <h1 className="text-4xl font-bold text-gray-900">
+            <h1 className="text-3xl font-bold md:text-4xl text-gray-900">
               Gestion des Administrateurs
             </h1>
             <p className="text-gray-600 mt-2">
               Gérez les administrateurs par type d'accès (évaluation, accompagnement, procédures)
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 justify-end">
+          <div className="flex flex-wrap gap-3 lg:justify-end">
             <Button
               variant="outline"
               className="border-red-200 text-red-700 hover:bg-red-50"
@@ -302,7 +302,7 @@ export default function AdminsList() {
         ) : (
         <div className="bg-white rounded-lg shadow overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="admin-card-table w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
                   <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">
@@ -348,13 +348,13 @@ export default function AdminsList() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{admin.email}</td>
-                    <td className="px-6 py-4">
+                    <td data-label="Email" className="px-6 py-4 text-sm text-gray-600">{admin.email}</td>
+                    <td data-label="Rôle" className="px-6 py-4">
                       <Badge className={roleColors[admin.adminType]}>
                         {roleLabels[admin.adminType]}
                       </Badge>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Statut" className="px-6 py-4">
                       <Badge
                         className={
                           admin.status === "active"
@@ -367,7 +367,7 @@ export default function AdminsList() {
                         {admin.status === "active" ? "✓ Actif" : admin.status === "suspended" ? "⚠ Suspendu" : "✗ Inactif"}
                       </Badge>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td data-label="Créé" className="px-6 py-4 text-sm text-gray-600">
                       {admin.createdAt ? new Date(admin.createdAt).toLocaleDateString("fr-FR") : "—"}
                     </td>
                     <td className="px-6 py-4">
@@ -376,6 +376,7 @@ export default function AdminsList() {
                           size="sm"
                           variant="outline"
                           onClick={() => handleViewDetails(admin)}
+                          aria-label={`Voir le compte de ${admin.name}`}
                         >
                           <Edit className="w-4 h-4" />
                         </Button>
@@ -386,6 +387,7 @@ export default function AdminsList() {
                           onClick={() => handleDeactivate(admin)}
                           disabled={deactivateAdmin.isPending}
                           title="Désactiver ce compte"
+                          aria-label={`Désactiver le compte de ${admin.name}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

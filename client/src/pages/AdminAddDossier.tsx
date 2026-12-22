@@ -69,7 +69,7 @@ export default function AdminAddDossier() {
   };
 
   return (
-    <main className="space-y-6">
+    <main className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-3xl font-bold">📋 Ajouter un Dossier Manuellement</h1>
         <p className="text-gray-600 mt-2">Créez un dossier pour les candidats qui viennent directement en agence</p>

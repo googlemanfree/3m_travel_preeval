@@ -16,7 +16,7 @@ describe("rattachement bilan agence multi-cas", () => {
   });
 
   it("expose une validation agence indépendante et une saisie manuelle du bilan", () => {
-    expect(agencyRouter).toContain("validateEvaluation: protectedProcedure");
+    expect(agencyRouter).toContain("validateEvaluation: teamAdminProcedure");
     expect(agencyRouter).toContain("evaluationValidatedAt");
     expect(agencyRouter).toContain("evaluation_validated");
     expect(editor).toContain("Saisissez le bilan, relisez l'aperçu, validez puis envoyez.");
