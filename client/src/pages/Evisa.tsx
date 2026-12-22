@@ -10,6 +10,7 @@ import { PremiumCoverImage } from '@/components/PremiumCoverImage';
 import ProofGallerySection from '@/components/ProofGallerySection';
 import { getServiceVisual } from '@/data/premiumVisuals';
 import { setPageSeo } from '@/lib/pageSeo';
+import '@/styles/carnetSerie34.css';
 
 type Continent = 'tous' | 'afrique' | 'asie' | 'ameriques' | 'europe';
 type Status = 'evisa' | 'arrivee' | 'consulaire' | 'sans_visa' | 'conditionnel';
@@ -74,12 +75,13 @@ const destinations: Destination[] = [
   { emoji: '🇳🇿', country: 'Nouvelle-Zélande', continent: 'europe', status: 'consulaire', detail: "Visa consulaire classique" },
 ];
 
-const statusConfig: Record<Status, { label: string; color: string; ring: string; tooltip?: string }> = {
-  evisa: { label: '💻 eVisa disponible', color: 'bg-blue-100 text-blue-800', ring: 'border-blue-200' },
-  arrivee: { label: "🛬 Visa à l'arrivée", color: 'bg-amber-100 text-amber-800', ring: 'border-amber-200' },
-  consulaire: { label: '📋 Visa consulaire requis', color: 'bg-gray-200 text-gray-700', ring: 'border-gray-300' },
-  sans_visa: { label: '✅ Sans visa', color: 'bg-green-100 text-green-800', ring: 'border-green-200' },
-  conditionnel: { label: '⚠️ eVisa sous condition', color: 'bg-purple-100 text-purple-800', ring: 'border-purple-200', tooltip: 'eVisa disponible uniquement si vous détenez déjà un visa valide (Schengen, USA, UK, Canada, Irlande ou équivalent)' },
+// Étiquettes de statut sans émoji (série 34) : capitales + point d'encre, couleur portée par .visa-status[data-status].
+const statusConfig: Record<Status, { label: string; tooltip?: string }> = {
+  evisa: { label: 'eVisa disponible' },
+  arrivee: { label: "Visa à l'arrivée" },
+  consulaire: { label: 'Visa consulaire requis' },
+  sans_visa: { label: 'Sans visa' },
+  conditionnel: { label: 'eVisa sous condition', tooltip: 'eVisa disponible uniquement si vous détenez déjà un visa valide (Schengen, USA, UK, Canada, Irlande ou équivalent)' },
 };
 
 const continentLabels: Record<Continent, string> = {
@@ -296,7 +298,7 @@ export default function Evisa() {
       <section className="px-4 sm:px-6 lg:px-8 mb-8">
         <div className="max-w-6xl mx-auto flex flex-wrap gap-3 justify-center text-sm">
           {(Object.keys(statusConfig) as Status[]).map((s) => (
-            <span key={s} className={`px-3 py-1 rounded-full font-semibold ${statusConfig[s].color}`}>
+            <span key={s} className="visa-status visa-status--legend" data-status={s}>
               {statusConfig[s].label}
             </span>
           ))}
@@ -336,11 +338,11 @@ export default function Evisa() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: reduceMotion ? 0 : Math.min(index * 0.03, 0.24), duration: 0.35 }}
                   >
-                    <Card className={`p-6 hover:shadow-lg transition-all duration-300 h-full flex flex-col border ${statusConfig[d.status].ring}`}>
+                    <Card className="evisa-card p-6 h-full flex flex-col border">
                       <div className="flex items-start justify-between mb-3">
                         <div className="text-4xl">{d.emoji}</div>
                         <div className="relative group">
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-help ${statusConfig[d.status].color}`}>
+                          <span className={`visa-status${statusConfig[d.status].tooltip ? ' cursor-help' : ''}`} data-status={d.status}>
                             {statusConfig[d.status].label}
                           </span>
                           {statusConfig[d.status].tooltip && (

@@ -10,6 +10,7 @@ import ProofGallerySection from "@/components/ProofGallerySection";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
+import "@/styles/carnetSerie34.css";
 import { buildFreeEvaluationHref } from "@/components/PublicEvaluationCTA";
 
 export default function HowItWorks() {
@@ -32,7 +33,6 @@ export default function HowItWorks() {
       description:
         "Inscrivez-vous pour ouvrir un espace client personnel. C’est le tableau de bord où statut, pièces, clarifications et messages restent traçables — à distance ou depuis Yaoundé.",
       icon: FileText,
-      color: "bg-blue-100 text-blue-700",
     },
     {
       number: 2,
@@ -40,7 +40,6 @@ export default function HowItWorks() {
       description:
         "Indiquez le pays et le type de démarche (études, travail, visa, immigration). Cela oriente la checklist pays × visa et les sources officielles à consulter.",
       icon: Globe2,
-      color: "bg-sky-100 text-sky-800",
     },
     {
       number: 3,
@@ -48,7 +47,6 @@ export default function HowItWorks() {
       description:
         "Soumettez parcours académique, expérience et objectif. Un conseiller analyse la cohérence du projet au regard des exigences connues — sans promesse de résultat.",
       icon: FileText,
-      color: "bg-emerald-100 text-emerald-800",
     },
     {
       number: 4,
@@ -56,7 +54,6 @@ export default function HowItWorks() {
       description:
         "Vous recevez un bilan structuré : voie réaliste, pièces à réunir, frais tiers éventuels et ordre des étapes. Le délai de remise est confirmé par l’équipe pour votre dossier.",
       icon: Clock,
-      color: "bg-amber-100 text-amber-900",
     },
     {
       number: 5,
@@ -64,7 +61,6 @@ export default function HowItWorks() {
       description:
         "Si vous poursuivez, les frais d’ouverture sont confirmés par écrit avant tout paiement. Ils couvrent la structuration administrative du dossier — distincts des frais payés aux autorités.",
       icon: DollarSign,
-      color: "bg-rose-100 text-rose-800",
     },
     {
       number: 6,
@@ -72,7 +68,6 @@ export default function HowItWorks() {
       description:
         "Déposez scans sécurisés depuis votre espace ou remettez les originaux à Yaoundé. Chaque pièce est horodatée ; les rejets et clarifications restent visibles des deux côtés.",
       icon: Upload,
-      color: "bg-blue-100 text-blue-800",
     },
     {
       number: 7,
@@ -80,7 +75,6 @@ export default function HowItWorks() {
       description:
         "Pour le travail, les profils consentants peuvent être présentés à des agences de placement ou employeurs vérifiés. Aucun emploi n’est promis : l’offre relève du partenaire.",
       icon: Briefcase,
-      color: "bg-teal-100 text-teal-800",
     },
     {
       number: 8,
@@ -88,7 +82,6 @@ export default function HowItWorks() {
       description:
         "3M prépare les démarches (visa, autorisation, formalités) et suit chaque étape dans votre espace. Les décisions finales appartiennent toujours aux autorités compétentes.",
       icon: Award,
-      color: "bg-emerald-100 text-emerald-800",
     },
   ];
 
@@ -142,32 +135,28 @@ export default function HowItWorks() {
             </p>
           </div>
 
-          <div className="space-y-5">
-            {steps.map((step, index) => {
+          {/* Itinéraire à escales (série 34) : une escale bleu nuit par étape, trajet pointillé, plus de pastilles de couleurs. */}
+          <ol className="itinerary itinerary--roomy" data-testid="how-it-works-itinerary">
+            {steps.map((step) => {
               const Icon = step.icon;
               return (
-                <div key={step.number} className="flex gap-4 sm:gap-6">
-                  <div className="flex flex-col items-center">
-                    <div className={`flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-black shadow-sm sm:h-16 sm:w-16 ${step.color}`}>
-                      {step.number}
-                    </div>
-                    {index < steps.length - 1 && <div className="mt-2 w-1 flex-1 min-h-[2.5rem] rounded-full bg-gradient-to-b from-blue-300 to-blue-100" />}
-                  </div>
-                  <Card className="mb-1 flex-1 border-slate-200/90 bg-white/90 p-5 shadow-sm transition hover:shadow-md sm:p-6">
+                <li key={step.number} data-state="todo">
+                  <span className="itinerary__stop" aria-hidden="true">{step.number}</span>
+                  <Card className="border-slate-200/90 bg-white/90 p-5 shadow-sm sm:p-6">
                     <div className="flex items-start gap-3 sm:gap-4">
-                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${step.color}`}>
+                      <span className="ink-tile">
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
                       <div>
-                        <h3 className="text-lg font-bold text-slate-950 sm:text-xl">{step.title}</h3>
+                        <h3 className="text-lg font-bold text-slate-950 sm:text-xl"><span className="sr-only">Étape {step.number} : </span>{step.title}</h3>
                         <p className="mt-2 text-sm leading-7 text-slate-600 sm:text-base">{step.description}</p>
                       </div>
                     </div>
                   </Card>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
 
           <div className="mt-14 overflow-hidden rounded-3xl border border-blue-900/20 bg-3m-chart p-8 text-center text-white shadow-xl sm:p-10">
             <ShieldCheck className="mx-auto h-10 w-10 text-amber-200" aria-hidden="true" />

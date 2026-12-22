@@ -403,7 +403,7 @@ export default function CountryComparisonPage() {
                             </div>
                             <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                               <div 
-                                className="bg-gradient-to-r from-blue-600 to-emerald-500 h-full rounded-full transition-all duration-500"
+                                className="bg-[#0a2b5c] h-full rounded-full transition-all duration-500"
                                 style={{ width: `${score}%` }}
                               />
                             </div>
@@ -485,7 +485,7 @@ export default function CountryComparisonPage() {
                       </a>
                       <a href={`/?destination=${country.id}#evaluation-multi`} className="block">
                         <Button className="w-full bg-[#0a2b5c] hover:bg-[#061a36] text-white font-bold py-2.5 rounded-xl text-xs shadow">
-                          🚀 Lancer ma Procédure
+                          Lancer ma procédure
                         </Button>
                       </a>
                     </div>
