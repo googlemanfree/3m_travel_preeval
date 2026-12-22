@@ -93,7 +93,7 @@ export function createTravelSheetPdf(input: TravelSheetInput): Buffer {
   pdf.setFontSize(issued && input.pnrReference ? 15 : 11);
   pdf.setTextColor(255, 255, 255);
   pdf.text(issued ? (input.pnrReference ? plain(input.pnrReference).slice(0, 40) : "À consulter sur le billet de la compagnie") : "Billet en cours d’émission : cette carte n’est pas un billet.", LEFT + 5, y + 13);
-  y += 25;
+  y += 22;
 
   const legs = sheetLegs(input.flightData);
   for (const item of legs) {
@@ -132,7 +132,7 @@ export function createTravelSheetPdf(input: TravelSheetInput): Buffer {
     pdf.setDrawColor(228, 220, 203);
     pdf.setLineWidth(0.3);
     pdf.line(LEFT, y, RIGHT, y);
-    y += 6;
+    y += 5;
   }
 
   const travelers = extractTravelers(input.passengerData);
@@ -141,9 +141,9 @@ export function createTravelSheetPdf(input: TravelSheetInput): Buffer {
   write("VOYAGEURS ET BAGAGES", { size: 8, bold: true, color: GOLD, gap: 1.5 });
   write(travelers.length > 0 ? travelers.map((traveler) => traveler.fullName || "Nom à confirmer").join(", ") : "Voir le billet de la compagnie.", { bold: true });
   write(`Classe : ${cabinLabelFr(legs[0].leg.cabinClass)}`);
-  write(`${baggageLines(baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")}. Le billet de la compagnie fait foi.`, { gap: 4 });
+  write(`${baggageLines(baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")}. Le billet de la compagnie fait foi.`, { gap: 3 });
 
-  room(38);
+  room(31);
   write("AVANT DE PARTIR", { size: 8, bold: true, color: GOLD, gap: 1.8 });
   for (const reminder of [
     "Passeport : valide pour tout le voyage, avec le même nom que sur le billet.",
@@ -155,7 +155,7 @@ export function createTravelSheetPdf(input: TravelSheetInput): Buffer {
     pdf.setDrawColor(...NAVY);
     pdf.setLineWidth(0.3);
     pdf.rect(LEFT, y - 2.8, 3, 3);
-    write(reminder, { x: LEFT + 6, gap: 1.8 });
+    write(reminder, { x: LEFT + 6, gap: 1 });
   }
   write("Heures locales de chaque aéroport. Cette carte est un récapitulatif : le billet ou e-ticket de la compagnie fait foi.", { size: 8, color: MUTED });
 

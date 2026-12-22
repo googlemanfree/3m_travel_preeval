@@ -13,7 +13,7 @@ export default function FlightNotices({ updates, className = "" }: { updates: Fl
         return (
           <li key={update.id} className="flight-notice" data-tone={FLIGHT_UPDATE_TONES[update.kind]}>
             <p className="flight-notice__title">{FLIGHT_LEG_LABELS[update.leg]} : {FLIGHT_UPDATE_LABELS[update.kind].toLowerCase()}</p>
-            {line && <p>{line}</p>}
+            {line && <p className="first-letter:uppercase">{line}</p>}
             {update.note && <p className="whitespace-pre-line">{update.note}</p>}
             <p className="flight-notice__meta">Relevé par l’agence le {publishedLabel(update.publishedAt)}. Revérifiez auprès de la compagnie avant de partir.</p>
           </li>

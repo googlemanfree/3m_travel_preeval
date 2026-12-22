@@ -202,6 +202,7 @@ describe("page et styles", () => {
     expect(page).toContain("<FlightTripBar");
     expect(page).toContain("<FlightTripDetails");
     expect(css).toMatch(/\.trip-bar \{\s*position: fixed/);
+    expect(css).toMatch(/min-width: 768px\) \{\s*\.trip-bar \{ display: none; \}/);
   });
   it("aucun mouvement en boucle, et les deux réglages de réduction sont respectés", () => {
     expect(css).not.toMatch(/infinite|backdrop-filter|gradient/);

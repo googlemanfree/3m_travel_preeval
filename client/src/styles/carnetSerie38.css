@@ -119,6 +119,11 @@
   body:has([data-testid="booking-trip-bar"]) .safe-bottom-floating { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
 }
 
+/* Hors calque, .trip-bar l'emporte sur md:hidden : on la masque ici (le récapitulatif reste à l'écran). */
+@media (min-width: 768px) {
+  .trip-bar { display: none; }
+}
+
 /* ---------- 4. Informations de vol ---------------------------------------- */
 .flight-notice {
   position: relative;
