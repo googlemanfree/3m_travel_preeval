@@ -15,6 +15,7 @@ import { officeMapEmbedUrl, officeMapsUrl } from '@/lib/officeContacts';
 import DeferredMapFrame from '@/components/DeferredMapFrame';
 import { INTERNATIONAL_BRAND } from '@/data/internationalBrand';
 import { LegalSince } from "@/components/LegalSince";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 import {
   CONTACT_DRAFT_STORAGE_KEY,
   CONTACT_QUEUE_STORAGE_KEY,
@@ -317,6 +318,7 @@ export default function Contact() {
             aria-label="Identification de l’agence"
             data-testid="contact-founder-identity"
           >
+            <p className="mb-2 font-semibold text-slate-950" data-testid="contact-ownership">{BRAND_OWNERSHIP_FR}</p>
             <p>
               <strong className="text-slate-950">{COMPANY_PROFILE.legalDisplayName}</strong>
               {" — "}

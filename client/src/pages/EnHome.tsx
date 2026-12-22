@@ -72,14 +72,14 @@ export default function EnHome() {
       </section>
 
       <section aria-label="Priority destinations" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">Most requested procedures from Africa</h2>
+        <h2 className="carnet-title text-center text-2xl text-slate-950 sm:text-3xl">Most requested procedures from Africa</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">
           International destinations with remote support — decisions remain with authorities, schools and employers.
         </p>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {PRIORITY_DESTINATIONS.map((item) => (
             <a key={item.href} href={item.href} className="block">
-              <article className="premium-surface flex h-full flex-col rounded-2xl p-6 transition-shadow hover:shadow-md">
+              <article className="premium-surface paper-card card-lift flex h-full flex-col rounded-2xl p-6">
                 <span className="text-3xl" aria-hidden="true">{item.flag}</span>
                 <h3 className="mt-3 font-bold text-slate-900">{item.title}</h3>
                 <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{item.blurb}</p>
@@ -97,7 +97,7 @@ export default function EnHome() {
       </section>
 
       <section aria-label="Where to start" className="mx-auto max-w-6xl px-4 pb-6 sm:px-6 lg:px-8" data-testid="en-home-pathways">
-        <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">Where to start</h2>
+        <h2 className="carnet-title text-center text-2xl text-slate-950 sm:text-3xl">Where to start</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">
           Three clear pathways. Pick yours. Flights, insurance and other services are listed on the{" "}
           <a href="/services" className="font-bold text-blue-700 hover:text-blue-900">Services page</a>.
@@ -105,8 +105,8 @@ export default function EnHome() {
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {EN_HOME_PATHWAYS.map((item) => (
             <a key={item.href} href={item.href} className="block">
-              <article className="premium-surface card-lift flex h-full flex-col rounded-2xl p-6">
-                <h3 className="text-lg font-black text-slate-900">{item.title}</h3>
+              <article className="premium-surface paper-card card-lift flex h-full flex-col rounded-2xl p-6">
+                <h3 className="carnet-title text-lg text-slate-900">{item.title}</h3>
                 <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{item.text}</p>
                 <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-blue-700">{item.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
               </article>
@@ -117,18 +117,18 @@ export default function EnHome() {
       </section>
 
       <section aria-label="For employers and placement agencies" className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8" data-testid="en-home-partners">
-        <a href="/en/partners" className="premium-surface card-lift flex flex-col gap-3 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
+        <a href="/en/partners" className="premium-surface paper-card card-lift flex flex-col gap-3 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
           <span>
             <span className="block text-xs font-black uppercase tracking-[0.16em] text-amber-700">Employers, recruitment firms and placement agencies</span>
-            <span className="mt-1 block text-lg font-black text-slate-900">Recruit verified African talent through a 3M partnership</span>
+            <span className="carnet-title mt-1 block text-lg text-slate-900">Recruit verified African talent through a 3M partnership</span>
             <span className="mt-1 block text-sm leading-6 text-slate-600">CVs checked against supporting documents, approved summary sheets in English, anonymised profiles, free access — 3M is paid on placement.</span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-blue-700">Become a partner <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
         </a>
-        <a href="/en/partner-universities" className="premium-surface card-lift mt-4 flex flex-col gap-3 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="en-home-universities">
+        <a href="/en/partner-universities" className="premium-surface paper-card card-lift mt-4 flex flex-col gap-3 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="en-home-universities">
           <span>
             <span className="block text-xs font-black uppercase tracking-[0.16em] text-indigo-700">Universities, schools and institutes</span>
-            <span className="mt-1 block text-lg font-black text-slate-900">Recruit non-EU students from Central Africa with complete, checked files</span>
+            <span className="carnet-title mt-1 block text-lg text-slate-900">Recruit non-EU students from Central Africa with complete, checked files</span>
             <span className="mt-1 block text-sm leading-6 text-slate-600">Documents verified before submission, required documents listed per programme, at most three active applications per candidate, follow-up up to the study visa.</span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-blue-700">Partner with 3M <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
@@ -136,7 +136,7 @@ export default function EnHome() {
       </section>
 
       <section aria-label="How it works" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8" data-testid="en-home-steps">
-        <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">How it works: eight steps, one path</h2>
+        <h2 className="carnet-title text-center text-2xl text-slate-950 sm:text-3xl">How it works: eight steps, one path</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">From the first contact to follow-up after filing, every step is logged. You know what to prepare, what you pay to third parties, and what remains the authorities’ responsibility.</p>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {EN_HOME_STEPS.map((step, index) => (
@@ -151,12 +151,12 @@ export default function EnHome() {
 
       <section aria-label="Free tools" className="border-y border-slate-200/70 bg-white/70 px-4 py-14 sm:px-6 lg:px-8" data-testid="en-home-tools">
         <div className="mx-auto max-w-6xl">
-          <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">Free tools</h2>
+          <h2 className="carnet-title text-center text-2xl text-slate-950 sm:text-3xl">Free tools</h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">Use them before you commit to anything. No result is promised: they help you prepare a serious discussion.</p>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {EN_HOME_TOOLS.map((tool) => (
               <a key={tool.href} href={tool.href} className="block">
-                <article className="premium-surface card-lift flex h-full flex-col rounded-2xl p-6">
+                <article className="premium-surface paper-card card-lift flex h-full flex-col rounded-2xl p-6">
                   <h3 className="font-bold text-slate-900">{tool.title}</h3>
                   <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{tool.text}</p>
                   <span className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">{tool.note}</span>
@@ -168,7 +168,7 @@ export default function EnHome() {
       </section>
 
       <section aria-label={EN_HOME_CENTRAL_AFRICA.title} className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8" data-testid="en-home-central-africa">
-        <h2 className="text-2xl font-black text-slate-950 sm:text-3xl">{EN_HOME_CENTRAL_AFRICA.title}</h2>
+        <h2 className="carnet-title text-2xl text-slate-950 sm:text-3xl">{EN_HOME_CENTRAL_AFRICA.title}</h2>
         <p className="mt-3 text-slate-600">{EN_HOME_CENTRAL_AFRICA.text}</p>
         <a href={EN_HOME_CENTRAL_AFRICA.href} className="mt-5 inline-flex min-h-11 items-center gap-2 font-bold text-blue-700 underline underline-offset-4 hover:text-blue-900">{EN_HOME_CENTRAL_AFRICA.cta} <ArrowRight className="h-4 w-4" aria-hidden="true" /></a>
       </section>
@@ -187,7 +187,7 @@ export default function EnHome() {
       </section>
 
       <section aria-label="Contact" className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-black text-slate-950">{INTERNATIONAL_BRAND.cta.advisor.en}</h2>
+        <h2 className="carnet-title text-2xl text-slate-950">{INTERNATIONAL_BRAND.cta.advisor.en}</h2>
         <p className="mt-3 text-slate-600">{COMPANY_PROFILE.offices.cameroon.addressLinesEn.join(", ")}</p>
         <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a href="https://wa.me/237694292843" target="_blank" rel="noopener noreferrer">
@@ -206,7 +206,7 @@ export default function EnHome() {
           <a href="/en/verify-an-agency" className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900">Check an agency before paying</a>
         </p>
         <p className="mx-auto mt-6 max-w-lg text-xs leading-5 text-slate-500">{INTERNATIONAL_BRAND.disclaimer.en}</p>
-        <p className="mt-3 text-xs text-slate-500">{COMPANY_PROFILE.legalName} — {COMPANY_PROFILE.legalIdentifiers.registration} · NIU {COMPANY_PROFILE.legalIdentifiers.taxpayerId}</p>
+        <p className="mt-3 text-xs text-slate-500" data-testid="en-home-ownership-legal">{BRAND_OWNERSHIP_EN} {COMPANY_PROFILE.legalName} — {COMPANY_PROFILE.legalIdentifiers.registration} · NIU {COMPANY_PROFILE.legalIdentifiers.taxpayerId}</p>
       </section>
     </main>
     </PremiumAtmosphere>
