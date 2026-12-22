@@ -71,7 +71,7 @@ export default function AuthGuard({
               <div key={index} className={`h-32 ${width} animate-pulse rounded-2xl border border-white/10 bg-white/10`} />
             ))}
           </div>
-          <p className="text-center text-sm font-semibold text-blue-100">Restauration sécurisée de votre espace…</p>
+          <p className="text-center text-sm font-semibold text-[#e2c27a]">Restauration sécurisée de votre espace…</p>
         </div>
       </div>
     );
@@ -87,7 +87,7 @@ export default function AuthGuard({
       <div className="min-h-screen flex items-center justify-center bg-3m-chart"
         >
         <div className="text-white text-center">
-          <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4" />
+          <div className="route-loader mx-auto mb-4 w-40" aria-hidden="true" />
           <p>Redirection vers la connexion...</p>
         </div>
       </div>
@@ -132,8 +132,7 @@ export default function AuthGuard({
                   setPendingAction("login");
                   navigate(`/login?redirect=1&from=${encodeURIComponent(getRequestedInternalPath(location))}`);
                 }}
-                className="h-11 font-semibold sm:h-12"
-                style={{ background: "linear-gradient(135deg, #1E3A8A, #2563EB)" }}
+                className="h-11 bg-[#0a2b5c] font-semibold text-white hover:bg-[#071a36] sm:h-12"
               >
                 {pendingAction === "login" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
                 {pendingAction === "login" ? "Ouverture…" : "Se connecter"}
@@ -146,7 +145,7 @@ export default function AuthGuard({
                   navigate(`/register?from=${encodeURIComponent(getRequestedInternalPath(location))}`);
                 }}
                 variant="outline"
-                className="h-11 border-2 border-[#1E3A8A] font-semibold text-[#1E3A8A] hover:bg-blue-50 sm:h-12"
+                className="h-11 border-2 border-[#0a2b5c] font-semibold text-[#0a2b5c] hover:bg-[#fbf6ea] sm:h-12"
               >
                 {pendingAction === "register" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
                 {pendingAction === "register" ? "Ouverture…" : "Inscription"}
@@ -167,7 +166,7 @@ export default function AuthGuard({
               type="button"
               variant="link"
               onClick={() => navigate("/forgot-password")}
-              className="mb-3 h-auto px-2 text-sm font-semibold text-[#1E3A8A] hover:text-[#2563EB]"
+              className="mb-3 h-auto px-2 text-sm font-semibold text-[#0a2b5c] hover:text-[#8f6a1f]"
             >
               <CircleHelp className="mr-2 h-4 w-4" />
               Mot de passe oublié ? Besoin d’aide ?
@@ -177,29 +176,29 @@ export default function AuthGuard({
               type="button"
               variant="ghost"
               onClick={() => navigate("/")}
-              className="mb-5 w-full font-semibold text-[#1E3A8A] transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-50 hover:text-[#1E3A8A] hover:shadow-md active:translate-y-0 sm:mb-6"
+              className="mb-5 w-full font-semibold text-[#0a2b5c] transition-colors duration-200 hover:bg-[#fbf6ea] hover:text-[#0a2b5c] sm:mb-6"
             >
               ← Retour à l’accueil
             </Button>
 
             {/* Avantages */}
-            <div className="rounded-xl bg-blue-50 p-3 text-left sm:p-4">
-              <p className="text-sm font-semibold text-blue-800 mb-2">Avec votre compte 3M TRAVEL AGENCY :</p>
-              <ul className="space-y-1.5 text-sm text-blue-700">
+            <div className="field-note rounded-xl p-3 text-left sm:p-4">
+              <p className="text-sm font-semibold text-[#0a2b5c] mb-2">Avec votre compte 3M TRAVEL AGENCY :</p>
+              <ul className="space-y-1.5 text-sm text-slate-700">
                 <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0" />
+                  <span className="w-1.5 h-1.5 bg-[#b8892c] rounded-full flex-shrink-0" />
                   Recherche de vols en temps réel vers 30+ pays
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0" />
+                  <span className="w-1.5 h-1.5 bg-[#b8892c] rounded-full flex-shrink-0" />
                   Suivi de votre dossier d'immigration en temps réel
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0" />
+                  <span className="w-1.5 h-1.5 bg-[#b8892c] rounded-full flex-shrink-0" />
                   Upload sécurisé de vos documents (CV, passeport...)
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0" />
+                  <span className="w-1.5 h-1.5 bg-[#b8892c] rounded-full flex-shrink-0" />
                   Messagerie directe avec votre conseiller 3M
                 </li>
               </ul>

@@ -1,0 +1,105 @@
+/* ─── Carnet de voyage, série 33 (décembre 2026) : éléments communs à tout le site ──────────────────────────────────
+   Ce qui s'affiche partout (public, espace client, administration) gardait encore l'ancien style :
+   1. Barre de navigation entre pages : le dégradé bleu-cyan lumineux devient un trait bleu nuit fin avec une escale
+      dorée en tête, sans halo.
+   2. Bouton E-Visa de l'en-tête : plus de dégradé doré à texte blanc (peu lisible), ni de zoom ou de bascule d'icône.
+      C'est un tampon papier ivoire à bord doré, texte bleu nuit ; seul le fond change au survol.
+   3. Notifications (toasts) : fini les aplats vert, rouge et bleu vif et le flou d'arrière-plan. Une fiche papier,
+      avec un filet coloré à gauche selon le type (réussite, erreur, avertissement, information).
+   4. Fenêtres (dialogues, confirmations) : feuille opaque, sans flou coûteux sur mobile ; elle monte de 8 px en
+      fondu au lieu de zoomer.
+   Rien ne tourne en boucle ; prefers-reduced-motion coupe toutes ces transitions. */
+
+/* 1. Barre de navigation entre pages ───────────────────────────────────────────────────────────────────────────── */
+.nav-route {
+  background: rgba(10, 43, 92, 0.08);
+}
+
+.nav-route__line {
+  position: relative;
+  height: 100%;
+  background: #0a2b5c;
+}
+
+/* Escale dorée en tête du trajet. */
+.nav-route__line::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #d5a84b;
+  box-shadow: 0 0 0 2px #faf8f3;
+  transform: translateY(-50%);
+}
+
+.dark .nav-route { background: rgba(226, 194, 122, 0.12); }
+.dark .nav-route__line { background: #e2c27a; }
+.dark .nav-route__line::after { background: #faf8f3; box-shadow: 0 0 0 2px #071a36; }
+
+/* 2. Bouton E-Visa de l'en-tête ────────────────────────────────────────────────────────────────────────────────── */
+.evisa-stamp {
+  border: 1px solid #b8892c;
+  background: #fbf6ea;
+  color: #0a2b5c;
+  box-shadow: inset 0 0 0 2px #fbf6ea, inset 0 0 0 3px rgba(184, 137, 44, 0.35);
+  transition: background-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.evisa-stamp__icon { color: #8f6a1f; }
+
+.evisa-stamp:hover,
+.evisa-stamp:focus-visible {
+  background: #f3e8cc;
+  border-color: #8f6a1f;
+}
+
+.dark .evisa-stamp {
+  background: transparent;
+  border-color: #d5a84b;
+  color: #f1d58f;
+  box-shadow: none;
+}
+
+.dark .evisa-stamp__icon { color: #e2c27a; }
+.dark .evisa-stamp:hover,
+.dark .evisa-stamp:focus-visible { background: rgba(213, 168, 75, 0.12); }
+
+/* 3. Notifications ─────────────────────────────────────────────────────────────────────────────────────────────── */
+:root:not(.dark) {
+  --toast-paper: #fffdf8;
+  --toast-ink: #0b1f3a;
+  --toast-edge: #e4d8bd;
+}
+
+.carnet-toaster [data-sonner-toast].carnet-toast {
+  border-radius: 0.875rem;
+  box-shadow: 0 18px 40px -26px rgba(7, 26, 54, 0.55);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.carnet-toaster [data-sonner-toast][data-type="success"] { box-shadow: inset 3px 0 0 #1f7a4d, 0 18px 40px -26px rgba(7, 26, 54, 0.55); }
+.carnet-toaster [data-sonner-toast][data-type="error"] { box-shadow: inset 3px 0 0 #b3261e, 0 18px 40px -26px rgba(7, 26, 54, 0.55); }
+.carnet-toaster [data-sonner-toast][data-type="warning"] { box-shadow: inset 3px 0 0 #b8892c, 0 18px 40px -26px rgba(7, 26, 54, 0.55); }
+.carnet-toaster [data-sonner-toast][data-type="info"] { box-shadow: inset 3px 0 0 #0a2b5c, 0 18px 40px -26px rgba(7, 26, 54, 0.55); }
+
+.carnet-toaster [data-sonner-toast][data-type="success"] [data-icon] { color: #1f7a4d; }
+.carnet-toaster [data-sonner-toast][data-type="error"] [data-icon] { color: #b3261e; }
+.carnet-toaster [data-sonner-toast][data-type="warning"] [data-icon] { color: #8f6a1f; }
+.carnet-toaster [data-sonner-toast][data-type="info"] [data-icon] { color: #0a2b5c; }
+
+.dark .carnet-toaster [data-sonner-toast][data-type="info"] [data-icon] { color: #e2c27a; }
+
+/* 4. Fenêtres ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+.carnet-sheet {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evisa-stamp { transition: none; }
+}

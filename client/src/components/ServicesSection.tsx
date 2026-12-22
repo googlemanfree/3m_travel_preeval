@@ -128,7 +128,7 @@ function ServiceCardContent({ item }: { item: typeof services[number] & { tag?: 
     <>
       <div>
         <div className="flex items-center justify-between mb-4">
-          <div className="w-14 h-14 rounded-2xl bg-blue-50/80 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform duration-300 shadow-inner">
+          <div className="w-14 h-14 rounded-2xl bg-blue-50/80 flex items-center justify-center text-3xl shadow-inner">
             {item.icon}
           </div>
           {item.tag && (
