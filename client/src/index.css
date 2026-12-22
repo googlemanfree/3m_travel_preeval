@@ -2104,6 +2104,44 @@ html.motion-disabled .glass-card:active {
   font-family: var(--font-display);
   font-weight: 600;
   font-variant-numeric: lining-nums;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
+}
+
+[data-testid="hero-title"] {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  line-height: 0.96;
+}
+
+[data-testid="hero-tagline"] {
+  position: relative;
+  display: inline-block;
+}
+
+[data-testid="hero-tagline"]::after {
+  content: "";
+  display: block;
+  width: 4.5rem;
+  height: 2px;
+  margin: 0.55rem auto 0;
+  background: repeating-linear-gradient(90deg, #efd38a 0 8px, transparent 8px 13px);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="hero-tagline"]::after {
+    animation: hero-rule-draw 520ms cubic-bezier(0.23, 1, 0.32, 1) 180ms both;
+  }
+  @keyframes hero-rule-draw {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+}
+
+html.motion-disabled [data-testid="hero-tagline"]::after {
+  animation: none !important;
+  transform: none !important;
 }
 
 .secondary-page-surface :is(h3, h4, h5, h6) {
@@ -2162,14 +2200,38 @@ html.motion-disabled .glass-card:active {
     border: 1px solid rgba(16, 35, 63, 0.14);
     border-radius: 0.9rem;
     background: #ffffff;
-    box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05);
-    transition: border-color 200ms ease, box-shadow 200ms ease;
+    box-shadow: 0 1px 2px rgba(6, 26, 54, 0.05), 0 12px 28px -24px rgba(6, 26, 54, 0.35);
+    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   .route-ticket:hover,
   .route-ticket:focus-within {
-    border-color: rgba(10, 43, 92, 0.42);
-    box-shadow: 0 14px 30px -22px rgba(6, 26, 54, 0.5);
+    border-color: rgba(184, 137, 44, 0.55);
+    box-shadow: 0 18px 36px -22px rgba(6, 26, 54, 0.48);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .route-ticket:hover,
+    .route-ticket:focus-within {
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .route-ticket {
+      animation: ticket-settle 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+    [data-testid="home-primary-paths"] li:nth-child(2) .route-ticket { animation-delay: 70ms; }
+    [data-testid="home-primary-paths"] li:nth-child(3) .route-ticket { animation-delay: 140ms; }
+    @keyframes ticket-settle {
+      from { transform: translateY(8px); }
+      to { transform: none; }
+    }
+  }
+
+  html.motion-disabled .route-ticket {
+    animation: none !important;
+    transform: none !important;
   }
 
   .route-ticket__stub {
@@ -2288,6 +2350,13 @@ html.motion-disabled .glass-card:active {
   @media (prefers-reduced-motion: reduce) {
     .route-ticket,
     .route-dash { transition: none; }
+    .route-ticket { animation: none; transform: none; }
+  }
+
+  @media (max-width: 767px) {
+    [data-testid="home-primary-paths"] {
+      padding-bottom: 5.5rem;
+    }
   }
 }
 
@@ -2525,3 +2594,12 @@ a.bg-green-600:hover {
 .dark a:hover > .stamp-badge,
 .dark a:focus-visible > .stamp-badge { background: #bfdbfe; color: #071426; }
 .dark .formula-ticket--featured { border-color: #d5a84b; box-shadow: 0 0 0 1px #d5a84b; }
+
+/* Grain de papier très léger, posé après les fonds unis pour ne pas être écrasé. Thème sombre : fond plein, sans grain. */
+html:not(.dark) .premium-page-shell,
+html:not(.dark) .secondary-page-surface,
+html:not(.dark) .bg-3m-paper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 140px 140px;
+}

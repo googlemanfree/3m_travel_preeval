@@ -47,7 +47,7 @@ const PRIMARY_PATHS = [
   },
 ] as const;
 
-/** Trois choix prioritaires en tête d’accueil — le reste des services vient plus bas. */
+/** Trois choix prioritaires en tête d’accueil — vols, assurance et CNI sont sur /services. */
 export default function HomePrimaryPathsSection() {
   const { language, t } = useLanguage();
   const lang = language === "en" ? "en" : "fr";
@@ -68,9 +68,12 @@ export default function HomePrimaryPathsSection() {
           </div>
           <p className="max-w-md text-sm leading-6 text-slate-600 md:text-right md:text-base">
             {t(
-              "Trois parcours clairs. Choisissez le vôtre — les autres services (vols, assurance, CNI…) sont plus bas.",
-              "Three clear paths. Pick yours — other services (flights, insurance, ID…) come further down.",
-            )}
+              "Trois parcours clairs. Choisissez le vôtre. Vols, assurance, CNI et les autres services sont sur la page Services.",
+              "Three clear paths. Pick yours. Flights, insurance, ID and the other services are on the Services page.",
+            )}{" "}
+            <a href="/services" className="font-bold text-[#0a2b5c] underline-offset-2 hover:underline">
+              {t("Voir les services", "See the services")}
+            </a>
           </p>
         </div>
         <ul className="grid gap-4 md:grid-cols-3">

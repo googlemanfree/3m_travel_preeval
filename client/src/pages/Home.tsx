@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
+import { SINCE_STATEMENT_FR } from "@shared/legalIdentity";
 
 import HeroSectionVIP from "@/components/HeroSectionVIP";
 import HomeSearchBar from "@/components/HomeSearchBar";
@@ -24,7 +25,6 @@ const EvaluationFormModal = lazyWithTimeout(() => import("@/components/Evaluatio
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CORRIDOR_ROUTES } from "@shared/talentCorridor";
 
-const registrationYear = COMPANY_PROFILE.legalIdentifiers.registration.match(/\b(19|20)\d{2}\b/)?.[0];
 const yaoundeOffice = COMPANY_PROFILE.offices.cameroon;
 
 const WHATSAPP_NUMBER = "237694292843";
@@ -332,7 +332,7 @@ export default function Home() {
             <div className="premium-gold-rule mx-auto" aria-hidden="true" />
             <h2 id="why-3m-title" className="premium-section-title mb-3 mt-4 text-3xl md:text-4xl">Des preuves concrètes, pas des promesses vagues</h2>
             <p className="premium-section-lead mx-auto text-center">
-              Agence enregistrée à Yaoundé{registrationYear ? ` depuis ${registrationYear}` : ""} ({COMPANY_PROFILE.legalIdentifiers.registration}). Fondée et dirigée par{" "}
+              {SINCE_STATEMENT_FR} Fondée et dirigée par{" "}
               <a href="/about#aureol-donfack" className="font-semibold text-[#1e3a8a] underline-offset-2 hover:underline">
                 {COMPANY_FOUNDER.name}
               </a>
