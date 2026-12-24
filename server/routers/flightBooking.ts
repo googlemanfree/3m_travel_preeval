@@ -20,6 +20,11 @@ function sheetAttachments(booking: { requestRef: string; flightData: unknown; pa
   return attachment ? [attachment] : undefined;
 }
 
+const issuedRoute = (flightData: unknown): string => {
+  const summary = getFlightEmailSummary((flightData && typeof flightData === "object" ? flightData : {}) as Record<string, unknown>);
+  return `${summary.origin} → ${summary.destination}`;
+};
+
 function esc(v: string): string { return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
 // Demande de réservation publique : chaque envoi écrit en base et déclenche un e-mail à l'agence puis au client.
@@ -39,6 +44,7 @@ import { extractDeskAlertData } from "../../shared/flightDeskAlert";
 import { buildBookingConfirmationEmail, renderFlightLegsHtml } from "../services/flightBookingConfirmation";
 import { buildPaymentDeclaredAlert, buildPaymentDecisionEmail, paymentHintHtml, refusePaymentDecision, refuseStatusChange } from "../services/flightWorkflow";
 import { fareRefusal, pnrReferenceRefusal, travelerRefusal } from "../services/flightGuards";
+import { sendFlightWhatsApp } from "../services/flightWhatsApp";
 import { travelSheetAttachment } from "../services/flightTravelSheet";
 import { storageGetSignedUrl, storagePut } from "../storage";
 import { jsPDF } from "jspdf";
@@ -416,6 +422,7 @@ export const flightBookingRouter = router({
       } catch (error) {
         console.error("[FlightBooking] customer confirmation failed", error);
       }
+      await sendFlightWhatsApp(db, { requestRef, candidateEmail: requester.email, candidatePhone: extractCandidatePhone(input.passengerData) }, { type: "received", route: `${flightSummary.origin} → ${flightSummary.destination}` }, { triggeredBy: requester.email });
       return { success: true, requestId, requestRef, status: "pending_review" as const, priority, notificationEmailSent, confirmationEmailSent, requiresAccountActivation: requester.isGuest };
     }),
 
@@ -766,7 +773,7 @@ export const flightBookingRouter = router({
         subject: `[3M TRAVEL AGENCY] Reçu de paiement et quittance - Dossier ${existing.requestRef}`,
         html: `
           <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 8px;">
-            <h2 style="color: #1e3a8a; margin-top: 0;">Quittance de Paiement Validée</h2>
+            <h2 style="color: #071a36; margin-top: 0;">Quittance de Paiement Validée</h2>
             <p>Bonjour,</p>
             <p>Nous vous confirmons la validation de votre règlement pour la réservation <strong>${esc(existing.requestRef)}</strong>.</p>
             <div style="background: #f8fafc; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #e2e8f0;">
@@ -964,7 +971,7 @@ export const flightBookingRouter = router({
             attachments: sheetAttachments(existing, input.pnrReference),
             html: `
               <div style="font-family: Arial, sans-serif; color: #1E293B; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #E2E8F0; border-radius: 8px;">
-                <div style="background: #1E3A8A; color: #ffffff; padding: 16px 20px; border-radius: 6px 6px 0 0; text-align: center;">
+                <div style="background: #071a36; color: #ffffff; padding: 16px 20px; border-radius: 6px 6px 0 0; text-align: center;">
                   <h2 style="margin: 0; font-size: 20px;">3M TRAVEL AGENCY</h2>
                   <p style="margin: 4px 0 0 0; font-size: 12px; opacity: 0.9;">Confirmation Officielle de Réservation & PNR</p>
                 </div>
@@ -992,6 +999,7 @@ export const flightBookingRouter = router({
         console.error("[Email Notification Error] Échec de l'envoi de la confirmation PNR par e-mail:", err);
       }
 
+      await sendFlightWhatsApp(db, existing, { type: "issued", route: issuedRoute(existing.flightData) }, { triggeredBy: admin.email });
       return { success: true, loyalty };
     }),
 
@@ -1079,7 +1087,7 @@ export const flightBookingRouter = router({
           attachments: sheetAttachments(existing, input.pnrReference),
           html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 8px;">
-              <h2 style="color: #1e3a8a; margin-top: 0;">Votre réservation de voyage est confirmée !</h2>
+              <h2 style="color: #071a36; margin-top: 0;">Votre réservation de voyage est confirmée !</h2>
               <p>Bonjour,</p>
               <p>Votre document PNR final pour la référence de dossier <strong>${esc(existing.requestRef)}</strong> vient d'être émis et validé par notre agence.</p>
               <div style="background: #f1f5f9; padding: 15px; border-radius: 6px; margin: 20px 0;">
@@ -1087,7 +1095,7 @@ export const flightBookingRouter = router({
                 <p style="margin: 0;">Le document officiel de réservation est désormais accessible et téléchargeable depuis votre espace personnel.</p>
               </div>
               <p style="text-align: center; margin: 30px 0;">
-                <a href="${url}" target="_blank" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Télécharger mon billet PNR (PDF)</a>
+                <a href="${url}" target="_blank" style="background: #071a36; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Télécharger mon billet PNR (PDF)</a>
               </p>
               <p>Merci de faire confiance à <strong>3M TRAVEL AGENCY</strong> pour votre mobilité internationale.</p>
               <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
@@ -1102,6 +1110,7 @@ export const flightBookingRouter = router({
         await db.insert(flightBookingRequestHistory).values({ requestId: input.requestId, action: "pnr_email_dispatch_failed", changedBy: admin.email, oldValue: null, newValue: existing.candidateEmail, details: "Échec de remise PNR par e-mail ; le document reste disponible dans l’espace client." });
       }
 
+      await sendFlightWhatsApp(db, existing, { type: "issued", route: issuedRoute(existing.flightData) }, { triggeredBy: admin.email });
       return { success: true, issuedPdfUrl: url, loyalty, clientSpaceReady, emailNotificationDispatched };
     }),
 
@@ -1343,7 +1352,7 @@ export const flightBookingRouter = router({
         subject: `[Rappel 3M TRAVEL AGENCY] Téléchargement de votre billet PNR en attente - Dossier ${existing.requestRef}`,
         html: `
           <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 8px;">
-            <h2 style="color: #1e3a8a; margin-top: 0;">Rappel : Votre billet PNR est disponible</h2>
+            <h2 style="color: #071a36; margin-top: 0;">Rappel : Votre billet PNR est disponible</h2>
             <p>Bonjour,</p>
             <p>Sauf erreur de notre part, vous n'avez pas encore consulté ou téléchargé votre document PNR final pour la référence de dossier <strong>${esc(existing.requestRef)}</strong>.</p>
             <div style="background: #fef3c7; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #f59e0b;">

@@ -13,6 +13,8 @@ export const HISTORY = {
   optionDeadline: "option_deadline_set",
   optionAlert: "option_alert_sent",
   needsInfoReminder: "needs_info_reminder_sent",
+  flightUpdate: "flight_update_published",
+  departureCheck: "departure_check_alert_sent",
 } as const;
 
 export type HistoryRow = { id?: number; requestId: number; action: string; oldValue?: string | null; newValue?: string | null; details?: string | null; createdAt: Date };
@@ -76,7 +78,7 @@ export function departureAtOf(flightData: unknown): Date | null {
 export type DeskRequest = { id: number; requestRef: string; status: string; priority: string; clientValidated: boolean; assignedAgentEmail: string | null; createdAt: Date; pnrReference: string | null; issuedPdfUrl: string | null; flightData: unknown };
 
 /** Actions faites par le client ou le système : elles ne comptent pas comme une réponse du comptoir. */
-const NOT_A_DESK_RESPONSE = new Set<string>(["created", "client_validated", HISTORY.travelerDetails, HISTORY.changeRequest, HISTORY.quoteReminder, HISTORY.preDeparture]);
+const NOT_A_DESK_RESPONSE = new Set<string>(["created", "client_validated", HISTORY.travelerDetails, HISTORY.changeRequest, HISTORY.quoteReminder, HISTORY.preDeparture, HISTORY.departureCheck]);
 
 const median = (values: number[]): number | null => {
   if (values.length === 0) return null;

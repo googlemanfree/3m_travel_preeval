@@ -1,0 +1,179 @@
+/* ==========================================================================
+   Série 38 : le voyage en détail (réservation de vol, suivi, espace client)
+   --------------------------------------------------------------------------
+   1. Vol par vol (.leg-steps) : un trait continu en vol, un pointillé pendant l'attente en escale.
+   2. Bagages (.bag-rows) et total (.trip-total).
+   3. Barre du voyage sur téléphone (.trip-bar) : trajet et total toujours visibles pendant la saisie.
+   4. Informations de vol (.flight-notice) publiées par l'agence.
+
+   Importé par les composants concernés. Aucune image, aucune police, aucun mouvement en boucle.
+   ========================================================================== */
+
+/* ---------- 1. Vol par vol ------------------------------------------------ */
+.leg-steps { list-style: none; font-size: 0.8125rem; line-height: 1.5; color: #1f2937; }
+.leg-steps > li { position: relative; padding: 0 0 0.9rem 2rem; }
+.leg-steps > li:last-child { padding-bottom: 0; }
+.leg-steps > li::before {
+  content: "";
+  position: absolute;
+  left: 0.6875rem;
+  top: 1.4rem;
+  bottom: -0.1rem;
+  border-left: 2px solid #0a2b5c;
+}
+.leg-steps > li.leg-steps__layover::before { border-left: 2px dashed #b8892c; }
+.leg-steps > li:last-child::before { display: none; }
+.leg-steps__mark {
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #0a2b5c;
+  color: #fff;
+}
+.leg-steps__layover .leg-steps__mark { border: 2px solid #b8892c; background: #fffdf8; color: #8a5a12; }
+.leg-steps__date { font-weight: 700; color: #0a2b5c; }
+.leg-steps__flight strong { display: inline-block; min-width: 2.75rem; font-variant-numeric: tabular-nums; }
+.leg-steps__next-day { font-weight: 700; color: #8a5a12; }
+.leg-steps__notes { font-size: 0.75rem; color: #475569; }
+.leg-steps__layover[data-alert] .leg-steps__notes { color: #7c2d12; }
+
+.leg-details { margin-top: 0.5rem; }
+.leg-details > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #0a2b5c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.leg-details > summary:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+.leg-details[open] > .leg-steps { padding-top: 0.25rem; }
+
+/* ---------- 2. Bagages et total ------------------------------------------- */
+.bag-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgba(16, 35, 63, 0.1);
+  padding: 0.45rem 0;
+  font-size: 0.875rem;
+}
+.bag-rows dt { display: flex; align-items: center; gap: 0.5rem; color: #475569; }
+.bag-rows dt svg { color: #8a5a12; }
+.bag-rows dd { font-weight: 700; text-align: right; color: #0f172a; }
+.bag-rows > div[data-known="false"] dd { font-weight: 500; color: #475569; }
+
+.trip-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.trip-total > span { font-weight: 600; }
+.trip-total > strong {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #0a2b5c;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- 3. Barre du voyage (téléphone) -------------------------------- */
+.trip-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 2px solid #b8892c;
+  background: #071a36;
+  padding: 0.6rem 1rem max(0.6rem, env(safe-area-inset-bottom));
+  color: #fff;
+}
+.trip-bar__route { overflow: hidden; font-size: 0.875rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.trip-bar__dates { font-size: 0.75rem; color: #dbe4f0; }
+.trip-bar__total { font-size: 1rem; font-weight: 700; color: #efd38a; font-variant-numeric: tabular-nums; }
+.trip-bar__total > span { font-size: 0.75rem; font-weight: 500; color: #dbe4f0; }
+.trip-bar__button {
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.trip-bar__button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  /* La dernière ligne de la page et les boutons flottants restent au-dessus de la barre. */
+  .has-trip-bar { padding-bottom: 7rem; }
+  body:has([data-testid="booking-trip-bar"]) .safe-bottom-floating { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+}
+
+/* Hors calque, .trip-bar l'emporte sur md:hidden : on la masque ici (le récapitulatif reste à l'écran). */
+@media (min-width: 768px) {
+  .trip-bar { display: none; }
+}
+
+/* ---------- 4. Informations de vol ---------------------------------------- */
+.flight-notice {
+  position: relative;
+  border: 1px solid rgba(16, 35, 63, 0.16);
+  border-radius: 0.6rem;
+  background: #fffdf8;
+  padding: 0.8rem 1rem 0.8rem 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #1f2937;
+}
+.flight-notice::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: 0.6rem 0 0 0.6rem;
+  background: #0a2b5c;
+}
+.flight-notice[data-tone="warning"]::after { background: #c2410c; }
+.flight-notice[data-tone="danger"]::after { background: #b91c1c; }
+.flight-notice[data-tone="ok"]::after { background: #15803d; }
+.flight-notice__title { font-weight: 700; color: #0f172a; }
+.flight-notice__meta { margin-top: 0.2rem; font-size: 0.75rem; color: #475569; }
+
+/* ---------- Mouvement ------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .trip-bar { animation: trip-bar-in 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards; }
+  .leg-details[open] > .leg-steps { animation: leg-steps-in 240ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards; }
+  .flight-notice { animation: leg-steps-in 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards; }
+}
+@keyframes trip-bar-in { from { transform: translateY(100%); } }
+@keyframes leg-steps-in { from { opacity: 0; transform: translateY(-6px); } }
+html.motion-disabled :is(.trip-bar, .leg-steps, .flight-notice) { animation: none; }
+
+/* ---------- Mode sombre ---------------------------------------------------- */
+.dark .leg-steps { color: #e2e8f0; }
+.dark .leg-steps > li::before { border-color: #bfdbfe; }
+.dark .leg-steps > li.leg-steps__layover::before { border-color: #d5a84b; }
+.dark .leg-steps__mark { background: #bfdbfe; color: #0d1b2e; }
+.dark .leg-steps__layover .leg-steps__mark { background: #0d1b2e; border-color: #d5a84b; color: #efd38a; }
+.dark .leg-steps__date, .dark .leg-details > summary { color: #bfdbfe; }
+.dark .leg-steps__next-day { color: #efd38a; }
+.dark .leg-steps__notes { color: #cbd5e1; }
+.dark .leg-steps__layover[data-alert] .leg-steps__notes { color: #fdba74; }
+.dark .bag-rows > div { border-color: rgba(148, 163, 184, 0.25); }
+.dark .bag-rows dt, .dark .bag-rows > div[data-known="false"] dd { color: #cbd5e1; }
+.dark .bag-rows dt svg { color: #efd38a; }
+.dark .bag-rows dd { color: #f1f5f9; }
+.dark .trip-total > strong { color: #f1f5f9; }
+.dark .flight-notice { background: #0f2238; border-color: rgba(148, 163, 184, 0.28); color: #e2e8f0; }
+.dark .flight-notice__title { color: #f8fafc; }
+.dark .flight-notice__meta { color: #cbd5e1; }

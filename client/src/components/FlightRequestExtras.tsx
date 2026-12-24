@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { PencilLine, UserCheck } from "lucide-react";
+import { Download, PencilLine, UserCheck } from "lucide-react";
+import FlightNotices from "@/components/FlightNotices";
+import { downloadPdf } from "@/lib/downloadPdf";
+import type { FlightUpdate } from "@shared/flightUpdates";
 import FlightTravelersForm from "@/components/FlightTravelersForm";
 import { trpc } from "@/lib/trpc";
 import { CHANGE_KINDS, CHANGE_KIND_LABELS, type ChangeKind } from "@shared/flightFollowUps";
@@ -8,6 +11,8 @@ import { lastTravelDateOf } from "@shared/flightTravelerCheck";
 
 type Overview = {
   requestId: number;
+  cardAvailable?: boolean;
+  flightUpdates?: FlightUpdate[];
   travelers: { expected: number; provided: number; complete: boolean; messages: string[]; details: Array<{ fullName: string; passportNumber: string; passportExpiry: string; dateOfBirth: string; nationality?: string }> };
   changeRequests: Array<{ id: number; kind: string; message: string; createdAt: string; handled: boolean; handledNote: string | null }>;
 };
@@ -37,6 +42,11 @@ export default function FlightRequestExtras({ requestId, status, flightData, pay
     onError: (error) => toast.error(error.message),
   });
 
+  const travelCard = trpc.flightFollowUp.myTravelCard.useMutation({
+    onSuccess: (card) => { downloadPdf(card.filename, card.pdfBase64); toast.success("Carte de voyage téléchargée."); },
+    onError: (error) => toast.error(error.message),
+  });
+
   if (status === "cancelled" || !overview) return null;
   const travelers = overview.travelers;
   const editable = status !== "issued";
@@ -44,6 +54,10 @@ export default function FlightRequestExtras({ requestId, status, flightData, pay
 
   return (
     <div className="mt-2 w-full space-y-2" data-testid="flight-request-extras">
+      <FlightNotices updates={overview.flightUpdates} />
+      {overview.cardAvailable && (
+        <button type="button" disabled={travelCard.isPending} onClick={() => travelCard.mutate({ requestId })} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-4 text-sm font-black text-white hover:bg-[#071a36] disabled:opacity-60" data-testid="my-travel-card"><Download className="h-4 w-4" aria-hidden="true" />{travelCard.isPending ? "Préparation…" : "Télécharger ma carte de voyage (PDF)"}</button>
+      )}
       {editable && (
         <div className={`rounded-xl border p-3 ${travelers.complete ? "border-emerald-200 bg-emerald-50" : paymentExpected ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-slate-50"}`} data-testid="travelers-status">
           <div className="flex flex-wrap items-center justify-between gap-2">

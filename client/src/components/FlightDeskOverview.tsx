@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { trpc } from "@/lib/trpc";
 import { CHANGE_KIND_LABELS, DESK_THRESHOLDS, type ChangeKind } from "@shared/flightFollowUps";
+import { FLIGHT_LEG_LABELS } from "@shared/flightUpdates";
 import { formatHours } from "@shared/delayStats";
 
 // Libellés du comptoir (ceux de la file des demandes), pas ceux lus par le client.
@@ -28,7 +29,7 @@ export default function FlightDeskOverview({ sessionToken, onOpen }: { sessionTo
     onError: (error) => toast({ title: "Action impossible", description: error.message, variant: "destructive" }),
   });
   const data = query.data;
-  const attention = (data?.stale.length ?? 0) + (data?.openChanges.length ?? 0);
+  const attention = (data?.stale.length ?? 0) + (data?.departures?.length ?? 0) + (data?.openChanges.length ?? 0);
   const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)} %` : "—");
 
   return (
@@ -87,6 +88,21 @@ export default function FlightDeskOverview({ sessionToken, onOpen }: { sessionTo
               </ul>
             )}
           </section>
+
+          {(data.departures?.length ?? 0) > 0 && (
+            <section aria-label="Départs à vérifier" data-testid="desk-departures">
+              <h3 className="text-sm font-black text-slate-900">Départs sous 48 h à vérifier</h3>
+              <p className="mt-1 text-xs text-slate-600">Relevez l’horaire et le terminal auprès de la compagnie, puis publiez l’information dans la réservation.</p>
+              <ul className="mt-2 divide-y divide-slate-100">
+                {data.departures.map((item) => (
+                  <li key={`${item.requestId}-${item.leg}`} className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid="departure-row">
+                    <button type="button" onClick={() => onOpen?.(item.requestId)} className="min-h-10 font-mono font-bold text-[#0a2b5c] hover:underline">{item.requestRef}</button>
+                    <span className="text-slate-800">{FLIGHT_LEG_LABELS[item.leg]} · {item.departure}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section aria-label="Demandes à traiter" data-testid="desk-stale">
             <h3 className="text-sm font-black text-slate-900">À traiter maintenant</h3>

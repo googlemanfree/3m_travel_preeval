@@ -390,8 +390,8 @@ describe("fiche de voyage PDF", () => {
     const legs = sheetLegs(input.flightData);
     expect(legs.map((leg) => leg.title)).toEqual(["Aller", "Retour"]);
     expect(legs[0]).toMatchObject({ route: "Yaoundé → Paris", flight: "Royal Air Maroc AT 280" });
-    expect(legs[1].when).toContain("2027-01-10");
-    expect(sheetLegs({})[0]).toMatchObject({ route: "Départ à confirmer → Arrivée à confirmer", when: "date à confirmer · --:-- → --:--" });
+    expect(legs[1].when).toContain("10 janv. 2027");
+    expect(sheetLegs({})[0]).toMatchObject({ route: "Départ à confirmer → Arrivée à confirmer", when: "date à confirmer" });
     expect(sheetLegs({})).toHaveLength(1);
   });
 
@@ -400,7 +400,7 @@ describe("fiche de voyage PDF", () => {
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.length).toBeGreaterThan(1500);
     const attachment = travelSheetAttachment(input)!;
-    expect(attachment).toMatchObject({ filename: "Fiche-de-voyage-3M-FL-TEST.pdf", contentType: "application/pdf" });
+    expect(attachment).toMatchObject({ filename: "Carte-de-voyage-3M-FL-TEST.pdf", contentType: "application/pdf" });
     expect(() => createTravelSheetPdf({ requestRef: "R", pnrReference: null, flightData: null, passengerData: null, issuedAt: NOW })).not.toThrow();
   });
 
@@ -410,7 +410,7 @@ describe("fiche de voyage PDF", () => {
     await admin.updatePnrAndIssuedPdf({ sessionToken: "t", requestId: 5, pnrReference: "ABC123", advisorInitials: "AD" });
     const sent = state.emails.find((message) => String(message.subject).includes("Confirmation de votre billet"))!;
     expect(sent.attachments).toHaveLength(1);
-    expect(sent.attachments[0].filename).toBe("Fiche-de-voyage-3M-FL-TEST.pdf");
+    expect(sent.attachments[0].filename).toBe("Carte-de-voyage-3M-FL-TEST.pdf");
     expect(Buffer.isBuffer(sent.attachments[0].content)).toBe(true);
     const source = read("server/routers/flightBooking.ts");
     expect(source.match(/attachments: sheetAttachments\(existing, input\.pnrReference\)/g)).toHaveLength(2);

@@ -652,20 +652,23 @@ describe("tâche quotidienne : relances des vols", () => {
     state.rows.set(flightBookingRequests, [unpaid(1), flightRow({ id: 2, requestRef: "3M-FL-2", status: "issued", flightData: { originCity: "Yaoundé", destinationCity: "Paris", departureDate: "2026-09-28", departureTime: "10:00" } })]);
     state.rows.set(flightBookingRequestHistory, [asked(1, 26)]);
     state.rows.set(agencySettings, [{ id: 1, settingKey: "opted" }]);
-    expect(await runFlightFollowUps((await (await import("./db")).getDb())!, { now: NOW })).toEqual([]);
+    // Seul le comptoir est prévenu (horaire à relever) : aucun message au client.
+    const outcomes = await runFlightFollowUps((await (await import("./db")).getDb())!, { now: NOW });
+    expect(outcomes.map((outcome) => outcome.kind)).toEqual(["departure_check"]);
+    expect(state.emails.map((message) => message.to).join(",")).not.toMatch(/client/);
   });
 
   it("rappel avant départ : billet émis qui part dans moins de 3 jours, une seule fois, sans horaire d'enregistrement inventé", async () => {
     state.rows.set(flightBookingRequests, [flightRow({ id: 2, requestRef: "3M-FL-2", status: "issued", pnrReference: "XYZ789", flightData: { originCity: "Yaoundé", destinationCity: "Paris", departureDate: "2026-09-28", departureTime: "10:00" } })]);
     const first = await runFlightFollowUps((await (await import("./db")).getDb())!, { now: NOW });
-    expect(first).toEqual([{ requestRef: "3M-FL-2", kind: "pre_departure", stage: 1, sent: true }]);
+    expect(first).toEqual([{ requestRef: "3M-FL-2", kind: "pre_departure", stage: 1, sent: true }, { requestRef: "3M-FL-2", kind: "departure_check", stage: 1, sent: true }]);
     expect(state.emails[0].subject).toContain("Votre départ approche");
     expect(state.emails[0].html).toContain("XYZ789");
     expect(state.emails[0].html).toContain("Yaoundé → Paris");
     expect(state.emails[0].html).not.toMatch(/\d+\s*h(eures)? avant/i);
     const second = await runFlightFollowUps((await (await import("./db")).getDb())!, { now: NOW });
     expect(second).toEqual([]);
-    expect(state.emails).toHaveLength(1);
+    expect(state.emails).toHaveLength(2);
   });
 
   it("un envoi en échec n'arrête pas les autres demandes et n'est pas inscrit comme envoyé", async () => {

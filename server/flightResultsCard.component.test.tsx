@@ -71,7 +71,7 @@ describe("carte de résultat : correspondances réelles et connexions interligne
     expect(segments[1].textContent).toContain("Air France");
     expect(segments[1].textContent).toContain("AF 1780");
     expect(screen.getByTestId("flight-segments").parentElement!.textContent).toContain("correspondance avec une autre compagnie");
-    expect(screen.getByText(/Escale à Bruxelles \(BRU\) · 1h20 d'attente/)).toBeTruthy();
+    expect(screen.getByTestId("flight-layover").textContent).toContain("Escale à Bruxelles (BRU) : 1h20 d’attente");
   });
 
   it("un vol direct (un seul segment) n'affiche pas d'itinéraire détaillé ni de fausse correspondance", () => {
