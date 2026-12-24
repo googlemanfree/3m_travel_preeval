@@ -1,14 +1,16 @@
 import { openCookieSettings } from "@/lib/analyticsConsent";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 export default function PolitiqueConfidentialite() {
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="premium-page-shell min-h-screen">
 
       {/* En-tête */}
-      <section className="bg-[#0a2b5c] text-white py-12">
+      <section className="bg-3m-chart text-white py-12">
         <div className="container mx-auto px-4">
-          <h1 className="text-4xl font-bold mb-2">Politique de Confidentialité</h1>
+          <h1 className="carnet-title text-4xl mb-2">Politique de Confidentialité</h1>
           <p className="text-blue-100">Dernière mise à jour : 14 octobre 2026</p>
+          <p className="mt-3 font-semibold text-amber-100" data-testid="privacy-ownership">{BRAND_OWNERSHIP_FR}</p>
         </div>
       </section>
 

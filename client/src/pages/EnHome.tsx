@@ -203,7 +203,8 @@ export default function EnHome() {
         </div>
         <p className="mt-6 text-sm text-slate-600" data-testid="en-home-help-links">
           <a href="/en/faq" className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900">Frequently asked questions</a>{" · "}
-          <a href="/en/verify-an-agency" className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900">Check an agency before paying</a>
+          <a href="/en/verify-an-agency" className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900">Check an agency before paying</a>{" · "}
+          <a href="/en/contact" className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900">Contact us</a>
         </p>
         <p className="mx-auto mt-6 max-w-lg text-xs leading-5 text-slate-500">{INTERNATIONAL_BRAND.disclaimer.en}</p>
         <p className="mt-3 text-xs text-slate-500" data-testid="en-home-ownership-legal">{BRAND_OWNERSHIP_EN} {COMPANY_PROFILE.legalName} — {COMPANY_PROFILE.legalIdentifiers.registration} · NIU {COMPANY_PROFILE.legalIdentifiers.taxpayerId}</p>

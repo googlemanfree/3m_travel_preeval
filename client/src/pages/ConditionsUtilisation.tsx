@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
 import { setPageSeo } from "@/lib/pageSeo";
 import { LegalSince } from "@/components/LegalSince";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 export default function ConditionsUtilisation() {
   useEffect(() => {
@@ -15,10 +16,10 @@ export default function ConditionsUtilisation() {
   const yaounde = COMPANY_PROFILE.offices.cameroon;
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <section className="bg-[#0a2b5c] py-12 text-white">
+    <main className="premium-page-shell min-h-screen">
+      <section className="bg-3m-chart py-12 text-white">
         <div className="container mx-auto px-4">
-          <h1 className="mb-2 text-4xl font-bold">Conditions d’utilisation</h1>
+          <h1 className="carnet-title mb-2 text-4xl">Conditions d’utilisation</h1>
           <p className="text-blue-100">Dernière mise à jour : 14 octobre 2026</p>
         </div>
       </section>
@@ -44,6 +45,7 @@ export default function ConditionsUtilisation() {
               </a>
               .
             </p>
+            <p className="mt-3 font-semibold text-gray-900" data-testid="conditions-ownership">{BRAND_OWNERSHIP_FR}</p>
             <p className="mt-3 text-sm text-gray-600">
               Marque publique : <strong>3M TRAVEL AGENCY</strong>. {COMPANY_PROFILE.groupRole}
             </p>

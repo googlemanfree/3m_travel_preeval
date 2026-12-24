@@ -21,8 +21,17 @@ describe("3M TRAVEL AGENCY appartient à 3M GROUP SARL", () => {
     expect(read("client/src/pages/About.tsx")).toContain('data-testid="about-ownership"');
     expect(read("client/src/pages/Contact.tsx")).toContain('data-testid="contact-ownership"');
     expect(read("client/src/pages/MentionsLegales.tsx")).toContain('data-testid="mentions-ownership"');
+    expect(read("client/src/pages/ConditionsUtilisation.tsx")).toContain('data-testid="conditions-ownership"');
+    expect(read("client/src/pages/PolitiqueConfidentialite.tsx")).toContain('data-testid="privacy-ownership"');
+    expect(read("client/src/pages/EnContact.tsx")).toContain('data-testid="en-contact-ownership"');
     expect(read("server/publicPrerender.ts")).toContain("BRAND_OWNERSHIP_FR");
     expect(read("server/publicPrerender.ts")).toContain("BRAND_OWNERSHIP_EN");
+  });
+
+  it("envoie le contact anglais vers /en/contact", () => {
+    const footer = read("client/src/components/Footer.tsx");
+    expect(footer).toContain('language === "en" ? "/en/contact" : "/contact"');
+    expect(read("client/src/pages/EnHome.tsx")).toContain('href="/en/contact"');
   });
 
   it("place Se connecter dans le bandeau compact, à côté de Inscription", () => {

@@ -5,6 +5,7 @@ import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
 import { EN_COMMERCIAL_PAGES_VALIDATED } from "@shared/enCommercialPages";
+import { BRAND_OWNERSHIP_EN } from "@shared/legalIdentity";
 
 /** Horaires affichés en anglais, dérivés de la configuration centrale (jamais saisis à part). */
 const EN_HOURS = {
@@ -41,6 +42,7 @@ export default function EnContact() {
       heroVisual={getServiceVisual("mobilite")}
     >
       <ServiceSection title="Our offices" introduction={`Email: ${COMPANY_PROFILE.publicEmail}`}>
+        <p className="mb-4 font-semibold text-slate-950" data-testid="en-contact-ownership">{BRAND_OWNERSHIP_EN}</p>
         <div className="grid gap-4 md:grid-cols-2" data-testid="en-contact-offices">
           {offices.map(({ key, title, office, hours, role }) => (
             <article key={key} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
