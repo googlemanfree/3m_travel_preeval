@@ -104,7 +104,7 @@ export default function PartnersHub() {
           {en ? "Africa → Europe · Americas · Asia" : "Afrique → Europe · Amériques · Asie"}
         </p>
         <p className="mt-4 text-xs font-black uppercase tracking-[0.18em] text-amber-200">{hero.eyebrow}</p>
-        <h1 className="mt-2 max-w-4xl text-3xl font-black tracking-tight text-white sm:text-4xl md:text-5xl">
+        <h1 className="carnet-title mt-2 max-w-4xl text-3xl tracking-tight text-white sm:text-4xl md:text-5xl">
           {hero.title}
         </h1>
         <p className="mt-5 max-w-3xl text-base leading-7 text-sky-100 sm:text-lg">

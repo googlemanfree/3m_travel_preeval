@@ -652,7 +652,7 @@ export default function Evaluation() {
           <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-blue-50 ring-1 ring-white/25">
             <Sparkles className="w-3 h-3" /> Évaluation structurée du profil
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-4xl">Évaluation complète de votre profil</h1>
+          <h1 className="carnet-title mt-4 text-3xl tracking-tight text-white sm:text-4xl">Évaluation complète de votre profil</h1>
           <p className="mt-3 text-base leading-7 text-blue-50">Ces informations nous permettent d&apos;évaluer votre éligibilité pour n&apos;importe quelle destination — Canada RP, Europe, et bien d&apos;autres.</p>
           {acquisitionSource !== "direct" && (
             <div className="mx-auto mt-4 max-w-xl rounded-xl border border-cyan-200/40 bg-cyan-950/40 px-4 py-3 text-left text-sm text-cyan-50" role="status" aria-live="polite">

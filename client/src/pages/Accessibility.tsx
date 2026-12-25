@@ -6,6 +6,7 @@ import { useHighContrast } from "@/contexts/HighContrastContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { ACCESSIBILITY_STATEMENT } from "@/data/contentCampaignDocs";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 export default function Accessibility() {
   const { preference, setPreference } = useAnimationPreferences();
@@ -18,11 +19,12 @@ export default function Accessibility() {
   const motionLabel = { normal: t("Normal (animé)", "Normal (animated)"), fast: t("Rapide", "Fast"), off: t("Désactivé", "Disabled") }[preference];
 
   return (
-    <main className="min-h-screen bg-gray-50 pb-16">
-      <section className="bg-[#0a2b5c] py-12 text-white">
+    <main className="premium-page-shell min-h-screen pb-16">
+      <section className="bg-3m-chart py-12 text-white">
         <div className="container px-4">
-          <h1 className="text-4xl font-bold">{t("Accessibilité & confort", "Accessibility & comfort")}</h1>
+          <h1 className="carnet-title text-4xl">{t("Accessibilité & confort", "Accessibility & comfort")}</h1>
           <p className="mt-2 text-blue-100">{t("Notre engagement pour un site utilisable, inclusif et modulable par tous.", "Our commitment to a usable, inclusive and adaptable website for everyone.")}</p>
+          <p className="mt-3 font-semibold text-amber-100" data-testid="accessibility-ownership">{language === "en" ? BRAND_OWNERSHIP_EN : BRAND_OWNERSHIP_FR}</p>
         </div>
       </section>
 
@@ -104,7 +106,7 @@ export default function Accessibility() {
               </div>
             ))}
           </dl>
-          <p className="text-sm text-gray-600">{t("Pour signaler un obstacle :", "To report a barrier:")} <a href="/contact" className="font-semibold text-blue-700 underline underline-offset-2">{t("page Contact", "Contact page")}</a></p>
+          <p className="text-sm text-gray-600">{t("Pour signaler un obstacle :", "To report a barrier:")} <a href={language === "en" ? "/en/contact" : "/contact"} className="font-semibold text-blue-700 underline underline-offset-2">{t("page Contact", "Contact page")}</a></p>
         </div>
       </section>
     </main>

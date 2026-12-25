@@ -207,7 +207,7 @@ export default function Community() {
               <p className="section-kicker on-dark">
                 <UsersRound className="h-4 w-4" aria-hidden="true" />Service 3M Solutions
               </p>
-              <h1 className="mt-6 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+              <h1 className="carnet-title mt-6 max-w-3xl text-4xl tracking-tight text-white sm:text-5xl lg:text-6xl">
                 {content?.heroTitle || "Le digital qui fait avancer vos projets."}
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-8 text-white/85 sm:text-lg">

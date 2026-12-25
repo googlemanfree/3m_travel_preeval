@@ -109,7 +109,7 @@ export default function DestinationsHub() {
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
-          <h1 className="mt-5 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">Destinations d’accompagnement, un suivi traçable</h1>
+          <h1 className="carnet-title mt-5 max-w-3xl text-3xl tracking-tight text-white sm:text-4xl lg:text-5xl">Destinations d’accompagnement, un suivi traçable</h1>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-blue-50">
             {WORLD_DESTINATION_COUNT} pays listés, corridors photo pour les destinations accompagnées, et chaque procédure détaillée avec le lien exact de la source officielle consultée. 3M prépare et suit le dossier — sans promesse d’admission ni de visa.
           </p>

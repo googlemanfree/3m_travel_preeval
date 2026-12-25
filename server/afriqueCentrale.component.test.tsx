@@ -70,6 +70,6 @@ describe("page d'accueil anglaise enrichie", () => {
     const rendered = composePublicPrerender('<html><head><title>x</title></head><body><div id="root"><!--prerender-app--></div></body></html>', "/en");
     expect(rendered.html).toContain("How it works: eight steps, one path");
     expect(rendered.html).toContain("Free tools");
-    expect(rendered.html).toContain("/afrique-centrale");
+    expect(rendered.html).toContain("/en/afrique-centrale");
   });
 });

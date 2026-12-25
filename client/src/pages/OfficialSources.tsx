@@ -44,7 +44,7 @@ export default function OfficialSources() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#071a36] via-[#071a36]/90 to-[#071a36]/55" />
           <div className="relative z-10 max-w-2xl">
           <p className="text-xs font-black uppercase tracking-[.18em] text-[#efd38a]">Transparence documentaire</p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">Sources officielles par destination</h1>
+          <h1 className="carnet-title mt-3 text-4xl tracking-tight text-white sm:text-5xl">Sources officielles par destination</h1>
           <p className="mt-5 text-base leading-7 text-white/85">
             Consultez les portails institutionnels avant toute démarche. Les conditions, frais et délais relèvent des autorités compétentes et peuvent évoluer.
           </p>

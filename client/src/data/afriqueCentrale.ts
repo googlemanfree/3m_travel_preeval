@@ -50,3 +50,49 @@ export const CENTRAL_AFRICA_FAQ = [
   { question: "Pouvez-vous garantir mon visa ?", answer: "Non, et personne ne le peut : la décision appartient toujours à l’autorité ou à l’établissement concerné. Nous préparons un dossier complet et cohérent, et nous vous disons clairement ce qui est faible avant le dépôt." },
   { question: "Par quoi commencer si je ne sais pas quel pays choisir ?", answer: "Répondez aux cinq questions de l’outil « Quel parcours pour mon projet ? » (gratuit, sans compte), puis demandez une évaluation : un conseiller compare les options avec vous." },
 ] as const;
+
+export const CENTRAL_AFRICA_COUNTRIES_EN = ["Cameroon", "Gabon", "Congo-Brazzaville", "Democratic Republic of the Congo", "Chad", "Central African Republic", "Equatorial Guinea"] as const;
+
+export const CENTRAL_AFRICA_COMMITMENTS_EN = [
+  { title: "A free assessment first", text: "You describe your project (studies, work, travel) and an adviser tells you honestly what is realistic, what is missing and where to start, before any payment.", href: "/consultation", label: "Book an appointment" },
+  { title: "A file prepared document by document", text: "Document list, consistency of information, translation and legalisation when required: your file is reviewed before it is filed through the official channel.", href: "/en/outils/liste-de-pieces", label: "My document list" },
+  { title: "Remote follow-up", text: "From Cameroon, Gabon, Congo, the DRC, Chad or elsewhere: you move forward on WhatsApp and in your personal space, with no required visit. Offices in Yaoundé and Ottawa.", href: "/en/contact", label: "Write to us" },
+  { title: "Clear fees, in FCFA", text: "Agency fees are published in FCFA, separate from official costs (visa, institution, tests), and a quote is confirmed before any payment.", href: "/en/pricing", label: "See the fees" },
+] as const;
+
+export const CENTRAL_AFRICA_STEPS_EN = [
+  { title: "Assess your project", text: "Goal, destination, diplomas, experience, languages, budget: the free assessment takes stock.", href: "/en/outils/parcours-mobilite", label: "Find my pathway" },
+  { title: "Gather civil-status and background documents", text: "Valid passport, birth certificate, criminal record, diplomas and transcripts, proof of experience: the earlier they are ready, the more calmly the file moves.", href: "/en/outils/liste-de-pieces", label: "Document list" },
+  { title: "Translate and legalise if needed", text: "Depending on the destination, a document may need translation, legalisation or an apostille. Check the exact rule on the official source before paying.", href: "/guides/legalisation-apostille-traduction", label: "Legalisation and apostille guide" },
+  { title: "Prepare the budget and language tests", text: "Official fees, proof of funds, language tests: estimate the total cost before you commit, and aim for the level the programme asks for.", href: "/en/outils/budget-mobilite", label: "Estimate my budget" },
+  { title: "File through the official channel, then follow up", text: "Filing is done with the authority or institution concerned; we prepare, check and follow. The final decision belongs to them.", href: "/sources-officielles", label: "Official sources" },
+] as const;
+
+export const CENTRAL_AFRICA_DOCUMENTS_EN = [
+  "Passport still valid (check the validity period required by the destination)",
+  "Recent birth certificate, with the details the destination asks for",
+  "Recent criminal record if the programme requires it",
+  "Diplomas, transcripts and, for a foreign diploma, credential assessment if required",
+  "Proof of experience: contracts, certificates, payslips or statements",
+  "Results of a recognised language test (for example TCF, TEF, IELTS) when the programme requires it",
+  "Compliant identity photos and proof of resources",
+] as const;
+
+export const CENTRAL_AFRICA_DESTINATIONS_EN: ReadonlyArray<CentralAfricaLink & { text: string }> = [
+  { label: "Canada: studies", href: "/procedures/canada-etudes", text: "Study permit, admission and funds: the detailed pathway." },
+  { label: "Canada: CRS calculator and 67-point grid", href: "/en/canada/crs", text: "Estimate your Express Entry score and eligibility." },
+  { label: "France: studies", href: "/procedures/france-etudes", text: "Admission, long-stay visa and documents to prepare." },
+  { label: "Germany: work", href: "/procedures/allemagne-travail", text: "Profile recognition, job offer and work visa." },
+  { label: "Schengen area", href: "/schengen", text: "Pointers for short-stay visas and mistakes that lead to refusal." },
+  { label: "Gabon: work", href: "/procedures/gabon-travail", text: "A neighbouring destination, with its own work-authorisation rules." },
+  { label: "DRC: e-visa", href: "/evisa/rdc", text: "The online process and the official portal." },
+  { label: "All procedures", href: "/procedures", text: "More than one hundred procedures by country and project type." },
+];
+
+export const CENTRAL_AFRICA_FAQ_EN = [
+  { question: "Do I need to come to Yaoundé to be supported?", answer: "No. Follow-up is remote, on WhatsApp and in your personal space, from any Central African country or elsewhere. The Yaoundé and Ottawa offices are support points, not an obligation." },
+  { question: "Which Central African countries do you support?", answer: "We support candidates from across Central Africa (Cameroon, Gabon, Congo-Brazzaville, DRC, Chad, Central African Republic, Equatorial Guinea) and other African regions. Each project is reviewed according to its situation and the destination’s rules." },
+  { question: "How much does the support cost?", answer: "Agency fees are published in FCFA on the Fees page and are separate from official costs (visa, school, language tests). A quote is confirmed before any payment." },
+  { question: "Can you guarantee my visa?", answer: "No, and nobody can: the decision always belongs to the authority or institution concerned. We prepare a complete, consistent file and tell you clearly what is weak before filing." },
+  { question: "Where should I start if I do not know which country to choose?", answer: "Answer the five questions of the “Which pathway fits my project?” tool (free, no account), then request an assessment: an adviser compares the options with you." },
+] as const;

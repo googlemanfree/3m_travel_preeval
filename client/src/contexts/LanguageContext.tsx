@@ -24,6 +24,13 @@ const ENGLISH_TO_FRENCH_PATHS: Record<string, string> = {
   "/en/pricing": "/tarifs",
   "/en/contact": "/contact",
   "/en/procedures": "/procedures",
+  "/en/outils/liste-de-pieces": "/outils/liste-de-pieces",
+  "/en/outils/parcours-mobilite": "/outils/parcours-mobilite",
+  "/en/outils/budget-mobilite": "/outils/budget-mobilite",
+  "/en/canada/crs": "/canada/crs",
+  "/en/afrique-centrale": "/afrique-centrale",
+  "/en/application": "/application",
+  "/en/accessibilite": "/accessibilite",
   [TRUST_PAGE_PATHS.en]: TRUST_PAGE_PATHS.fr,
   [EN_FREE_ASSESSMENT_PATH]: "/",
 };
