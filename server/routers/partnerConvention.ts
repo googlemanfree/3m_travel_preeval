@@ -41,12 +41,12 @@ import {
   updateConventionIfStatus,
   type ConventionRow,
 } from "../services/partnerConventionStore";
-import { isVisaAgreementKind, visaContractFinancialTerms } from "../../shared/visaPartnerAgreements";
-import { listVisaPartners, loadVisaPartner, readRateGrid } from "../services/visaPartnerStore";
 import { requireValidAdminSession } from "./adminAuth";
 import { notifyAdmins } from "./adminNotifications";
 import { assertSigningRate, dataUrlToPng, emailShell, esc, trySend } from "./partnership";
 import { hashToken } from "./placementPortal";
+import { isVisaAgreementKind, visaContractFinancialTerms } from "../../shared/visaPartnerAgreements";
+import { listVisaPartners, loadVisaPartner, readRateGrid } from "../services/visaPartnerStore";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
