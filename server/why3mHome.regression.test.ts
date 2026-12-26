@@ -32,9 +32,9 @@ describe("accueil : bloc Pourquoi 3M basé sur des faits vérifiables", () => {
     expect(home).toContain("la décision finale reste celle des autorités compétentes");
   });
 
-  it("cite Aureol DONFACK comme fondateur de 3M GROUP SARL avec lien About", () => {
+  it("cite Aureol DONFACK comme fondateur avec lien About, sans répéter la dénomination du groupe", () => {
     expect(home).toContain("COMPANY_FOUNDER");
-    expect(home).toContain("GROUP_LEGAL_NAME");
+    expect(home).not.toContain("GROUP_LEGAL_NAME");
     expect(home).toContain("/about#aureol-donfack");
     expect(company).toContain('name: "Aureol DONFACK"');
     expect(company).toContain("GROUP_LEGAL_NAME = LEGAL_IDENTITY.legalName");
