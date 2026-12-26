@@ -1,0 +1,243 @@
+/* ==========================================================================
+   Série 39 : courrier d'activation, autres moyens de paiement, aide passeport, bureau de l'employeur
+   --------------------------------------------------------------------------
+   1. Cachet postal (.postmark) : heure d'envoi, affiché seulement quand le serveur a accepté l'e-mail.
+   2. Page du passeport (.passport-frame) : repères des quatre coins et de la zone de lecture optique.
+   3. Relevé (.tally) : les chiffres clés sur une seule feuille, à la place de quatre cartes de couleur.
+   4. Trajet d'un besoin (.need-route) : préparation, présentation, décision, choix ; lisible sans défilement sur téléphone.
+   5. Feuille de bureau (.desk-sheet) : panneau papier commun aux écrans de l'espace partenaire.
+
+   Importé par les composants concernés. Aucune image, aucune police ; un seul mouvement (le cachet), joué une fois.
+   ========================================================================== */
+
+/* ---------- 1. Cachet postal ---------------------------------------------- */
+.postmark {
+  display: inline-flex;
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid currentColor;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 3px #fffdf8, inset 0 0 0 4px currentColor;
+  color: #14532d;
+  line-height: 1.1;
+  transform: rotate(-9deg);
+}
+.postmark__label {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.postmark__time {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- 2. Page du passeport ------------------------------------------ */
+.passport-frame {
+  position: relative;
+  width: 100%;
+  max-width: 17rem;
+  aspect-ratio: 125 / 88;
+  border: 1px solid rgba(16, 35, 63, 0.2);
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+.passport-frame__corner {
+  position: absolute;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 0 solid #b8892c;
+}
+.passport-frame__corner:nth-child(1) { top: -5px; left: -5px; border-width: 3px 0 0 3px; }
+.passport-frame__corner:nth-child(2) { top: -5px; right: -5px; border-width: 3px 3px 0 0; }
+.passport-frame__corner:nth-child(3) { bottom: -5px; left: -5px; border-width: 0 0 3px 3px; }
+.passport-frame__corner:nth-child(4) { right: -5px; bottom: -5px; border-width: 0 3px 3px 0; }
+.passport-frame__photo {
+  position: absolute;
+  top: 12%;
+  left: 7%;
+  width: 25%;
+  height: 44%;
+  border-radius: 0.2rem;
+  background: rgba(16, 35, 63, 0.14);
+}
+.passport-frame__lines {
+  position: absolute;
+  top: 14%;
+  right: 7%;
+  left: 39%;
+  height: 40%;
+  background: repeating-linear-gradient(180deg, rgba(16, 35, 63, 0.16) 0 4px, transparent 4px 13px);
+}
+.passport-frame__mrz {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  border-top: 2px dashed #b8892c;
+  border-radius: 0 0 0.45rem 0.45rem;
+  background: #f7f1e3;
+  padding: 0.4rem 0.6rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #10233f;
+}
+
+/* ---------- 3. Relevé ------------------------------------------------------ */
+.tally {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 0.75rem;
+  background: #fffdf8;
+}
+.tally > div {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem;
+}
+.tally > div:nth-child(even) { border-left: 1px dashed rgba(16, 35, 63, 0.22); }
+.tally > div:nth-child(n + 3) { border-top: 1px dashed rgba(16, 35, 63, 0.22); }
+.tally dt { order: 2; font-size: 0.8rem; font-weight: 700; line-height: 1.3; color: #334155; }
+.tally dd { order: 1; margin: 0; }
+.tally .tally__hint { order: 3; margin-top: 0.15rem; font-size: 0.75rem; line-height: 1.35; color: #526077; }
+.tally .tally__value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #0a2b5c;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.tally > [data-tone="action"] { background: #f7f1e3; }
+.tally > [data-tone="action"] .tally__value { color: #9a3412; }
+.tally > [data-tone="good"] .tally__value { color: #14532d; }
+
+@media (min-width: 1024px) {
+  .tally { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tally > div:nth-child(n + 2) { border-left: 1px dashed rgba(16, 35, 63, 0.22); }
+  .tally > div:nth-child(n + 3) { border-top: 0; }
+}
+
+/* ---------- 4. Trajet d'un besoin ----------------------------------------- */
+.need-route {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.need-route > div {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.need-route > div + div::before {
+  content: "";
+  position: absolute;
+  top: calc(1rem - 1px);
+  left: calc(-50% + 1.25rem);
+  width: calc(100% - 2.5rem);
+  border-top: 2px dashed rgba(16, 35, 63, 0.25);
+}
+.need-route dd {
+  display: flex;
+  order: 1;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1.5px solid rgba(16, 35, 63, 0.35);
+  border-radius: 9999px;
+  background: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #475569;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.need-route dt { order: 2; margin-top: 0.35rem; font-size: 0.72rem; font-weight: 600; line-height: 1.25; color: #475569; }
+.need-route > [data-state="some"] dd { border-color: #0a2b5c; background: #0a2b5c; color: #fff; }
+.need-route > [data-state="some"] dt { color: #0a2b5c; }
+.need-route > [data-state="action"] dd { border-color: #9a3412; background: #fff; color: #9a3412; box-shadow: 0 0 0 3px #efd38a; }
+.need-route > [data-state="action"] dt { font-weight: 800; color: #9a3412; }
+.need-route > [data-state="chosen"] dd { border-color: #14532d; background: #14532d; color: #fff; }
+.need-route > [data-state="chosen"] dt { color: #14532d; }
+
+/* ---------- 5. Feuille de bureau ------------------------------------------ */
+.desk-sheet {
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 0.75rem;
+  background: #fffdf8;
+}
+.desk-row {
+  border: 1px solid rgba(16, 35, 63, 0.12);
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+.desk-row[data-unread="true"] { border-left: 3px solid #b8892c; background: #f7f1e3; }
+
+/* Filtres secondaires de la CVthèque : repliés, avec leur nombre quand ils sont actifs. */
+.desk-more > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0a2b5c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.desk-more > summary:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+
+/* ---------- Mouvement ------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .postmark { animation: postmark-press 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+}
+@keyframes postmark-press {
+  from { opacity: 0; transform: rotate(-9deg) translateY(-6px); }
+}
+html.motion-disabled .postmark { animation: none; }
+
+/* ---------- Mode sombre ---------------------------------------------------- */
+.dark .postmark { color: #86efac; box-shadow: inset 0 0 0 3px #0d1b2e, inset 0 0 0 4px currentColor; }
+.dark .passport-frame { background: #0f1f36; border-color: rgba(148, 163, 184, 0.35); }
+.dark .passport-frame__photo { background: rgba(203, 213, 225, 0.2); }
+.dark .passport-frame__lines { background: repeating-linear-gradient(180deg, rgba(203, 213, 225, 0.22) 0 4px, transparent 4px 13px); }
+.dark .passport-frame__mrz { background: #16304f; color: #e2e8f0; }
+.dark .tally,
+.dark .desk-sheet { background: #0d1b2e; border-color: rgba(148, 163, 184, 0.25); }
+.dark .tally > div:nth-child(n) { border-color: rgba(148, 163, 184, 0.3); }
+.dark .tally dt { color: #e2e8f0; }
+.dark .tally .tally__hint { color: #cbd5e1; }
+.dark .tally .tally__value { color: #f1f5f9; }
+.dark .tally > [data-tone="action"] { background: rgba(213, 168, 75, 0.1); }
+.dark .tally > [data-tone="action"] .tally__value { color: #fdba74; }
+.dark .tally > [data-tone="good"] .tally__value { color: #86efac; }
+.dark .need-route > div + div::before { border-color: rgba(226, 232, 240, 0.28); }
+.dark .need-route dd { background: #0f1f36; border-color: rgba(203, 213, 225, 0.45); color: #cbd5e1; }
+.dark .need-route dt { color: #cbd5e1; }
+.dark .need-route > [data-state="some"] dd { background: #bfdbfe; border-color: #bfdbfe; color: #0d1b2e; }
+.dark .need-route > [data-state="some"] dt { color: #f1f5f9; }
+.dark .need-route > [data-state="action"] dd { background: #0f1f36; border-color: #fdba74; color: #fdba74; box-shadow: 0 0 0 3px rgba(213, 168, 75, 0.6); }
+.dark .need-route > [data-state="action"] dt { color: #fdba74; }
+.dark .need-route > [data-state="chosen"] dd { background: #86efac; border-color: #86efac; color: #0d1b2e; }
+.dark .need-route > [data-state="chosen"] dt { color: #86efac; }
+.dark .desk-row { background: #0f1f36; border-color: rgba(148, 163, 184, 0.25); }
+.dark .desk-row[data-unread="true"] { background: rgba(213, 168, 75, 0.1); border-left-color: #d5a84b; }
+.dark .desk-more > summary { color: #bfdbfe; }

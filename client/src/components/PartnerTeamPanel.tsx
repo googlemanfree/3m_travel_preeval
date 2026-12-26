@@ -6,6 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { PARTNER_PERMISSION_KEYS, PARTNER_PERMISSION_LABELS, type PartnerPermissionKey } from "@shared/partnerModule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import "@/styles/carnetSerie39.css";
 
 type Props = { sessionToken: string };
 
@@ -44,8 +45,8 @@ export function PartnerTeamPanel({ sessionToken }: Props) {
   if (team.error) return <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">{team.error.message}</p>;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2" data-testid="partner-team-panel-invitations">
-      <p className="flex items-center gap-2 font-bold text-slate-900"><UserPlus className="h-4 w-4 text-indigo-700" aria-hidden="true" />{t("Utilisateurs et invitations", "Users and invitations")}</p>
+    <section className="desk-sheet p-4 lg:col-span-2" data-testid="partner-team-panel-invitations">
+      <p className="flex items-center gap-2 font-bold text-slate-900"><UserPlus className="h-4 w-4 text-[#8a5a12]" aria-hidden="true" />{t("Utilisateurs et invitations", "Users and invitations")}</p>
       <p className="mt-1 text-xs text-slate-500">{t("Chaque collègue reçoit un lien personnel à usage unique et choisit son propre mot de passe. Vous choisissez ce qu’il peut faire.", "Each colleague receives a personal single-use link and chooses their own password. You choose what they can do.")}</p>
       <form
         className="mt-3 grid gap-3 md:grid-cols-2"
@@ -71,17 +72,17 @@ export function PartnerTeamPanel({ sessionToken }: Props) {
             <legend className="font-semibold">{t("Permissions", "Permissions")}</legend>
             <div className="mt-1 grid gap-1">
               {PARTNER_PERMISSION_KEYS.map((key) => (
-                <label key={key} className="flex items-center gap-2"><input type="checkbox" checked={permissions[key]} onChange={(event) => setPermissions((current) => ({ ...current, [key]: event.target.checked }))} />{t(PARTNER_PERMISSION_LABELS[key].fr, PARTNER_PERMISSION_LABELS[key].en)}</label>
+                <label key={key} className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={permissions[key]} onChange={(event) => setPermissions((current) => ({ ...current, [key]: event.target.checked }))} />{t(PARTNER_PERMISSION_LABELS[key].fr, PARTNER_PERMISSION_LABELS[key].en)}</label>
               ))}
             </div>
           </fieldset>
         )}
         <div className="md:col-span-2">
-          <Button type="submit" disabled={invite.isPending} aria-busy={invite.isPending} className="bg-indigo-700 text-white hover:bg-indigo-800"><MailPlus className="mr-2 h-4 w-4" aria-hidden="true" />{invite.isPending ? t("Envoi…", "Sending…") : t("Envoyer l’invitation", "Send invitation")}</Button>
+          <Button type="submit" disabled={invite.isPending} aria-busy={invite.isPending} className="bg-[#0a2b5c] text-white hover:bg-[#071a36]"><MailPlus className="mr-2 h-4 w-4" aria-hidden="true" />{invite.isPending ? t("Envoi…", "Sending…") : t("Envoyer l’invitation", "Send invitation")}</Button>
         </div>
       </form>
       {lastLink && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-950" role="status">
+        <div className="mt-3 flex flex-wrap items-center gap-2 desk-row p-3 text-xs text-slate-800" role="status">
           <span className="break-all">{lastLink}</span>
           <Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(lastLink); toast.success(t("Lien copié", "Link copied")); }}><Copy className="mr-1 h-3 w-3" aria-hidden="true" />{t("Copier", "Copy")}</Button>
         </div>
@@ -91,12 +92,12 @@ export function PartnerTeamPanel({ sessionToken }: Props) {
           <p className="font-bold text-slate-900">{t("Membres", "Members")}</p>
           <ul className="mt-2 space-y-2">
             {(team.data?.members ?? []).map((member) => (
-              <li key={member.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                <p className="flex flex-wrap items-center justify-between gap-2 font-medium text-slate-900"><span>{member.fullName} <span className="text-xs font-normal text-slate-500">· {member.email}</span></span><span className="inline-flex items-center gap-1 text-xs text-slate-600"><ShieldCheck className="h-3 w-3" aria-hidden="true" />{member.role === "manager" ? t("Gestionnaire", "Manager") : t("Lecteur", "Reader")}</span></p>
+              <li key={member.id} className="desk-row p-3 text-sm">
+                <p className="flex flex-wrap items-center justify-between gap-2 font-medium text-slate-900"><span className="min-w-0 break-words">{member.fullName} <span className="block text-xs font-normal text-slate-500">{member.email}</span></span><span className="inline-flex items-center gap-1 text-xs text-slate-600"><ShieldCheck className="h-3 w-3" aria-hidden="true" />{member.role === "manager" ? t("Gestionnaire", "Manager") : t("Lecteur", "Reader")}</span></p>
                 {member.role === "reader" && (
                   <div className="mt-2 grid gap-1 text-xs text-slate-700">
                     {PARTNER_PERMISSION_KEYS.map((key) => (
-                      <label key={key} className="flex items-center gap-2"><input type="checkbox" checked={member.permissions[key]} disabled={setUserPermissions.isPending} onChange={(event) => setUserPermissions.mutate({ sessionToken, accountId: member.id, permissions: { ...member.permissions, [key]: event.target.checked } })} />{t(PARTNER_PERMISSION_LABELS[key].fr, PARTNER_PERMISSION_LABELS[key].en)}</label>
+                      <label key={key} className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={member.permissions[key]} disabled={setUserPermissions.isPending} onChange={(event) => setUserPermissions.mutate({ sessionToken, accountId: member.id, permissions: { ...member.permissions, [key]: event.target.checked } })} />{t(PARTNER_PERMISSION_LABELS[key].fr, PARTNER_PERMISSION_LABELS[key].en)}</label>
                     ))}
                   </div>
                 )}
@@ -108,8 +109,8 @@ export function PartnerTeamPanel({ sessionToken }: Props) {
           <p className="font-bold text-slate-900">{t("Invitations", "Invitations")}</p>
           <ul className="mt-2 space-y-2">
             {(team.data?.invitations ?? []).map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 text-sm">
-                <span>{item.fullName} <span className="text-xs text-slate-500">· {item.email}</span></span>
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 desk-row p-3 text-sm">
+                <span className="min-w-0 break-words">{item.fullName} <span className="block text-xs text-slate-500">{item.email}</span></span>
                 <span className="flex items-center gap-2 text-xs text-slate-600">{stateLabel(item.state, t)}{item.state === "valid" && <Button size="sm" variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate({ sessionToken, invitationId: item.id })}>{t("Révoquer", "Revoke")}</Button>}</span>
               </li>
             ))}

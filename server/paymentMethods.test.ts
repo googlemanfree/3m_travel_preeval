@@ -202,9 +202,11 @@ describe("intégration côté site", () => {
   it("la page /paiement est déclarée (application et prérendu) et le repli est présent sur les écrans d'échec", () => {
     expect(read("client/src/App.tsx")).toContain('path={"/paiement"}');
     expect(read("server/publicPrerender.ts")).toContain('"/paiement"');
-    for (const page of ["client/src/pages/PaymentFailed.tsx", "client/src/pages/PaymentErrorPage.tsx", "client/src/pages/CinetPayPayment.tsx"]) {
+    for (const page of ["client/src/pages/PaymentFailed.tsx", "client/src/pages/CinetPayPayment.tsx"]) {
       expect(read(page), page).toContain("PaymentFallbackPanel");
     }
+    // /payment/error affiche exactement l'écran /payment-failed, donc le même repli.
+    expect(read("client/src/pages/PaymentErrorPage.tsx")).toContain('export { default } from "./PaymentFailed"');
   });
 
   it("la sélection de mode n'affiche plus de délai simulé ni Paystack et renvoie vers /paiement", () => {

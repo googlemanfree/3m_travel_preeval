@@ -212,6 +212,7 @@ describe("repère de région (axe : « landmark-one-main », « region »)", () 
   // à un composant qui, lui, en a un (vérifié manuellement une fois pour chacune) : évite un faux négatif.
   const TRANSITIVE_MAIN = new Set([
     "client/src/pages/Admin.tsx", // ré-exporte AdminDashboard.tsx (a <main>)
+    "client/src/pages/PaymentErrorPage.tsx", // ré-exporte PaymentFailed.tsx (a <main>)
     "client/src/pages/ProcedureLuxembourg.tsx", // délègue à CountryProcedureTemplate.tsx (a <main>)
   ]);
 

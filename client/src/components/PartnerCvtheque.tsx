@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
 import { InterviewForm, NeedForm } from "@/components/PartnerRecruitment";
+import "@/styles/carnetSerie39.css";
 
 type Props = { sessionToken: string; mode: "search" | "selection" };
 
@@ -94,7 +95,7 @@ function SummaryAccess({ sessionToken, profileCode, status }: { sessionToken: st
 
 function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy, sessionToken, summaryStatus }: { card: Card; onToggle: () => void; onOpen: () => void; onPropose: () => void; onInterview: () => void; busy: boolean; sessionToken: string; summaryStatus: SummaryAccessStatus | null }) {
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-4" data-testid="cvtheque-card">
+    <li className="desk-sheet p-4" data-testid="cvtheque-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-black text-slate-950">{card.jobTitle ?? "Profil professionnel"}</p>
@@ -105,7 +106,7 @@ function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy, ses
           {card.inSelection ? "Dans ma sélection" : "Ajouter à ma sélection"}
         </Button>
       </div>
-      {card.skills.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Compétences">{card.skills.slice(0, 8).map((skill) => <li key={skill} className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-900">{skill}</li>)}</ul>}
+      {card.skills.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Compétences">{card.skills.slice(0, 8).map((skill) => <li key={skill} className="rounded border border-[#10233f]/15 bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">{skill}</li>)}</ul>}
       <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm text-slate-700 sm:grid-cols-2">
         {card.experienceYears !== null && <div><dt className="inline font-semibold">Expérience : </dt><dd className="inline">{card.experienceYears} an(s)</dd></div>}
         {card.languages.length > 0 && <div><dt className="inline font-semibold">Langues : </dt><dd className="inline">{card.languages.join(", ")}</dd></div>}
@@ -120,7 +121,7 @@ function ProfileCard({ card, onToggle, onOpen, onPropose, onInterview, busy, ses
       {card.summary && <p className="mt-2 text-sm leading-6 text-slate-700">{card.summary}</p>}
       {card.note && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-950">Ma note : {card.note}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onOpen} className="text-sm font-bold text-indigo-800 underline underline-offset-2">Voir la fiche complète</button>
+        <button type="button" onClick={onOpen} className="text-sm font-bold text-[#0a2b5c] underline underline-offset-2">Voir la fiche complète</button>
         <Button type="button" size="sm" variant="outline" onClick={onPropose} data-testid="cvtheque-propose">Proposer un poste</Button>
         <Button type="button" size="sm" variant="outline" onClick={onInterview} data-testid="cvtheque-interview">Demander un entretien</Button>
       </div>
@@ -171,6 +172,10 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
   const busy = add.isPending || remove.isPending;
   const set = <K extends keyof typeof filters>(key: K, value: (typeof filters)[K]) => setFilters((current) => ({ ...current, [key]: value }));
 
+  // Critères repliés : leur nombre reste affiché pour qu'aucun filtre actif ne soit oublié.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreCount = [filters.experienceMin, filters.availability, filters.residenceCountry, filters.destination, filters.workAuthorization, contracts.length, education.length].filter(Boolean).length;
+
   const list = mode === "search" ? (search.data?.items as Card[] | undefined) : (selection.data as Card[] | undefined);
   const error = mode === "search" ? search.error : selection.error;
   const totalPages = search.data ? Math.max(1, Math.ceil(search.data.total / search.data.pageSize)) : 1;
@@ -178,12 +183,12 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
   return (
     <section className="space-y-4" data-testid={mode === "search" ? "partner-cvtheque" : "partner-selection"}>
       <PrivacyNotice notice="cvtheque_search" />
-      <p className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-950">Seuls les profils que le candidat a autorisés et que 3M a examinés apparaissent ici, sans nom, coordonnées, nationalité ni pièce d’identité. Une fiche n’indique ni admissibilité à un visa, ni emploi garanti. Vos recherches et consultations sont enregistrées.</p>
+      <p className="field-note p-3 text-sm text-slate-800">Seuls les profils que le candidat a autorisés et que 3M a examinés apparaissent ici, sans nom, coordonnées, nationalité ni pièce d’identité. Une fiche n’indique ni admissibilité à un visa, ni emploi garanti. Vos recherches et consultations sont enregistrées.</p>
       {mode === "search" && (
-        <form className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); setPage(1); setApplied({ ...filters }); }}>
+        <form className="grid gap-3 desk-sheet p-4 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); setPage(1); setApplied({ ...filters }); }}>
           {openNeeds.length > 0 && (
             <label className="text-sm font-semibold text-slate-800 md:col-span-3">Chercher pour un de mes besoins
-              <select defaultValue="" onChange={(event) => { const need = openNeeds.find((item) => String(item.id) === event.target.value); if (need) setFilters((current) => ({ ...current, jobTitle: need.title, destination: need.country })); }} className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm" data-testid="cvtheque-need-prefill"><option value="">— Choisir un besoin pour préremplir le poste et le pays —</option>{openNeeds.map((need) => <option key={need.id} value={need.id}>{need.title} · {need.country}</option>)}</select>
+              <select defaultValue="" onChange={(event) => { const need = openNeeds.find((item) => String(item.id) === event.target.value); if (need) { setFilters((current) => ({ ...current, jobTitle: need.title, destination: need.country })); setMoreOpen(true); } }} className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm" data-testid="cvtheque-need-prefill"><option value="">— Choisir un besoin pour préremplir le poste et le pays —</option>{openNeeds.map((need) => <option key={need.id} value={need.id}>{need.title} · {need.country}</option>)}</select>
             </label>
           )}
           <label className="text-sm font-semibold text-slate-800">Poste recherché
@@ -195,6 +200,9 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
           <label className="text-sm font-semibold text-slate-800">Métier, compétences, mots-clés
             <span className="relative mt-1 block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" /><Input value={filters.q} onChange={(event) => set("q", event.target.value)} maxLength={120} className="pl-9" placeholder="Ex. : soudeur, soins aux personnes, logistique" data-testid="cvtheque-q" /></span>
           </label>
+          <details className="desk-more md:col-span-3" open={moreOpen} onToggle={(event) => { if (event.target === event.currentTarget) setMoreOpen(event.currentTarget.open); }} data-testid="cvtheque-more-filters">
+            <summary>Affiner la recherche{moreCount > 0 ? ` (${moreCount} critère${moreCount > 1 ? "s" : ""} actif${moreCount > 1 ? "s" : ""})` : ""}</summary>
+            <div className="mt-2 grid gap-3 md:grid-cols-3">
           <label className="text-sm font-semibold text-slate-800">Expérience minimale (années)
             <Input type="number" min={0} max={60} value={filters.experienceMin} onChange={(event) => set("experienceMin", event.target.value)} className="mt-1" />
           </label>
@@ -219,12 +227,14 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
             <summary className="cursor-pointer font-semibold text-slate-800">Filtrer par niveau de formation (facultatif — le diplôme n’est jamais obligatoire)</summary>
             <div className="mt-2 flex flex-wrap gap-3">{EDUCATION_LEVELS.map((level) => <label key={level} className="flex items-center gap-1.5"><input type="checkbox" checked={education.includes(level)} onChange={(event) => setEducation((current) => event.target.checked ? [...current, level] : current.filter((item) => item !== level))} />{EDUCATION_LABELS[level].fr}</label>)}</div>
           </details>
-          <div className="md:col-span-3"><Button type="submit" className="bg-indigo-700 text-white hover:bg-indigo-800" disabled={search.isFetching}>{search.isFetching ? "Recherche…" : "Rechercher"}</Button></div>
+            </div>
+          </details>
+          <div className="md:col-span-3"><Button type="submit" className="bg-[#0a2b5c] text-white hover:bg-[#071a36]" disabled={search.isFetching}>{search.isFetching ? "Recherche…" : "Rechercher"}</Button></div>
         </form>
       )}
       {error && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">{error.message}</p>}
       {mode === "search" && applied === null && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Lancez une recherche pour consulter les profils autorisés.</p>}
-      {mode === "search" && search.data && <p className="text-sm text-slate-600" aria-live="polite">{search.data.total} profil(s) correspondant(s).</p>}
+      {mode === "search" && search.data && <p className="text-sm text-slate-600" aria-live="polite">{search.data.total} profil{search.data.total > 1 ? "s" : ""} correspondant{search.data.total > 1 ? "s" : ""}.</p>}
       {action?.kind === "need" && <NeedForm sessionToken={sessionToken} profileCode={action.profileCode} onDone={() => setAction(null)} onCancel={() => setAction(null)} />}
       {action?.kind === "interview" && <InterviewForm sessionToken={sessionToken} profileCode={action.profileCode} onDone={() => setAction(null)} onCancel={() => setAction(null)} />}
       <ul className="grid gap-3 lg:grid-cols-2">
@@ -235,7 +245,7 @@ export function PartnerCvtheque({ sessionToken, mode }: Props) {
         <div className="flex items-center justify-between"><Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Précédent</Button><span className="text-sm text-slate-600">Page {page} / {totalPages}</span><Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Suivant</Button></div>
       )}
       {openCode && (
-        <div className="rounded-xl border border-indigo-200 bg-white p-4" role="region" aria-label="Fiche complète" data-testid="cvtheque-detail">
+        <div className="desk-sheet p-4" role="region" aria-label="Fiche complète" data-testid="cvtheque-detail">
           <div className="flex items-center justify-between"><p className="font-black text-slate-950">Fiche {openCode}</p><Button type="button" size="sm" variant="ghost" onClick={() => setOpenCode(null)}>Fermer</Button></div>
           {detail.error && <p className="mt-2 text-sm text-amber-950" role="status">{detail.error.message}</p>}
           {detail.data && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{detail.data.summary}</p>}

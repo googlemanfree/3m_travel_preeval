@@ -14,6 +14,8 @@ import {
   type MethodView,
   type PaymentInstructions,
 } from "@shared/paymentMethods";
+import "@/styles/carnetSerie26.css";
+import "@/styles/carnetSerie39.css";
 
 const office = COMPANY_PROFILE.offices.cameroon;
 export const CLIENT_AGENCY_FACTS: AgencyFacts = {
@@ -25,7 +27,7 @@ export const CLIENT_AGENCY_FACTS: AgencyFacts = {
 };
 
 const METHOD_ICONS: Record<MethodView["id"], typeof CreditCard> = { card: CreditCard, mobile_money_online: Smartphone, bank_transfer: Landmark, mobile_money_deposit: Banknote, cash_agency: Building2 };
-const STATUS_STYLES: Record<MethodView["status"], string> = { available: "bg-emerald-100 text-emerald-800", soon: "bg-slate-100 text-slate-600", on_request: "bg-amber-100 text-amber-900" };
+const STATUS_STYLES: Record<MethodView["status"], string> = { available: "carnet-chip--official", soon: "", on_request: "" };
 
 function CopyValue({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -113,18 +115,18 @@ export default function PaymentMethodsPanel() {
           const manual = method.kind === "manual";
           const open = openId === method.id;
           return (
-            <li key={method.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid={`method-${method.id}`}>
+            <li key={method.id} className="desk-sheet p-4 sm:p-5" data-testid={`method-${method.id}`}>
               <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700" aria-hidden="true"><Icon className="h-5 w-5" /></span>
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#8a5a12]" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-black text-slate-950">{method.title}</h3>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_STYLES[method.status]}`}>{method.status === "soon" && <Clock className="mr-1 inline h-3 w-3" aria-hidden="true" />}{method.statusLabel}</span>
+                    <h3 className="text-base font-black text-slate-950">{method.title}</h3>
+                    <span className={`carnet-chip ${STATUS_STYLES[method.status]}`}>{method.status === "soon" && <Clock className="mr-1 inline h-3 w-3" aria-hidden="true" />}{method.statusLabel}</span>
                   </div>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">{method.description}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-700">{method.description}</p>
                   {manual && (
                     <>
-                      <button type="button" onClick={() => setOpenId(open ? null : method.id)} aria-expanded={open} className="mt-2 inline-flex min-h-9 items-center text-xs font-bold text-blue-700 hover:underline">{open ? "Masquer les coordonnées" : "Voir les coordonnées"}</button>
+                      <button type="button" onClick={() => setOpenId(open ? null : method.id)} aria-expanded={open} className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-[#0a2b5c] underline underline-offset-4">{open ? "Masquer les coordonnées" : "Voir les coordonnées"}</button>
                       {open && <div className="mt-2"><PaymentDetails instructions={instructions} method={method.id as ManualMethodId} agency={agency} /></div>}
                     </>
                   )}
@@ -135,7 +137,7 @@ export default function PaymentMethodsPanel() {
           );
         })}
       </ul>
-      <p className="mt-4 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
+      <p className="mt-4 flex items-start gap-2 field-note p-4 text-sm leading-6 text-slate-800">
         <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         Après un virement ou un dépôt, envoyez la preuve sur WhatsApp au {agency.whatsappDisplay} avec votre référence. Le paiement n’est pris en compte qu’après confirmation de réception par l’agence.
       </p>

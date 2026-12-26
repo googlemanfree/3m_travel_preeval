@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Bell, ClipboardList, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -22,6 +22,8 @@ import { AVAILABILITY_LABELS, type Availability } from "@shared/cvtheque";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import "@/styles/carnetSerie26.css";
+import "@/styles/carnetSerie39.css";
 
 const selectClass = "mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm";
 const fieldClass = "text-sm font-semibold text-slate-800";
@@ -76,7 +78,7 @@ export function NeedForm({ sessionToken, profileCode, onDone, onCancel }: { sess
     });
   };
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-indigo-200 bg-white p-4" data-testid="need-form" aria-label={profileCode ? `Proposer un poste pour la fiche ${profileCode}` : "Déposer un besoin de recrutement"}>
+    <form onSubmit={submit} className="space-y-4 desk-sheet p-4" data-testid="need-form" aria-label={profileCode ? `Proposer un poste pour la fiche ${profileCode}` : "Déposer un besoin de recrutement"}>
       <p className="font-black text-slate-950">{profileCode ? `Proposer un poste — fiche ${profileCode}` : "Déposer un besoin de recrutement"}</p>
       <p className="text-sm text-slate-600">3M vérifie l’offre et l’employeur, puis confirme l’intérêt du candidat avant toute mise en relation. Aucune coordonnée du candidat n’est communiquée par ce formulaire.</p>
       <div className="grid gap-3 md:grid-cols-2">
@@ -98,9 +100,9 @@ export function NeedForm({ sessionToken, profileCode, onDone, onCancel }: { sess
         <label className={fieldClass}>Langues<Input value={draft.requiredLanguages} onChange={(e) => set("requiredLanguages", e.target.value)} maxLength={300} className="mt-1" /></label>
         <label className={fieldClass}>Reconnaissances ou équivalences éventuelles<Input value={draft.recognitionsRequired} onChange={(e) => set("recognitionsRequired", e.target.value)} maxLength={1500} className="mt-1" /></label>
       </div>
-      <fieldset className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-3" data-testid="need-international-fields">
-        <legend className="px-1 text-sm font-black text-sky-950">Candidats résidant à l’étranger</legend>
-        <p className="text-xs leading-5 text-sky-950">{INTERNATIONAL_FIELDS_NOTICE}</p>
+      <fieldset className="space-y-3 field-note p-3" data-testid="need-international-fields">
+        <legend className="px-1 text-sm font-black text-slate-950">Candidats résidant à l’étranger</legend>
+        <p className="text-xs leading-5 text-slate-700">{INTERNATIONAL_FIELDS_NOTICE}</p>
         <div className="grid gap-3 md:grid-cols-3">
           <label className={fieldClass}>Candidatures depuis l’étranger acceptées ?<select value={draft.foreignApplications} onChange={(e) => set("foreignApplications", e.target.value as TriState)} className={selectClass}>{TRI_STATE_VALUES.map((v) => <option key={v} value={v}>{TRI_STATE_LABELS[v].fr}</option>)}</select></label>
           <label className={fieldClass}>Candidats sans autorisation de travail locale acceptés ?<select value={draft.noLocalWorkAuth} onChange={(e) => set("noLocalWorkAuth", e.target.value as TriState)} className={selectClass}>{TRI_STATE_VALUES.map((v) => <option key={v} value={v}>{TRI_STATE_LABELS[v].fr}</option>)}</select></label>
@@ -109,7 +111,7 @@ export function NeedForm({ sessionToken, profileCode, onDone, onCancel }: { sess
           <label className={`${fieldClass} md:col-span-3`}>Précisions sur l’accompagnement (démarches, logement, transport…)<Textarea value={draft.intlSupportDetail} onChange={(e) => set("intlSupportDetail", e.target.value)} maxLength={1500} className="mt-1 min-h-16" /></label>
         </div>
       </fieldset>
-      <div className="flex gap-2"><Button type="submit" className="bg-indigo-700 text-white hover:bg-indigo-800" disabled={create.isPending}>{create.isPending ? "Envoi…" : "Transmettre à 3M"}</Button><Button type="button" variant="outline" onClick={onCancel}>Annuler</Button></div>
+      <div className="flex gap-2"><Button type="submit" className="bg-[#0a2b5c] text-white hover:bg-[#071a36]" disabled={create.isPending}>{create.isPending ? "Envoi…" : "Transmettre à 3M"}</Button><Button type="button" variant="outline" onClick={onCancel}>Annuler</Button></div>
     </form>
   );
 }
@@ -127,7 +129,7 @@ export function InterviewForm({ sessionToken, profileCode, onDone, onCancel }: {
     onError: (error) => toast.error("Demande non transmise", { description: error.message }),
   });
   return (
-    <form className="space-y-3 rounded-xl border border-indigo-200 bg-white p-4" data-testid="interview-form" aria-label={`Demander un entretien pour la fiche ${profileCode}`}
+    <form className="space-y-3 desk-sheet p-4" data-testid="interview-form" aria-label={`Demander un entretien pour la fiche ${profileCode}`}
       onSubmit={(event) => { event.preventDefault(); request.mutate({ sessionToken, profileCode, needId: needId ? Number(needId) : undefined, proposedSlots: slots || undefined, mode, message: message || undefined }); }}>
       <p className="font-black text-slate-950">Demander un entretien — fiche {profileCode}</p>
       <p className="text-sm text-slate-600">3M vérifie votre offre, confirme l’intérêt du candidat puis programme l’entretien. Le candidat n’est jamais contacté directement par ce formulaire.</p>
@@ -139,7 +141,7 @@ export function InterviewForm({ sessionToken, profileCode, onDone, onCancel }: {
         <label className={fieldClass}>Mode<select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} className={selectClass}>{INTERVIEW_MODES.map((m) => <option key={m} value={m}>{INTERVIEW_MODE_LABELS[m]}</option>)}</select></label>
       </div>
       <label className={fieldClass}>Message pour 3M<Textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} className="mt-1 min-h-16" /></label>
-      <div className="flex gap-2"><Button type="submit" className="bg-indigo-700 text-white hover:bg-indigo-800" disabled={request.isPending}>{request.isPending ? "Envoi…" : "Envoyer la demande"}</Button><Button type="button" variant="outline" onClick={onCancel}>Annuler</Button></div>
+      <div className="flex gap-2"><Button type="submit" className="bg-[#0a2b5c] text-white hover:bg-[#071a36]" disabled={request.isPending}>{request.isPending ? "Envoi…" : "Envoyer la demande"}</Button><Button type="button" variant="outline" onClick={onCancel}>Annuler</Button></div>
     </form>
   );
 }
@@ -156,13 +158,13 @@ function NeedSuggestions({ sessionToken, needId }: { sessionToken: string; needI
   if (!suggestions.data) return <p className="text-sm text-slate-600" role="status">Recherche de profils…</p>;
   if (!suggestions.data.open) return null;
   return (
-    <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3" data-testid="need-suggestions">
-      <p className="flex items-center gap-1.5 text-sm font-black text-slate-950"><Sparkles className="h-4 w-4 text-indigo-700" aria-hidden="true" />Profils de la CVthèque qui correspondent à ce besoin</p>
+    <div className="field-note p-3" data-testid="need-suggestions">
+      <p className="flex items-center gap-1.5 text-sm font-black text-slate-950"><Sparkles className="h-4 w-4 text-[#8a5a12]" aria-hidden="true" />Profils de la CVthèque qui correspondent à ce besoin</p>
       <p className="text-xs text-slate-600">Suggestion automatique fondée sur les informations professionnelles déclarées. Les profils restent anonymes : 3M vérifie chaque profil et l’intérêt du candidat avant toute présentation.</p>
       <ul className="mt-2 space-y-2">
         {suggestions.data.items.map((item) => (
-          <li key={item.profileCode} className="rounded-lg border border-slate-200 bg-white p-3 text-sm" data-testid="need-suggestion">
-            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold text-slate-950">{item.jobTitle ?? "Profil"} · {item.profileCode}</span><span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-900">Correspondance {item.score} %</span></div>
+          <li key={item.profileCode} className="desk-row p-3 text-sm" data-testid="need-suggestion">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold text-slate-950">{item.jobTitle ?? "Profil"} · {item.profileCode}</span><span className="carnet-chip">Correspondance {item.score} %</span></div>
             <p className="text-xs text-slate-600">{[item.experienceYears !== null ? `${item.experienceYears} an(s) d’expérience` : null, item.availability ? AVAILABILITY_LABELS[item.availability as Availability]?.fr : null, item.languages.length ? item.languages.join(", ") : null].filter(Boolean).join(" · ")}</p>
             {item.reasons.length > 0 && <p className="mt-1 text-xs text-emerald-900">{item.reasons.join(" · ")}</p>}
             <Button type="button" size="sm" variant="outline" className="mt-2" disabled={propose.isPending} onClick={() => propose.mutate({ sessionToken, needId, profileCode: item.profileCode })}>Proposer pour ce besoin</Button>
@@ -185,7 +187,7 @@ function NeedDetail({ sessionToken, id, onClose }: { sessionToken: string; id: n
   if (!detail.data) return <p className="text-sm text-slate-600" role="status">Chargement…</p>;
   const { need, candidates, history, adminMessage } = detail.data;
   return (
-    <div className="space-y-3 rounded-xl border border-indigo-200 bg-white p-4" data-testid="need-detail">
+    <div className="space-y-3 desk-sheet p-4" data-testid="need-detail">
       <div className="flex items-start justify-between gap-2"><div><p className="font-black text-slate-950">{need.title}</p><p className="text-xs text-slate-500">{need.country} · {NEED_STATUS_LABELS[need.status as NeedStatus]}</p></div><Button type="button" size="sm" variant="ghost" onClick={onClose}>Fermer</Button></div>
       {adminMessage && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-950" role="status">Message de 3M : {adminMessage}</p>}
       <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{need.missions}</p>
@@ -195,8 +197,8 @@ function NeedDetail({ sessionToken, id, onClose }: { sessionToken: string; id: n
         <p className="text-sm font-black text-slate-950">Candidats suivis pour ce besoin</p>
         <ul className="mt-2 space-y-2">
           {candidates.map((c) => (
-            <li key={c.id} className="rounded-lg border border-slate-200 p-3 text-sm" data-testid="need-candidate">
-              <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold text-slate-950">{c.available ? `${c.jobTitle ?? "Profil"} · ${c.profileCode}` : "Profil plus disponible"}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold">{c.statusLabel}</span></div>
+            <li key={c.id} className="desk-row p-3 text-sm" data-testid="need-candidate">
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold text-slate-950">{c.available ? `${c.jobTitle ?? "Profil"} · ${c.profileCode}` : "Profil plus disponible"}</span><span className="carnet-chip">{c.statusLabel}</span></div>
               {c.canDecide && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button type="button" size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ sessionToken, needCandidateId: c.id, decision: "selected" })}>Retenir</Button>
@@ -223,23 +225,26 @@ export function PartnerNeeds({ sessionToken }: { sessionToken: string }) {
   return (
     <section className="space-y-4" data-testid="partner-needs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-black text-slate-950"><ClipboardList className="h-5 w-5 text-indigo-700" aria-hidden="true" />Mes besoins de recrutement</p>
-        {!creating && <Button type="button" className="bg-indigo-700 text-white hover:bg-indigo-800" onClick={() => setCreating(true)}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Déposer un besoin</Button>}
+        <p className="flex items-center gap-2 font-black text-slate-950"><ClipboardList className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" />Mes besoins de recrutement</p>
+        {!creating && <Button type="button" className="bg-[#0a2b5c] text-white hover:bg-[#071a36]" onClick={() => setCreating(true)}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Déposer un besoin</Button>}
       </div>
       {creating && <NeedForm sessionToken={sessionToken} onDone={() => setCreating(false)} onCancel={() => setCreating(false)} />}
       {needs.error && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">{needs.error.message}</p>}
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid grid-flow-row-dense gap-3 lg:grid-cols-2">
         {(needs.data ?? []).map((need) => (
-          <li key={need.id} className="rounded-xl border border-slate-200 bg-white p-4" data-testid="need-row">
+          <Fragment key={need.id}>
+          <li className="desk-sheet p-4" data-testid="need-row">
             <p className="font-black text-slate-950">{need.title}</p>
             <p className="text-xs text-slate-500">{need.country} · déposé le {when(need.createdAt)}</p>
-            <p className="mt-1 text-sm text-slate-700">{NEED_STATUS_LABELS[need.status as NeedStatus]} · {need.candidatesCount} candidat(s) suivi(s)</p>
-            <button type="button" onClick={() => setOpenId(openId === need.id ? null : need.id)} className="mt-2 text-sm font-bold text-indigo-800 underline underline-offset-2">{openId === need.id ? "Masquer le suivi" : "Voir le suivi"}</button>
+            <p className="mt-1 text-sm text-slate-700">{NEED_STATUS_LABELS[need.status as NeedStatus]} · {need.candidatesCount} candidat{need.candidatesCount > 1 ? "s" : ""} suivi{need.candidatesCount > 1 ? "s" : ""}</p>
+            <button type="button" aria-expanded={openId === need.id} onClick={() => setOpenId(openId === need.id ? null : need.id)} className="mt-2 text-sm font-bold text-[#0a2b5c] underline underline-offset-2">{openId === need.id ? "Masquer le suivi" : "Voir le suivi"}</button>
           </li>
+          {/* Le suivi s'ouvre sous le besoin concerné, pas en bas de la liste. */}
+          {openId === need.id && <li className="lg:col-span-2"><NeedDetail sessionToken={sessionToken} id={need.id} onClose={() => setOpenId(null)} /></li>}
+          </Fragment>
         ))}
       </ul>
       {!needs.isLoading && !needs.error && (needs.data ?? []).length === 0 && !creating && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Aucun besoin déposé. Décrivez un poste : 3M l’examine puis vous présente des profils adaptés.</p>}
-      {openId && <NeedDetail sessionToken={sessionToken} id={openId} onClose={() => setOpenId(null)} />}
     </section>
   );
 }
@@ -253,18 +258,18 @@ export function PartnerTracking({ sessionToken }: { sessionToken: string }) {
   const unread = (notifications.data ?? []).filter((n) => !n.read).length;
   return (
     <section className="space-y-4" data-testid="partner-tracking">
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 font-black text-slate-950"><Bell className="h-5 w-5 text-indigo-700" aria-hidden="true" />Notifications {unread > 0 && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{unread}</span>}</p>{unread > 0 && <Button type="button" size="sm" variant="outline" onClick={() => markRead.mutate({ sessionToken })}>Tout marquer comme lu</Button>}</div>
+      <div className="desk-sheet p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 font-black text-slate-950"><Bell className="h-5 w-5 text-[#8a5a12]" aria-hidden="true" />Notifications {unread > 0 && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{unread}</span>}</p>{unread > 0 && <Button type="button" size="sm" variant="outline" onClick={() => markRead.mutate({ sessionToken })}>Tout marquer comme lu</Button>}</div>
         <ul className="mt-2 space-y-2">
-          {(notifications.data ?? []).map((n) => <li key={n.id} className={`rounded-lg p-2 text-sm ${n.read ? "bg-slate-50 text-slate-700" : "bg-indigo-50 text-indigo-950"}`}><p className="font-bold">{n.title} <span className="text-xs font-normal text-slate-500">{when(n.createdAt)}</span></p><p>{n.message}</p></li>)}
+          {(notifications.data ?? []).map((n) => <li key={n.id} data-unread={!n.read} className="desk-row p-3 text-sm text-slate-800"><p className="font-bold">{n.title} <span className="text-xs font-normal text-slate-500">{when(n.createdAt)}</span></p><p>{n.message}</p></li>)}
           {!notifications.isLoading && (notifications.data ?? []).length === 0 && <li className="text-sm text-slate-600">Aucune notification.</li>}
         </ul>
         {notifications.error && <p className="mt-2 text-sm text-amber-950" role="status">{notifications.error.message}</p>}
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="desk-sheet p-4">
         <p className="font-black text-slate-950">Demandes d’entretien</p>
         <ul className="mt-2 space-y-2">
-          {(interviews.data ?? []).map((iv) => <li key={iv.id} className="rounded-lg border border-slate-200 p-3 text-sm" data-testid="interview-row"><p className="font-bold text-slate-950">{iv.jobTitle ?? "Profil"} · {iv.profileCode}</p><p className="text-slate-700">{INTERVIEW_STATUS_LABELS[iv.status]}{iv.scheduledAt ? ` — ${new Date(iv.scheduledAt).toLocaleString("fr-FR")}` : ""} · {INTERVIEW_MODE_LABELS[iv.mode]}</p></li>)}
+          {(interviews.data ?? []).map((iv) => <li key={iv.id} className="desk-row p-3 text-sm" data-testid="interview-row"><p className="font-bold text-slate-950">{iv.jobTitle ?? "Profil"} · {iv.profileCode}</p><p className="text-slate-700">{INTERVIEW_STATUS_LABELS[iv.status]}{iv.scheduledAt ? ` — ${new Date(iv.scheduledAt).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}` : ""} · {INTERVIEW_MODE_LABELS[iv.mode]}</p></li>)}
           {!interviews.isLoading && (interviews.data ?? []).length === 0 && <li className="text-sm text-slate-600">Aucune demande d’entretien.</li>}
         </ul>
         {interviews.error && <p className="mt-2 text-sm text-amber-950" role="status">{interviews.error.message}</p>}

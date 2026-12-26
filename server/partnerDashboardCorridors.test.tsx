@@ -177,7 +177,7 @@ describe("tableau de bord des employeurs et agences", () => {
     state.overview = { organizationType: "employer", ...overview() };
     const onOpen = vi.fn();
     render(<PartnerOverview sessionToken={"x".repeat(40)} onOpen={onOpen} />);
-    expect(screen.getByTestId("partner-overview-actions").textContent).toContain("2 profil(s) attendent votre décision.");
+    expect(screen.getByTestId("partner-overview-actions").textContent).toContain("2 profils attendent votre décision.");
     expect(screen.getByTestId("partner-overview-awaiting").textContent).toContain("2");
     expect(screen.getByTestId("partner-overview-need-1").textContent).toContain("Aide-soignant");
     expect(screen.getByText(/ne communique jamais le téléphone ni l’e-mail/)).toBeTruthy();

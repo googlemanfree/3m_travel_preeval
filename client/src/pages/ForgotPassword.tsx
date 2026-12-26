@@ -152,7 +152,7 @@ export default function ForgotPassword() {
         </div>
 
         <p className="text-center text-white/75 text-xs mt-4">
-          🔒 Le lien de réinitialisation expire après 1 heure.
+          Le lien de réinitialisation expire après 1 heure.
         </p>
       </motion.div>
     </main>
