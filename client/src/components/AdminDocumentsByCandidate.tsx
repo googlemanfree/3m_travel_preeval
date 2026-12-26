@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { approvalRate, isAgencyHandedDocument, type CandidateDocumentGroup, type GroupableDocument } from "@/lib/documentGroups";
 
 type Props<T extends GroupableDocument & { documentName: string; documentUrl: string; replacesId?: number | null; humanVerified?: boolean }> = {
+  /** Signalement « traité » / « envoyé au candidat » de la pièce. */
+  renderMark?: (document: T) => React.ReactNode;
   groups: CandidateDocumentGroup<T>[];
   busy: boolean;
   typeLabel: (type: string) => string;
@@ -31,6 +33,7 @@ export default function AdminDocumentsByCandidate<T extends GroupableDocument & 
   onSetPending,
   onReject,
   onAddDocuments,
+  renderMark,
 }: Props<T>) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const allOpen = groups.length > 0 && groups.every((group) => open[group.key]);
@@ -93,7 +96,8 @@ export default function AdminDocumentsByCandidate<T extends GroupableDocument & 
                       </Badge>
                       <Badge className={STATUS_STYLE[document.verificationStatus]}>{STATUS_LABEL[document.verificationStatus]}</Badge>
                       <span className="w-24 shrink-0 text-xs text-slate-500">{new Date(document.submittedAt).toLocaleDateString("fr-FR")}</span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {renderMark?.(document)}
                         <Button type="button" variant="ghost" size="sm" onClick={() => onPreview(document)} title="Aperçu" aria-label={`Aperçu de ${document.documentName}`} className="bg-blue-50 text-blue-600"><Eye className="h-4 w-4" /></Button>
                         <Button type="button" variant="ghost" size="sm" onClick={() => onDownload(document)} title="Télécharger" aria-label={`Télécharger ${document.documentName}`} className="bg-slate-50 text-slate-600"><Download className="h-4 w-4" /></Button>
                         {document.verificationStatus !== "approved" && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => onApprove(document)} title="Valider" aria-label={`Valider ${document.documentName}`} className="text-green-600"><CheckCircle2 className="h-4 w-4" /></Button>}

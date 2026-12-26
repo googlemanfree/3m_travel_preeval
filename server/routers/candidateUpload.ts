@@ -101,6 +101,8 @@ export { inferCandidateFileType };
 const publicUploadAttempts = new Map<string, { count: number; resetAt: number }>();
 
 const upload = multer({
+  // Les navigateurs envoient le nom du fichier en UTF-8 : lu en latin1 (défaut de multer), « pièces.pdf » devenait « piÃ¨ces.pdf ».
+  defParamCharset: "utf8",
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE, files: 1 },
   fileFilter: (_req, file, cb) => {

@@ -120,6 +120,7 @@ export default function EvaluationSpace() {
   type ClientSection = (typeof validSections)[number];
   const { candidate, isAuthenticated, logout } = useCandidateAuth();
   const trpcUtils = trpc.useUtils();
+  const documentMarks = trpc.candidate.getMyDocumentMarks.useQuery(undefined, { staleTime: 60_000 });
   const documentFolders = trpc.candidate.getMyDocumentFolders.useQuery(undefined, { staleTime: 60_000 });
   const moveDocumentFolder = trpc.candidate.setMyDocumentFolder.useMutation({ onSuccess: () => { void trpcUtils.candidate.getMyDocumentFolders.invalidate(); } });
   const [replacing, setReplacing] = useState<{ name: string; comment: string | null } | null>(null);
@@ -1845,6 +1846,7 @@ export default function EvaluationSpace() {
                   ...((agencyDocuments ?? []) as any[]).map((document) => ({ ...document, source: document.source ?? "agency_scan", explorerKey: `ad-${document.id}` })),
                   ...caseVaultDocuments.map((document) => ({ id: document.id, explorerKey: `cv-${document.id}`, fileName: document.fileName, documentType: document.documentType, reviewStatus: document.reviewStatus, uploadedAt: (document as any).uploadedAt ?? (document as any).createdAt })),
                 ]}
+                marks={documentMarks.data}
                 folderOverrides={documentFolders.data?.folders}
                 onMove={(key, folder) => moveDocumentFolder.mutate({ fileKey: key, folder })}
                 onReplace={(item) => setReplacing({ name: item.name, comment: item.comment })}

@@ -39,6 +39,7 @@ export default function AdminCustomerReviews() {
       toast.success("Avis publié.");
       refetch();
     },
+    onError: (error) => toast.error(error.message),
   });
 
   const rejectMutation = trpc.customerReview.rejectReview.useMutation({
@@ -46,11 +47,14 @@ export default function AdminCustomerReviews() {
       toast.success("Avis rejeté.");
       refetch();
     },
+    onError: (error) => toast.error(error.message),
   });
 
   const items = useMemo(() => [...(adminReviews ?? [])]
     .filter((review) => statusFilter === "all" || review.status === statusFilter)
     .sort((a, b) => {
+      const waiting = Number(b.status === "pending_review") - Number(a.status === "pending_review");
+      if (waiting) return waiting;
       const difference = new Date(String(a.createdAt)).getTime() - new Date(String(b.createdAt)).getTime();
       return dateSort === "newest" ? -difference : difference;
     }), [adminReviews, dateSort, statusFilter]);
@@ -61,11 +65,6 @@ export default function AdminCustomerReviews() {
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-4xl mx-auto px-4 py-10">
         <h1 className="text-2xl font-bold text-gray-900 mb-6">⭐ Témoignages et avis clients</h1>
-
-        {sessionToken && <AdminTrustProofsPanel sessionToken={sessionToken} />}
-        {sessionToken && <AdminReviewsToInvite sessionToken={sessionToken} />}
-        {sessionToken && <ReviewInvitationPanel />}
-        {sessionToken && <TestimonialComposer sessionToken={sessionToken} onSaved={() => void refetch()} />}
 
         {!sessionToken ? (
           <p className="py-16 text-center text-amber-800">Veuillez vous connecter en tant qu'administrateur pour accéder à la modération.</p>
@@ -147,7 +146,7 @@ export default function AdminCustomerReviews() {
                       disabled={approveMutation.isPending}
                       className="flex-1 bg-green-600 hover:bg-green-700"
                     >
-                      <CheckCircle2 className="w-4 h-4 mr-2" /> Publier
+                      <CheckCircle2 className="w-4 h-4 mr-2" /> Approuver
                     </Button>
                     <Button
                       variant="outline"
@@ -173,6 +172,14 @@ export default function AdminCustomerReviews() {
           </div>}
           </>
         )}
+
+        {/* Les avis à valider d'abord ; invitations, saisie et preuves ensuite. */}
+        <div className="mt-10">
+          {sessionToken && <AdminTrustProofsPanel sessionToken={sessionToken} />}
+          {sessionToken && <AdminReviewsToInvite sessionToken={sessionToken} />}
+          {sessionToken && <ReviewInvitationPanel />}
+          {sessionToken && <TestimonialComposer sessionToken={sessionToken} onSaved={() => void refetch()} />}
+        </div>
       </div>
     </main>
   );

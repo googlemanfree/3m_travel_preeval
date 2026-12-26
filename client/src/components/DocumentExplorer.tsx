@@ -17,6 +17,8 @@ import {
 import { buildZip } from "@shared/zipStore";
 import { downloadHrefFor } from "@shared/storedFileUrl";
 import { toast } from "sonner";
+import { DocumentMarkBadge } from "@/components/DocumentMarkControl";
+import type { DocumentMarks } from "@shared/documentMarks";
 import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 
 const STATUS_LABEL: Record<ExplorerStatus, { admin: string; candidate: string; className: string }> = {
@@ -35,6 +37,8 @@ export type DocumentExplorerProps = {
   title?: string;
   /** Actions propres à l'appelant (valider, supprimer, remplacer…), affichées sur chaque fichier. */
   renderActions?: (item: ExplorerItem) => React.ReactNode;
+  /** Fichiers signalés « traités » ou « envoyés au candidat » par l'équipe (clé → marque). */
+  marks?: DocumentMarks;
   /** Rangements faits à la main (clé de la pièce → dossier) et fonction pour en faire un nouveau (null = retour au rangement automatique). */
   folderOverrides?: FolderOverrides;
   onMove?: (key: string, folder: ExplorerFolderId | null) => void;
@@ -46,7 +50,7 @@ export type DocumentExplorerProps = {
 
 const extensionOf = (name: string) => (/\.[A-Za-z0-9]{1,5}$/.exec(name)?.[0] ?? "");
 
-export function DocumentExplorer({ rows, audience, title = "Explorateur de fichiers", renderActions, folderOverrides, onMove, onReplace, zipName = "dossier" }: DocumentExplorerProps) {
+export function DocumentExplorer({ rows, audience, title = "Explorateur de fichiers", renderActions, marks, folderOverrides, onMove, onReplace, zipName = "dossier" }: DocumentExplorerProps) {
   const items = useMemo(() => dedupeExplorerItems(normalizeExplorerItems(rows)), [rows]);
   const folders = useMemo(() => summarizeExplorerFolders(items, folderOverrides), [items, folderOverrides]);
   const [folder, setFolder] = useState<ExplorerFolderId | "all">("all");
@@ -176,6 +180,7 @@ export function DocumentExplorer({ rows, audience, title = "Explorateur de fichi
                       </div>
                     </div>
                     <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${label.className}`}>{label[audience]}</span>
+                    <DocumentMarkBadge mark={marks?.[item.key]} audience={audience} />
                     <div className="flex shrink-0 items-center gap-1">
                       {item.url ? (
                         <>

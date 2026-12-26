@@ -2982,7 +2982,8 @@ export const adminCandidateManagementRouter = router({
       const candidateId = await resolveCandidateIdForAdmin(input.candidateId);
       if (!candidateId) return [];
       const messages = await db.select().from(candidateMessages).where(eq(candidateMessages.candidateId, candidateId)).orderBy(candidateMessages.createdAt).limit(500);
-      await db.update(candidateMessages).set({ isRead: true }).where(eq(candidateMessages.candidateId, candidateId));
+      // Seulement les messages du client : les nôtres ne sont « lus » que lorsqu'il les ouvre (sinon sa pastille de messages non lus disparaissait).
+      await db.update(candidateMessages).set({ isRead: true }).where(and(eq(candidateMessages.candidateId, candidateId), eq(candidateMessages.senderRole, "candidate")));
       const { loadHiddenMessageIds } = await import("../services/hiddenMessages");
       const hiddenIds = await loadHiddenMessageIds(db, candidateId);
       return messages.map((message) => ({ ...message, hiddenFromCandidate: hiddenIds.has(message.id) }));
@@ -3033,7 +3034,7 @@ export const adminCandidateManagementRouter = router({
         type: "admin_message",
         title: "Nouveau message de 3M TRAVEL AGENCY",
         body: messageBody,
-        actionUrl: "/mon-espace",
+        actionUrl: "/mon-espace?section=messages",
         isRead: false,
       });
       const [candidateProfile] = await db.select({ email: candidates.email, fullName: candidates.fullName }).from(candidates).where(eq(candidates.id, candidateId)).limit(1);
@@ -3043,7 +3044,7 @@ export const adminCandidateManagementRouter = router({
             fullName: candidateProfile.fullName,
             title: "Nouveau message de 3M TRAVEL AGENCY",
             body: messageBody,
-            actionUrl: "/mon-espace",
+            actionUrl: "/mon-espace?section=messages",
             sourceLabel: "3M TRAVEL AGENCY",
           })
         : false;

@@ -1,18 +1,19 @@
 /**
  * Relances automatiques des candidats inactifs : réglages communs et décision par canal (module pur, testé sans base).
  *
- * Trois relances existent déjà et gardent leur propre calendrier :
+ * Quatre relances existent déjà et gardent leur propre calendrier :
  *  - pièces manquantes (server/scheduled/documentReminderJob.ts : J+3, J+7, J+14 après la dernière activité) ;
  *  - solde des frais d'ouverture (server/scheduled/balanceDueReminders.ts : J-3, J, J+7, J+14 autour de l'échéance saisie) ;
- *  - rendez-vous de consultation (server/services/consultationSlots.ts : la veille, une seule fois).
+ *  - rendez-vous de consultation (server/services/consultationSlots.ts : la veille, une seule fois) ;
+ *  - message du conseiller non lu (server/scheduled/messageFollowUps.ts : une seule fois, après 2 jours).
  * Ce module ajoute par-dessus : un interrupteur général, un interrupteur par type et par canal, un plafond de relances par
  * candidat sur 7 jours glissants (tous types confondus), et la même règle partout pour WhatsApp (refus du candidat, heures
  * de silence). Rien ici ne crée de relance : une relance n'existe que si une pièce, un solde ou un rendez-vous réels l'exigent.
  */
 
-export const RELANCE_KINDS = ["documents", "paiement", "rendez_vous"] as const;
+export const RELANCE_KINDS = ["documents", "paiement", "rendez_vous", "message"] as const;
 export type RelanceKind = (typeof RELANCE_KINDS)[number];
-export const RELANCE_KIND_LABELS: Record<RelanceKind, string> = { documents: "Pièces manquantes", paiement: "Solde à régler", rendez_vous: "Rendez-vous" };
+export const RELANCE_KIND_LABELS: Record<RelanceKind, string> = { documents: "Pièces manquantes", paiement: "Solde à régler", rendez_vous: "Rendez-vous", message: "Message non lu" };
 
 export const RELANCE_CHANNELS = ["email", "whatsapp"] as const;
 export type RelanceChannel = (typeof RELANCE_CHANNELS)[number];
@@ -33,7 +34,8 @@ export type RelanceSettings = {
 
 export const DEFAULT_RELANCE_SETTINGS: RelanceSettings = {
   enabled: true,
-  kinds: { documents: true, paiement: true, rendez_vous: true },
+  // « message » reste coupé tant que la direction ne l'active pas : rien de nouveau ne part à la mise en ligne.
+  kinds: { documents: true, paiement: true, rendez_vous: true, message: false },
   channels: { email: true, whatsapp: true },
   maxPerWeek: 2,
   documentScheduleDays: [3, 7, 14],
@@ -157,6 +159,22 @@ export function buildBalanceReminderWhatsApp(input: { fullName: string; dossierN
     "",
     "3M TRAVEL AGENCY",
   ].join("\n");
+}
+
+export const UNREAD_MESSAGE_AFTER_DAYS = 2;
+/** Au-delà, le message est trop ancien pour un rappel automatique : le conseiller reprend contact lui-même. */
+export const UNREAD_MESSAGE_MAX_AGE_DAYS = 10;
+
+/** Le plus récent message non lu du conseiller a-t-il l'âge d'un rappel ? */
+export function isUnreadReminderDue(newestUnreadAt: Date, now: Date): boolean {
+  const days = (now.getTime() - newestUnreadAt.getTime()) / 86_400_000;
+  return days >= UNREAD_MESSAGE_AFTER_DAYS && days <= UNREAD_MESSAGE_MAX_AGE_DAYS;
+}
+
+/** Rappel WhatsApp d'un message non lu : jamais le contenu du message, seulement le lien vers l'espace. */
+export function buildUnreadMessageWhatsApp(input: { fullName: string; count: number; url: string }): string {
+  const name = input.fullName.trim().split(/\s+/)[0] ?? "";
+  return [`Bonjour${name ? ` ${name}` : ""},`, "", input.count > 1 ? `Votre conseiller vous a laissé ${input.count} messages dans votre espace client.` : "Votre conseiller vous a laissé un message dans votre espace client.", `Pour le lire et répondre : ${input.url}`, "", "3M TRAVEL AGENCY"].join("\n");
 }
 
 export type RelanceJournalStat = { kind: string; channel: string; status: string; count: number };
