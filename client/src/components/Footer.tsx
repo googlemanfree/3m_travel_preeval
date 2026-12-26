@@ -171,7 +171,7 @@ function FooterShortcut({ link, language, onTrack }: FooterShortcutProps) {
   const descriptionId = `footer-shortcut-${link.key}`;
   return (
     <Link
-      href={link.key === "useful_contact" && language === "en" ? "/en/contact" : link.href}
+      href={language === "en" && link.key === "useful_contact" ? "/en/contact" : language === "en" && link.href === "/evisas" ? "/en/evisas" : language === "en" && link.href === "/procedures" ? "/en/procedures" : language === "en" && link.href === "/accessibilite" ? "/en/accessibilite" : link.href}
       aria-label={link.label[language]}
       aria-describedby={descriptionId}
       onClick={() => onTrack(link)}

@@ -1,12 +1,12 @@
 /**
  * Contenu éditorial de la page d'accueil anglaise. Chaque phrase reprend ce que les pages françaises du site disent déjà (« Comment ça marche »,
  * parcours, outils gratuits, page Afrique centrale) : aucune promesse, aucun chiffre, aucun délai ajouté. Les outils et guides qui n'existent
- * qu'en français sont signalés comme tels. Les outils et la page Afrique centrale ont désormais une adresse anglaise.
+ * qu'en français sont signalés comme tels. Les outils, les parcours études/travail/e-Visa, les services et la page Afrique centrale ont désormais une adresse anglaise.
  */
 export const EN_HOME_PATHWAYS = [
-  { title: "Study", text: "Admission, funds and study visa — a structured file prepared with an adviser.", href: "/etudes", cta: "See the study pathway" },
-  { title: "Work", text: "Profile, authorised partners and work authorisations — with no promise of a job.", href: "/travail", cta: "See the work pathway" },
-  { title: "Travel and visas", text: "Visit, e-Visa or short stay: checklist, guided filing and flights if needed.", href: "/evisas", cta: "Explore visas and destinations" },
+  { title: "Study", text: "Admission, funds and study visa — a structured file prepared with an adviser.", href: "/en/etudes", cta: "See the study pathway" },
+  { title: "Work", text: "Profile, authorised partners and work authorisations — with no promise of a job.", href: "/en/travail", cta: "See the work pathway" },
+  { title: "Travel and visas", text: "Visit, e-Visa or short stay: checklist, guided filing and flights if needed.", href: "/en/evisas", cta: "Explore visas and destinations" },
 ] as const;
 
 export const EN_HOME_STEPS = [

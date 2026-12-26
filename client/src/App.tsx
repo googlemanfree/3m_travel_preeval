@@ -283,6 +283,10 @@ function Router() {
       <Route path={"/en/afrique-centrale"} component={AfriqueCentrale} />
       <Route path={"/en/application"} component={ApplicationMobile} />
       <Route path={"/en/accessibilite"} component={Accessibility} />
+      <Route path={"/en/etudes"} component={VisaEtudes} />
+      <Route path={"/en/travail"} component={VisaTravail} />
+      <Route path={"/en/services"} component={Services} />
+      <Route path={"/en/evisas"} component={EvisasAdvanced} />
       <Route path={"/register"} component={Register} />
       <Route path={"/signup"} component={Register} />
       <Route path={"/confirm-email"} component={ConfirmEmail} />

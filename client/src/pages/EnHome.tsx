@@ -92,7 +92,7 @@ export default function EnHome() {
         </div>
         <p className="mt-6 text-center text-sm text-slate-500">
           More destinations are being translated. For the full documented procedures catalogue, see the{" "}
-          <a href="/procedures" className="font-bold text-blue-700 hover:text-blue-900">French procedures directory</a>.
+          <a href="/en/procedures" className="font-bold text-blue-700 hover:text-blue-900">procedures directory</a>.
         </p>
       </section>
 
@@ -100,7 +100,7 @@ export default function EnHome() {
         <h2 className="carnet-title text-center text-2xl text-slate-950 sm:text-3xl">Where to start</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-600">
           Three clear pathways. Pick yours. Flights, insurance and other services are listed on the{" "}
-          <a href="/services" className="font-bold text-blue-700 hover:text-blue-900">Services page</a>.
+          <a href="/en/services" className="font-bold text-blue-700 hover:text-blue-900">Services page</a>.
         </p>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {EN_HOME_PATHWAYS.map((item) => (

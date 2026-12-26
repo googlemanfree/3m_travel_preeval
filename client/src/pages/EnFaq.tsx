@@ -32,7 +32,7 @@ export default function EnFaq() {
       introduction="Assessment, fees, documents, timelines, security, visas: clear answers, with no promise of results. A question left unanswered? Write to us and an adviser will reply."
       primaryHref="/en"
       primaryLabel="Back to the English home page"
-      secondaryHref="/contact"
+      secondaryHref="/en/contact"
       secondaryLabel="Ask my question"
       notice="Decisions on visas, admission, work authorisation, insurance and fees belong to the authorities and providers concerned. 3M TRAVEL AGENCY prepares, guides and follows your file without guaranteeing any result."
       heroVisual={getServiceVisual("mobilite")}
@@ -61,7 +61,7 @@ export default function EnFaq() {
 
       <ServiceSection title="Can’t find your answer?" introduction="An adviser replies in writing, quoting your file reference if you have one." tone="blue">
         <div className="flex flex-wrap gap-3">
-          <a href="/contact" className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-5 py-3 text-sm font-black text-white hover:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Write to the agency</a>
+          <a href="/en/contact" className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-5 py-3 text-sm font-black text-white hover:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Write to the agency</a>
           <a href="/en/verify-an-agency" className="inline-flex min-h-11 items-center rounded-xl border border-blue-300 bg-white px-5 py-3 text-sm font-black text-blue-900 hover:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">Check an agency before paying</a>
         </div>
       </ServiceSection>

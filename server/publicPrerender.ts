@@ -296,6 +296,14 @@ Object.assign(HREFLANG_PAIRS, {
   "/en/application": "/application",
   "/accessibilite": "/en/accessibilite",
   "/en/accessibilite": "/accessibilite",
+  "/etudes": "/en/etudes",
+  "/en/etudes": "/etudes",
+  "/travail": "/en/travail",
+  "/en/travail": "/travail",
+  "/services": "/en/services",
+  "/en/services": "/services",
+  "/evisas": "/en/evisas",
+  "/en/evisas": "/evisas",
 });
 // Chaque fiche procédure publique et sa version anglaise (les fiches regroupées par redirection n'ont pas de version anglaise).
 for (const entry of ENGLISH_PROCEDURE_ENTRIES) {
@@ -435,6 +443,10 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/en/canada/crs": { title: `Canada CRS calculator | ${SITE}`, description: "Calculate your indicative Comprehensive Ranking System score for Express Entry, with the four language skills and IRCC official pointers.", heading: "Canada CRS calculator", lead: "Enter your profile and language results to get an indicative CRS estimate. The official result depends on IRCC and your Express Entry profile." },
   "/en/afrique-centrale": { title: `Mobility from Central Africa | ${SITE}`, description: "Studies, work, travel and visas from Cameroon, Gabon, Congo, the DRC and Chad: free assessment, file followed remotely, fees in FCFA.", heading: "Your international mobility, from Central Africa", lead: "Free assessment, file prepared document by document, remote follow-up and clear fees in FCFA. Offices in Yaoundé and Ottawa. No result is guaranteed." },
   "/en/application": { title: `3M Travel Agency mobile app | ${SITE}`, description: "Download the 3M TRAVEL AGENCY app: file tracking, document photos and alerts. Android (direct download) and iPhone (home screen).", heading: "The 3M Travel Agency app", lead: "Track your file, upload documents by photo and get an alert at each step: same account and same file as on the website." },
+  "/en/etudes": { title: `International study visa | ${SITE}`, description: "Documented support for international study projects and the related files. Admission and consular decisions belong to institutions and authorities.", heading: "International study project", lead: "Admission and consular decisions belong exclusively to the institutions and competent authorities." },
+  "/en/travail": { title: `Work visa & professional mobility | ${SITE}`, description: "Africa to Canada, Europe and the Gulf: assessment, employer file and work-authorisation preparation, with no promise of a job or visa.", heading: "International work project", lead: "Employment and visa decisions belong exclusively to employers and the competent authorities." },
+  "/en/services": { title: `All our services | ${SITE}`, description: "Studies, work, immigration, visas, tickets, insurance, national ID, passport and e-Visa: 3M TRAVEL AGENCY international services from Yaoundé and Ottawa.", heading: "All 3M TRAVEL AGENCY services", lead: "International mobility, travel and administrative procedures: one contact structures your file. Decisions belong to authorities and providers; 3M prepares and follows without guaranteeing an outcome." },
+  "/en/evisas": { title: `e-Visa services | ${SITE}`, description: "Preparation and follow-up of e-Visa applications with a secure document circuit. Issuance remains with the competent authority.", heading: "e-Visa services", lead: "Issuance is decided by the competent authority; documents are handled with traceability." },
   "/universites-partenaires": { title: `Universités partenaires et admission | ${SITE}`, description: "Admission accompagnée dans une université partenaire : pièces vérifiées par 3M, dossier déposé, suivi jusqu'au visa. Universités : devenez partenaire.", keywords: ["admission université étranger", "études à l'étranger Cameroun", "université partenaire", "demande d'admission", "recruit students Central Africa", SITE], heading: "Votre admission dans une université partenaire", lead: "Choisissez un établissement, un programme et une rentrée : 3M vérifie vos pièces, dépose un dossier complet et vous suit jusqu'au visa études. L'admission reste décidée par l'établissement." },
   "/en/partner-universities": { title: UNIVERSITY_PAGE_SEO.en.title, description: UNIVERSITY_PAGE_SEO.en.description, keywords: ["international student recruitment Africa", "recruit students Cameroon", "university partnership Central Africa", "verified student applications", "non-EU student recruitment", SITE], heading: "Your admission to a partner university, supported end to end", lead: "Universities and schools worldwide: 3M TRAVEL AGENCY presents your programmes to non-EU candidates from Central Africa and forwards complete, document-checked application files. Admission is always decided by the institution." },
   [PROOFS_PAGE_PATHS.fr]: { title: PROOFS_PAGE_SEO.fr.title, description: PROOFS_PAGE_SEO.fr.description, keywords: ["visas obtenus", "preuves visas", "agence visa Yaoundé", "visa Canada Cameroun", "visa Schengen Cameroun", "visa Chine", "visa Russie", SITE], heading: PROOFS_PAGE_SEO.fr.heading, lead: PROOFS_PAGE_SEO.fr.lead },
@@ -825,6 +837,18 @@ const routeSpecificPrerender = (path: string) => {
   }
   if (path === "/en/application") {
     return `<section aria-label="Mobile app"><h2>The 3M Travel Agency app</h2><p>Track your file, upload documents by photo and get an alert at each step: same account and same file as on the website. Android direct download and iPhone home-screen install.</p><p><a href="/en/contact">A question about the app</a> · <a href="/en/faq">Frequently asked questions</a></p></section>`;
+  }
+  if (path === "/en/etudes") {
+    return `<section aria-label="International study pathway"><h2>Study abroad with a documented file</h2><p>${esc(BRAND_OWNERSHIP_EN)}</p><p>From admission to the student visa, an adviser prepares each document with you — Campus France, IRCC, uni-assist and other official procedures. We promise neither admission nor a visa.</p><p><a href="/?project=etudes#evaluation-multi">Evaluate my project — free</a> · <a href="/en/procedures">Explore procedures</a> · <a href="/en/partner-universities">Partner universities</a></p></section>`;
+  }
+  if (path === "/en/travail") {
+    return `<section aria-label="International work pathway"><h2>Work abroad: a prepared project</h2><p>${esc(BRAND_OWNERSHIP_EN)}</p><p>Canada, Europe and the Gulf: we assess your profile, prepare the documents requested by the employer and guide you through the authorisations. No job is promised.</p><ul><li><a href="/canada">Canada</a></li><li><a href="/procedures/allemagne-travail">Germany</a></li><li><a href="/procedures/luxembourg">Luxembourg</a></li><li><a href="/procedures/france-travail">France</a></li></ul><p><a href="/?project=travail#evaluation-multi">Evaluate my work profile</a> · <a href="/en/etudes">Study pathway</a> · <a href="/en/procedures">All procedures</a></p></section>`;
+  }
+  if (path === "/en/services") {
+    return `<section aria-label="International services"><h2>One contact, one traceable file</h2><p>${esc(BRAND_OWNERSHIP_EN)}</p><p>Studies, work, immigration, visas, tickets, insurance, national ID, passport and e-Visa. Decisions belong to the authorities and providers concerned.</p><p><a href="/en/etudes">Study abroad</a> · <a href="/en/travail">Work abroad</a> · <a href="/en/evisas">Prepare an e-Visa</a> · <a href="/en/contact">Contact page</a></p></section>`;
+  }
+  if (path === "/en/evisas") {
+    return `<section aria-label="e-Visa directory"><h2>e-Visa procedures and authorisations</h2><p>${esc(BRAND_OWNERSHIP_EN)}</p><p>See destinations eligible for an electronic e-Visa. Issuance conditions, nationalities, fees and timelines must be confirmed on the official portal before any step.</p><p><a href="/en/contact">Ask 3M TRAVEL AGENCY for guidance</a> · <a href="/en/procedures">Procedures directory</a></p></section>`;
   }
   if (path === PROOFS_PAGE_PATHS.fr || path === PROOFS_PAGE_PATHS.en) {
     const lang = path === PROOFS_PAGE_PATHS.en ? "en" : "fr";

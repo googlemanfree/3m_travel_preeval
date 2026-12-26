@@ -21,7 +21,11 @@
     "/en/outils/parcours-mobilite",
     "/en/canada/crs",
     "/en/afrique-centrale",
-    "/en/application"
+    "/en/application",
+    "/en/etudes",
+    "/en/travail",
+    "/en/services",
+    "/en/evisas"
   ],
   "paths": [
     "/3m-solutions",
@@ -121,6 +125,10 @@
     "/en/canada/crs",
     "/en/afrique-centrale",
     "/en/application",
+    "/en/etudes",
+    "/en/travail",
+    "/en/services",
+    "/en/evisas",
     "/application"
   ],
   "_exclusions": "Exclues : pages juridiques (non modifiées) et pages dont le contenu vient de la base ou d'une API (avis, vols, grilles de pièces, nouveautés, catalogue pays, services numériques) : un instantané pourrait devenir faux."

@@ -8,8 +8,14 @@ import { evisasDatabaseComplete, EvisaDestination } from '@/data/evisasDatabaseC
 import { motion } from 'framer-motion';
 import { ChecklistSection, FaqSection, StepsSection } from '@/components/PageEnrichment';
 import { EVISA_BEFORE_YOU_APPLY, EVISA_HOW_STEPS, EVISA_HUB_FAQ } from '@/data/contentCampaign';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+const REGION_EN: Record<string, string> = { Tous: 'All', Afrique: 'Africa', Asie: 'Asia', Europe: 'Europe', Amériques: 'Americas', Océanie: 'Oceania' };
+const DELAY_EN: Record<string, string> = { Tous: 'All', '24h': '24h', '24h-48h': '24h-48h', '2-5 jours': '2-5 days', '3-7 jours': '3-7 days' };
 
 export default function EvisasAdvanced() {
+  const { language, t } = useLanguage();
+  const en = language === 'en';
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('Tous');
   const [selectedDelay, setSelectedDelay] = useState('Tous');
@@ -39,25 +45,25 @@ export default function EvisasAdvanced() {
         {/* En-tête de la page */}
         <div className="text-center space-y-4 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-100 text-blue-800 text-xs font-black tracking-wider uppercase">
-            <Sparkles className="w-4 h-4 text-amber-600" /> Annuaire e-Visa par pays — démarche en ligne
+            <Sparkles className="w-4 h-4 text-amber-600" /> {t('Annuaire e-Visa par pays — démarche en ligne', 'e-Visa directory by country — online procedure')}
           </div>
-          <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight">
-            Procédures <span className="text-[#0a2b5c]">e-Visa</span> & Autorisations
+          <h1 className="carnet-title text-4xl sm:text-5xl text-slate-900 tracking-tight">
+            {en ? <>e-Visa <span className="text-[#0a2b5c]">procedures</span> & authorisations</> : <>Procédures <span className="text-[#0a2b5c]">e-Visa</span> & Autorisations</>}
           </h1>
           <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-            Découvrez uniquement les destinations éligibles à l'e-Visa électronique sans passage en ambassade. Cliquez sur une destination pour explorer sa culture, ses photos et lancer votre procédure en toute sérénité.
+            {t("Découvrez uniquement les destinations éligibles à l'e-Visa électronique sans passage en ambassade. Cliquez sur une destination pour explorer sa culture, ses photos et lancer votre procédure en toute sérénité.", "See only destinations eligible for an electronic e-Visa without an embassy visit. Open a destination to explore its culture, photos and start the procedure with a clear method.")}
           </p>
         </div>
 
         {/* Barre de recherche et filtres de régions */}
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <h2 className="sr-only">Rechercher une destination e-Visa</h2>
+          {en ? <h2 className="sr-only">Search an e-Visa destination</h2> : <h2 className="sr-only">Rechercher une destination e-Visa</h2>}
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <Input
               type="text"
-              aria-label="Rechercher un pays ou un type de visa"
-              placeholder="Rechercher un pays, un type de visa (ex: Égypte, Tourisme, ETA...)"
+              aria-label={t('Rechercher un pays ou un type de visa', 'Search a country or visa type')}
+              placeholder={t('Rechercher un pays, un type de visa (ex: Égypte, Tourisme, ETA...)', 'Search a country or visa type (e.g. Egypt, Tourism, ETA...)')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               maxLength={200}
@@ -68,7 +74,7 @@ export default function EvisasAdvanced() {
           <div className="space-y-4 pt-2 border-t border-slate-100">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase mr-2 flex items-center gap-1">
-                <Globe className="w-4 h-4 text-blue-600" /> Régions :
+                <Globe className="w-4 h-4 text-blue-600" /> {t('Régions :', 'Regions:')}
               </span>
               {regions.map(region => (
                 <button
@@ -82,14 +88,14 @@ export default function EvisasAdvanced() {
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  {region}
+                  {en ? REGION_EN[region] : region}
                 </button>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase mr-2 flex items-center gap-1">
-                <Clock className="w-4 h-4 text-emerald-600" /> Délai :
+                <Clock className="w-4 h-4 text-emerald-600" /> {t('Délai :', 'Timeline:')}
               </span>
               {delays.map(delay => (
                 <button
@@ -103,7 +109,7 @@ export default function EvisasAdvanced() {
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  {delay}
+                  {en ? DELAY_EN[delay] : delay}
                 </button>
               ))}
             </div>
@@ -111,7 +117,7 @@ export default function EvisasAdvanced() {
         </div>
 
         {/* Grille des destinations e-Visa */}
-        <h2 className="text-2xl font-black text-slate-900" data-testid="evisas-directory-title">Destinations e-Visa disponibles <span className="text-base font-bold text-slate-500">({filteredEvisas.length})</span></h2>
+        <h2 className="text-2xl font-black text-slate-900" data-testid="evisas-directory-title">{t('Destinations e-Visa disponibles', 'Available e-Visa destinations')} <span className="text-base font-bold text-slate-500">({filteredEvisas.length})</span></h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredEvisas.map((destination) => (
             <motion.div
@@ -126,13 +132,13 @@ export default function EvisasAdvanced() {
                   {destination.image ? (
                     <img
                       src={destination.image}
-                      alt={`Drapeau de ${destination.country}`}
+                      alt={t(`Drapeau de ${destination.country}`, `Flag of ${destination.country}`)}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover photo-develop opacity-80"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-950 to-slate-800 text-7xl" role="img" aria-label={`Drapeau de ${destination.country}`}>{destination.flag}</div>
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-950 to-slate-800 text-7xl" role="img" aria-label={t(`Drapeau de ${destination.country}`, `Flag of ${destination.country}`)}>{destination.flag}</div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
                   
@@ -159,14 +165,14 @@ export default function EvisasAdvanced() {
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
                       <span className="text-slate-500 font-semibold uppercase flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-blue-600" /> Délai
+                        <Clock className="w-3.5 h-3.5 text-blue-600" /> {t('Délai', 'Timeline')}
                       </span>
                       <p className="font-bold text-slate-900 mt-1">{destination.delay}</p>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
                       <span className="text-slate-500 font-semibold uppercase flex items-center gap-1">
-                        <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Frais officiels
+                        <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> {t('Frais officiels', 'Official fees')}
                       </span>
                       <p className="font-bold text-slate-900 mt-1">{destination.fee}</p>
                     </div>
@@ -182,7 +188,7 @@ export default function EvisasAdvanced() {
               <div className="p-6 pt-0">
                 <a href={`/evisa/${destination.id}`}>
                   <Button className="w-full bg-slate-900 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-sm transition-all group-hover:shadow-md">
-                    Détails de l'e-Visa & Culture <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    {t("Détails de l'e-Visa & Culture", 'e-Visa details & culture')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </a>
               </div>
@@ -195,17 +201,18 @@ export default function EvisasAdvanced() {
             <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
               🔍
             </div>
-            <h3 className="text-2xl font-bold text-slate-900">Aucun e-Visa trouvé</h3>
+            <h3 className="text-2xl font-bold text-slate-900">{t('Aucun e-Visa trouvé', 'No e-Visa found')}</h3>
             <p className="text-slate-600 text-sm max-w-md mx-auto">
-              Aucune destination ne correspond à votre recherche « {searchQuery} ». Essayez un autre terme ou une autre région.
+              {t(`Aucune destination ne correspond à votre recherche « ${searchQuery} ». Essayez un autre terme ou une autre région.`, `No destination matches your search “${searchQuery}”. Try another term or region.`)}
             </p>
           </div>
         )}
 
         <div className="-mx-4 sm:-mx-6 lg:-mx-8" data-testid="evisas-guide">
-          <StepsSection title="Comment fonctionne un e-Visa" introduction="Quatre étapes, valables pour la plupart des pays ; chaque fiche indique les particularités et le portail officiel." steps={EVISA_HOW_STEPS} tone="slate" />
-          <ChecklistSection title="À vérifier avant de déposer votre demande" introduction="Les erreurs les plus fréquentes se corrigent avant le dépôt." items={EVISA_BEFORE_YOU_APPLY} tone="white" />
-          <FaqSection title="Questions sur les e-Visa" items={EVISA_HUB_FAQ} tone="slate" testId="evisas-faq" />
+          <StepsSection title={t('Comment fonctionne un e-Visa', 'How an e-Visa works')} introduction={t('Quatre étapes, valables pour la plupart des pays ; chaque fiche indique les particularités et le portail officiel.', 'Four steps that apply to most countries; each sheet states the specifics and the official portal.')} steps={EVISA_HOW_STEPS} tone="slate" />
+          <ChecklistSection title={t('À vérifier avant de déposer votre demande', 'Check before filing your application')} introduction={t('Les erreurs les plus fréquentes se corrigent avant le dépôt.', 'The most frequent mistakes are corrected before filing.')} items={EVISA_BEFORE_YOU_APPLY} tone="white" />
+          <FaqSection title={t('Questions sur les e-Visa', 'Questions about e-Visas')} items={EVISA_HUB_FAQ} tone="slate" testId="evisas-faq" />
+          {en ? <p className="px-4 text-sm text-slate-600">Destination cards and the step-by-step guide currently follow the French catalogue. Confirm each requirement on the official portal before filing.</p> : null}
         </div>
 
       </div>

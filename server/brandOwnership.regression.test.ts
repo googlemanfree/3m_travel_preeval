@@ -26,6 +26,8 @@ describe("3M TRAVEL AGENCY appartient à 3M GROUP SARL", () => {
     expect(read("client/src/pages/EnContact.tsx")).toContain('data-testid="en-contact-ownership"');
     expect(read("client/src/pages/Accessibility.tsx")).toContain('data-testid="accessibility-ownership"');
     expect(read("client/src/pages/Tarifs.tsx")).toContain('data-testid="tarifs-ownership"');
+    expect(read("client/src/pages/Avis.tsx")).toContain('data-testid="avis-ownership"');
+    expect(read("client/src/pages/HowItWorks.tsx")).toContain('data-testid="how-it-works-ownership"');
     expect(read("server/publicPrerender.ts")).toContain("BRAND_OWNERSHIP_FR");
     expect(read("server/publicPrerender.ts")).toContain("BRAND_OWNERSHIP_EN");
   });
@@ -36,6 +38,9 @@ describe("3M TRAVEL AGENCY appartient à 3M GROUP SARL", () => {
     expect(read("client/src/pages/EnHome.tsx")).toContain('href="/en/contact"');
     expect(read("client/src/pages/Accessibility.tsx")).toContain('language === "en" ? "/en/contact" : "/contact"');
     expect(read("client/src/pages/ApplicationMobile.tsx")).toContain('fr ? "/contact" : "/en/contact"');
+    expect(read("client/src/pages/EnFaq.tsx")).toContain('href="/en/contact"');
+    expect(read("client/src/components/AppDownloadBlock.tsx")).toContain('fr ? "/application" : "/en/application"');
+    expect(read("client/src/data/enHomeContent.ts")).toContain('href: "/en/etudes"');
   });
 
   it("place Se connecter dans le bandeau compact, à côté de Inscription", () => {

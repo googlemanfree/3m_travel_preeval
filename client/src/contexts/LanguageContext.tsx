@@ -31,6 +31,10 @@ const ENGLISH_TO_FRENCH_PATHS: Record<string, string> = {
   "/en/afrique-centrale": "/afrique-centrale",
   "/en/application": "/application",
   "/en/accessibilite": "/accessibilite",
+  "/en/etudes": "/etudes",
+  "/en/travail": "/travail",
+  "/en/services": "/services",
+  "/en/evisas": "/evisas",
   [TRUST_PAGE_PATHS.en]: TRUST_PAGE_PATHS.fr,
   [EN_FREE_ASSESSMENT_PATH]: "/",
 };

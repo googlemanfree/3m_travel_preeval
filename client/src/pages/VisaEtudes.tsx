@@ -16,10 +16,13 @@ import { buildFreeEvaluationHref, EVALUATION_CTA_HINT } from '@/components/Publi
 import { setPageSeo } from '@/lib/pageSeo';
 import { trpc } from '@/lib/trpc';
 import { SimulatorRetryBoundary } from '@/components/SimulatorRetryBoundary';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const createStudyVisaEvaluationWidget = () => lazy(() => import('@/components/StudyVisaEvaluationWidget'));
 
 export default function VisaEtudes() {
+  const { language, t } = useLanguage();
+  const en = language === "en";
   const [showStudyEvaluation, setShowStudyEvaluation] = useState(false);
   const [studySimulatorAttempt, setStudySimulatorAttempt] = useState(0);
   const StudyVisaEvaluationWidget = useMemo(createStudyVisaEvaluationWidget, [studySimulatorAttempt]);
@@ -28,7 +31,18 @@ export default function VisaEtudes() {
   // Campus France, uni-assist, etc. sont des plateformes officielles réelles
   // gérées par les autorités de chaque pays — 3M TRAVEL AGENCY n'en est pas
   // partenaire, mais vous accompagne dans ces démarches.
-  const destinations = [
+  const destinations = en ? [
+    { flag: '🇨🇦', country: 'Canada', slug: 'canada', note: 'Study permit through IRCC. Wide choice of college and university programmes.', platform: 'Application through the IRCC portal' },
+    { flag: '🇫🇷', country: 'France', slug: 'france', note: 'Schengen student visa, recognised French-speaking campuses.', platform: 'Campus France is required for most applicants' },
+    { flag: '🇧🇪', country: 'Belgium', slug: 'belgique', note: 'Schengen student visa, often more affordable tuition.', platform: 'Direct application to institutions' },
+    { flag: '🇩🇪', country: 'Germany', slug: 'allemagne', note: 'Schengen student visa, many programmes taught in English.', platform: 'uni-assist application for many institutions' },
+    { flag: '🇵🇱', country: 'Poland', slug: 'pologne', note: 'Schengen student visa, competitive cost of living.', platform: 'Direct application; some programmes through NAWA' },
+    { flag: '🇦🇺', country: 'Australia', slug: 'australie', note: 'Study at Australian institutions, subject to the visa rules in force.', platform: 'Institution application, then the national procedure' },
+    { flag: '🇬🇧', country: 'United Kingdom', slug: 'royaume-uni', note: 'University and professional programmes in English.', platform: 'Institution application, then Student visa' },
+    { flag: '🇺🇸', country: 'United States', slug: 'etats-unis', note: 'University and specialised study with institution-specific procedures.', platform: 'Admission, institution documents and the applicable visa procedure' },
+    { flag: '🇮🇪', country: 'Ireland', slug: 'irlande', note: 'English-taught programmes and international tracks.', platform: 'Direct application depending on the chosen institution' },
+    { flag: '🇲🇦', country: 'Morocco', slug: 'maroc', note: 'Several French-speaking and international higher-education options.', platform: 'Institution application depending on the programme' },
+  ] : [
     { flag: '🇨🇦', country: 'Canada', slug: 'canada', note: 'Permis d\'études via IRCC. Large choix de programmes collégiaux et universitaires.', platform: 'Demande via le portail IRCC' },
     { flag: '🇫🇷', country: 'France', slug: 'france', note: 'Visa étudiant Schengen, campus francophones reconnus.', platform: 'Passage obligatoire par Campus France pour la majorité des candidats' },
     { flag: '🇧🇪', country: 'Belgique', slug: 'belgique', note: 'Visa étudiant Schengen, frais de scolarité souvent abordables.', platform: 'Candidature directe auprès des établissements' },
@@ -44,22 +58,36 @@ export default function VisaEtudes() {
 
   useEffect(() => {
     setPageSeo({
-      title: "Visa études à l’international | 3M TRAVEL AGENCY",
-      description:
+      title: t("Visa études à l’international | 3M TRAVEL AGENCY", "International study visa | 3M TRAVEL AGENCY"),
+      description: t(
         "Évaluation, admission et préparation du visa étudiant : Campus France, IRCC, uni-assist et autres procédures officielles, accompagnées depuis Yaoundé et Ottawa.",
+        "Assessment, admission and study-visa preparation: Campus France, IRCC, uni-assist and other official procedures, supported from Yaoundé and Ottawa.",
+      ),
       image: heroVisual.desktop,
       imageAlt: heroVisual.alt,
     });
-  }, [heroVisual.desktop, heroVisual.alt]);
+  }, [heroVisual.desktop, heroVisual.alt, t]);
 
-  const steps = [
+  const steps = en ? [
+    { number: '1', title: 'Free assessment of your profile', description: 'We review your academic background, budget and goals to identify the destinations and programmes that are most realistic for you.', icon: FileText },
+    { number: '2', title: 'Choice of institution and programme', description: 'We guide you toward recognised institutions that match your profile and budget, taking admission deadlines into account.', icon: GraduationCap },
+    { number: '3', title: 'Building the file', description: 'Diplomas, transcripts, motivation letter, proof of funds, insurance: we check each document before filing.', icon: CheckCircle },
+    { number: '4', title: 'Filing the visa application', description: 'Consular appointment, interview preparation if needed, and follow-up until the decision.', icon: Award },
+  ] : [
     { number: '1', title: 'Évaluation gratuite de votre profil', description: 'Nous étudions votre parcours académique, votre budget et vos objectifs pour identifier les destinations et filières les plus réalistes pour vous.', icon: FileText },
     { number: '2', title: 'Choix de l\'établissement et de la filière', description: 'Nous vous orientons vers des établissements reconnus correspondant à votre profil et à votre budget, en tenant compte des délais d\'admission.', icon: GraduationCap },
     { number: '3', title: 'Constitution du dossier', description: 'Diplômes, relevés de notes, lettre de motivation, preuve de ressources financières, assurance : nous vérifions chaque pièce avant le dépôt.', icon: CheckCircle },
     { number: '4', title: 'Dépôt de la demande de visa', description: 'Prise de rendez-vous consulaire, préparation à l\'entretien si nécessaire, suivi du dossier jusqu\'à la décision.', icon: Award },
   ];
 
-  const requirements = [
+  const requirements = en ? [
+    'Legalised diplomas and transcripts',
+    'Motivation letter suited to the target institution',
+    'Proof of sufficient financial resources',
+    'Health or travel insurance certificate',
+    'Valid passport (at least 6 months of validity)',
+    'Admission or pre-enrolment letter from the institution',
+  ] : [
     'Diplômes et relevés de notes légalisés',
     'Lettre de motivation adaptée à l\'établissement visé',
     'Preuve de ressources financières suffisantes',
@@ -68,7 +96,14 @@ export default function VisaEtudes() {
     'Lettre d\'admission ou de pré-inscription de l\'établissement',
   ];
 
-  const faqs = [
+  const faqs = en ? [
+    { question: 'What study level is needed to study abroad?', answer: 'It depends on the destination and the programme: some programmes are open after the Baccalauréat, others require a Bachelor’s degree or equivalent. The free assessment clarifies the options that are actually open given your background.' },
+    { question: 'What is Campus France, and do I have to go through it?', answer: 'Campus France is the official French application procedure for most international students who want to study in France. It is run by the French authorities, not by 3M TRAVEL AGENCY — we help you complete it correctly and on time.' },
+    { question: 'Do I already need an admission before contacting you?', answer: 'No. We can support you from the institution search, or take over the file if you already have an admission letter.' },
+    { question: 'How long does a student-visa application take?', answer: 'The timeline varies widely by country and time of year (the months before the academic year are often busier). We recommend starting several months before the intended start date.' },
+    { question: 'Does a student visa allow work during studies?', answer: 'In several destinations (Canada, France, Belgium...), part-time work may be possible under conditions. The exact rules depend on the country and are confirmed with you case by case.' },
+    { question: 'What happens if my visa application is refused?', answer: 'A refusal remains possible; the final decision always belongs to the destination country’s authorities. We review your file beforehand to limit avoidable risk and advise on possible next steps after a refusal.' },
+  ] : [
     { question: 'Quel niveau d\'études faut-il pour partir étudier à l\'étranger ?', answer: 'Cela dépend de la destination et du programme visé : certains programmes sont accessibles après le Baccalauréat, d\'autres exigent une Licence ou un diplôme équivalent. Notre évaluation gratuite permet de clarifier les options réellement accessibles selon votre parcours.' },
     { question: 'Qu\'est-ce que Campus France, et dois-je forcément y passer ?', answer: 'Campus France est la procédure officielle française de candidature pour la majorité des étudiants internationaux souhaitant étudier en France. C\'est une démarche gérée par les autorités françaises, pas par 3M TRAVEL AGENCY — nous vous accompagnons pour la compléter correctement et dans les délais.' },
     { question: 'Dois-je déjà avoir une admission avant de vous contacter ?', answer: 'Non. Nous pouvons vous accompagner dès la phase de recherche d\'établissement, ou reprendre le dossier si vous avez déjà une lettre d\'admission.' },
@@ -94,12 +129,15 @@ export default function VisaEtudes() {
             <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl lg:text-5xl">
               {INTERNATIONAL_BRAND.publicName}
             </p>
-            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
-            <h1 className="mt-4 max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">
-              Étudier à l’étranger : un dossier solide, étape par étape
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{en ? INTERNATIONAL_BRAND.corridorEn : INTERNATIONAL_BRAND.corridor}</p>
+            <h1 className="carnet-title mt-4 max-w-3xl text-2xl tracking-tight text-white sm:text-3xl lg:text-4xl">
+              {t("Étudier à l’étranger : un dossier solide, étape par étape", "Study abroad: a solid file, step by step")}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-blue-50/95 sm:text-lg">
-              De l’admission au visa étudiant, un conseiller prépare avec vous chaque pièce — Campus France, IRCC, uni-assist et autres procédures officielles. Nous ne promettons ni admission ni visa : nous vous aidons à déposer le meilleur dossier possible.
+              {t(
+                "De l’admission au visa étudiant, un conseiller prépare avec vous chaque pièce — Campus France, IRCC, uni-assist et autres procédures officielles. Nous ne promettons ni admission ni visa : nous vous aidons à déposer le meilleur dossier possible.",
+                "From admission to the student visa, an adviser prepares each document with you — Campus France, IRCC, uni-assist and other official procedures. We promise neither admission nor a visa: we help you file the strongest possible application.",
+              )}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <span className="inline-flex flex-col items-stretch gap-1 sm:items-start">
@@ -107,31 +145,31 @@ export default function VisaEtudes() {
                   href={buildFreeEvaluationHref("etudes")}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-black text-blue-950 shadow-lg transition hover:bg-blue-50"
                 >
-                  {INTERNATIONAL_BRAND.cta.evaluate.fr}
+                  {en ? INTERNATIONAL_BRAND.cta.evaluate.en : INTERNATIONAL_BRAND.cta.evaluate.fr}
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
                 <span className="max-w-sm text-center text-[11px] leading-4 text-blue-50/95 sm:text-left" data-testid="etudes-eval-hint">
-                  {EVALUATION_CTA_HINT.fr}
+                  {en ? EVALUATION_CTA_HINT.en : EVALUATION_CTA_HINT.fr}
                 </span>
               </span>
               <Link
-                href="/procedures"
+                href={en ? "/en/procedures" : "/procedures"}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-amber-300/60 bg-amber-400/15 px-5 py-3 text-sm font-black text-amber-100 transition hover:bg-amber-400/25"
               >
-                {INTERNATIONAL_BRAND.cta.procedures.fr}
+                {en ? INTERNATIONAL_BRAND.cta.procedures.en : INTERNATIONAL_BRAND.cta.procedures.fr}
               </Link>
               <Link
-                href="/universites-partenaires"
+                href={en ? "/en/partner-universities" : "/universites-partenaires"}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
                 data-testid="etudes-university-partners-link"
               >
-                Universités partenaires
+                {t("Universités partenaires", "Partner universities")}
               </Link>
               <Link
                 href="/consultation"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
               >
-                {INTERNATIONAL_BRAND.cta.advisor.fr}
+                {en ? INTERNATIONAL_BRAND.cta.advisor.en : INTERNATIONAL_BRAND.cta.advisor.fr}
               </Link>
             </div>
           </motion.div>
@@ -145,8 +183,8 @@ export default function VisaEtudes() {
       </section>
 
       <IllustrativeDestinationStrip
-        title="Campus et villes en images"
-        lead="Catalogue premium 3M — pour situer l’ambiance des destinations d’études les plus demandées."
+        title={t("Campus et villes en images", "Campuses and cities in pictures")}
+        lead={t("Catalogue premium 3M — pour situer l’ambiance des destinations d’études les plus demandées.", "3M premium catalogue — to place the atmosphere of the most requested study destinations.")}
         destinations={[
           { slug: "canada", flag: "🇨🇦", label: "Canada", href: "/canada" },
           { slug: "france", flag: "🇫🇷", label: "France", href: "/etudes" },
@@ -161,9 +199,9 @@ export default function VisaEtudes() {
       {/* Destinations */}
       <section className="section-pad px-4 sm:px-6 lg:px-8 bg-white/80">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center">Destinations d'études les plus demandées</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center">{t("Destinations d'études les plus demandées", "Most requested study destinations")}</h2>
           <p className="text-center text-gray-500 mb-12 max-w-2xl mx-auto">
-            Chaque destination a ses propres démarches officielles et délais — notre équipe vous guide à travers la bonne procédure selon le pays choisi.
+            {t("Chaque destination a ses propres démarches officielles et délais — notre équipe vous guide à travers la bonne procédure selon le pays choisi.", "Each destination has its own official steps and timelines — our team guides you through the right procedure for the chosen country.")}
           </p>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {destinations.map((d) => {
@@ -198,7 +236,7 @@ export default function VisaEtudes() {
       {/* Process */}
       <section className="section-pad px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">Comment ça marche</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">{t("Comment ça marche", "How it works")}</h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((step, index) => {
               const Icon = step.icon;
@@ -221,8 +259,8 @@ export default function VisaEtudes() {
       {/* Évaluation intégrée */}
       <section id="evaluation" className="section-pad px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-blue-50 to-white">
         <div className="max-w-3xl mx-auto text-center mb-10">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Quelles sont vos chances aujourd'hui ?</h2>
-          <p className="text-gray-600">Répondez à ces quelques questions pour obtenir une estimation immédiate, gratuite et sans engagement.</p>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">{t("Quelles sont vos chances aujourd'hui ?", "What are your chances today?")}</h2>
+          <p className="text-gray-600">{t("Répondez à ces quelques questions pour obtenir une estimation immédiate, gratuite et sans engagement.", "Answer a few questions for an immediate, free estimate with no commitment.")}</p>
         </div>
         {showStudyEvaluation ? (
           <SimulatorRetryBoundary
@@ -230,14 +268,14 @@ export default function VisaEtudes() {
             onRetry={() => setStudySimulatorAttempt((attempt) => attempt + 1)}
             onFailure={() => reportSimulatorFailure.mutate({ route: "/etudes", simulator: "study_evaluation" })}
           >
-            <Suspense fallback={<div className="mx-auto max-w-2xl rounded-2xl border border-blue-200 bg-white p-6 text-center text-sm font-semibold text-blue-900" role="status">Chargement du questionnaire études…</div>}>
+            <Suspense fallback={<div className="mx-auto max-w-2xl rounded-2xl border border-blue-200 bg-white p-6 text-center text-sm font-semibold text-blue-900" role="status">{t("Chargement du questionnaire études…", "Loading the study questionnaire…")}</div>}>
               <StudyVisaEvaluationWidget key={studySimulatorAttempt} />
             </Suspense>
           </SimulatorRetryBoundary>
         ) : (
           <div className="mx-auto max-w-2xl rounded-2xl border border-blue-200 bg-white p-6 text-center shadow-sm">
-            <p className="text-sm leading-6 text-slate-700">Ouvrez le questionnaire détaillé lorsque vous êtes prêt à renseigner votre projet d’études.</p>
-            <button type="button" onClick={() => setShowStudyEvaluation(true)} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-black text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">Ouvrir le questionnaire études</button>
+            <p className="text-sm leading-6 text-slate-700">{t("Ouvrez le questionnaire détaillé lorsque vous êtes prêt à renseigner votre projet d’études.", "Open the detailed questionnaire when you are ready to describe your study project.")}{en ? " The questionnaire currently follows the French form." : ""}</p>
+            <button type="button" onClick={() => setShowStudyEvaluation(true)} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-black text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">{t("Ouvrir le questionnaire études", "Open the study questionnaire")}</button>
           </div>
         )}
       </section>
@@ -245,8 +283,8 @@ export default function VisaEtudes() {
       {/* Requirements */}
       <section className="section-pad px-4 sm:px-6 lg:px-8 bg-blue-50">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center">Documents généralement demandés</h2>
-          <p className="text-center text-gray-600 mb-10">La liste exacte varie selon la destination et l'établissement — elle vous est confirmée précisément lors de votre évaluation.</p>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center">{t("Documents généralement demandés", "Documents usually requested")}</h2>
+          <p className="text-center text-gray-600 mb-10">{t("La liste exacte varie selon la destination et l'établissement — elle vous est confirmée précisément lors de votre évaluation.", "The exact list varies by destination and institution — it is confirmed precisely during your assessment.")}</p>
           <div className="grid sm:grid-cols-2 gap-4">
             {requirements.map((req) => (
               <div key={req} className="flex items-start gap-3 bg-white p-4 rounded-lg shadow-sm">
@@ -261,12 +299,12 @@ export default function VisaEtudes() {
       {/* Benefits */}
       <section className="section-pad px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">Pourquoi passer par 3M TRAVEL AGENCY</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">{t("Pourquoi passer par 3M TRAVEL AGENCY", "Why go through 3M TRAVEL AGENCY")}</h2>
           <div className="grid sm:grid-cols-2 gap-8">
-            <div className="flex gap-4"><Users className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">Un conseiller dédié</h3><p className="text-gray-600 text-sm">Un seul interlocuteur qui suit votre dossier du début à la fin, joignable par WhatsApp.</p></div></div>
-            <div className="flex gap-4"><Globe className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">Plusieurs destinations</h3><p className="text-gray-600 text-sm">Canada, France, Belgique, Allemagne, Pologne et d'autres selon votre profil.</p></div></div>
-            <div className="flex gap-4"><Clock className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">Suivi transparent</h3><p className="text-gray-600 text-sm">Vous savez à tout moment où en est votre dossier et ce qu'il reste à faire.</p></div></div>
-            <div className="flex gap-4"><AlertCircle className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">Vérification avant dépôt</h3><p className="text-gray-600 text-sm">Chaque dossier est relu avant soumission pour limiter les risques de rejet évitables.</p></div></div>
+            <div className="flex gap-4"><Users className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">{t("Un conseiller dédié", "A dedicated adviser")}</h3><p className="text-gray-600 text-sm">{t("Un seul interlocuteur qui suit votre dossier du début à la fin, joignable par WhatsApp.", "One contact who follows your file from start to finish, reachable on WhatsApp.")}</p></div></div>
+            <div className="flex gap-4"><Globe className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">{t("Plusieurs destinations", "Several destinations")}</h3><p className="text-gray-600 text-sm">{t("Canada, France, Belgique, Allemagne, Pologne et d'autres selon votre profil.", "Canada, France, Belgium, Germany, Poland and others depending on your profile.")}</p></div></div>
+            <div className="flex gap-4"><Clock className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">{t("Suivi transparent", "Transparent follow-up")}</h3><p className="text-gray-600 text-sm">{t("Vous savez à tout moment où en est votre dossier et ce qu'il reste à faire.", "You know at all times where your file stands and what remains to be done.")}</p></div></div>
+            <div className="flex gap-4"><AlertCircle className="text-blue-600 flex-shrink-0" size={32} /><div><h3 className="font-bold text-gray-900 mb-1">{t("Vérification avant dépôt", "Check before filing")}</h3><p className="text-gray-600 text-sm">{t("Chaque dossier est relu avant soumission pour limiter les risques de rejet évitables.", "Each file is reviewed before submission to limit avoidable refusal risk.")}</p></div></div>
           </div>
         </div>
       </section>
@@ -274,7 +312,7 @@ export default function VisaEtudes() {
       {/* FAQ */}
       <section className="section-pad px-4 sm:px-6 lg:px-8 bg-gray-50">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">Questions fréquentes</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">{t("Questions fréquentes", "Frequently asked questions")}</h2>
           <Accordion type="single" collapsible className="space-y-3">
             {faqs.map((faq, index) => (
               <AccordionItem key={index} value={`item-${index}`} className="bg-white border border-gray-200 rounded-lg px-4">
@@ -289,20 +327,20 @@ export default function VisaEtudes() {
       {/* CTA */}
       <section className="section-pad px-4 sm:px-6 lg:px-8 bg-blue-50">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-gray-900 mb-6">Prêt à démarrer votre projet d'études ?</h2>
-          <p className="text-lg text-gray-600 mb-2">Une évaluation gratuite et sans engagement pour savoir où vous en êtes.</p>
-          <p className="mb-8 text-sm text-slate-600">{EVALUATION_CTA_HINT.fr}</p>
+          <h2 className="text-3xl font-bold text-gray-900 mb-6">{t("Prêt à démarrer votre projet d'études ?", "Ready to start your study project?")}</h2>
+          <p className="text-lg text-gray-600 mb-2">{t("Une évaluation gratuite et sans engagement pour savoir où vous en êtes.", "A free assessment with no commitment, to see where you stand.")}</p>
+          <p className="mb-8 text-sm text-slate-600">{en ? EVALUATION_CTA_HINT.en : EVALUATION_CTA_HINT.fr}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href={buildFreeEvaluationHref("etudes")}>
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-bold rounded-full text-lg transition-all duration-300 shadow-lg hover:shadow-xl inline-flex items-center justify-center gap-2">
-                Faire mon évaluation gratuite
+                {t("Faire mon évaluation gratuite", "Start my free assessment")}
                 <ArrowRight size={20} />
               </motion.button>
             </Link>
-            <a href="https://wa.me/237694292843?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20le%20visa%20\u00e9tudes." target="_blank" rel="noopener noreferrer">
+            <a href={en ? "https://wa.me/237694292843?text=Hello%2C%20I%20have%20a%20question%20about%20the%20study%20visa." : "https://wa.me/237694292843?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20le%20visa%20\u00e9tudes."} target="_blank" rel="noopener noreferrer">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="w-full sm:w-auto px-8 py-4 bg-white border-2 border-green-600 text-green-700 font-bold rounded-full text-lg transition-all duration-300 hover:bg-green-50 inline-flex items-center justify-center gap-2">
                 <MessageCircle size={20} />
-                Poser une question
+                {t("Poser une question", "Ask a question")}
               </motion.button>
             </a>
           </div>
