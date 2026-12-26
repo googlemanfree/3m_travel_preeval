@@ -35,7 +35,7 @@ describe("série 35 : page publique /application", () => {
 
   it("le pied de page renvoie vers la page, en français et en anglais", () => {
     const block = read("client/src/components/AppDownloadBlock.tsx");
-    expect(block).toContain('href="/application"');
+    expect(block).toContain('href={fr ? "/application" : "/en/application"}');
     expect(block).toContain("Toutes les options d’installation");
     expect(block).toContain("All installation options");
   });

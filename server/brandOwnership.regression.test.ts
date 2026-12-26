@@ -48,6 +48,9 @@ describe("3M TRAVEL AGENCY appartient à 3M GROUP SARL", () => {
     expect(nav).toContain('data-testid="navbar-header-login"');
     expect(nav).toContain('href="/login"');
     expect(nav).toContain('account: { fr: "Se connecter", en: "Sign in" }');
+    // Les deux libellés ne tiennent pas ensemble sur un téléphone : sans ces seuils, le bouton du menu sort de l'écran.
+    expect(nav).toContain('max-[767px]:sr-only">{copy(NAV_COPY.account)}');
+    expect(nav).toContain('max-[388px]:sr-only">{copy(NAV_COPY.register)}');
   });
 });
 
@@ -61,6 +64,7 @@ describe("carnet de voyage : cartes papier et filet de titre", () => {
     expect(css).toContain("@keyframes home-rule-draw");
     expect(css).toContain(".premium-page-shell :is(h1, h2):not(.keep-sans)");
     expect(css).toContain("html.motion-disabled .paper-card");
+    expect(css).toMatch(/\.dark \.paper-card \{\s*background-image: none;/);
     expect(css).not.toMatch(/paper-settle[^;]*infinite/);
     expect(css).not.toMatch(/home-rule-draw[^;]*infinite/);
   });

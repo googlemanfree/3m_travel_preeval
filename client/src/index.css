@@ -2696,6 +2696,12 @@ html:not(.dark) .bg-3m-paper {
   background: #fffefb;
 }
 
+/* Thème sombre : le papier ivoire resterait clair sous un texte clair. */
+.dark .paper-card {
+  background-image: none;
+  box-shadow: none;
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .proof-card:hover,
   .proof-card:focus-visible,

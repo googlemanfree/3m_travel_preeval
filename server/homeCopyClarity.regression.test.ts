@@ -14,7 +14,7 @@ describe("accueil : textes alignés sur la page raccourcie et l’identité lég
     expect(paths).toContain('href="/services"');
     expect(paths).toContain("page Services");
     expect(enHome).not.toContain("come after");
-    expect(enHome).toContain('href="/services"');
+    expect(enHome).toContain('href="/en/services"');
     expect(enHome).toContain("Services page");
   });
 

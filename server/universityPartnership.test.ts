@@ -105,7 +105,7 @@ describe("page publique /universites-partenaires", () => {
     expect(read("client/src/App.tsx")).toContain(`<Route path={"${UNIVERSITY_PARTNERS_PATH}"} component={UniversityPartners} />`);
     expect(read("client/src/components/Footer.tsx")).toContain(`href: "${UNIVERSITY_PARTNERS_PATH}"`);
     expect(read("client/src/components/NavbarSearchBar.tsx")).toContain(`path: '${UNIVERSITY_PARTNERS_PATH}'`);
-    expect(read("client/src/pages/VisaEtudes.tsx")).toContain(`href="${UNIVERSITY_PARTNERS_PATH}"`);
+    expect(read("client/src/pages/VisaEtudes.tsx")).toContain(`href={en ? "/en/partner-universities" : "${UNIVERSITY_PARTNERS_PATH}"}`);
   });
 
   it("aucun partenaire, logo, chiffre ou témoignage écrit en dur : la vitrine lit le catalogue", () => {
