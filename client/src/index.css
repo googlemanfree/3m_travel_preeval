@@ -2753,3 +2753,10 @@ html.motion-disabled .proof-card {
     transform: none;
   }
 }
+
+/* Série 36 : les panneaux crème posés en dur (bg-[#fffdf8]) restaient clairs en thème sombre alors que leur texte passait en clair
+   (contraste 1,1 à 2,1 sur la recherche hôtelière de /vols et /flights). Ils prennent la même surface sombre que bg-white. */
+.dark .bg-\[\#fffdf8\],
+.dark .bg-\[\#f7f1e3\] {
+  background-color: rgba(13, 27, 46, 0.9) !important;
+}

@@ -399,6 +399,7 @@ export default function Navbar() {
         <div className="flex min-w-0 flex-nowrap items-center gap-x-2 py-2.5 sm:gap-x-3 sm:py-3 lg:flex-wrap lg:gap-x-4 lg:gap-y-2">
           <a
             href="/"
+            aria-label={language === "en" ? "3M TRAVEL AGENCY, home" : "3M TRAVEL AGENCY, accueil"}
             onMouseEnter={() => handleNavigationIntent("/")}
             onFocus={() => handleNavigationIntent("/")}
             onClick={handleNavigationClick}
