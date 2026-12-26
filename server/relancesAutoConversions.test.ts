@@ -24,7 +24,7 @@ describe("relances automatiques · réglages", () => {
     expect(clean.maxPerWeek).toBe(5);
     expect(clean.documentScheduleDays).toEqual([3, 7, 14]);
     expect(clean.minDaysBetween).toBe(1);
-    expect(clean.kinds).toEqual({ documents: true, paiement: false, rendez_vous: true });
+    expect(clean.kinds).toEqual({ documents: true, paiement: false, rendez_vous: true, message: false });
     expect(clean.channels).toEqual({ email: true, whatsapp: false });
   });
 });
@@ -35,7 +35,7 @@ describe("relances automatiques · canaux", () => {
   });
   it("interrupteur général ou type coupé : rien ne part", () => {
     expect(decide({ settings: settings({ enabled: false }) })).toMatchObject({ any: false, email: { reason: "relances_coupees" } });
-    expect(decide({ settings: settings({ kinds: { documents: false, paiement: true, rendez_vous: true } }) })).toMatchObject({ any: false, whatsapp: { reason: "type_coupe" } });
+    expect(decide({ settings: settings({ kinds: { documents: false, paiement: true, rendez_vous: true, message: false } }) })).toMatchObject({ any: false, whatsapp: { reason: "type_coupe" } });
   });
   it("refus WhatsApp du candidat : seul l'e-mail part (PR 361 respectée)", () => {
     const result = decide({ prefs: { whatsappOptIn: 0 } });

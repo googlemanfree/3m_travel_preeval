@@ -199,3 +199,16 @@ describe("outil admin : garde-fous du code", () => {
     expect(listApproved).toContain("eq(customerReviews.consentToPublish, true)");
   });
 });
+
+describe("avis à valider : un geste, réversible", () => {
+  it("un refus sans note conserve la preuve de l'accord", async () => {
+    await caller().rejectReview({ sessionToken: token, reviewId: 7 });
+    expect(state.updates[0].values).toMatchObject({ status: "rejected" });
+    expect(state.updates[0].values).not.toHaveProperty("adminNotes");
+  });
+
+  it("« Annuler » remet l'avis dans la file et efface la décision", async () => {
+    await caller().returnToPending({ sessionToken: token, reviewId: 7 });
+    expect(state.updates[0].values).toEqual({ status: "pending_review", reviewedByAdminEmail: null, reviewedAt: null });
+  });
+});
