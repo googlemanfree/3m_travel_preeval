@@ -7,7 +7,6 @@ import { PremiumCoverImage } from "@/components/PremiumCoverImage";
 import { PremiumAtmosphere } from "@/components/PremiumAtmosphere";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { EN_HOME_CENTRAL_AFRICA, EN_HOME_PATHWAYS, EN_HOME_STEPS, EN_HOME_TOOLS } from "@/data/enHomeContent";
-import { BRAND_OWNERSHIP_EN } from "@shared/legalIdentity";
 
 const PRIORITY_DESTINATIONS = [
   { href: "/en/procedures/canada-work", flag: "🇨🇦", title: "Canada — Work Visa", blurb: "Job-offer based work visa process, with remote support from Africa to Ottawa." },
@@ -43,9 +42,6 @@ export default function EnHome() {
         <div className="relative z-10 mx-auto flex min-h-[56vh] max-w-5xl flex-col justify-end text-center sm:min-h-[62vh]">
           <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl lg:text-5xl">
             {INTERNATIONAL_BRAND.publicName}
-          </p>
-          <p className="hero-ownership mt-2 max-w-xl text-sm font-medium text-amber-100/95 sm:text-base" data-testid="en-hero-ownership">
-            {BRAND_OWNERSHIP_EN}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-100/90">
             {INTERNATIONAL_BRAND.corridorEn}
@@ -207,7 +203,7 @@ export default function EnHome() {
           <a href="/en/contact" className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900">Contact us</a>
         </p>
         <p className="mx-auto mt-6 max-w-lg text-xs leading-5 text-slate-500">{INTERNATIONAL_BRAND.disclaimer.en}</p>
-        <p className="mt-3 text-xs text-slate-500" data-testid="en-home-ownership-legal">{BRAND_OWNERSHIP_EN} {COMPANY_PROFILE.legalName} — {COMPANY_PROFILE.legalIdentifiers.registration} · NIU {COMPANY_PROFILE.legalIdentifiers.taxpayerId}</p>
+        <p className="mt-3 text-xs text-slate-500" data-testid="en-home-legal">{COMPANY_PROFILE.legalIdentifiers.registration} · NIU {COMPANY_PROFILE.legalIdentifiers.taxpayerId}</p>
       </section>
     </main>
     </PremiumAtmosphere>

@@ -84,12 +84,106 @@ const CONSENT_VISA_PROOFS_2026_12_20: ProofConsent = {
   date: "2026-12-20",
 };
 
+/** Lot Schengen du 25 décembre 2026 : le visa reste lisible ; seules les données du candidat sont masquées. */
+const CONSENT_VISA_PROOFS_2026_12_25: ProofConsent = {
+  proofRef: "Autorisation de publication confirmée dans la demande du projet 3M, lot preuves Schengen du 2026-12-25",
+  date: "2026-12-25",
+};
+
 /**
  * ARCHIVE des documents reçus : rien n'y est supprimé. Pour publier un cas, renseigner `obtainedOn` (date) et `consent`
  * (référence de la preuve du consentement + date), et remplacer la légende par une description précise du cas.
  * Toutes les informations personnelles de ces images (noms, numéros, MRZ, dates, codes-barres, signataire) sont masquées avant publication.
  */
 export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
+  {
+    src: "/proof-photos/visa-france-schengen-c-2026-12-1.webp",
+    alt: "France : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "France — visa Schengen de court séjour, copie publique anonymisée",
+    captionEn: "France — Schengen short-stay visa, anonymised public copy",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2026-12-2.webp",
+    alt: "France : visa Schengen de court séjour, décembre 2026, autre copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, another copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "France — visa Schengen de court séjour, autre copie publique anonymisée",
+    captionEn: "France — Schengen short-stay visa, another anonymised public copy",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2026-12-3.webp",
+    alt: "France : visa Schengen de court séjour, décembre 2026, troisième copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, third copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "France — visa Schengen de court séjour, troisième copie publique anonymisée",
+    captionEn: "France — Schengen short-stay visa, third anonymised public copy",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-france-schengen-c-2026-12-4.webp",
+    alt: "France : visa Schengen de court séjour, décembre 2026, quatrième copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, fourth copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "France — visa Schengen de court séjour, quatrième copie publique anonymisée",
+    captionEn: "France — Schengen short-stay visa, fourth anonymised public copy",
+    category: "visas",
+    country: "France",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-malte-schengen-c-2026-12-1.webp",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "Malte — visa Schengen de court séjour, copie publique anonymisée",
+    captionEn: "Malta — Schengen short-stay visa, anonymised public copy",
+    category: "visas",
+    country: "Malte",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-malte-schengen-c-2026-12-2.webp",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026, autre copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026, another copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "Malte — visa Schengen de court séjour, autre copie publique anonymisée",
+    captionEn: "Malta — Schengen short-stay visa, another anonymised public copy",
+    category: "visas",
+    country: "Malte",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-pologne-schengen-c-2026-12-1.webp",
+    alt: "Pologne : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "Poland: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "Pologne — visa Schengen de court séjour, copie publique anonymisée",
+    captionEn: "Poland — Schengen short-stay visa, anonymised public copy",
+    category: "visas",
+    country: "Pologne",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
+  {
+    src: "/proof-photos/visa-autriche-schengen-c-2026-12-1.webp",
+    alt: "Autriche : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
+    altEn: "Austria: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    caption: "Autriche — visa Schengen de court séjour, copie publique anonymisée",
+    captionEn: "Austria — Schengen short-stay visa, anonymised public copy",
+    category: "visas",
+    country: "Autriche",
+    obtainedOn: "2026-12-25",
+    consent: CONSENT_VISA_PROOFS_2026_12_25,
+  },
   {
     src: "/proof-photos/visa-canada-v1-x5-2026-10-1.webp",
     documents: 5,
@@ -680,6 +774,11 @@ export function proofCountryCounts(photos: readonly ProofPhoto[], lang: "fr" | "
 
 /** Noms anglais des pays présents dans l'archive (le reste s'affiche tel quel). */
 export const PROOF_COUNTRY_LABELS_EN: Record<string, string> = {
+  france: "France",
+  canada: "Canada",
+  malte: "Malta",
+  pologne: "Poland",
+  autriche: "Austria",
   chine: "China",
   espagne: "Spain",
   lituanie: "Lithuania",

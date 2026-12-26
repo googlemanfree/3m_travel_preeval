@@ -12,12 +12,14 @@ describe("3M TRAVEL AGENCY appartient à 3M GROUP SARL", () => {
     expect(BRAND_OWNERSHIP_EN).toBe("3M TRAVEL AGENCY belongs to 3M GROUP SARL.");
   });
 
-  it("l'affiche sur l'accueil, le bandeau, le pied de page et la page anglaise", () => {
-    expect(read("client/src/pages/Home.tsx")).toContain("BRAND_OWNERSHIP_FR");
-    expect(read("client/src/components/HeroSectionVIP.tsx")).toContain('data-testid="hero-ownership"');
-    expect(read("client/src/components/Navbar.tsx")).toContain('data-testid="navbar-brand-ownership"');
-    expect(read("client/src/components/Footer.tsx")).toContain('data-testid="footer-ownership"');
-    expect(read("client/src/pages/EnHome.tsx")).toContain("BRAND_OWNERSHIP_EN");
+  it("la réserve à la page Qui sommes-nous, hors accueil, bandeau et pied de page", () => {
+    expect(read("client/src/pages/Home.tsx")).not.toContain("BRAND_OWNERSHIP_FR");
+    expect(read("client/src/pages/Home.tsx")).not.toContain("GROUP_LEGAL_NAME");
+    expect(read("client/src/components/HeroSectionVIP.tsx")).not.toContain('data-testid="hero-ownership"');
+    expect(read("client/src/components/Navbar.tsx")).not.toContain('data-testid="navbar-brand-ownership"');
+    expect(read("client/src/components/Navbar.tsx")).not.toContain("3M GROUP SARL");
+    expect(read("client/src/components/Footer.tsx")).not.toContain('data-testid="footer-ownership"');
+    expect(read("client/src/pages/EnHome.tsx")).not.toContain("BRAND_OWNERSHIP_EN");
     expect(read("client/src/pages/About.tsx")).toContain('data-testid="about-ownership"');
     expect(read("client/src/pages/Contact.tsx")).toContain('data-testid="contact-ownership"');
     expect(read("client/src/pages/MentionsLegales.tsx")).toContain('data-testid="mentions-ownership"');

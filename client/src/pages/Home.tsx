@@ -9,9 +9,9 @@ import {
   ChevronUp, MapPin, FileCheck, BookOpen, LayoutDashboard, Copy
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
+import { COMPANY_FOUNDER, COMPANY_PROFILE } from "@/lib/companyContacts";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
-import { BRAND_OWNERSHIP_FR, SINCE_STATEMENT_FR } from "@shared/legalIdentity";
+import { SINCE_STATEMENT_FR } from "@shared/legalIdentity";
 
 import HeroSectionVIP from "@/components/HeroSectionVIP";
 import HomeSearchBar from "@/components/HomeSearchBar";
@@ -332,11 +332,11 @@ export default function Home() {
             <div className="premium-gold-rule mx-auto" aria-hidden="true" />
             <h2 id="why-3m-title" className="premium-section-title mb-3 mt-4 text-3xl md:text-4xl">Des preuves concrètes, pas des promesses vagues</h2>
             <p className="premium-section-lead mx-auto text-center">
-              {BRAND_OWNERSHIP_FR} {SINCE_STATEMENT_FR} Fondée et dirigée par{" "}
+              {SINCE_STATEMENT_FR} Fondée et dirigée par{" "}
               <a href="/about#aureol-donfack" className="font-semibold text-[#1e3a8a] underline-offset-2 hover:underline">
                 {COMPANY_FOUNDER.name}
               </a>
-              , fondateur et PDG de {GROUP_LEGAL_NAME}. {INTERNATIONAL_BRAND.promiseLine.fr} Nous préparons et suivons votre dossier — la décision finale reste celle des autorités compétentes.
+              , fondateur et PDG. {INTERNATIONAL_BRAND.promiseLine.fr} Nous préparons et suivons votre dossier — la décision finale reste celle des autorités compétentes.
             </p>
           </div>
           <div role="group"
@@ -346,7 +346,7 @@ export default function Home() {
           >
             <p className="section-kicker">Preuve d’enregistrement vérifiable</p>
             <h3 id="home-legal-registration-title" className="mt-2 text-lg font-black text-slate-950">
-              Identité légale — {COMPANY_PROFILE.legalName}
+              Identité légale
             </h3>
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>

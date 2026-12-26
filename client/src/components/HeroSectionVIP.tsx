@@ -7,7 +7,6 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
-import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 interface HeroSectionVIPProps {
   onEvalClick?: () => void;
@@ -133,17 +132,6 @@ export default function HeroSectionVIP({
         >
           {INTERNATIONAL_BRAND.publicName}
         </motion.h1>
-
-        <motion.p
-          initial="hidden"
-          animate="visible"
-          variants={fadeIn}
-          custom={0.7}
-          className="hero-ownership mt-3 max-w-xl text-sm font-medium text-amber-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-base"
-          data-testid="hero-ownership"
-        >
-          {t(BRAND_OWNERSHIP_FR, BRAND_OWNERSHIP_EN)}
-        </motion.p>
 
         <motion.p
           initial="hidden"
