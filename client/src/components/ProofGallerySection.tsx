@@ -321,7 +321,7 @@ export default function ProofGallerySection({
             <p className="mt-2 text-sm">
               <a
                 href={`${PROOFS_PAGE_PATHS[lang]}${countries && countries.length === 1 ? `#${proofCountryAnchor(countries[0])}` : ""}`}
-                className="font-bold text-blue-700 underline"
+                className="inline-flex min-h-11 items-center font-bold text-blue-700 underline"
                 data-testid="proof-all-link"
               >
                 {t("Voir toutes nos preuves, classées par pays", "See all our proofs, sorted by country")}
