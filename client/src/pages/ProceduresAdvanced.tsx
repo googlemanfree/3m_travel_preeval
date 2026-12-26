@@ -288,7 +288,7 @@ export default function ProceduresAdvanced() {
               {BRAND_PUBLIC_NAME}
             </p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">Yaoundé · Ottawa · partenaires internationaux</p>
-            <h1 className="mt-4 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="carnet-title mt-4 max-w-3xl text-3xl tracking-tight text-white sm:text-4xl lg:text-5xl">
               Procédures internationales — {CATALOGUE_LABEL}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-blue-50 sm:text-lg">

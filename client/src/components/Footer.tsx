@@ -8,7 +8,7 @@ import DataSaverToggle from "@/components/DataSaverToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AppDownloadBlock from "@/components/AppDownloadBlock";
 import { trpc } from "@/lib/trpc";
-import { LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR, LEGAL_ENTITY, SINCE_SHORT_EN, SINCE_SHORT_FR } from "@shared/legalIdentity";
 import { usePageReviewDate } from "@/hooks/usePageReview";
 
 type Language = "fr" | "en";
@@ -171,7 +171,7 @@ function FooterShortcut({ link, language, onTrack }: FooterShortcutProps) {
   const descriptionId = `footer-shortcut-${link.key}`;
   return (
     <Link
-      href={link.href}
+      href={language === "en" && link.key === "useful_contact" ? "/en/contact" : language === "en" && link.href === "/evisas" ? "/en/evisas" : language === "en" && link.href === "/procedures" ? "/en/procedures" : language === "en" && link.href === "/accessibilite" ? "/en/accessibilite" : link.href}
       aria-label={link.label[language]}
       aria-describedby={descriptionId}
       onClick={() => onTrack(link)}
@@ -201,6 +201,7 @@ function LinkColumn({ title, links, language, onTrack }: { title: string; links:
 
 export default function Footer() {
   const { language } = useLanguage();
+  const contactHref = language === "en" ? "/en/contact" : "/contact";
   const pageReviewDate = usePageReviewDate();
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isDesktopFooter, setIsDesktopFooter] = useState(false);
@@ -236,6 +237,9 @@ export default function Footer() {
             <img src="/logo-3m.webp" alt="Logo 3M TRAVEL AGENCY" className="h-12 w-12 shrink-0 rounded-full bg-white object-contain" />
             <div className="min-w-0">
               <p className="carnet-title text-xl text-white sm:text-2xl">{COMPANY_PROFILE.publicName}</p>
+              <p className="mt-1 text-sm font-semibold tracking-[0.04em] text-amber-100" data-testid="footer-ownership">
+                {language === "fr" ? BRAND_OWNERSHIP_FR : BRAND_OWNERSHIP_EN}
+              </p>
               <p className="mt-1 max-w-xl text-base leading-relaxed text-slate-200">{copy(footerCopy.agencySummary)}</p>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">{copy(footerCopy.aboutText)}</p>
             </div>
@@ -244,7 +248,7 @@ export default function Footer() {
             <p className="text-sm font-semibold text-slate-200 sm:text-right">{copy(footerCopy.question)}</p>
             <div className="flex flex-wrap gap-2 sm:justify-end">
               <Link
-                href="/contact"
+                href={contactHref}
                 className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#0a2b5c] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 {copy(footerCopy.contact)}

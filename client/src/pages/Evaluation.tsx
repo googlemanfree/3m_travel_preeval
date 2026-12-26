@@ -651,7 +651,7 @@ export default function Evaluation() {
         <div className="absolute inset-0 bg-[#071a36]/80" />
         <div className="relative z-10 mx-auto max-w-2xl text-center">
           <p className="text-xs font-black uppercase tracking-[.18em] text-blue-100">3M TRAVEL AGENCY</p>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-4xl">Évaluation complète de votre profil</h1>
+          <h1 className="carnet-title mt-4 text-3xl tracking-tight text-white sm:text-4xl">Évaluation complète de votre profil</h1>
           <p className="mt-3 text-base leading-7 text-blue-50">Ces informations nous permettent d&apos;évaluer votre éligibilité pour n&apos;importe quelle destination — Canada RP, Europe, et bien d&apos;autres.</p>
           {acquisitionSource !== "direct" && (
             <div className="mx-auto mt-4 max-w-xl rounded-xl border border-cyan-200/40 bg-cyan-950/40 px-4 py-3 text-left text-sm text-cyan-50" role="status" aria-live="polite">

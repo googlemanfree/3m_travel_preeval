@@ -7,6 +7,7 @@ import { notifyNavigationStart } from "./NavigationProgress";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocation } from "wouter";
 import { COMPANY_PROFILE } from "@/lib/companyContacts";
+import { BRAND_OWNERSHIP_EN, BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 import {
   BookOpen,
   Building2,
@@ -420,8 +421,11 @@ export default function Navbar() {
               <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a5a12]">
                 Agency
               </span>
+              <span className="mt-0.5 text-[9px] font-semibold tracking-[0.04em] text-[#0a2b5c]/75" data-testid="navbar-brand-ownership">
+                3M GROUP SARL
+              </span>
             </span>
-            <span className="sr-only">3M TRAVEL AGENCY</span>
+            <span className="sr-only">{language === "en" ? BRAND_OWNERSHIP_EN : BRAND_OWNERSHIP_FR}</span>
           </a>
 
           <form
@@ -741,17 +745,31 @@ export default function Navbar() {
             </label>
             <ThemeToggle compact />
             {!candidate && (
-              <a
-                href="/register"
-                onMouseEnter={() => handleNavigationIntent("/register")}
-                onFocus={() => handleNavigationIntent("/register")}
-                onClick={handleNavigationClick}
-                aria-label={copy(NAV_COPY.register)}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-blue-600 px-2.5 text-[11px] font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:scale-95 sm:px-3 sm:text-xs"
-              >
-                <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="max-[359px]:sr-only">{copy(NAV_COPY.register)}</span>
-              </a>
+              <>
+                <a
+                  href="/login"
+                  onMouseEnter={() => handleNavigationIntent("/login")}
+                  onFocus={() => handleNavigationIntent("/login")}
+                  onClick={handleNavigationClick}
+                  aria-label={copy(NAV_COPY.account)}
+                  data-testid="navbar-header-login"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-blue-100 bg-blue-50/80 px-2.5 text-[11px] font-black text-blue-700 shadow-sm transition hover:bg-blue-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:px-3 sm:text-xs"
+                >
+                  <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="max-[420px]:sr-only">{copy(NAV_COPY.account)}</span>
+                </a>
+                <a
+                  href="/register"
+                  onMouseEnter={() => handleNavigationIntent("/register")}
+                  onFocus={() => handleNavigationIntent("/register")}
+                  onClick={handleNavigationClick}
+                  aria-label={copy(NAV_COPY.register)}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-blue-600 px-2.5 text-[11px] font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 active:scale-95 sm:px-3 sm:text-xs"
+                >
+                  <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="max-[359px]:sr-only">{copy(NAV_COPY.register)}</span>
+                </a>
+              </>
             )}
             <motion.button
               type="button"

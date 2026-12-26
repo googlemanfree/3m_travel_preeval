@@ -12,6 +12,7 @@ import { setPageSeo } from "@/lib/pageSeo";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import "@/styles/carnetSerie34.css";
 import { buildFreeEvaluationHref } from "@/components/PublicEvaluationCTA";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 export default function HowItWorks() {
   const heroVisual = getServiceVisual("dossier");
@@ -100,10 +101,11 @@ export default function HowItWorks() {
           <div className="relative z-10 mx-auto max-w-4xl text-center">
             <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-100">{INTERNATIONAL_BRAND.publicName}</p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
-            <h1 className="mt-5 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">Comment ça marche ?</h1>
+            <h1 className="carnet-title mt-5 text-4xl tracking-tight sm:text-5xl lg:text-6xl">Comment ça marche ?</h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-blue-50">
               Un parcours international clair : évaluation, dossier documenté, espace client et canaux autorisés — sans promesse de visa, d’emploi ou d’admission.
             </p>
+            <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold text-amber-100" data-testid="how-it-works-ownership">{BRAND_OWNERSHIP_FR}</p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href={buildFreeEvaluationHref("travail")}

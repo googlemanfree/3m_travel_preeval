@@ -19,6 +19,8 @@ describe("chunk recovery feedback contracts", () => {
     expect(fallback).not.toContain("Nouvelle tentative automatique dans");
     expect(fallback).toContain("Récupération automatique en cours");
     expect(fallback).toContain("Nous préparons votre espace");
+    expect(fallback).toContain("We are preparing your space");
+    expect(fallback).toContain("useLanguage");
     expect(fallback).toContain("3M TRAVEL AGENCY");
     expect(fallback).toContain("route-loader");
     expect(fallback).not.toMatch(/blur-3xl|animate-pulse|shadow-\[0_0_/);

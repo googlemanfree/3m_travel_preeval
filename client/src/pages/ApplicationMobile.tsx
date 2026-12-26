@@ -55,9 +55,9 @@ export default function ApplicationMobile() {
           ? "Suivez votre dossier, déposez vos documents en photo et recevez une alerte à chaque étape. C’est le même compte et le même dossier que sur le site : rien à recréer."
           : "Track your file, upload your documents by photo and get an alert at each step. It is the same account and the same file as on the website: nothing to set up again."
       }
-      primaryHref="/contact"
+      primaryHref={fr ? "/contact" : "/en/contact"}
       primaryLabel={fr ? "Une question sur l’application" : "A question about the app"}
-      secondaryHref="/faq"
+      secondaryHref={fr ? "/faq" : "/en/faq"}
       secondaryLabel={fr ? "Questions fréquentes" : "Frequently asked questions"}
     >
       {native ? (

@@ -42,6 +42,9 @@ export const LEGAL_LINE = `${LEGAL_ENTITY} · RCCM : ${rccm} · NIU : ${niu}`;
 /** Forme compacte pour les pieds d'e-mails et de documents : « 3M TRAVEL AGENCY — RCCM CM-… | NIU : M… ». */
 export const LEGAL_FOOTER_FR = `${brandName} — ${legalName} · RCCM ${rccm} | NIU : ${niu}`;
 export const LEGAL_IDS_FR = `RCCM ${rccm} · NIU ${niu}`;
+/** La marque publique appartient à la société : formulation unique pour l'accueil, le bandeau et le pied de page. */
+export const BRAND_OWNERSHIP_FR = `${brandName} appartient à ${legalName}.`;
+export const BRAND_OWNERSHIP_EN = `${brandName} belongs to ${legalName}.`;
 
 /** Rappel d'ancienneté, à afficher partout où l'identité légale est présentée. */
 export const SINCE_SHORT_FR = SHOW_SINCE_STATEMENT ? `Agence en activité depuis ${activeSince} · documents légaux mis à jour` : "";

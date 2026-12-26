@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
 import { setPageSeo } from "@/lib/pageSeo";
 import { LegalSince } from "@/components/LegalSince";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 export default function MentionsLegales() {
   useEffect(() => {
@@ -16,10 +17,10 @@ export default function MentionsLegales() {
   const identity = COMPANY_PROFILE.legalIdentifiers;
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="premium-page-shell min-h-screen">
       <section className="bg-3m-chart py-12 text-white">
         <div className="container mx-auto px-4">
-          <h1 className="mb-2 text-4xl font-bold">Mentions légales</h1>
+          <h1 className="carnet-title mb-2 text-4xl">Mentions légales</h1>
           <p className="text-blue-100">Dernière mise à jour : 17 octobre 2026</p>
         </div>
       </section>
@@ -32,6 +33,7 @@ export default function MentionsLegales() {
               Le site <strong>www.3mtravelagency.com</strong> est édité par{" "}
               <strong>{COMPANY_PROFILE.legalDisplayName}</strong>.
             </p>
+            <p className="mt-3 font-semibold text-gray-900" data-testid="mentions-ownership">{BRAND_OWNERSHIP_FR}</p>
             <ul className="mt-4 list-disc space-y-2 pl-5">
               <li>
                 Raison sociale : <strong>{COMPANY_PROFILE.legalName}</strong>
@@ -96,8 +98,7 @@ export default function MentionsLegales() {
             <h2 className="mb-4 text-2xl font-bold text-gray-900">4. Propriété intellectuelle</h2>
             <p>
               Les contenus du site (textes, visuels, marques, logos) sont protégés. Toute reproduction non autorisée est
-              interdite. La marque publique <strong>3M TRAVEL AGENCY</strong> désigne l’enseigne exploitée par{" "}
-              {COMPANY_PROFILE.legalName}.
+              interdite. {BRAND_OWNERSHIP_FR}
             </p>
           </div>
 
