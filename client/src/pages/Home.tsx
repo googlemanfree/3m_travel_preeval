@@ -9,7 +9,7 @@ import {
   ChevronUp, MapPin, FileCheck, BookOpen, LayoutDashboard, Copy
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { COMPANY_FOUNDER, COMPANY_PROFILE, GROUP_LEGAL_NAME } from "@/lib/companyContacts";
+import { COMPANY_FOUNDER, COMPANY_PROFILE } from "@/lib/companyContacts";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import { SINCE_STATEMENT_FR } from "@shared/legalIdentity";
 
@@ -213,7 +213,7 @@ export default function Home() {
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-sky-200">{INTERNATIONAL_BRAND.corridor}</p>
-          <h2 id="home-b2b-title" className="mt-3 text-2xl font-black text-white md:text-3xl">{t("3M prépare et suit — les partenaires recrutent", "3M prepares and follows — partners recruit")}</h2>
+          <h2 id="home-b2b-title" className="carnet-title mt-3 text-2xl text-white md:text-3xl">{t("3M prépare et suit — les partenaires recrutent", "3M prepares and follows — partners recruit")}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-sky-100">
             {t(
               "Dossiers préparés et suivis par 3M. Agences et employeurs passés au contrôle d’identité 3M avant accès — sans promesse d’emploi ni de visa.",
@@ -255,7 +255,7 @@ export default function Home() {
         <div className="max-w-4xl mx-auto px-4">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="section-head">
             <p className="section-eyebrow mb-2">Gratuit · sans compte obligatoire · réponse sous 24 h ouvrées</p>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">Évaluez votre projet avant d’avancer</h2>
+            <h2 className="carnet-title text-3xl text-gray-900 mb-4 md:text-4xl">Évaluez votre projet avant d’avancer</h2>
             <p className="text-gray-600 max-w-2xl mx-auto" data-testid="evaluation-response-sla">
               Indiquez votre objectif (travail, études ou tourisme) : un conseiller 3M oriente la procédure et les pièces utiles.
               Délai indicatif de réponse : <strong>sous 24 heures ouvrées</strong> après envoi. Un compte gratuit, facultatif, permet ensuite de suivre le dossier dans Mon espace.
@@ -278,45 +278,45 @@ export default function Home() {
           <div className="mb-6 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="section-kicker">Pour aller plus loin</p>
-              <h2 id="home-quick-access-title" className="mt-2 text-2xl font-black text-slate-950 md:text-3xl">Choisissez votre prochaine étape</h2>
+              <h2 id="home-quick-access-title" className="carnet-title mt-2 text-2xl text-slate-950 md:text-3xl">Choisissez votre prochaine étape</h2>
             </div>
             <a href="/procedures" className="inline-flex items-center gap-2 text-sm font-bold text-[#0a2b5c] hover:text-[#061a36]">
               Voir toutes les procédures <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="/canada#simulateur-crs-canada" className="group card-lift rounded-xl border border-[#b8892c]/40 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
+            <a href="/canada#simulateur-crs-canada" className="group card-lift paper-card rounded-xl border border-[#b8892c]/40 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Canada · Simulateur CRS</p>
               <p className="premium-copy mt-1.5 text-sm">Score indicatif et estimation rapide — sans remplacer l’évaluation guidée.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Ouvrir le simulateur CRS Canada <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/procedures" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
-              <p className="text-sm font-black text-slate-950">Procédures par destination</p>
+            <a href="/destinations" className="group card-lift paper-card rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
+              <p className="text-sm font-black text-slate-950">Destinations</p>
               <p className="premium-copy mt-1.5 text-sm">Comparer les pays, visas et sources officielles.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Explorer les destinations <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/guide-procedures" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]" data-testid="home-guide-procedures">
+            <a href="/guide-procedures" className="group card-lift paper-card rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]" data-testid="home-guide-procedures">
               <p className="text-sm font-black text-slate-950">Guide PDF des procédures</p>
               <p className="premium-copy mt-1.5 text-sm">Bibliothèque travail / études / visiteur — même source que le traitement admin.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Ouvrir le guide des procédures <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/services" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
+            <a href="/services" className="group card-lift paper-card rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Services de l’agence</p>
               <p className="premium-copy mt-1.5 text-sm">Dossier, vols, assurance et accompagnement, sur la page dédiée.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Voir les services <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/tarifs" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
+            <a href="/tarifs" className="group card-lift paper-card rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Tarifs et honoraires</p>
               <p className="premium-copy mt-1.5 text-sm">Formules d’accompagnement, distinctes des frais des autorités.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Comprendre les tarifs <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/faq" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
+            <a href="/faq" className="group card-lift paper-card rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
               <p className="text-sm font-black text-slate-950">Questions fréquentes</p>
               <p className="premium-copy mt-1.5 text-sm">Réponses sur l’évaluation, les délais et le suivi du dossier.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Lire la FAQ <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
-            <a href="/contact" className="group card-lift rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
-              <p className="text-sm font-black text-slate-950">Services et accompagnement</p>
+            <a href="/contact" className="group card-lift paper-card rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0a2b5c]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c]">
+              <p className="text-sm font-black text-slate-950">Contacter l’agence</p>
               <p className="premium-copy mt-1.5 text-sm">Parler à l’agence pour un besoin précis.</p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0a2b5c]">Nous contacter <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </a>
@@ -336,7 +336,7 @@ export default function Home() {
               <a href="/about#aureol-donfack" className="font-semibold text-[#1e3a8a] underline-offset-2 hover:underline">
                 {COMPANY_FOUNDER.name}
               </a>
-              , fondateur et PDG de {GROUP_LEGAL_NAME}. {INTERNATIONAL_BRAND.promiseLine.fr} Nous préparons et suivons votre dossier — la décision finale reste celle des autorités compétentes.
+              , fondateur et PDG. {INTERNATIONAL_BRAND.promiseLine.fr} Nous préparons et suivons votre dossier — la décision finale reste celle des autorités compétentes.
             </p>
           </div>
           <div role="group"
@@ -346,7 +346,7 @@ export default function Home() {
           >
             <p className="section-kicker">Preuve d’enregistrement vérifiable</p>
             <h3 id="home-legal-registration-title" className="mt-2 text-lg font-black text-slate-950">
-              Identité légale — {COMPANY_PROFILE.legalName}
+              Identité légale
             </h3>
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>
@@ -444,7 +444,7 @@ export default function Home() {
                 viewport={{ once: true }}
                 custom={i}
                 variants={fadeUp}
-                className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 text-left transition-colors hover:border-[#0a2b5c]/35"
+                className="paper-card flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 text-left transition-colors hover:border-[#0a2b5c]/35"
               >
                 <div className="flex items-center gap-3" aria-hidden="true">
                   <span className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-none text-[#0a2b5c] [font-variant-numeric:lining-nums]">{String(i + 1).padStart(2, "0")}</span>
@@ -480,7 +480,7 @@ export default function Home() {
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
-          <h2 id="home-final-cta-title" className="mt-4 text-3xl font-extrabold text-white md:text-4xl">Prêt à structurer votre projet international ?</h2>
+          <h2 id="home-final-cta-title" className="carnet-title mt-4 text-3xl text-white md:text-4xl">Prêt à structurer votre projet international ?</h2>
           <p className="premium-copy-on-dark mx-auto mt-4 max-w-2xl text-lg md:text-xl">
             {t(INTERNATIONAL_BRAND.heroSupport.fr, INTERNATIONAL_BRAND.heroSupport.en)}
           </p>

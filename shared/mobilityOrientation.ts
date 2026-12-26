@@ -50,6 +50,36 @@ export const FAMILIES = ["alone", "with"] as const;
 export type FamilyMode = (typeof FAMILIES)[number];
 export const FAMILY_LABELS: Record<FamilyMode, string> = { alone: "Je pars seul(e)", with: "Je pars avec un conjoint ou des enfants" };
 
+export const GOAL_LABELS_EN: Record<Goal, string> = {
+  work: "Work abroad",
+  study: "Study abroad",
+  visit: "Travel or visit (short stay)",
+  family: "Join a relative (family reunification)",
+  settle: "Settle permanently",
+};
+export const STATUS_LABELS_EN: Record<Goal, Record<Status, string>> = {
+  work: { ready: "I have an offer or a contract", searching: "I am looking and have leads", none: "I have nothing yet" },
+  study: { ready: "I have an admission or acceptance letter", searching: "I have chosen schools, nothing accepted yet", none: "I have not chosen yet" },
+  visit: { ready: "I have an invitation or a precise programme", searching: "I have a destination in mind", none: "I do not know where yet" },
+  family: { ready: "My relative lives there legally and knows the process", searching: "We are gathering information", none: "We have not prepared anything yet" },
+  settle: { ready: "I already have a permit or an identified route", searching: "I am studying several routes", none: "I do not know where to start" },
+};
+export const LANGUAGE_LABELS_EN: Record<LanguageLevel, string> = {
+  good: "I master the country’s language (or I have a recent test)",
+  basic: "I manage, without a language certificate",
+  none: "I do not speak the country’s language",
+};
+export const TIMELINE_LABELS_EN: Record<Timeline, string> = { soon: "In less than 3 months", months: "In 3 to 9 months", later: "Later or flexible" };
+export const FUNDS_LABELS_EN: Record<Funds, string> = { ready: "My funds are ready and can be documented", partly: "I have part of them", none: "Not yet" };
+export const AGE_LABELS_EN: Record<AgeBand, string> = { young: "18 to 24", adult: "25 to 34", mature: "35 to 44", senior: "45 and over" };
+export const DIPLOMA_LABELS_EN: Record<DiplomaLevel, string> = { secondary: "Secondary or short training", short: "Two or three years after secondary school", long: "Four years after secondary school or more" };
+export const FAMILY_LABELS_EN: Record<FamilyMode, string> = { alone: "I am travelling alone", with: "I am travelling with a spouse or children" };
+export const READINESS_COPY_EN: Record<Orientation["readiness"], string> = {
+  ready: "Your project is well advanced: the next step is to confirm the country and the route with an adviser.",
+  prepare: "Your project is on track, with a few points to prepare before filing.",
+  early: "Your project is at an early stage: framing it now avoids costs and refusals later.",
+};
+
 export type Answers = { goal: Goal; status: Status; language: LanguageLevel; timeline: Timeline; funds: Funds; age?: AgeBand; diploma?: DiplomaLevel; family?: FamilyMode };
 export type Orientation = {
   route: { title: string; summary: string };
@@ -86,28 +116,63 @@ const ROUTES: Record<Goal, Record<Status, { title: string; summary: string }>> =
   },
 };
 
-export function orient(answers: Answers): Orientation {
-  const route = ROUTES[answers.goal][answers.status];
+const ROUTES_EN: Record<Goal, Record<Status, { title: string; summary: string }>> = {
+  work: {
+    ready: { title: "Employer-linked work permit", summary: "In most countries, the employer first starts the work authorisation, then you file the visa application with their agreement. The detail depends on the country and the job." },
+    searching: { title: "Supported job search, then an employer-linked permit", summary: "A lead is not an offer: until a contract is signed, no employer-linked permit can be requested. The task is to turn leads into serious offers." },
+    none: { title: "Choose a route with or without a job offer", summary: "Some countries offer a route without a job offer (job-search permit, points system); others require a contract first. The country therefore decides the route." },
+  },
+  study: {
+    ready: { title: "Study visa", summary: "With an admission, the next step is the visa: proof of funds, housing, insurance and, depending on the country, a state or regional certificate." },
+    searching: { title: "Study applications, then a study visa", summary: "An admission is required before the visa. Applying to several realistic choices, with deadlines respected, improves the chance of receiving one." },
+    none: { title: "Choose the country and programme, then apply", summary: "Level, language of instruction and budget guide the country. The visa comes only after admission." },
+  },
+  visit: {
+    ready: { title: "Visitor visa, electronic authorisation or exemption", summary: "Depending on your nationality and the country, a visa, an electronic travel authorisation or nothing at all is required. A precise invitation or programme strengthens the file without guaranteeing the decision." },
+    searching: { title: "Short stay: check the required entry document", summary: "The first question is what your nationality requires for this destination: visa, e-Visa, electronic authorisation or exemption." },
+    none: { title: "Short stay: choose a destination first", summary: "Compare the entry requirements of a few destinations before booking anything." },
+  },
+  family: {
+    ready: { title: "Family reunification or family visit application", summary: "The relative living in the country usually has to meet conditions (status, housing, resources) before you can file your application." },
+    searching: { title: "Check the resident relative’s conditions first", summary: "The conditions mainly fall on the person already living in the country. It is better to check them before building the file." },
+    none: { title: "Map the accepted family relationships", summary: "Not every country accepts the same relationships (spouse, children, parents). Start there." },
+  },
+  settle: {
+    ready: { title: "Continue the route already identified", summary: "An identified route still needs checking: conditions, prior length of stay and documents. An adviser can confirm whether it leads to a lasting settlement." },
+    searching: { title: "Compare several settlement routes", summary: "Lasting settlement often starts with a first step (work, study or family) before a long-term permit. Comparing these paths avoids dead ends." },
+    none: { title: "Start with a first entry route", summary: "People rarely settle in one step: they start with an entry route (work, study, family) that may later open a longer stay, depending on the country." },
+  },
+};
+
+export function orient(answers: Answers, lang: "fr" | "en" = "fr"): Orientation {
+  const route = (lang === "en" ? ROUTES_EN : ROUTES)[answers.goal][answers.status];
   const attention: string[] = [];
-  if (answers.language === "none" && answers.goal !== "visit") attention.push("La langue du pays est un point clé : un niveau reconnu (test officiel) est souvent exigé, ou fortement valorisé. Prévoyez du temps pour l'atteindre.");
-  if (answers.language === "basic" && (answers.goal === "work" || answers.goal === "study" || answers.goal === "settle")) attention.push("Sans diplôme de langue, certains dossiers sont refusés ou perdent des points. Un test reconnu peut changer le résultat.");
-  if (answers.funds === "none" && answers.goal !== "family") attention.push("Presque tous les parcours demandent une preuve de fonds. Sans fonds justifiables, mieux vaut d'abord préparer ce point avant de déposer.");
-  if (answers.funds === "partly") attention.push("Les fonds doivent souvent rester sur un compte pendant une durée précise et être justifiés : vérifiez le montant et la durée exigés.");
-  if (answers.timeline === "soon" && answers.goal !== "visit") attention.push("Les délais d'examen varient selon le pays et la période, et ils ne sont jamais garantis. Dans moins de 3 mois, il faut démarrer immédiatement et rester prêt à décaler.");
-  if (answers.status === "none" && answers.goal === "work") attention.push("Méfiez-vous des offres qui demandent de l'argent pour « garantir » un contrat ou un visa : un employeur sérieux ne facture pas le candidat.");
+  if (answers.language === "none" && answers.goal !== "visit") attention.push(lang === "en" ? "The language of the country is a key point: a recognised level (official test) is often required, or strongly valued. Allow time to reach it." : "La langue du pays est un point clé : un niveau reconnu (test officiel) est souvent exigé, ou fortement valorisé. Prévoyez du temps pour l'atteindre.");
+  if (answers.language === "basic" && (answers.goal === "work" || answers.goal === "study" || answers.goal === "settle")) attention.push(lang === "en" ? "Without a language certificate, some files are refused or lose points. A recognised test can change the result." : "Sans diplôme de langue, certains dossiers sont refusés ou perdent des points. Un test reconnu peut changer le résultat.");
+  if (answers.funds === "none" && answers.goal !== "family") attention.push(lang === "en" ? "Almost every route asks for proof of funds. Without justifiable funds, it is better to prepare this point before filing." : "Presque tous les parcours demandent une preuve de fonds. Sans fonds justifiables, mieux vaut d'abord préparer ce point avant de déposer.");
+  if (answers.funds === "partly") attention.push(lang === "en" ? "Funds often need to stay in an account for a set period and be documented: check the amount and duration required." : "Les fonds doivent souvent rester sur un compte pendant une durée précise et être justifiés : vérifiez le montant et la durée exigés.");
+  if (answers.timeline === "soon" && answers.goal !== "visit") attention.push(lang === "en" ? "Processing times vary by country and period, and they are never guaranteed. Within 3 months, start immediately and stay ready to postpone." : "Les délais d'examen varient selon le pays et la période, et ils ne sont jamais garantis. Dans moins de 3 mois, il faut démarrer immédiatement et rester prêt à décaler.");
+  if (answers.status === "none" && answers.goal === "work") attention.push(lang === "en" ? "Beware of offers that ask for money to “guarantee” a contract or a visa: a serious employer does not charge the candidate." : "Méfiez-vous des offres qui demandent de l'argent pour « garantir » un contrat ou un visa : un employeur sérieux ne facture pas le candidat.");
 
-  if (answers.age && (answers.age === "mature" || answers.age === "senior") && (answers.goal === "work" || answers.goal === "settle")) attention.push("Dans les systèmes à points, l'âge fait partie du barème et les points baissent avec l'âge. Les voies liées à un employeur n'en dépendent pas : un contrat solide pèse alors davantage.");
-  if (answers.age === "young" && answers.goal === "work") attention.push("À votre âge, certains pays proposent des programmes jeunes professionnels ou vacances-travail : à vérifier selon votre nationalité, car ils reposent souvent sur des accords entre pays.");
-  if (answers.diploma && (answers.goal === "work" || answers.goal === "settle" || answers.goal === "study") && answers.diploma !== "secondary") attention.push("Un diplôme étranger doit souvent être reconnu ou évalué avant le dépôt. Cette étape prend du temps : lancez-la tôt.");
-  if (answers.diploma === "secondary" && answers.goal === "work") attention.push("Avec un diplôme court, les métiers en pénurie, la formation technique et l'expérience pèsent davantage. Les listes de métiers du pays visé sont à regarder en premier.");
-  if (answers.family === "with" && answers.goal !== "family") attention.push("Un conjoint ou des enfants changent les pièces demandées (actes de mariage et de naissance), les fonds exigés et parfois la voie : tous les permis n'autorisent pas la famille à vous suivre. Cela doit être vérifié avant de choisir le pays.");
+  if (answers.age && (answers.age === "mature" || answers.age === "senior") && (answers.goal === "work" || answers.goal === "settle")) attention.push(lang === "en" ? "In points systems, age is part of the scale and points fall with age. Employer-linked routes do not depend on it: a solid contract then weighs more." : "Dans les systèmes à points, l'âge fait partie du barème et les points baissent avec l'âge. Les voies liées à un employeur n'en dépendent pas : un contrat solide pèse alors davantage.");
+  if (answers.age === "young" && answers.goal === "work") attention.push(lang === "en" ? "At your age, some countries offer young-professional or working-holiday programmes: check according to your nationality, because they often rest on agreements between countries." : "À votre âge, certains pays proposent des programmes jeunes professionnels ou vacances-travail : à vérifier selon votre nationalité, car ils reposent souvent sur des accords entre pays.");
+  if (answers.diploma && (answers.goal === "work" || answers.goal === "settle" || answers.goal === "study") && answers.diploma !== "secondary") attention.push(lang === "en" ? "A foreign diploma often needs to be recognised or assessed before filing. This step takes time: start it early." : "Un diplôme étranger doit souvent être reconnu ou évalué avant le dépôt. Cette étape prend du temps : lancez-la tôt.");
+  if (answers.diploma === "secondary" && answers.goal === "work") attention.push(lang === "en" ? "With a shorter diploma, shortage occupations, technical training and experience weigh more. Look first at the occupation lists of the destination country." : "Avec un diplôme court, les métiers en pénurie, la formation technique et l'expérience pèsent davantage. Les listes de métiers du pays visé sont à regarder en premier.");
+  if (answers.family === "with" && answers.goal !== "family") attention.push(lang === "en" ? "A spouse or children change the documents requested (marriage and birth certificates), the funds required and sometimes the route: not every permit allows family to follow you. Check this before choosing the country." : "Un conjoint ou des enfants changent les pièces demandées (actes de mariage et de naissance), les fonds exigés et parfois la voie : tous les permis n'autorisent pas la famille à vous suivre. Cela doit être vérifié avant de choisir le pays.");
 
-  const steps = [
-    "Faire l'évaluation de votre profil pour que votre conseiller connaisse votre situation.",
-    answers.goal === "visit" ? "Vérifier ce que votre nationalité exige pour la destination (visa, e-Visa, autorisation ou exemption)." : "Choisir le pays en fonction de la voie, pas l'inverse.",
-    "Préparer la liste des pièces correspondant au projet : passeport valide, diplômes, justificatifs financiers.",
-    answers.goal === "work" && answers.status !== "ready" ? "Travailler les offres avec votre conseiller avant tout dépôt de visa." : answers.goal === "study" && answers.status !== "ready" ? "Candidater à plusieurs vœux avant les dates limites." : "Déposer le dossier complet auprès de l'autorité avec l'accompagnement de l'agence.",
-  ];
+  const steps = lang === "en"
+    ? [
+        "Complete the profile assessment so your adviser knows your situation.",
+        answers.goal === "visit" ? "Check what your nationality requires for the destination (visa, e-Visa, authorisation or exemption)." : "Choose the country according to the route, not the other way round.",
+        "Prepare the document list for the project: valid passport, diplomas, financial evidence.",
+        answers.goal === "work" && answers.status !== "ready" ? "Work on offers with your adviser before any visa filing." : answers.goal === "study" && answers.status !== "ready" ? "Apply to several choices before the deadlines." : "File the complete application with the authority, with the agency’s support.",
+      ]
+    : [
+        "Faire l'évaluation de votre profil pour que votre conseiller connaisse votre situation.",
+        answers.goal === "visit" ? "Vérifier ce que votre nationalité exige pour la destination (visa, e-Visa, autorisation ou exemption)." : "Choisir le pays en fonction de la voie, pas l'inverse.",
+        "Préparer la liste des pièces correspondant au projet : passeport valide, diplômes, justificatifs financiers.",
+        answers.goal === "work" && answers.status !== "ready" ? "Travailler les offres avec votre conseiller avant tout dépôt de visa." : answers.goal === "study" && answers.status !== "ready" ? "Candidater à plusieurs vœux avant les dates limites." : "Déposer le dossier complet auprès de l'autorité avec l'accompagnement de l'agence.",
+      ];
 
   const score = (answers.status === "ready" ? 2 : answers.status === "searching" ? 1 : 0) + (answers.funds === "ready" ? 2 : answers.funds === "partly" ? 1 : 0) + (answers.language === "good" ? 2 : answers.language === "basic" ? 1 : 0);
   const readiness: Orientation["readiness"] = score >= 5 ? "ready" : score >= 3 ? "prepare" : "early";

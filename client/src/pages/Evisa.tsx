@@ -241,7 +241,7 @@ export default function Evisa() {
               Annuaire e-Visa · 3M TRAVEL AGENCY
             </p>
 
-            <h1 className="mb-6 text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+            <h1 className="carnet-title mb-6 text-4xl tracking-tight text-white sm:text-5xl lg:text-6xl">
               Annuaire des e-Visas & autorisations de voyage
             </h1>
 

@@ -24,11 +24,11 @@ describe("galerie « Visas et dossiers obtenus » : seulement des cas datés ave
     const list = publishableProofs([ok(), ok(), ok({ src: "/proof-photos/proof-visa-france-2.jpg", caption: "  VISA étudiant France délivré à Yaoundé, dossier clôturé " }), ok({ src: "/proof-photos/proof-visa-france-3.jpg", caption: "Visa Schengen Espagne, dossier visite familiale, mars 2026" })], today);
     expect(list.map((photo) => photo.src)).toEqual(["/proof-photos/proof-visa-france-1.jpg", "/proof-photos/proof-visa-france-3.jpg"]);
   });
-  it("seuls les cas datés avec consentement prouvé sont affichés (lettres IRCC du 2026-12-11, lot visas du 2026-12-20), rien n'est supprimé", () => {
+  it("seuls les cas datés avec consentement prouvé sont affichés (lettres IRCC du 2026-12-11, lots visas du 2026-12-20 et du 2026-12-25), rien n'est supprimé", () => {
     expect(PROOF_PHOTO_ARCHIVE.length).toBeGreaterThanOrEqual(19 + 31);
     expect(PROOF_PHOTOS.every((photo) => photo.src.startsWith("/proof-photos/lettre-passeport-ircc-") || photo.src.startsWith("/proof-photos/visa-"))).toBe(true);
-    expect(PROOF_PHOTOS.every((photo) => photo.consent && ["2026-12-11", "2026-12-20"].includes(photo.consent.date))).toBe(true);
-    expect(PROOF_PHOTOS).toHaveLength(6 + 31);
+    expect(PROOF_PHOTOS.every((photo) => photo.consent && ["2026-12-11", "2026-12-20", "2026-12-25"].includes(photo.consent.date))).toBe(true);
+    expect(PROOF_PHOTOS).toHaveLength(6 + 31 + 14);
     // Les anciens extraits « proof-*.jpg » restent en archive, non publiés.
     expect(PROOF_PHOTOS.some((photo) => photo.src.startsWith("/proof-photos/proof-"))).toBe(false);
     for (const photo of PROOF_PHOTOS) expect(photo.altEn && photo.captionEn, photo.src).toBeTruthy();

@@ -1,8 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Mail, ArrowRight, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useCandidateAuth } from "@/hooks/useCandidateAuth";
 import { useLocation } from "wouter";
@@ -10,7 +9,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import EmailDeliveryHelp from "@/components/EmailDeliveryHelp";
 import { useResendCooldown } from "@/hooks/useResendCooldown";
-import { readCooldownEnd } from "@/lib/emailDeliveryHelp";
+import { maskEmail, readCooldownEnd } from "@/lib/emailDeliveryHelp";
+import { EASE_OUT, MOTION_DURATION } from "@/lib/motionTokens";
 
 export default function VerifyEmailSent() {
   const [, setLocation] = useLocation();
@@ -108,76 +108,45 @@ export default function VerifyEmailSent() {
     resendMutation.mutate({ email });
   };
 
+  const masked = maskEmail(email);
+  const stops = [
+    { title: "Ouvrez votre messagerie", desc: "Cherchez le message de 3M TRAVEL AGENCY." },
+    { title: "Touchez le lien reçu", desc: "Il active votre compte. Il est valable 24 heures." },
+    requiresEvaluation
+      ? { title: "Commencez votre évaluation", desc: "Le formulaire adapté à votre projet s’ouvre après l’activation." }
+      : { title: "Accédez à votre espace", desc: "Votre déclaration d’évaluation sera visible puis vérifiée par l’équipe." },
+  ];
+
   return (
-    <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
+    <main className="flex min-h-screen items-center justify-center bg-3m-chart px-4 py-10">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: MOTION_DURATION.enter, ease: EASE_OUT }}
+        className="w-full max-w-lg"
       >
-        <Card className="p-8 bg-white shadow-xl">
-          {/* Icon */}
-          {/* Enveloppe immobile : elle palpitait en boucle tant que la page restait ouverte. */}
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.32, delay: 0.1 }}
-            className="flex justify-center mb-6"
-          >
-            <div className="bg-blue-100 p-4 rounded-full">
-              <Mail className="w-12 h-12 text-blue-600" />
-            </div>
-          </motion.div>
-
-          {/* Title */}
-          <h1 className="text-3xl font-bold text-center text-gray-900 mb-4">
-            Vérifiez votre email
-          </h1>
-
-          {/* Description */}
-          <p className="text-center text-gray-600 mb-6">
-            Un email de confirmation vient de vous être envoyé. Veuillez cliquer sur le lien dans votre boîte de réception pour activer votre compte.
-          </p>
-
-          {/* Steps */}
-          <div className="space-y-4 mb-8 bg-blue-50 p-6 rounded-lg">
-            <div className="flex gap-4">
-              <div className="flex-shrink-0">
-                <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white font-bold">
-                  1
-                </div>
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">Ouvrez votre email</p>
-                <p className="text-sm text-gray-600">Vérifiez votre boîte de réception</p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="flex-shrink-0">
-                <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white font-bold">
-                  2
-                </div>
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">Cliquez sur le lien</p>
-                <p className="text-sm text-gray-600">Confirmez votre adresse email</p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="flex-shrink-0">
-                <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white font-bold">
-                  3
-                </div>
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">{requiresEvaluation ? "Commencez votre évaluation" : "Accédez à votre espace"}</p>
-                <p className="text-sm text-gray-600">{requiresEvaluation ? "Le formulaire guidé adapté à votre projet s’ouvrira après l’activation." : "Votre déclaration d’évaluation sera visible puis vérifiée par l’équipe."}</p>
-              </div>
-            </div>
+        <div className="boarding-pass" data-testid="activation-boarding-pass">
+          <div className="boarding-pass__stub">
+            <h1 className="boarding-pass__title">{firstSendFailed && !sentAt ? "Votre compte est créé" : "Activez votre compte"}</h1>
+            {/* Ne jamais annoncer un e-mail envoyé quand le premier envoi a échoué. */}
+            <p className="boarding-pass__lead">
+              {firstSendFailed && !sentAt
+                ? "Il reste à confirmer votre adresse e-mail. Le lien d’activation n’est pas encore parti."
+                : masked
+                  ? <>Le lien d’activation est envoyé à <strong className="whitespace-nowrap text-white">{masked}</strong>.</>
+                  : "Le lien d’activation est envoyé à l’adresse donnée à l’inscription."}
+            </p>
           </div>
+          <div className="boarding-pass__body">
+          <ol className="itinerary mb-7 mt-1">
+            {stops.map((stop, index) => (
+              <li key={stop.title} data-state={index === 0 ? "current" : "todo"}>
+                <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+                <p className="font-semibold text-slate-900">{stop.title}</p>
+                <p className="text-sm leading-6 text-slate-600">{stop.desc}</p>
+              </li>
+            ))}
+          </ol>
 
           {/* Renvoi, vérifications et aide : bloc commun avec « mot de passe oublié » */}
           <div className="mb-6">
@@ -194,7 +163,7 @@ export default function VerifyEmailSent() {
           </div>
 
           {showCorrect && (
-            <form className="mb-6 space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4" data-testid="correct-email-form" onSubmit={(event) => { event.preventDefault(); correctMutation.mutate({ email: email.trim().toLowerCase(), password: correctPassword, newEmail: newEmail.trim().toLowerCase() }); }}>
+            <form className="mb-6 space-y-3 desk-row p-4" data-testid="correct-email-form" onSubmit={(event) => { event.preventDefault(); correctMutation.mutate({ email: email.trim().toLowerCase(), password: correctPassword, newEmail: newEmail.trim().toLowerCase() }); }}>
               <p className="text-sm font-semibold text-gray-900">Corriger mon adresse e-mail</p>
               <p className="text-xs text-gray-600">Adresse actuelle : <strong>{email}</strong>. Saisissez la bonne adresse et votre mot de passe : un nouveau lien partira vers la nouvelle adresse.</p>
               <Input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="Votre bonne adresse e-mail" autoComplete="email" required aria-label="Nouvelle adresse e-mail" />
@@ -207,7 +176,7 @@ export default function VerifyEmailSent() {
           )}
 
           {options.data?.whatsapp && (
-            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4" data-testid="whatsapp-activation">
+            <div className="mb-6 field-note p-4" data-testid="whatsapp-activation">
               <p className="flex items-center gap-2 text-sm font-semibold text-gray-900"><MessageCircle className="h-4 w-4 text-emerald-700" aria-hidden="true" />Toujours rien ? Activez votre compte par WhatsApp</p>
               <p className="mt-1 text-xs text-gray-600">Nous envoyons un code à 6 chiffres au numéro WhatsApp donné à l’inscription.</p>
               <Button type="button" variant="outline" className="mt-3" disabled={!emailLooksValid || requestCode.isPending} onClick={() => requestCode.mutate({ email: email.trim().toLowerCase() })} data-testid="whatsapp-code-request">
@@ -222,24 +191,14 @@ export default function VerifyEmailSent() {
             </div>
           )}
 
-          {/* Buttons */}
-          <div className="space-y-3">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setLocation(loginPath)}
-              className="w-full border-2 border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-3 px-6 rounded-lg transition flex items-center justify-center gap-2"
-            >
-              Accéder à la connexion
-              <ArrowRight className="w-4 h-4" />
-            </motion.button>
+          <div className="border-t border-dashed border-[#10233f]/20 pt-4 text-center text-sm text-slate-700">
+            Compte déjà activé ?{" "}
+            <button type="button" onClick={() => setLocation(loginPath)} className="carnet-link inline-flex min-h-11 items-center font-bold">
+              Se connecter
+            </button>
           </div>
-
-          {/* Info */}
-          <p className="text-center text-sm text-gray-500 mt-6">
-            Le lien de confirmation est valable 24 heures.
-          </p>
-        </Card>
+          </div>
+        </div>
       </motion.div>
     </main>
   );

@@ -215,7 +215,7 @@ export default function HeroSectionVIP({
         >
           <a
             href={CORRIDOR_ROUTES.partnersHub}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-200/70 bg-[#071b3d]/55 px-4 py-2 text-xs font-bold text-amber-100 backdrop-blur-sm transition-colors hover:bg-[#071b3d]/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:text-sm"
+            className="inline-flex min-h-11 max-w-[20.5rem] items-center justify-center gap-2 rounded-full border border-amber-200/70 bg-[#071b3d]/55 px-4 py-2 text-center text-xs font-bold leading-5 text-amber-100 backdrop-blur-sm transition-colors hover:bg-[#071b3d]/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:max-w-none sm:text-sm"
           >
             {t("Employeur ou agence de placement ? Devenir partenaire", "Employer or placement agency? Become a partner")}
             <span aria-hidden="true">→</span>

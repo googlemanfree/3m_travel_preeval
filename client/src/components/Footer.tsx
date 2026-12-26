@@ -171,7 +171,7 @@ function FooterShortcut({ link, language, onTrack }: FooterShortcutProps) {
   const descriptionId = `footer-shortcut-${link.key}`;
   return (
     <Link
-      href={link.href}
+      href={language === "en" && link.key === "useful_contact" ? "/en/contact" : language === "en" && link.href === "/evisas" ? "/en/evisas" : language === "en" && link.href === "/procedures" ? "/en/procedures" : language === "en" && link.href === "/accessibilite" ? "/en/accessibilite" : link.href}
       aria-label={link.label[language]}
       aria-describedby={descriptionId}
       onClick={() => onTrack(link)}
@@ -201,6 +201,7 @@ function LinkColumn({ title, links, language, onTrack }: { title: string; links:
 
 export default function Footer() {
   const { language } = useLanguage();
+  const contactHref = language === "en" ? "/en/contact" : "/contact";
   const pageReviewDate = usePageReviewDate();
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isDesktopFooter, setIsDesktopFooter] = useState(false);
@@ -244,7 +245,7 @@ export default function Footer() {
             <p className="text-sm font-semibold text-slate-200 sm:text-right">{copy(footerCopy.question)}</p>
             <div className="flex flex-wrap gap-2 sm:justify-end">
               <Link
-                href="/contact"
+                href={contactHref}
                 className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#0a2b5c] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 {copy(footerCopy.contact)}
@@ -412,7 +413,7 @@ export default function Footer() {
             <p className="mt-1 text-slate-200">{copy(footerCopy.legalNotice)}</p>
             <DataSaverToggle className="mt-2 sm:justify-end" />
             {pageReviewDate && <p className="mt-1 text-xs text-slate-300" data-testid="footer-page-reviewed">{language === "fr" ? "Page relue le" : "Page reviewed on"} {new Date(pageReviewDate).toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB", { timeZone: "Africa/Douala" })}</p>}
-            <p className="mt-1">© {new Date().getFullYear()} {COMPANY_PROFILE.legalName}. {language === "fr" ? "Tous droits réservés." : "All rights reserved."}</p>
+            <p className="mt-1">© {new Date().getFullYear()} {COMPANY_PROFILE.publicName}. {language === "fr" ? "Tous droits réservés." : "All rights reserved."}</p>
           </div>
         </div>
       </div>

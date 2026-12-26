@@ -13,6 +13,7 @@ import ProofGallerySection from "@/components/ProofGallerySection";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import { setPageSeo } from "@/lib/pageSeo";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 const SERVICE_OPTIONS = [
   {
@@ -82,7 +83,7 @@ export default function Tarifs() {
   return (
     <TooltipProvider delayDuration={180}>
     <PremiumAtmosphere washVisual={heroVisual} washOpacity={12}>
-    <main className="min-h-screen">
+    <main className="premium-page-shell min-h-screen">
       <section className="page-hero-pad relative overflow-hidden px-4 text-white sm:px-6 lg:px-8">
         <PremiumCoverImage
           visual={heroVisual}
@@ -97,7 +98,8 @@ export default function Tarifs() {
             {INTERNATIONAL_BRAND.publicName}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">{INTERNATIONAL_BRAND.corridor}</p>
-          <h1 className="mt-5 text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">Comprendre les tarifs avant de vous engager</h1>
+          <h1 className="carnet-title mt-5 text-3xl tracking-tight text-white sm:text-4xl lg:text-5xl">Comprendre les tarifs avant de vous engager</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold text-amber-100" data-testid="tarifs-ownership">{BRAND_OWNERSHIP_FR}</p>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-blue-50">
             Honoraires d’agence indicatifs : <strong className="font-black text-white">65 000 – 150 000 FCFA</strong> (e-Visa / court séjour),{" "}
             <strong className="font-black text-white">200 000 – 450 000 FCFA</strong> (Schengen / études Europe),{" "}

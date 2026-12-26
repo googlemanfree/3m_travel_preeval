@@ -15,7 +15,8 @@ describe("carnet de voyage — pages pays, évaluation, espace candidat, pied de
     for (const token of [".carnet-rubrics {", ".carnet-rubric-no::before", ".itinerary > li::before", ".itinerary__stop {", ".field-note {", ".place-code {", ".carnet-title {"]) {
       expect(css, token).toContain(token);
     }
-    const block = css.slice(css.indexOf("Carnet de voyage, suite"));
+    const block = css.slice(css.indexOf("Carnet de voyage, suite"), css.indexOf("Carnet de voyage : appartenance"));
+    expect(block.length).toBeGreaterThan(1000);
     expect(block).not.toMatch(/animation|@keyframes|infinite/);
     expect(block).toContain(".dark .field-note");
   });

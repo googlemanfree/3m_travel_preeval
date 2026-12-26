@@ -14,7 +14,18 @@
     "/offres-emploi",
     "/universites-partenaires",
     "/en/partner-universities",
-    "/quoi-de-neuf"
+    "/quoi-de-neuf",
+    "/en/accessibilite",
+    "/en/outils/liste-de-pieces",
+    "/en/outils/budget-mobilite",
+    "/en/outils/parcours-mobilite",
+    "/en/canada/crs",
+    "/en/afrique-centrale",
+    "/en/application",
+    "/en/etudes",
+    "/en/travail",
+    "/en/services",
+    "/en/evisas"
   ],
   "paths": [
     "/3m-solutions",
@@ -107,6 +118,17 @@
     "/en/pricing",
     "/en/contact",
     "/en/procedures",
+    "/en/accessibilite",
+    "/en/outils/liste-de-pieces",
+    "/en/outils/budget-mobilite",
+    "/en/outils/parcours-mobilite",
+    "/en/canada/crs",
+    "/en/afrique-centrale",
+    "/en/application",
+    "/en/etudes",
+    "/en/travail",
+    "/en/services",
+    "/en/evisas",
     "/application"
   ],
   "_exclusions": "Exclues : pages juridiques (non modifiées) et pages dont le contenu vient de la base ou d'une API (avis, vols, grilles de pièces, nouveautés, catalogue pays, services numériques) : un instantané pourrait devenir faux."

@@ -10,7 +10,7 @@ import { ABOUT_FAQ } from "@/data/contentCampaignPages";
 import { getServiceVisual } from "@/data/premiumVisuals";
 import { INTERNATIONAL_BRAND } from "@/data/internationalBrand";
 import { setPageSeo } from "@/lib/pageSeo";
-import { LEGAL_ENTITY } from "@shared/legalIdentity";
+import { BRAND_OWNERSHIP_FR, LEGAL_ENTITY } from "@shared/legalIdentity";
 import { LegalSince } from "@/components/LegalSince";
 import {
   BRAND_PUBLIC_NAME,
@@ -177,10 +177,13 @@ export default function About() {
           <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-tight text-amber-200 sm:text-4xl">
             {BRAND_PUBLIC_NAME}
           </p>
+          <p className="hero-ownership mx-auto mt-2 max-w-xl text-sm font-medium text-amber-100/95 sm:text-base" data-testid="about-ownership">
+            {BRAND_OWNERSHIP_FR}
+          </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/90">
             {INTERNATIONAL_BRAND.corridor}
           </p>
-          <h1 className="mt-5 text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <h1 className="carnet-title mt-5 text-3xl tracking-tight text-white sm:text-4xl lg:text-5xl">
             {FOUNDER.name}, fondateur et PDG de {GROUP_LEGAL_NAME}
           </h1>
           <p className="mx-auto mt-6 max-w-3xl text-lg leading-8 text-blue-50">

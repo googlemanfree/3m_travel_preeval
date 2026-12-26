@@ -48,7 +48,8 @@ describe("SEO fondateur — Aureol DONFACK / 3M GROUP SARL", () => {
     const contact = read("client/src/pages/Contact.tsx");
     expect(home).toContain("COMPANY_FOUNDER");
     expect(home).toContain("/about#aureol-donfack");
-    expect(home).toContain("GROUP_LEGAL_NAME");
+    // La dénomination du groupe est réservée à « Qui sommes-nous », Contact et aux pages juridiques.
+    expect(home).toContain("fondateur et PDG");
     expect(contact).toContain("contact-founder-identity");
     expect(contact).toContain("COMPANY_FOUNDER");
     expect(contact).toContain("GROUP_LEGAL_NAME");

@@ -361,7 +361,7 @@ export default function ProofGallerySection({
                 setOpenIndex(index);
               }}
               data-testid="proof-card"
-              className="group min-w-0 overflow-hidden flex flex-col rounded-xl border border-slate-200 bg-white text-left shadow-sm transition-[border-color,box-shadow] duration-200 ease-out hover:border-[#0a2b5c]/40 hover:shadow-md motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="proof-card group min-w-0 overflow-hidden flex flex-col rounded-xl border border-slate-200 bg-white text-left shadow-sm transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-[#0a2b5c]/40 hover:shadow-md motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {/* Vignettes affichées : chargement immédiat (pas de lazy) pour éviter les spinners bloqués. */}
               <ProofImage photo={photo} priority />

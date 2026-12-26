@@ -1,7 +1,10 @@
 import React from "react";
-import { AlertCircle, ExternalLink, Loader2, Mail, MessageCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, ExternalLink, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { digitalWhatsAppUrl } from "@/lib/companyContacts";
 import { OFFICIAL_MAIL_SENDER, maskEmail, supportMessage, webmailShortcut, type EmailKind } from "@/lib/emailDeliveryHelp";
+import "@/styles/carnetSerie26.css";
+import "@/styles/carnetSerie37.css";
+import "@/styles/carnetSerie39.css";
 
 interface EmailDeliveryHelpProps {
   email: string;
@@ -34,12 +37,15 @@ export default function EmailDeliveryHelp({ email, kind, onResend, isSending, se
   return (
     <section className="space-y-4 text-left" data-testid="email-delivery-help" aria-label="Aide si vous ne recevez pas l’e-mail">
       {sentAt ? (
-        <p className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status" data-testid="email-sent-status">
-          <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            E-mail envoyé{masked ? <> à <strong>{masked}</strong></> : null} à {clock(sentAt)}.
+        <div className="flex items-center gap-4" role="status" data-testid="email-sent-status">
+          <span className="postmark" aria-hidden="true">
+            <span className="postmark__label">Envoyé</span>
+            <span className="postmark__time">{clock(sentAt)}</span>
           </span>
-        </p>
+          <p className="text-sm leading-6 text-slate-800">
+            E-mail envoyé{masked ? <> à <strong>{masked}</strong></> : null} à {clock(sentAt)}.
+          </p>
+        </div>
       ) : null}
 
       {errorMessage ? (
@@ -56,7 +62,7 @@ export default function EmailDeliveryHelp({ email, kind, onResend, isSending, se
           disabled={disabled}
           aria-disabled={disabled}
           data-testid="email-resend-button"
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#071a36] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a2b5c] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
           {isSending ? "Envoi en cours…" : waiting ? `Renvoyer dans ${secondsLeft} s` : resendLabel}
@@ -67,7 +73,7 @@ export default function EmailDeliveryHelp({ email, kind, onResend, isSending, se
             target="_blank"
             rel="noopener noreferrer"
             data-testid="email-webmail-link"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 border-blue-700 px-4 py-3 text-sm font-bold text-blue-800 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            className="desk-action min-h-12"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             {webmail.label}
@@ -80,7 +86,8 @@ export default function EmailDeliveryHelp({ email, kind, onResend, isSending, se
         </p>
       ) : null}
 
-      <ul className="space-y-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-700" data-testid="email-checklist">
+      <div className="border-y border-dashed border-[#10233f]/20 py-4">
+      <ul className="carnet-bullets space-y-3 text-sm leading-6 text-slate-700" data-testid="email-checklist">
         <li>
           Cherchez un message de <strong>3M TRAVEL AGENCY</strong> (<span className="whitespace-nowrap">{OFFICIAL_MAIL_SENDER}</span>) et regardez aussi dans
           <strong> Spams</strong>, <strong>Courrier indésirable</strong> ou <strong>Promotions</strong>.
@@ -92,7 +99,7 @@ export default function EmailDeliveryHelp({ email, kind, onResend, isSending, se
             <>
               {" "}
               Adresse incorrecte ?{" "}
-              <button type="button" onClick={onChangeEmail} className="font-semibold text-blue-800 underline underline-offset-2" data-testid="email-change-button">
+              <button type="button" onClick={onChangeEmail} className="font-semibold text-[#0a2b5c] underline underline-offset-2" data-testid="email-change-button">
                 La modifier
               </button>
               .
@@ -102,6 +109,7 @@ export default function EmailDeliveryHelp({ email, kind, onResend, isSending, se
         {kind === "verification" ? <li>Si vous avez demandé plusieurs envois, utilisez le <strong>dernier</strong> e-mail reçu : les liens précédents ne fonctionnent plus.</li> : null}
         <li>Ajoutez {OFFICIAL_MAIL_SENDER} à vos contacts pour que nos prochains messages arrivent bien en boîte de réception.</li>
       </ul>
+      </div>
 
       <a
         href={digitalWhatsAppUrl(supportMessage(kind, email))}

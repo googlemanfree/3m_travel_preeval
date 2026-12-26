@@ -94,7 +94,7 @@ export default function AppDownloadBlock({ language }: { language: "fr" | "en" }
         <div>
           <h2 id="app-download-title" className="text-sm font-black text-white">{fr ? "L’application 3M Travel Agency" : "The 3M Travel Agency app"}</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-300">{fr ? "Suivez votre dossier, déposez vos documents en photo et recevez une alerte à chaque étape." : "Track your file, upload documents from your camera and get an alert at each stage."}</p>
-          <a href="/application" className="mt-1 inline-block text-sm font-semibold text-[#efd38a] underline underline-offset-2 hover:text-white" data-testid="app-download-all-options">{fr ? "Toutes les options d’installation" : "All installation options"}</a>
+          <a href={fr ? "/application" : "/en/application"} className="mt-1 inline-block text-sm font-semibold text-[#efd38a] underline underline-offset-2 hover:text-white" data-testid="app-download-all-options">{fr ? "Toutes les options d’installation" : "All installation options"}</a>
         </div>
       </div>
       <ul className="mt-3 flex flex-wrap gap-2 sm:mt-0 sm:justify-end">

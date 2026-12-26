@@ -10,6 +10,7 @@ import { PremiumCoverImage } from "@/components/PremiumCoverImage";
 import { PremiumAtmosphere } from "@/components/PremiumAtmosphere";
 import { IllustrativeDestinationStrip } from "@/components/IllustrativeDestinationStrip";
 import { getServiceVisual } from "@/data/premiumVisuals";
+import { BRAND_OWNERSHIP_FR } from "@shared/legalIdentity";
 
 const AGGREGATE_RATING_SCRIPT_ID = "avis-aggregate-rating-jsonld";
 
@@ -52,14 +53,15 @@ export default function Avis() {
 
   return (
     <PremiumAtmosphere washVisual={visual} washOpacity={14}>
-    <main className="min-h-screen px-4 py-14 sm:px-6 lg:px-8">
+    <main className="premium-page-shell min-h-screen px-4 py-14 sm:px-6 lg:px-8">
       <section className="relative mx-auto mb-4 max-w-4xl overflow-hidden px-8 py-10 text-white sm:px-12">
         <PremiumCoverImage visual={visual} priority className="absolute inset-0" imgClassName="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-[#071a36]/80" />
         <div className="relative z-10">
           <p className="section-kicker !text-[#e2c27a]">Preuve sociale responsable</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Des retours vérifiés, pas des promesses</h1>
+          <h1 className="carnet-title mt-3 text-3xl tracking-tight sm:text-4xl">Des retours vérifiés, pas des promesses</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/85">Chaque témoignage est soumis, vérifié et approuvé avant publication.</p>
+          <p className="mt-3 font-semibold text-amber-100" data-testid="avis-ownership">{BRAND_OWNERSHIP_FR}</p>
         </div>
       </section>
       <IllustrativeDestinationStrip
