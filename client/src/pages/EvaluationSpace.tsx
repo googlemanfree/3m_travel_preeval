@@ -75,6 +75,7 @@ import { ClientTimeline } from "@/components/ClientTimeline";
 import { ClientAccount } from "@/components/ClientAccount";
 import { ClientReceipts } from "@/components/ClientReceipts";
 import NextStepCard from "@/components/NextStepCard";
+import DossierProcessingCard from "@/components/DossierProcessingCard";
 import DossierPaymentCard from "@/components/DossierPaymentCard";
 import ClientPaymentStatusTable from "@/components/ClientPaymentStatusTable";
 import ClientDossierStepAlert from "@/components/ClientDossierStepAlert";
@@ -1060,6 +1061,15 @@ export default function EvaluationSpace() {
                   checklist: { received: checklistReceived, total: checklistSummary.total },
                 }}
               />
+              {!evaluationRequired && (procedurePaymentConfirmed || teamOpenedDossier) ? (
+                <DossierProcessingCard
+                  dossierLabel={[primaryDestination, journeyProcedureLabel || journeyVisaType].filter(Boolean).join(" · ") || "Mon dossier"}
+                  received={checklistReceived}
+                  total={checklistSummary.total}
+                  missing={planDocumentLines.filter((line) => !line.received).map((line) => line.label)}
+                  onOpenDocuments={() => switchToSection("documents")}
+                />
+              ) : null}
               <ClientCaseHero enabled={isAuthenticated} />
               <ProcedureToConfirmNotice destination={primaryDestination} procedure={journeyVisaType || journeyProcedureLabel} whatsappHref={advisorWhatsAppUrl} onEvaluation={() => setLocation("/evaluation?source=client-space")} />
               {evaluationRequired && (

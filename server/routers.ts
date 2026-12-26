@@ -96,6 +96,8 @@ import { partnerModuleRouter } from "./routers/partnerModule";
 import { partnershipRouter } from "./routers/partnership";
 import { partnershipSpaceRouter } from "./routers/partnershipSpace";
 import { partnerConventionRouter } from "./routers/partnerConvention";
+import { visaPartnersRouter } from "./routers/visaPartners";
+import { dossierProcessingRouter } from "./routers/dossierProcessing";
 import { cvthequeRouter } from "./routers/cvtheque";
 import { privacyCenterRouter } from "./routers/privacyCenter";
 import { recruitmentRouter } from "./routers/recruitment";
@@ -274,6 +276,8 @@ export const appRouter = router({
   partnership: partnershipRouter,
   partnershipSpace: partnershipSpaceRouter,
   partnerConvention: partnerConventionRouter,
+  visaPartners: visaPartnersRouter,
+  dossierProcessing: dossierProcessingRouter,
   cvtheque: cvthequeRouter,
   privacyCenter: privacyCenterRouter,
   recruitment: recruitmentRouter,

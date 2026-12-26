@@ -8,6 +8,7 @@ import {
   CONVENTION_CANCEL_REASON_MIN,
   CONVENTION_KINDS,
   CONVENTION_KIND_LABELS,
+  CONVENTION_NOUNS,
   CONVENTION_ROUTES,
   CONVENTION_SIGNING_VALIDITY_DAYS,
   CONVENTION_STATUSES,
@@ -40,6 +41,8 @@ import {
   updateConventionIfStatus,
   type ConventionRow,
 } from "../services/partnerConventionStore";
+import { isVisaAgreementKind, visaContractFinancialTerms } from "../../shared/visaPartnerAgreements";
+import { listVisaPartners, loadVisaPartner, readRateGrid } from "../services/visaPartnerStore";
 import { requireValidAdminSession } from "./adminAuth";
 import { notifyAdmins } from "./adminNotifications";
 import { assertSigningRate, dataUrlToPng, emailShell, esc, trySend } from "./partnership";
@@ -69,12 +72,26 @@ async function guarded<T>(label: string, work: () => Promise<T>): Promise<T> {
 
 const actorOf = (admin: { email?: string | null } | null | undefined) => (admin?.email || "Administrateur").slice(0, 320);
 const signingLink = (token: string) => `${SITE_URL}${CONVENTION_ROUTES.sign}?token=${encodeURIComponent(token)}`;
-const shortTitle = (kind: ConventionKind) => (kind === "employer" ? "Convention de partenariat" : "Convention de partenariat (admission)");
+const shortTitle = (kind: ConventionKind) => CONVENTION_NOUNS[kind].short;
+const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+/** Convention, contrat ou protocole d'accord : la phrase nomme le document réellement envoyé. */
+const words = (kind: ConventionKind) => {
+  const noun = CONVENTION_NOUNS[kind];
+  return { ...noun, The: cap(noun.the), This: cap(noun.this), e: noun.feminine ? "e" : "", it: noun.feminine ? "elle" : "il", l: noun.feminine ? "la" : "le", full: noun.feminine ? "la convention de partenariat" : noun.the, full2: noun.feminine ? "convention de partenariat" : noun.the.replace(/^le /, "") };
+};
+const effectNote = (kind: ConventionKind) => `Lu et approuvé. ${words(kind).The} produit ses effets à la contresignature de 3M.`;
+const fileStem = (kind: ConventionKind) => (kind === "visa_contract" ? "contrat" : kind === "visa_protocol" ? "protocole-accord" : "convention");
 
-type SourceParty = { sourceId: number; partyName: string; partyCountry: string | null; contactName: string; contactRole: string | null; contactEmail: string; status: string };
+type SourceParty = { city?: string | null; legalRegistration?: string | null; taxId?: string | null; sourceId: number; partyName: string; partyCountry: string | null; contactName: string; contactRole: string | null; contactEmail: string; status: string };
 
 /** Organisations auxquelles 3M peut proposer une convention : employeurs/organismes du portail recruteurs, demandes des établissements. */
 async function loadSources(db: Db, kind: ConventionKind): Promise<SourceParty[]> {
+  if (isVisaAgreementKind(kind)) {
+    return (await listVisaPartners(db)).filter((partner) => partner.status === "active").map((partner) => ({
+      sourceId: partner.id, partyName: partner.name, partyCountry: partner.country, city: partner.city, legalRegistration: partner.legalRegistration, taxId: partner.taxId,
+      contactName: partner.contactName, contactRole: partner.contactRole, contactEmail: partner.email, status: partner.status,
+    }));
+  }
   if (kind === "employer") {
     const orgs = await db.select().from(placementOrganizations).orderBy(desc(placementOrganizations.createdAt)).limit(300);
     const requests = await db.select({ organizationId: placementAccessRequests.organizationId, contactFullName: placementAccessRequests.contactFullName, contactRole: placementAccessRequests.contactRole, contactEmail: placementAccessRequests.contactEmail })
@@ -123,15 +140,16 @@ function adminView(row: ConventionRow) {
 
 async function sendSigningEmail(row: ConventionRow, token: string, reminder = false) {
   const reference = conventionReference(row.id, row.createdAt);
+  const w = words(row.kind);
   return trySend(reminder ? "convention_link_resent" : "convention_issued", row.id, {
     to: row.contactEmail,
     subject: `${CONVENTION_TITLES[row.kind]} à signer — ${reference}`,
     html: emailShell([
       `Bonjour ${esc(row.contactName)},`,
-      `3M TRAVEL AGENCY vous adresse la convention de partenariat <strong>${esc(reference)}</strong> entre ${esc(row.partyName)} et 3M. Vous pouvez la lire en entier, puis la signer en ligne, depuis le lien personnel ci-dessous.`,
-      `Ce lien est valable ${CONVENTION_SIGNING_VALIDITY_DAYS} jours. La convention produit ses effets à la contresignature de 3M ; vous recevrez alors l'exemplaire signé par les deux parties.`,
+      `3M TRAVEL AGENCY vous adresse ${w.full} <strong>${esc(reference)}</strong> entre ${esc(row.partyName)} et 3M. Vous pouvez ${w.l} lire en entier, puis ${w.l} signer en ligne, depuis le lien personnel ci-dessous.`,
+      `Ce lien est valable ${CONVENTION_SIGNING_VALIDITY_DAYS} jours. ${w.The} produit ses effets à la contresignature de 3M ; vous recevrez alors l'exemplaire signé par les deux parties.`,
       "Une question sur le texte avant de signer ? Répondez simplement à ce message.",
-    ], { label: "Lire et signer la convention", url: signingLink(token) }),
+    ], { label: `Lire et signer ${w.the}`, url: signingLink(token) }),
   });
 }
 
@@ -167,6 +185,7 @@ export const partnerConventionRouter = router({
   adminDraft: publicProcedure.input(z.object({
     sessionToken: z.string().min(32),
     kind: z.enum(CONVENTION_KINDS),
+    sourceId: z.number().int().positive().nullable().optional(),
     partyName: z.string().trim().max(255),
     partyCountry: z.string().trim().max(120).nullable().optional(),
     contactName: z.string().trim().max(255),
@@ -177,7 +196,12 @@ export const partnerConventionRouter = router({
     financialTerms: z.string().trim().max(4000).nullable().optional(),
   })).mutation(({ input }) => guarded("draft", async () => {
     await requireValidAdminSession(input.sessionToken);
-    const financialTerms = input.financialTerms?.trim() || defaultFinancialTerms(input.kind);
+    // Assistance visa : identité légale lue sur la fiche du partenaire, prix lus dans la grille validée (jamais dans les propositions du code).
+    const db = isVisaAgreementKind(input.kind) ? await requireDb() : null;
+    const partner = db && input.sourceId ? await loadVisaPartner(db, input.sourceId) : null;
+    const grid = db ? await readRateGrid(db) : null;
+    const fromGrid = input.kind === "visa_contract" && grid?.validatedAt ? visaContractFinancialTerms(grid.grid, partner?.rates) : null;
+    const financialTerms = input.financialTerms?.trim() || fromGrid || defaultFinancialTerms(input.kind);
     return {
       financialTerms,
       text: buildConventionText({
@@ -185,10 +209,21 @@ export const partnerConventionRouter = router({
         reference: CONVENTION_REFERENCE_MARKER,
         issuedAt: new Date(),
         provider: partnershipProvider(),
-        party: { name: input.partyName, country: input.partyCountry ?? "", representativeName: input.contactName, representativeRole: input.contactRole ?? "", email: input.contactEmail },
+        party: { name: input.partyName, country: input.partyCountry ?? "", representativeName: input.contactName, representativeRole: input.contactRole ?? "", email: input.contactEmail, city: partner?.city, legalRegistration: partner?.legalRegistration, taxId: partner?.taxId },
         terms: { financialTerms, termMonths: input.termMonths, noticeDays: input.noticeDays },
       }),
     };
+  })),
+
+  /** Aperçu PDF non signé du texte relu : pour l'imprimer ou le montrer au partenaire avant l'envoi. */
+  adminPreviewPdf: publicProcedure.input(z.object({ sessionToken: z.string().min(32), kind: z.enum(CONVENTION_KINDS), partyName: z.string().trim().min(2).max(255), text: z.string().min(100).max(CONVENTION_TEXT_MAX) })).mutation(({ input }) => guarded("preview_pdf", async () => {
+    await requireValidAdminSession(input.sessionToken);
+    const text = input.text.trim().split(CONVENTION_REFERENCE_MARKER).join("PROJET");
+    const pdf = await createPartnershipProtocolPdf({
+      kind: "travel_agency", reference: "PROJET", partnerName: input.partyName, protocolText: text, fingerprint: protocolFingerprint(text),
+      documentKind: `${shortTitle(input.kind)} — projet`, partyLabel: "Le Partenaire", effectNote: "Projet de texte, sans valeur tant qu'il n'est pas signé par les deux Parties.",
+    });
+    return { fileName: `projet-${fileStem(input.kind)}.pdf`, base64: pdf.toString("base64") };
   })),
 
   /** Émission : texte figé (référence insérée, empreinte SHA-256), lien personnel envoyé au signataire. */
@@ -199,7 +234,7 @@ export const partnerConventionRouter = router({
     const db = await requireDb();
     if (input.sourceId) {
       const open = await findOpenConventionForSource(db, input.kind, input.sourceId);
-      if (open) throw new TRPCError({ code: "CONFLICT", message: `Une convention est déjà ouverte pour cette organisation (${conventionReference(open.id, open.createdAt)} — ${CONVENTION_STATUS_LABELS[open.status]}). Annulez-la avant d'en envoyer une nouvelle.` });
+      if (open) throw new TRPCError({ code: "CONFLICT", message: `Un document du même type est déjà ouvert pour cette organisation (${conventionReference(open.id, open.createdAt)} — ${CONVENTION_STATUS_LABELS[open.status]}). Annulez-le avant d'en envoyer un nouveau.` });
     }
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + CONVENTION_SIGNING_VALIDITY_DAYS * 24 * 3600 * 1000);
@@ -269,7 +304,7 @@ export const partnerConventionRouter = router({
       kind: "travel_agency", reference, partnerName: row.partyName, protocolText: row.conventionText, fingerprint: row.fingerprint,
       partnerSignature: { name: row.partnerSignatureName || row.contactName, signedAt: row.partnerSignedAt, ipAddress: row.partnerSignatureIp, pngBytes: png },
       countersignature: { name: actorOf(admin), signedAt: countersignedAt },
-      documentKind: shortTitle(row.kind), partyLabel: "Le Partenaire", effectNote: "Lu et approuvé. La convention produit ses effets à la contresignature de 3M.",
+      documentKind: shortTitle(row.kind), partyLabel: "Le Partenaire", effectNote: effectNote(row.kind),
     });
     const stored = await storagePut(`conventions/${row.id}/convention-signee-finale.pdf`, pdf, "application/pdf");
     const updated = await updateConventionIfStatus(db, row.id, "partner_signed", { status: "active", countersignedAt, countersignedBy: actorOf(admin), finalPdfKey: stored.key, signTokenHash: null });
@@ -277,13 +312,13 @@ export const partnerConventionRouter = router({
     await logConventionEvent(db, row.id, "active", `Contresignée par ${actorOf(admin)} : convention en vigueur pour ${row.termMonths} mois.`, actorOf(admin));
     const emailSent = await trySend("convention_active", row.id, {
       to: row.contactEmail,
-      subject: `Votre convention de partenariat avec 3M est en vigueur — ${reference}`,
+      subject: `Votre ${words(row.kind).full2} avec 3M est en vigueur — ${reference}`,
       html: emailShell([
         `Bonjour ${esc(row.contactName)},`,
-        `3M a contresigné la convention <strong>${esc(reference)}</strong> : elle est en vigueur à compter d'aujourd'hui. L'exemplaire signé par les deux parties est joint à ce message ; conservez-le.`,
+        `3M a contresigné ${words(row.kind).the} <strong>${esc(reference)}</strong> : ${words(row.kind).it} est en vigueur à compter d'aujourd'hui. L'exemplaire signé par les deux parties est joint à ce message ; conservez-le.`,
         "Votre interlocuteur reste l'équipe 3M : écrivez à hello@3mtravelagency.com pour toute question.",
       ]),
-      attachments: [{ filename: `convention-${reference}-signee.pdf`, content: pdf, contentType: "application/pdf" }],
+      attachments: [{ filename: `${fileStem(row.kind)}-${reference}-signee.pdf`, content: pdf, contentType: "application/pdf" }],
     });
     return { ok: true as const, emailSent };
   })),
@@ -294,7 +329,7 @@ export const partnerConventionRouter = router({
     const db = await requireDb();
     const row = await loadConvention(db, input.id);
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Convention introuvable." });
-    if (row.status !== "issued" && row.status !== "partner_signed") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Seule une convention non encore contresignée peut être annulée. Une convention en vigueur se résilie par écrit selon son article 7." });
+    if (row.status !== "issued" && row.status !== "partner_signed") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Seule une convention non encore contresignée peut être annulée. Une convention en vigueur se résilie par écrit selon son article sur la durée et la résiliation." });
     const updated = await updateConventionIfStatus(db, row.id, row.status, { status: "cancelled", cancelledAt: new Date(), cancelReason: input.reason, signTokenHash: null, signTokenExpiresAt: null });
     if (!updated) throw new TRPCError({ code: "CONFLICT", message: "Cette convention vient d'être modifiée : actualisez la page." });
     await logConventionEvent(db, row.id, "cancelled", `Annulée : ${input.reason}`, actorOf(admin));
@@ -335,6 +370,7 @@ export const partnerConventionRouter = router({
     const state = conventionSigningState(row);
     return {
       state,
+      kind: row.kind,
       reference: conventionReference(row.id, row.createdAt),
       title: CONVENTION_TITLES[row.kind],
       partyName: row.partyName,
@@ -359,9 +395,9 @@ export const partnerConventionRouter = router({
     const row = await loadConventionByToken(db, hashToken(input.token));
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Ce lien n'est pas valide. Demandez-en un nouveau à 3M." });
     const state = conventionSigningState(row);
-    if (state === "signed") throw new TRPCError({ code: "CONFLICT", message: "Cette convention a déjà été signée." });
+    if (state === "signed") throw new TRPCError({ code: "CONFLICT", message: `${words(row.kind).This} a déjà été signé${words(row.kind).e}.` });
     if (state === "expired") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Ce lien a expiré. Demandez-en un nouveau à 3M." });
-    if (state !== "ready") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cette convention n'est plus disponible à la signature." });
+    if (state !== "ready") throw new TRPCError({ code: "PRECONDITION_FAILED", message: `${words(row.kind).This} n'est plus disponible à la signature.` });
     // Garde-fou d'intégrité : le texte lu est celui dont l'empreinte a été enregistrée à l'émission.
     if (protocolFingerprint(row.conventionText) !== row.fingerprint) {
       logger.error("conventions.fingerprint_mismatch", { id: row.id });
@@ -374,7 +410,7 @@ export const partnerConventionRouter = router({
     const pdf = await createPartnershipProtocolPdf({
       kind: "travel_agency", reference, partnerName: row.partyName, protocolText: row.conventionText, fingerprint: row.fingerprint,
       partnerSignature: { name: input.signatureName, signedAt, ipAddress: ip, pngBytes: png },
-      documentKind: shortTitle(row.kind), partyLabel: "Le Partenaire", effectNote: "Lu et approuvé. La convention produit ses effets à la contresignature de 3M.",
+      documentKind: shortTitle(row.kind), partyLabel: "Le Partenaire", effectNote: effectNote(row.kind),
     });
     const storedPdf = await storagePut(`conventions/${row.id}/convention-signee-partenaire.pdf`, pdf, "application/pdf");
     const storedPng = png ? await storagePut(`conventions/${row.id}/signature-partenaire.png`, png, "image/png") : null;
@@ -386,17 +422,17 @@ export const partnerConventionRouter = router({
     await logConventionEvent(db, row.id, "partner_signed", `Signée par ${input.signatureName}${ip ? ` (IP ${ip})` : ""}. Empreinte ${row.fingerprint.slice(0, 12)}…`, row.contactEmail);
     const emailSent = await trySend("convention_signed", row.id, {
       to: row.contactEmail,
-      subject: `Votre convention de partenariat signée — ${reference}`,
+      subject: `Votre ${words(row.kind).full2} signé${words(row.kind).e} — ${reference}`,
       html: emailShell([
         `Bonjour ${esc(row.contactName)},`,
-        `Nous avons bien enregistré votre signature sur la convention <strong>${esc(reference)}</strong>. Vous en trouverez l'exemplaire signé en pièce jointe.`,
-        "La convention produit ses effets à la contresignature de 3M ; vous recevrez alors l'exemplaire signé par les deux parties.",
+        `Nous avons bien enregistré votre signature sur ${words(row.kind).the} <strong>${esc(reference)}</strong>. Vous en trouverez l'exemplaire signé en pièce jointe.`,
+        `${words(row.kind).The} produit ses effets à la contresignature de 3M ; vous recevrez alors l'exemplaire signé par les deux parties.`,
       ]),
-      attachments: [{ filename: `convention-${reference}-signee-partenaire.pdf`, content: pdf, contentType: "application/pdf" }],
+      attachments: [{ filename: `${fileStem(row.kind)}-${reference}-signee-partenaire.pdf`, content: pdf, contentType: "application/pdf" }],
     });
     await notifyAdmins({
       type: "new_contact_message",
-      title: "Convention de partenariat signée : à contresigner",
+      title: `${shortTitle(row.kind).replace(" (admission)", "")} signé${words(row.kind).e} : à contresigner`,
       message: `${reference} — ${row.partyName} a signé. Contresignature de 3M requise.${emailSent ? "" : " L’e-mail avec l’exemplaire signé n’est pas parti : transmettez-le au partenaire."}`,
       relatedId: `convention-${row.id}`,
       targetAdminType: "accompagnement",

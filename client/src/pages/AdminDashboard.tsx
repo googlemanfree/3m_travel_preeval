@@ -260,6 +260,8 @@ const AdminPlacementPipeline = lazyWithTimeout(() => import("@/components/AdminP
 import { AdminPartnerModule } from "@/components/AdminPartnerModule";
 const AdminPartnership = lazyWithTimeout(() => import("@/components/AdminPartnership").then((module) => ({ default: module.AdminPartnership })));
 const AdminPartnerConventions = lazyWithTimeout(() => import("@/components/AdminPartnerConventions").then((module) => ({ default: module.AdminPartnerConventions })));
+const AdminVisaPartners = lazyWithTimeout(() => import("@/components/AdminVisaPartners").then((module) => ({ default: module.AdminVisaPartners })));
+const AdminDossierProcessing = lazyWithTimeout(() => import("@/components/AdminDossierProcessing").then((module) => ({ default: module.AdminDossierProcessing })));
 import { AdminCvthequeReview, AdminCvthequeSummaryRequests } from "@/components/AdminCvthequeReview";
 const AdminRecruitmentInbox = lazyWithTimeout(() => import("@/components/AdminRecruitmentInbox").then((module) => ({ default: module.AdminRecruitmentInbox })));
 import { AdminEvaluationJourneyBoard } from "@/components/AdminEvaluationJourneyBoard";
@@ -3143,6 +3145,7 @@ export default function AdminDashboard() {
               />
             ) : null}
             <AdminTodayDashboard candidates={candidates as TodayCandidate[]} isRefreshing={isFetchingCandidates} lastUpdatedAt={dataUpdatedAt ? new Date(dataUpdatedAt) : null} onRefresh={() => void handleRefresh()} onOpen={(candidateId) => setSelectedCandidateId(candidateId)} />
+            <AdminDossierProcessing sessionToken={sessionToken} onOpen={(openId) => setSelectedCandidateId(openId)} />
             <AdminOperationsControlCenter sessionToken={sessionToken} totalCandidates={total} pendingEvaluations={pendingEvaluationCount} pendingPayments={pendingPaymentApplications.length} pendingFlights={flightQueueSummary?.pending_review ?? 0} openDeadlines={advisorDeadlineGroups.reduce((count, group) => count + group.items.length, 0)} smtpFailures={smtpSummary.failed} lastSyncedAt={lastSyncedAt} isRefreshing={isRefreshing} onRefresh={handleRefresh} onNavigate={setActiveAdminTab} />
             <AdminCockpitControlBoard sessionToken={sessionToken} onOpen={(openId) => setSelectedCandidateId(openId)} />
             <AdminPilotageQueue sessionToken={sessionToken} onOpen={(openId) => setSelectedCandidateId(openId)} />
@@ -3248,6 +3251,7 @@ export default function AdminDashboard() {
           </Suspense></TabsContent>
           <TabsContent value="partners" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
             <div id="admin-placement-pipeline"><AdminPlacementPipeline sessionToken={sessionToken} onOpenCandidate={(adminCandidateRef) => setSelectedCandidateId(adminCandidateRef)} /></div>
+            <div id="admin-visa-partners"><AdminVisaPartners sessionToken={sessionToken} /></div>
             <div id="admin-partner-conventions"><AdminPartnerConventions sessionToken={sessionToken} /></div>
             <div id="admin-partnership"><AdminPartnership sessionToken={sessionToken} /></div>
             <div id="admin-partner-module"><AdminPartnerModule sessionToken={sessionToken} /></div>

@@ -30,7 +30,7 @@ export type AdminNotificationTarget =
 export type AdminNotificationLink = { href: string; label: string };
 
 /** Préfixes des alertes « action du client » (server/services/clientActionAlert.ts) et des messages (candidateMessageAlert.ts). */
-const ACCOUNT_PREFIXES = ["doc", "clarif", "passport", "paycode", "activation", "protocol2", "cinetpay", "msg"] as const;
+const ACCOUNT_PREFIXES = ["doc", "clarif", "passport", "paycode", "activation", "protocol2", "cinetpay", "msg", "processing"] as const;
 
 const tab = (name: string) => `/admin?tab=${name}`;
 
@@ -87,6 +87,8 @@ export function resolveAdminNotificationTarget(input: { type: AdminNotificationT
   if (/^(?:job_application|job_report|job_offer):/.test(raw)) return page(tab("job-offers"));
   if (/^(?:need|interview|summary_request|placement_submission|need_candidate):/.test(raw) || /^org-\d+$/.test(raw)) return page(tab("partners"));
   if (/^(?:universite|convention)-\d+$/.test(raw)) return page(tab("partners"));
+  // Dossiers confiés par une agence partenaire (assistance visa).
+  if (/^visa_dossier-\d+$/.test(raw)) return page(tab("partners"));
   if (/^stay_request:/.test(raw)) return page(tab("stay-programs"));
   if (/^avis-/.test(raw)) return page("/admin/customer-reviews");
   if (raw === "activation_guard" || raw === "reference_guard") return page(tab("activation-safety"));
