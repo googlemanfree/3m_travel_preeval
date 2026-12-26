@@ -23,3 +23,12 @@ describe("série 36 : panneaux crème en thème sombre et lien « Nos preuves »
     expect(link).toContain("inline-flex min-h-11 items-center");
   });
 });
+
+describe("série 36 : le logo de l'en-tête a un nom accessible sur téléphone", () => {
+  it("le lien d'accueil porte un aria-label, car le texte de la marque est masqué sous 640 px", () => {
+    const navbar = read("client/src/components/Navbar.tsx");
+    const start = navbar.indexOf('data-testid="navbar-brand-wordmark"');
+    const opening = navbar.slice(navbar.lastIndexOf("<a", start), start);
+    expect(opening).toContain('aria-label={language === "en" ? "3M TRAVEL AGENCY, home" : "3M TRAVEL AGENCY, accueil"}');
+  });
+});
