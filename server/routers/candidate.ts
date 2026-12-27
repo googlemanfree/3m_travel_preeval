@@ -3166,6 +3166,14 @@ export const candidateRouter = router({
     return { success: true, dossier, documents };
   }),
 
+  /** Fichiers signalés « traités » ou « envoyés » par l'équipe. */
+  getMyDocumentMarks: candidateProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+    const { readMarksOfCandidate } = await import("../services/documentMarks");
+    return readMarksOfCandidate(db, ctx.candidate.id);
+  }),
+
   /** Rangement manuel des pièces dans « Mes fichiers » (partagé avec l'administrateur). */
   getMyDocumentFolders: candidateProcedure.query(async ({ ctx }) => {
     const db = await getDb();

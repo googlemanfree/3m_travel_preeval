@@ -17,6 +17,7 @@ import { useCandidateAuth } from "./hooks/useCandidateAuth";
 import { installContactTracking } from "./lib/contactTracking";
 import SessionLoader from "./components/SessionLoader";
 import Home from "./pages/Home";
+const AdminClientMessenger = lazyWithTimeout(() => import("./components/AdminClientMessenger"));
 const EnHome = lazyWithTimeout(() => import("./pages/EnHome"));
 const CountryDetailPage = lazyRoutePage(() => import("./pages/CountryDetailPage"));
 const Flights = lazyRoutePage(() => import("./pages/Flights"));
@@ -756,6 +757,8 @@ function AppShell() {
   const isAdminRoute = pathnameOnly === "/admin" || pathnameOnly.startsWith("/admin/");
   const showFloatingTools = widgetsVisible && !isAdminRoute && location !== "/contact" && !isAccessRoute;
   const showPublicFooter = !isAdminRoute;
+  /** Messagerie clients sur toutes les pages de l'administration, sauf connexion et changement de mot de passe. */
+  const showAdminMessenger = isAdminRoute && !["/admin/login", "/admin/access-secret", "/admin/change-password"].includes(pathnameOnly);
   // Mesure des contacts (WhatsApp, téléphone, e-mail, évaluation, formulaires) : un seul écouteur, après consentement.
   React.useEffect(() => installContactTracking(), []);
   /** Widgets flottants après le premier paint : ils ne doivent pas concurrencer le hero / le LCP. */
@@ -859,6 +862,11 @@ function AppShell() {
                         </PageTransition>
                       </div>
                       {showPublicFooter && <FooterLegal />}
+                      {showAdminMessenger && (
+                        <React.Suspense fallback={null}>
+                          <AdminClientMessenger />
+                        </React.Suspense>
+                      )}
                       {showFloatingTools && floatingToolsReady && (
                         <React.Suspense fallback={null}>
                           <FloatingToolsDock />

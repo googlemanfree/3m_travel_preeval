@@ -332,7 +332,8 @@ export const customerReviewRouter = router({
         .update(customerReviews)
         .set({
           status: "rejected",
-          adminNotes: input.adminNotes?.trim() || null,
+          // Sans nouvelle note, l'historique reste : il contient la preuve de l'accord des avis saisis par l'administration.
+          ...(input.adminNotes?.trim() ? { adminNotes: sql`CONCAT_WS('\n', ${customerReviews.adminNotes}, ${input.adminNotes.trim()})` } : {}),
           reviewedByAdminEmail: admin.email ?? null,
           reviewedAt: new Date(),
         })
@@ -341,6 +342,21 @@ export const customerReviewRouter = router({
       if (result[0].affectedRows === 0) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Avis non trouvé." });
       }
+      return { success: true };
+    }),
+
+  /** « Annuler » juste après une validation ou un refus : l'avis revient dans la file. Un accord de publication retiré ne revient jamais. */
+  returnToPending: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1).max(512), reviewId: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      const admin = await requireValidAdminSession(input.sessionToken);
+      const db = await requireDb();
+      const result = await db
+        .update(customerReviews)
+        .set({ status: "pending_review", reviewedByAdminEmail: null, reviewedAt: null })
+        .where(and(eq(customerReviews.id, input.reviewId), eq(customerReviews.consentToPublish, true)));
+      if (result[0].affectedRows === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Avis introuvable, ou accord de publication retiré." });
+      logger.info("customer_review.returned_to_pending", { admin: admin.email, id: input.reviewId });
       return { success: true };
     }),
 

@@ -85,7 +85,7 @@ export function resolveAdminNotificationTarget(input: { type: AdminNotificationT
   if (/^bank_validity:/.test(raw)) return page(tab("documents"));
   // Emploi, recrutement, CVthèque, placement, universités, conventions, organisations.
   if (/^(?:job_application|job_report|job_offer):/.test(raw)) return page(tab("job-offers"));
-  if (/^(?:need|interview|summary_request|placement_submission|need_candidate):/.test(raw) || /^org-\d+$/.test(raw)) return page(tab("partners"));
+  if (/^(?:need|interview|summary_request|placement_submission|need_candidate):/.test(raw) || /^org-\d+$/.test(raw) || raw === "partenaires-suivi") return page(tab("partners"));
   if (/^(?:universite|convention)-\d+$/.test(raw)) return page(tab("partners"));
   if (/^stay_request:/.test(raw)) return page(tab("stay-programs"));
   if (/^avis-/.test(raw)) return page("/admin/customer-reviews");

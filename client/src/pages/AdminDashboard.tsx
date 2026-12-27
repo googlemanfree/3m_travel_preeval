@@ -298,6 +298,8 @@ import { AdminCommunicationDesk } from "@/components/AdminCommunicationDesk";
 const AdminTasksBoard = lazyWithTimeout(() => import("@/components/AdminTasksBoard").then((module) => ({ default: module.AdminTasksBoard })));
 const AdminRegistrationFunnel = lazyWithTimeout(() => import("@/components/AdminRegistrationFunnel"));
 const AdminCountryConversions = lazyWithTimeout(() => import("@/components/AdminCountryConversions"));
+const AdminPendingReviews = lazyWithTimeout(() => import("@/components/AdminPendingReviews"));
+const AdminPartnerFollowUps = lazyWithTimeout(() => import("@/components/AdminPartnerFollowUps"));
 const AdminAutoRelances = lazyWithTimeout(() => import("@/components/AdminAutoRelances"));
 import AdminEmailHealth from "@/components/AdminEmailHealth";
 import AdminCountryGrids from "@/components/AdminCountryGrids";
@@ -3115,6 +3117,7 @@ export default function AdminDashboard() {
         )}
 
         <SchedulerDryRunBanner />
+        <Suspense fallback={null}><AdminPendingReviews sessionToken={sessionToken || ""} /></Suspense>
         <AdminWorkQueueBar sessionToken={sessionToken || ""} onGo={setActiveAdminTab} />
         {/* Onglets : Dossiers, Paiements, Documents, Paramètres Vols */}
         <Tabs value={activeAdminTab} onValueChange={setActiveAdminTab} className="w-full" aria-label="Sections du tableau de bord administrateur">
@@ -3247,6 +3250,7 @@ export default function AdminDashboard() {
 
           </Suspense></TabsContent>
           <TabsContent value="partners" className="space-y-6"><Suspense fallback={<AdminTabFallback />}>
+            <div id="admin-partner-followups"><AdminPartnerFollowUps /></div>
             <div id="admin-placement-pipeline"><AdminPlacementPipeline sessionToken={sessionToken} onOpenCandidate={(adminCandidateRef) => setSelectedCandidateId(adminCandidateRef)} /></div>
             <div id="admin-partner-conventions"><AdminPartnerConventions sessionToken={sessionToken} /></div>
             <div id="admin-partnership"><AdminPartnership sessionToken={sessionToken} /></div>

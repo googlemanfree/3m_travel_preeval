@@ -77,6 +77,8 @@ const limits = {
 };
 
 export const uploadMiddleware = multer({
+  // Les navigateurs envoient le nom du fichier en UTF-8 : lu en latin1 (défaut de multer), « pièces.pdf » devenait « piÃ¨ces.pdf ».
+  defParamCharset: "utf8",
   storage,
   fileFilter,
   limits

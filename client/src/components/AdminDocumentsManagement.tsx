@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@/components/ui/textarea";
 import { FileText, CheckCircle2, Clock, XCircle, Download, Eye, ArrowUpDown, Sparkles, Layers3, ShieldCheck, RotateCcw, Filter, Upload, GitCompareArrows, CalendarDays, X, FileSpreadsheet, AlertTriangle, RefreshCw } from "lucide-react";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
+import { DocumentMarkCell, useDocumentMarks } from "./DocumentMarkControl";
+import { markKeyForSource } from "@shared/documentMarks";
 import AdminDocumentsByCandidate from "./AdminDocumentsByCandidate";
 import { AdminCandidatesToRemind } from "./AdminCandidatesToRemind";
 import { groupDocumentsByCandidate, type CandidateDocumentGroup } from "@/lib/documentGroups";
@@ -246,6 +248,7 @@ export function AdminDocumentsManagement() {
     readabilityScore: doc.readabilityScore ?? null,
     readabilityIssues: doc.readabilityIssues ?? null,
   })) || [];
+  const documentMarks = useDocumentMarks(documents.map((doc) => markKeyForSource(doc.source, doc.id)));
 
   const getClassificationLabel = (classification: unknown) => {
     if (!classification) return "Non classifié";
@@ -924,6 +927,7 @@ export function AdminDocumentsManagement() {
                 typeLabel={getDocumentTypeLabel}
                 onPreview={setPreviewingDoc}
                 onDownload={(doc) => handleDownloadDocument(doc.documentUrl, doc.documentName)}
+                renderMark={(doc) => <DocumentMarkCell fileKey={markKeyForSource(doc.source, doc.id)} fileName={doc.documentName} marks={documentMarks} />}
                 onApprove={handleApproveDocument}
                 onSetPending={handleSetPendingDocument}
                 onReject={handleRejectDocument}
@@ -1009,7 +1013,8 @@ export function AdminDocumentsManagement() {
                           {new Date(doc.submittedAt).toLocaleDateString("fr-FR")}
                         </td>
                         <td className="py-3 px-4 text-center">
-                          <div className="flex items-center justify-center gap-2">
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            <DocumentMarkCell fileKey={markKeyForSource(doc.source, doc.id)} fileName={doc.documentName} marks={documentMarks} />
                             <Button
                               onClick={() => setPreviewingDoc(doc)}
                               variant="ghost"

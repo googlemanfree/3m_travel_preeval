@@ -115,6 +115,8 @@ import { partnerDashboardRouter } from "./routers/partnerDashboard";
 import { followUpAlertsRouter } from "./routers/followUpAlerts";
 import { dailyWorkboardRouter } from "./routers/dailyWorkboard";
 import { autoRelanceRouter } from "./routers/autoRelance";
+import { partnerRelanceRouter } from "./routers/partnerRelance";
+import { clientMessengerRouter } from "./routers/clientMessenger";
 import { adminOpsRouter } from "./routers/adminOps";
 import { adminContentRouter } from "./routers/adminContent";
 import { clientSpaceRouter } from "./routers/clientSpace";
@@ -130,6 +132,7 @@ import { adminAgencyDeliverablesRouter } from "./routers/adminAgencyDeliverables
 import { adminEmailHealthRouter } from "./routers/adminEmailHealth";
 import { adminCountryGridsRouter } from "./routers/adminCountryGrids";
 import { adminWeeklyReportRouter } from "./routers/adminWeeklyReport";
+import { documentMarksRouter } from "./routers/documentMarks";
 import { adminDocumentFoldersRouter } from "./routers/adminDocumentFolders";
 import { candidateAgencyDeliverablesRouter } from "./routers/candidateAgencyDeliverables";
 import { profileUndoRouter } from "./routers/profileUndo";
@@ -293,6 +296,8 @@ export const appRouter = router({
   followUpAlerts: followUpAlertsRouter,
   dailyWorkboard: dailyWorkboardRouter,
   autoRelance: autoRelanceRouter,
+  partnerRelance: partnerRelanceRouter,
+  clientMessenger: clientMessengerRouter,
   adminOps: adminOpsRouter,
   adminContent: adminContentRouter,
   clientSpace: clientSpaceRouter,
@@ -308,6 +313,7 @@ export const appRouter = router({
   adminEmailHealth: adminEmailHealthRouter,
   adminCountryGrids: adminCountryGridsRouter,
   adminWeeklyReport: adminWeeklyReportRouter,
+  documentMarks: documentMarksRouter,
   adminDocumentFolders: adminDocumentFoldersRouter,
   candidateAgencyDeliverables: candidateAgencyDeliverablesRouter,
   profileUndo: profileUndoRouter,

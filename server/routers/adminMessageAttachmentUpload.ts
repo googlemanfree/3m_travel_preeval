@@ -22,6 +22,8 @@ export const MESSAGE_ATTACHMENT_MIME_TYPES = new Set(["application/pdf", "applic
 const HTTP_STATUS: Record<string, number> = { UNAUTHORIZED: 401, FORBIDDEN: 403, BAD_REQUEST: 400, NOT_FOUND: 404 };
 
 const upload = multer({
+  // Les navigateurs envoient le nom du fichier en UTF-8 : lu en latin1 (défaut de multer), « pièces.pdf » devenait « piÃ¨ces.pdf ».
+  defParamCharset: "utf8",
   storage: multer.memoryStorage(),
   limits: { fileSize: MESSAGE_ATTACHMENT_MAX_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => cb(null, MESSAGE_ATTACHMENT_MIME_TYPES.has(file.mimetype)),

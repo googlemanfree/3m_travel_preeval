@@ -33,6 +33,7 @@ import {
   partnershipVariablesFromRow,
   protocolFingerprint,
 } from "../services/partnershipProtocol";
+import { insertPartnerLog } from "../services/partnerRelanceStore";
 import { issueSpaceLink } from "../services/partnershipSpaceLink";
 import { requireValidAdminSession } from "./adminAuth";
 import { notifyAdmins } from "./adminNotifications";
@@ -605,6 +606,8 @@ export const partnershipRouter = router({
       subject: `Protocole d’accord de partenariat à signer — ${reference}`,
       html: emailShell([`Bonjour ${esc(row.contactName)},`, `Voici un nouveau lien pour lire et signer votre protocole d’accord de partenariat (${esc(reference)}). Il est valable ${PARTNERSHIP_SIGNING_VALIDITY_DAYS} jours et ne permet de signer qu’une seule fois ; le précédent ne fonctionne plus.`], { label: "Lire et signer le protocole", url: link }),
     });
+    // Un lien renvoyé à la main compte comme une relance : pas de relance automatique juste après.
+    await insertPartnerLog(db, { item: { key: `protocole:${row.id}`, kind: "protocole", partnerName: row.companyName || row.contactName, contactEmail: row.email }, entry: "relance", status: emailSent ? "sent" : "failed", note: "Lien de signature renvoyé", actor: adminActor(admin) }).catch((error) => logger.error("partnership.relance_log_failed", { id: row.id }, error));
     return { ok: true as const, emailSent, link, expiresAt };
   })),
 

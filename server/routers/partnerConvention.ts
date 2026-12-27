@@ -40,6 +40,7 @@ import {
   updateConventionIfStatus,
   type ConventionRow,
 } from "../services/partnerConventionStore";
+import { insertPartnerLog } from "../services/partnerRelanceStore";
 import { requireValidAdminSession } from "./adminAuth";
 import { notifyAdmins } from "./adminNotifications";
 import { assertSigningRate, dataUrlToPng, emailShell, esc, trySend } from "./partnership";
@@ -313,6 +314,8 @@ export const partnerConventionRouter = router({
     await updateConventionIfStatus(db, row.id, "issued", { signTokenHash: hashToken(token), signTokenExpiresAt: expiresAt });
     const emailSent = await sendSigningEmail(row, token, true);
     await logConventionEvent(db, row.id, "link_resent", emailSent ? `Nouveau lien de signature envoyé à ${row.contactEmail}.` : `Nouveau lien de signature créé ; l'e-mail à ${row.contactEmail} n'est pas parti (lien à transmettre par l'équipe).`, actorOf(admin));
+    // Un lien renvoyé à la main compte comme une relance : pas de relance automatique juste après.
+    await insertPartnerLog(db, { item: { key: `convention:${row.id}`, kind: "convention", partnerName: row.partyName, contactEmail: row.contactEmail }, entry: "relance", status: emailSent ? "sent" : "failed", note: "Lien de signature renvoyé", actor: actorOf(admin) }).catch((error) => logger.error("conventions.relance_log_failed", { id: row.id }, error));
     return { ok: true as const, emailSent, link: signingLink(token), expiresAt };
   })),
 

@@ -39,6 +39,7 @@ import { DocumentPreviewModal } from "@/components/DocumentPreviewModal";
 import CandidateDocumentsCrm from "@/components/CandidateDocumentsCrm";
 import DocumentTranslationsPanel from "@/components/DocumentTranslationsPanel";
 import { DocumentExplorer } from "@/components/DocumentExplorer";
+import { DocumentMarkControl, useDocumentMarks } from "@/components/DocumentMarkControl";
 import AdminPassportIdentityCard from "@/components/AdminPassportIdentityCard";
 import DossierJournalPanel from "@/components/DossierJournalPanel";
 import PartnerMessageDialog from "@/components/PartnerMessageDialog";
@@ -84,9 +85,9 @@ import { evaluationSourceTypeOf } from "@/lib/evaluationSourceType";
 import { downloadHrefFor } from "@shared/storedFileUrl";
 import ProcedureMilestoneTrack from "@/components/ProcedureMilestoneTrack";
 
-/** Même clé que l'espace candidat (cf- fichiers du candidat, ad- pièces d'agence, cv- coffre du dossier) pour que le rangement soit partagé. */
+/** Même clé que l'espace candidat (ev- dépôts de l'évaluation, ad- pièces d'agence, cv- coffre du dossier) pour que le rangement soit partagé. */
 const explorerKeyForAdminDocument = (document: any): string => {
-  const prefix = document.documentSource === "agency" ? "ad" : document.documentSource === "case" ? "cv" : document.documentSource === "client" ? "cf" : "a";
+  const prefix = document.documentSource === "agency" ? "ad" : document.documentSource === "case" ? "cv" : document.documentSource === "client" ? "ev" : "a";
   return `${prefix}-${String(document.rawId ?? document.id).replace(/[^A-Za-z0-9:_.-]/g, "_").slice(0, 80)}`;
 };
 
@@ -702,6 +703,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
   const foldersAccountId = Number((data as any)?.candidateAccountId) || (candidate.id.startsWith("account_") ? candidate.internalId : 0);
   const foldersScope = (foldersAccountId > 0 ? `account_${foldersAccountId}` : candidate.id).replace(/[^A-Za-z0-9_:-]/g, "_").slice(0, 60);
   const documentFoldersQuery = trpc.adminDocumentFolders.get.useQuery({ sessionToken, scope: foldersScope }, { enabled: Boolean(sessionToken && foldersScope), staleTime: 30_000 });
+  const documentMarks = useDocumentMarks(((data?.documents ?? []) as any[]).map(explorerKeyForAdminDocument));
   const moveDocumentFolderMutation = trpc.adminDocumentFolders.set.useMutation({
     onSuccess: () => { void documentFoldersQuery.refetch(); },
     onError: (mutationError) => toast.error("Rangement impossible", { description: mutationError.message }),
@@ -2111,7 +2113,7 @@ export function Candidate360Workspace({ sessionToken, candidate, onRefresh, init
           {data.communications.documentClarifications?.filter((item: any) => item.status === "pending").length > 0 && <div className="rounded-xl border border-violet-200 bg-violet-50 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="font-semibold text-violet-950">Clarifications en attente</h4><p className="mt-1 text-sm text-violet-900">Répondez depuis ce dossier : le candidat recevra une notification dans son espace.</p></div><Badge className="border-violet-200 bg-white text-violet-900">{data.communications.documentClarifications.filter((item: any) => item.status === "pending").length} en attente</Badge></div><div className="mt-3 space-y-2">{data.communications.documentClarifications.filter((item: any) => item.status === "pending").map((item: any) => <div key={item.id} className="flex flex-col gap-2 rounded-lg border border-violet-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-slate-900">{item.documentLabel}</p><p className="mt-1 text-xs text-slate-600">{item.requestMessage || "Le candidat demande une précision."}</p></div><Button size="sm" className="bg-violet-700 hover:bg-violet-800" onClick={() => { setSelectedClarification({ id: item.id, documentLabel: item.documentLabel, requestMessage: item.requestMessage || "" }); setQuickMessageText(`Bonjour,\n\nMerci pour votre demande concernant « ${item.documentLabel} ».\n\n`); setQuickMessageOpen(true); }}><MessageSquare className="mr-1 h-4 w-4" />Répondre avec un modèle</Button></div>)}</div></div>}
           <AdminPassportIdentityCard sessionToken={sessionToken} candidateId={summaryCandidateId} />
           <AdminDuplicateFilesNotice sessionToken={sessionToken} candidateId={summaryCandidateId} />
-          <DocumentExplorer audience="admin" title="Explorateur de fichiers du dossier" zipName={`dossier-${candidate.folderCode || candidate.id}`} rows={((data.documents ?? []) as any[]).map((document) => ({ ...document, explorerKey: explorerKeyForAdminDocument(document) }))} folderOverrides={documentFoldersQuery.data?.folders} onMove={(key, folder) => moveDocumentFolderMutation.mutate({ sessionToken, scope: foldersScope, fileKey: key, folder })} />
+          <DocumentExplorer audience="admin" title="Explorateur de fichiers du dossier" zipName={`dossier-${candidate.folderCode || candidate.id}`} rows={((data.documents ?? []) as any[]).map((document) => ({ ...document, explorerKey: explorerKeyForAdminDocument(document) }))} marks={documentMarks} renderActions={(item) => <DocumentMarkControl fileKey={item.key} fileName={item.name} mark={documentMarks[item.key]} />} folderOverrides={documentFoldersQuery.data?.folders} onMove={(key, folder) => moveDocumentFolderMutation.mutate({ sessionToken, scope: foldersScope, fileKey: key, folder })} />
           <CandidateDocumentsCrm
             sessionToken={sessionToken}
             candidateId={candidate.id}

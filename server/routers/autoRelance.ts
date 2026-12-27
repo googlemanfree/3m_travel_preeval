@@ -26,7 +26,7 @@ async function dbOrThrow() {
 type Db = Awaited<ReturnType<typeof dbOrThrow>>;
 
 /** Même règle que l'affectation automatique : direction, super administrateur, ou compte sans rôle d'équipe. */
-async function canManageRelances(db: Db, admin: { id?: number | null; email: string }): Promise<boolean> {
+export async function canManageRelances(db: Db, admin: { id?: number | null; email: string }): Promise<boolean> {
   if (isSuperAdminEmail(admin.email)) return true;
   if (!admin.id) return false;
   const role = await getAdminTeamRole(db, admin.id);
@@ -35,7 +35,7 @@ async function canManageRelances(db: Db, admin: { id?: number | null; email: str
 
 const settingsInput = z.object({
   enabled: z.boolean(),
-  kinds: z.object({ documents: z.boolean(), paiement: z.boolean(), rendez_vous: z.boolean() }),
+  kinds: z.object({ documents: z.boolean(), paiement: z.boolean(), rendez_vous: z.boolean(), message: z.boolean().default(false) }),
   channels: z.object({ email: z.boolean(), whatsapp: z.boolean() }),
   maxPerWeek: z.number().int().min(RELANCE_LIMITS.maxPerWeek.min).max(RELANCE_LIMITS.maxPerWeek.max),
   documentScheduleDays: z.array(z.number().int().min(RELANCE_LIMITS.scheduleDay.min).max(RELANCE_LIMITS.scheduleDay.max)).min(1).max(RELANCE_LIMITS.scheduleLength),

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import {
-  RELANCE_CHANNEL_LABELS, RELANCE_CHANNELS, RELANCE_KIND_LABELS, RELANCE_KINDS, RELANCE_LIMITS, RELANCE_SKIP_LABELS,
+  RELANCE_CHANNEL_LABELS, RELANCE_CHANNELS, RELANCE_KIND_LABELS, RELANCE_KINDS, RELANCE_LIMITS, RELANCE_SKIP_LABELS, UNREAD_MESSAGE_AFTER_DAYS,
   type RelanceKind, type RelanceSettings, type RelanceSkipReason,
 } from "@shared/autoRelance";
 
@@ -49,7 +49,7 @@ export default function AdminAutoRelances() {
       <div>
         <h3 className="text-lg font-bold text-slate-950">Relances automatiques des candidats inactifs</h3>
         <p className="text-sm text-slate-600">
-          Une relance ne part que pour une pièce manquante, un solde dont l'échéance est fixée ou un rendez-vous réservé. Le refus WhatsApp du candidat, ses e-mails coupés et ses heures de silence passent toujours avant ces réglages.
+          Une relance ne part que pour une pièce manquante, un solde dont l'échéance est fixée, un rendez-vous réservé ou, si vous cochez ce type, un message de l'équipe resté non lu. Le refus WhatsApp du candidat, ses e-mails coupés et ses heures de silence passent toujours avant ces réglages.
         </p>
       </div>
 
@@ -98,7 +98,7 @@ export default function AdminAutoRelances() {
               jours
             </label>
           </div>
-          <p className="text-xs text-slate-500">Le solde suit son calendrier (J-3, jour J, J+7, J+14 autour de l'échéance saisie) et le rendez-vous est rappelé la veille, une seule fois, sans compter dans le plafond.</p>
+          <p className="text-xs text-slate-500">Le solde suit son calendrier (J-3, jour J, J+7, J+14 autour de l'échéance saisie) et le rendez-vous est rappelé la veille, une seule fois, sans compter dans le plafond. Un message non lu n'est rappelé qu'une fois, après {UNREAD_MESSAGE_AFTER_DAYS} jours.</p>
           {canManage ? (
             <Button type="button" size="sm" onClick={() => void onSave()} disabled={save.isPending || draft.documentScheduleDays.length === 0} data-testid="relances-enregistrer">{save.isPending ? "Enregistrement…" : "Enregistrer"}</Button>
           ) : (
