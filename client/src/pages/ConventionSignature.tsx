@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import SignatureCanvas from "@/components/SignatureCanvas";
-import { CONVENTION_SIGNING_DECLARATIONS } from "@shared/partnerConvention";
+import { CONVENTION_NOUNS, conventionDeclarations } from "@shared/partnerConvention";
 
 const isHeading = (block: string) => /^(Article \d+|Annexe \d+|Préambule$|Entre les soussignés$)/.test(block) && !block.includes("\n") && block.length < 120;
 
@@ -30,6 +30,14 @@ export default function ConventionSignature() {
   const data = view.data;
     const invalid = token.length < 20 || view.isError;
   const state = data?.state;
+  // Convention, contrat ou protocole d'accord : la page nomme le document que le partenaire signe vraiment.
+  const kind = data?.kind ?? "employer";
+  const noun = CONVENTION_NOUNS[kind];
+  const The = noun.the.charAt(0).toUpperCase() + noun.the.slice(1);
+  const This = noun.this.charAt(0).toUpperCase() + noun.this.slice(1);
+  const ofThe = noun.the.startsWith("le ") ? `du ${noun.the.slice(3)}` : `de ${noun.the}`;
+  const e = noun.feminine ? "e" : "";
+  const declarationLabels = conventionDeclarations(kind);
 
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -65,7 +73,7 @@ export default function ConventionSignature() {
           </div>
         ) : state === "unavailable" ? (
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5" role="alert">
-            <p className="font-black text-slate-900">{t("Cette convention n’est plus disponible à la signature.", "This agreement is no longer available for signing.")}</p>
+            <p className="font-black text-slate-900">{t(`${This} n’est plus disponible à la signature.`, "This agreement is no longer available for signing.")}</p>
           </div>
         ) : (
           <>
@@ -77,13 +85,13 @@ export default function ConventionSignature() {
                   <div><dt className="text-xs font-bold uppercase tracking-wider text-slate-500">{t("Durée", "Term")}</dt><dd className="font-bold text-slate-900">{data.termMonths} {t("mois", "months")}</dd></div>
                   <div><dt className="text-xs font-bold uppercase tracking-wider text-slate-500">{t("Préavis de résiliation", "Termination notice")}</dt><dd className="font-bold text-slate-900">{data.noticeDays} {t("jours", "days")}</dd></div>
                 </dl>
-                <p className="mt-3 text-xs leading-5 text-slate-500">{t("Ce résumé ne remplace pas la convention : lisez-la en entier avant de signer. Le texte fait foi en français.", "This summary does not replace the agreement: read it in full before signing. The French text is authoritative.")}</p>
+                <p className="mt-3 text-xs leading-5 text-slate-500">{t(`Ce résumé ne remplace pas ${noun.the} : lisez-l${noun.feminine ? "a" : "e"} en entier avant de signer. Le texte fait foi en français.`, "This summary does not replace the agreement: read it in full before signing. The French text is authoritative.")}</p>
               </section>
             ) : null}
 
-            <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label={t("Texte de la convention", "Agreement text")}>
+            <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label={t(`Texte ${ofThe}`, "Agreement text")}>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-black text-slate-950">{t("Texte de la convention", "Agreement text")}</h2>
+                <h2 className="text-lg font-black text-slate-950">{t(`Texte ${ofThe}`, "Agreement text")}</h2>
                 <Button type="button" variant="outline" onClick={() => window.print()} className="min-h-10"><Printer className="mr-2 h-4 w-4" aria-hidden="true" />{t("Imprimer", "Print")}</Button>
               </div>
               <div className="mt-3 max-h-[34rem] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-800" tabIndex={0} data-testid="convention-text">
@@ -95,18 +103,18 @@ export default function ConventionSignature() {
 
             {state === "signed" ? (
               <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950" role="status" data-testid="convention-already-signed">
-                <p className="flex items-center gap-2 font-black"><CheckCircle2 className="h-5 w-5" aria-hidden="true" />{t("Cette convention a déjà été signée.", "This agreement has already been signed.")}</p>
+                <p className="flex items-center gap-2 font-black"><CheckCircle2 className="h-5 w-5" aria-hidden="true" />{t(`${This} a déjà été signé${e}.`, "This agreement has already been signed.")}</p>
                 <p className="mt-1 text-sm">{t("Vous n’avez pas reçu l’exemplaire signé par e-mail ? Écrivez à hello@3mtravelagency.com, 3M vous le renverra.", "Did not receive the signed copy by email? Write to hello@3mtravelagency.com and 3M will send it again.")}</p>
               </div>
             ) : (
               <form onSubmit={onSubmit} noValidate className="mt-5 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-black text-slate-950">{t("Signer la convention", "Sign the agreement")}</h2>
+                <h2 className="text-lg font-black text-slate-950">{t(`Signer ${noun.the}`, "Sign the agreement")}</h2>
                 <div>
                   <Label htmlFor="sig-name">{t("Votre nom complet (il vaut signature) *", "Your full name (it counts as your signature) *")}</Label>
                   <Input id="sig-name" value={signatureName} onChange={(event) => setSignatureName(event.target.value)} placeholder={data?.contactName ?? ""} maxLength={255} className="mt-1" autoComplete="name" data-testid="convention-signature-name" />
                 </div>
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
-                  {CONVENTION_SIGNING_DECLARATIONS.map((declaration, index) => (
+                  {declarationLabels.map((declaration, index) => (
                     <label key={declaration} className="flex gap-3">
                       <input type="checkbox" checked={declarations[index]} onChange={(event) => setDeclarations((current) => current.map((value, position) => (position === index ? event.target.checked : value)))} className="mt-1" data-testid={`convention-declaration-${index}`} />
                       <span>{declaration}</span>
@@ -116,9 +124,9 @@ export default function ConventionSignature() {
                 <SignatureCanvas onSignatureChange={setSignature} />
                 {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-900" role="alert" data-testid="convention-signature-error">{error}</p> : null}
                 <Button type="submit" disabled={sign.isPending} className="min-h-12 w-full text-base font-black" data-testid="convention-sign-submit">
-                  {sign.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />{t("Signature…", "Signing…")}</> : t("Je signe la convention", "I sign the agreement")}
+                  {sign.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />{t("Signature…", "Signing…")}</> : t(`Je signe ${noun.the}`, "I sign the agreement")}
                 </Button>
-                <p className="text-xs leading-5 text-slate-500">{t("Votre signature est horodatée et rattachée à l’empreinte numérique du texte ci-dessus. La convention produit ses effets à la contresignature de 3M.", "Your signature is time-stamped and tied to the digital fingerprint of the text above. The agreement takes effect when 3M countersigns.")}</p>
+                <p className="text-xs leading-5 text-slate-500">{t(`Votre signature est horodatée et rattachée à l’empreinte numérique du texte ci-dessus. ${The} produit ses effets à la contresignature de 3M.`, "Your signature is time-stamped and tied to the digital fingerprint of the text above. The agreement takes effect when 3M countersigns.")}</p>
               </form>
             )}
           </>

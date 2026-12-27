@@ -13,17 +13,31 @@
  * - aucune coordonnée de candidat n'apparaît dans la convention.
  */
 
-export const CONVENTION_KINDS = ["employer", "university"] as const;
+import { VISA_PROTOCOL_FINANCIAL_TERMS, buildVisaAgreementText, isVisaAgreementKind } from "./visaPartnerAgreements";
+
+export const CONVENTION_KINDS = ["employer", "university", "visa_contract", "visa_protocol"] as const;
 export type ConventionKind = (typeof CONVENTION_KINDS)[number];
 
 export const CONVENTION_KIND_LABELS: Record<ConventionKind, string> = {
   employer: "Employeur ou organisme de placement",
   university: "Établissement d'enseignement",
+  visa_contract: "Partenaire assistance visa : contrat de partenariat",
+  visa_protocol: "Partenaire assistance visa : protocole d'accord",
 };
 
 export const CONVENTION_TITLES: Record<ConventionKind, string> = {
   employer: "Convention de partenariat — recrutement international",
   university: "Convention de partenariat — admission d'étudiants internationaux",
+  visa_contract: "Contrat de partenariat — assistance visa",
+  visa_protocol: "Protocole d'accord — assistance visa",
+};
+
+/** Comment nommer le document dans une phrase (e-mails, PDF, écran de signature). */
+export const CONVENTION_NOUNS: Record<ConventionKind, { short: string; the: string; this: string; feminine: boolean }> = {
+  employer: { short: "Convention de partenariat", the: "la convention", this: "cette convention", feminine: true },
+  university: { short: "Convention de partenariat (admission)", the: "la convention", this: "cette convention", feminine: true },
+  visa_contract: { short: "Contrat de partenariat", the: "le contrat", this: "ce contrat", feminine: false },
+  visa_protocol: { short: "Protocole d'accord", the: "le protocole d'accord", this: "ce protocole d'accord", feminine: false },
 };
 
 export const CONVENTION_STATUSES = ["issued", "partner_signed", "active", "cancelled"] as const;
@@ -50,6 +64,13 @@ export const CONVENTION_SIGNING_DECLARATIONS = [
   "Je comprends que la convention produit ses effets à la contresignature de 3M.",
 ] as const;
 
+/** Les trois déclarations, avec le bon nom de document. */
+export function conventionDeclarations(kind: ConventionKind): string[] {
+  const { the, feminine } = CONVENTION_NOUNS[kind];
+  if (feminine) return [...CONVENTION_SIGNING_DECLARATIONS];
+  return [`J'ai lu ${the} en entier et je l'accepte sans réserve.`, CONVENTION_SIGNING_DECLARATIONS[1], `Je comprends que ${the} produit ses effets à la contresignature de 3M.`];
+}
+
 export const conventionReference = (id: number, createdAt: Date | string): string => {
   const year = new Date(createdAt).getUTCFullYear();
   return `3M-CONV-${Number.isFinite(year) ? year : new Date().getUTCFullYear()}-${String(id).padStart(4, "0")}`;
@@ -74,6 +95,9 @@ export type ConventionParty = {
   representativeName: string;
   representativeRole: string;
   email: string;
+  city?: string | null;
+  legalRegistration?: string | null;
+  taxId?: string | null;
 };
 
 export type ConventionTerms = {
@@ -88,6 +112,9 @@ const lowerFirst = (value: string) => (value ? value.charAt(0).toLowerCase() + v
 
 /** Proposition de clause financière : rappelle les décisions de 3M, avec les montants laissés « à préciser » (jamais inventés). */
 export function defaultFinancialTerms(kind: ConventionKind): string {
+  if (kind === "visa_protocol") return VISA_PROTOCOL_FINANCIAL_TERMS;
+  // Contrat d'assistance visa : la clause vient de la grille validée par la direction (voir partnerConvention.adminDraft).
+  if (kind === "visa_contract") return "[à préciser : validez d'abord la grille tarifaire des partenaires assistance visa, puis régénérez le texte].";
   return kind === "employer"
     ? "L'accès à la CVthèque et aux profils présentés par 3M est gratuit pour l'organisation validée par 3M. Les honoraires de 3M ne sont dus que lorsqu'un candidat présenté par 3M est retenu par le Partenaire : [à préciser : montant forfaitaire ou pourcentage, échéance et modalités de règlement]. Aucun frais de recrutement n'est demandé aux candidats au titre de la présente convention."
     : "[à préciser : rémunération éventuelle de 3M par l'établissement (commission par étudiant effectivement inscrit, forfait, ou absence de rémunération), échéance et modalités de règlement]. Les frais de scolarité restent fixés par l'établissement et réglés directement par l'étudiant selon ses conditions.";
@@ -104,6 +131,7 @@ export type ConventionTextInput = {
 
 /** Modèle de convention. Le texte produit est une proposition : 3M le relit et peut le modifier avant de l'émettre. */
 export function buildConventionText(input: ConventionTextInput): string {
+  if (isVisaAgreementKind(input.kind)) return buildVisaAgreementText(input);
   const { kind, provider, party, terms } = input;
   const employer = kind === "employer";
   const date = input.issuedAt.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala" });

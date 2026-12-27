@@ -43,7 +43,7 @@ const manualPaymentGuard = createSubmissionGuard({
 
 const onlineGatewayConfigured = (env: Record<string, string | undefined> = process.env): boolean => Boolean(env.CINETPAY_SITE_ID && env.CINETPAY_API_KEY);
 
-async function loadInstructions(): Promise<PaymentInstructions> {
+export async function loadInstructions(): Promise<PaymentInstructions> {
   const db = await getDb();
   if (!db) return parsePaymentInstructions(null);
   const rows = await db.select().from(agencySettings).where(eq(agencySettings.settingKey, PAYMENT_INSTRUCTIONS_KEY)).limit(1);

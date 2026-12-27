@@ -25,6 +25,7 @@ import {
 } from "../../drizzle/schema";
 import type { getDb } from "../db";
 import { agencyEmailMatches } from "./agencyDossierEmail";
+import { deleteProcessingRequests } from "./dossierProcessingStore";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -89,6 +90,12 @@ export async function purgeCandidateAccount(db: Db, candidateId: number): Promis
     } catch (error) {
       if (!isMissingTable(error)) throw error;
     }
+  }
+  try {
+    await deleteProcessingRequests(db, candidateId);
+    clearedTables.push("dossier_processing_requests");
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
   }
   await db.delete(candidates).where(eq(candidates.id, candidateId));
   return { clearedTables };

@@ -137,7 +137,7 @@ describe("parcours émission → signature → contresignature", () => {
 
   it("refuse une deuxième convention ouverte pour la même organisation", async () => {
     await issue();
-    await expect(issue()).rejects.toThrow(/déjà ouverte/);
+    await expect(issue()).rejects.toThrow(/déjà ouvert/);
   });
 
   it("signature puis contresignature : PDF signé stocké, équipe prévenue, exemplaire final envoyé ; une seconde signature est refusée", async () => {

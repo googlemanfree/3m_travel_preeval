@@ -10,6 +10,8 @@ function fakeDb(rows: Rows) {
   const deleted: unknown[] = [];
   const db = {
     select: () => ({ from: (table: unknown) => ({ where: () => ({ limit: async () => rows.get(table) ?? [] }) }) }),
+    // Tables sans schéma drizzle (créées au premier usage) : suppression en SQL direct.
+    execute: async () => [{ affectedRows: 0 }],
     delete: (table: unknown) => ({ where: async () => { deleted.push(table); } }),
   };
   return { db: db as never, deleted };
@@ -45,6 +47,7 @@ describe("suppression définitive d'un compte candidat", () => {
     const { db, deleted } = fakeDb(new Map());
     const { clearedTables } = await purgeCandidateAccount(db, 7);
     expect(clearedTables).toContain("candidate_messages");
+    expect(clearedTables).toContain("dossier_processing_requests");
     expect(deleted).toContain(candidateMessages);
     expect(deleted[deleted.length - 1]).toBe(candidates);
     expect(deleted).not.toContain(applications);
