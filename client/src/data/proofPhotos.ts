@@ -84,7 +84,7 @@ const CONSENT_VISA_PROOFS_2026_12_20: ProofConsent = {
   date: "2026-12-20",
 };
 
-/** Lot Schengen du 25 décembre 2026 : pays, dates et champs du visa restent lisibles ; photo, nom, Tunis et identifiants du candidat sont masqués. */
+/** Lot Schengen du 25 décembre 2026 : pays, dates et champs du visa restent lisibles ; photo recouverte par le logo 3M ; nom, Tunis et identifiants du candidat sont masqués. */
 const CONSENT_VISA_PROOFS_2026_12_25: ProofConsent = {
   proofRef: "Autorisation de publication confirmée dans la demande du projet 3M, lot preuves Schengen du 2026-12-25",
   date: "2026-12-25",
@@ -98,8 +98,8 @@ const CONSENT_VISA_PROOFS_2026_12_25: ProofConsent = {
 export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-1.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, anonymised public copy",
     category: "visas",
@@ -109,8 +109,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-2.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026, autre copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026, another copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026, autre copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, another copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, autre copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, another anonymised public copy",
     category: "visas",
@@ -120,8 +120,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-3.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026, troisième copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026, third copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026, troisième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, third copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, troisième copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, third anonymised public copy",
     category: "visas",
@@ -131,8 +131,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-4.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026, quatrième copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026, fourth copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026, quatrième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, fourth copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, quatrième copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, fourth anonymised public copy",
     category: "visas",
@@ -142,8 +142,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-malte-schengen-c-2026-12-1.webp",
-    alt: "Malte : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "Malta: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Malte — visa Schengen de court séjour, copie publique anonymisée",
     captionEn: "Malta — Schengen short-stay visa, anonymised public copy",
     category: "visas",
@@ -153,8 +153,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-malte-schengen-c-2026-12-2.webp",
-    alt: "Malte : visa Schengen de court séjour, décembre 2026, autre copie ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "Malta: Schengen short-stay visa, December 2026, another copy; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026, autre copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026, another copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Malte — visa Schengen de court séjour, autre copie publique anonymisée",
     captionEn: "Malta — Schengen short-stay visa, another anonymised public copy",
     category: "visas",
@@ -164,8 +164,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-pologne-schengen-c-2026-12-1.webp",
-    alt: "Pologne : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "Poland: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "Pologne : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Poland: Schengen short-stay visa, December 2026; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Pologne — visa Schengen de court séjour, copie publique anonymisée",
     captionEn: "Poland — Schengen short-stay visa, anonymised public copy",
     category: "visas",
@@ -175,8 +175,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-autriche-schengen-c-2026-12-1.webp",
-    alt: "Autriche : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées (nom, photo, numéros, MRZ, QR code et signature)",
-    altEn: "Austria: Schengen short-stay visa, December 2026; personal data hidden (name, photo, numbers, MRZ, QR code and signature)",
+    alt: "Autriche : visa Schengen de court séjour, décembre 2026 ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Austria: Schengen short-stay visa, December 2026; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Autriche — visa Schengen de court séjour, copie publique anonymisée",
     captionEn: "Austria — Schengen short-stay visa, anonymised public copy",
     category: "visas",
@@ -186,8 +186,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-5.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026, cinquième copie ; données personnelles masquées (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026, fifth copy; personal data hidden (name, photo, Tunis, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026, cinquième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, fifth copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, cinquième copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, fifth anonymised public copy",
     category: "visas",
@@ -197,8 +197,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-6.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026, sixième copie ; données personnelles masquées (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026, sixth copy; personal data hidden (name, photo, Tunis, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026, sixième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, sixth copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, sixième copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, sixth anonymised public copy",
     category: "visas",
@@ -208,8 +208,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-france-schengen-c-2026-12-7.webp",
-    alt: "France : visa Schengen de court séjour, décembre 2026, septième copie ; données personnelles masquées (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
-    altEn: "France: Schengen short-stay visa, December 2026, seventh copy; personal data hidden (name, photo, Tunis, numbers, MRZ, QR code and signature)",
+    alt: "France : visa Schengen de court séjour, décembre 2026, septième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "France: Schengen short-stay visa, December 2026, seventh copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "France — visa Schengen de court séjour, septième copie publique anonymisée",
     captionEn: "France — Schengen short-stay visa, seventh anonymised public copy",
     category: "visas",
@@ -219,8 +219,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-malte-schengen-c-2026-12-3.webp",
-    alt: "Malte : visa Schengen de court séjour, décembre 2026, troisième copie ; données personnelles masquées (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
-    altEn: "Malta: Schengen short-stay visa, December 2026, third copy; personal data hidden (name, photo, Tunis, numbers, MRZ, QR code and signature)",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026, troisième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026, third copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Malte — visa Schengen de court séjour, troisième copie publique anonymisée",
     captionEn: "Malta — Schengen short-stay visa, third anonymised public copy",
     category: "visas",
@@ -230,8 +230,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-malte-schengen-c-2026-12-4.webp",
-    alt: "Malte : visa Schengen de court séjour, décembre 2026, quatrième copie ; données personnelles masquées (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
-    altEn: "Malta: Schengen short-stay visa, December 2026, fourth copy; personal data hidden (name, photo, Tunis, numbers, MRZ, QR code and signature)",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026, quatrième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026, fourth copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Malte — visa Schengen de court séjour, quatrième copie publique anonymisée",
     captionEn: "Malta — Schengen short-stay visa, fourth anonymised public copy",
     category: "visas",
@@ -241,8 +241,8 @@ export const PROOF_PHOTO_ARCHIVE: ProofPhoto[] = [
   },
   {
     src: "/proof-photos/visa-malte-schengen-c-2026-12-5.webp",
-    alt: "Malte : visa Schengen de court séjour, décembre 2026, cinquième copie ; données personnelles masquées (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
-    altEn: "Malta: Schengen short-stay visa, December 2026, fifth copy; personal data hidden (name, photo, Tunis, numbers, MRZ, QR code and signature)",
+    alt: "Malte : visa Schengen de court séjour, décembre 2026, cinquième copie ; données personnelles masquées par le logo 3M (nom, photo, Tunis, numéros, MRZ, QR code et signature)",
+    altEn: "Malta: Schengen short-stay visa, December 2026, fifth copy; personal data hidden by the 3M logo (name, photo, Tunis, numbers, MRZ, QR code and signature)",
     caption: "Malte — visa Schengen de court séjour, cinquième copie publique anonymisée",
     captionEn: "Malta — Schengen short-stay visa, fifth anonymised public copy",
     category: "visas",
