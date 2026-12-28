@@ -8,16 +8,23 @@ const unlistedCode = (text: string): string | null => (/^[A-Za-z]{3}$/.test(text
  * Champ « ville, pays ou code IATA » : suggestions instantanées (référentiel embarqué, aucun appel réseau), clavier et tactile.
  * Une saisie laissée incomplète n'est jamais remplacée en silence : le champ le signale (`onPendingChange`) et la page
  * n'envoie pas de recherche sur l'ancien aéroport.
+ *
+ * `freeText` (demande de devis) : un conseiller lit la demande, une ville hors liste est donc transmise telle quelle.
  */
 export function AirportInput({
-  label, value, onChange, onPendingChange, placeholder, icon,
+  label, value, onChange, onPendingChange, onText, placeholder, icon, name, required, freeText = false,
 }: {
   label: string;
   value: string;
   onChange: (iata: string) => void;
   onPendingChange?: (pending: boolean) => void;
+  /** Texte affiché dans le champ, à chaque frappe. */
+  onText?: (text: string) => void;
   placeholder: string;
   icon?: ReactNode;
+  name?: string;
+  required?: boolean;
+  freeText?: boolean;
 }) {
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
@@ -60,12 +67,13 @@ export function AirportInput({
     if (query === value) return;
     if (!query.trim()) {
       setQuery(value);
+      onText?.(value);
       setPending(false);
       return;
     }
     const code = resolveAirportText(query);
     if (code) choose(code);
-    else setPending(true);
+    else if (!freeText) setPending(true);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -91,6 +99,8 @@ export function AirportInput({
         {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0a2b5c]">{icon}</span>}
         <input
           type="text"
+          name={name}
+          required={required}
           role="combobox"
           aria-label={label}
           aria-autocomplete="list"
@@ -103,7 +113,7 @@ export function AirportInput({
           autoCorrect="off"
           spellCheck={false}
           value={query}
-          onChange={(event) => { setQuery(event.target.value); setActive(0); setPending(false); setOpen(true); }}
+          onChange={(event) => { setQuery(event.target.value); onText?.(event.target.value); setActive(0); setPending(false); setOpen(true); }}
           onFocus={(event) => { event.target.select(); setActive(0); setOpen(true); }}
           onClick={() => setOpen(true)}
           onBlur={leave}
@@ -135,7 +145,7 @@ export function AirportInput({
               </li>
             )}
           </ul>
-          {optionCount === 0 && <p className="px-4 py-3 text-sm text-gray-700">{normalizeAirportText(query).length < 2 ? "Tapez au moins deux lettres." : "Aucun aéroport trouvé. Essayez la grande ville la plus proche ou un code IATA."}</p>}
+          {optionCount === 0 && <p className="px-4 py-3 text-sm text-gray-700">{normalizeAirportText(query).length < 2 ? "Tapez au moins deux lettres." : freeText ? "Lieu absent de la liste : votre saisie sera transmise telle quelle au conseiller." : "Aucun aéroport trouvé. Essayez la grande ville la plus proche ou un code IATA."}</p>}
         </div>
       )}
     </div>

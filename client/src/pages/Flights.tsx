@@ -15,7 +15,7 @@ import {
   Plane, ArrowLeftRight, Calendar, Users, ChevronDown, Search,
   Filter, X, ArrowRight, Clock, MapPin, Star, MessageCircle,
   Briefcase, Baby, ChevronLeft, ChevronRight, AlertCircle, Wifi,
-  Luggage, RefreshCw, SlidersHorizontal, ShoppingBag, BedDouble, History, Trash2, Share2,
+  Luggage, RefreshCw, SlidersHorizontal, ShoppingBag, BedDouble, History, Trash2, Share2, FileText,
 } from "lucide-react";
 import { Link } from "wouter";
 import { Mail, Check, Compass, Heart } from "lucide-react";
@@ -27,7 +27,9 @@ import { useMultiServiceCart } from "@/contexts/MultiServiceCartContext";
 import { ThreeMBookingExperience } from "@/components/ThreeMBookingExperience";
 import { FlightBestOffers, FlightClientReviews, FlightLowerSections, FlightPopularRoutes, FlightSearchEmptyState, FlightSearchSkeleton, FlightServiceTabs, type BestOffer } from "@/components/FlightDiscoverySections";
 import FlightReservationPendingBand from "@/components/FlightReservationPendingBand";
-import { prefillFromOffer, type QuoteIntent, type QuotePrefill } from "@/data/flightQuote";
+import { FARE_VIEW_LABELS, FareHighlights, QuoteTray } from "@/components/FlightFareTools";
+import { averagePerTraveler, fareHighlights, type FareView } from "@/data/flightFares";
+import { MAX_QUOTED_FLIGHTS, prefillFromOffer, prefillFromSearch, type QuoteIntent, type QuotePrefill, type QuotedFlight } from "@/data/flightQuote";
 import { FlightBookingFAQ } from "@/components/FlightBookingFAQ";
 import { digitalWhatsAppUrl } from "@/lib/companyContacts";
 
@@ -300,10 +302,24 @@ export function PassengerSelector({
   );
 }
 
+const toQuotedFlight = (flight: Flight): QuotedFlight => ({
+  id: flight.id,
+  airline: flight.airline.name,
+  flightNumber: flight.flightNumber,
+  origin: `${flight.originCity} (${flight.origin})`,
+  destination: `${flight.destinationCity} (${flight.destination})`,
+  departureDate: flight.departureDate,
+  departureTime: flight.departureTime,
+  arrivalTime: `${flight.arrivalTime}${arrivalDayLabel(flight) ? ` (${arrivalDayLabel(flight)})` : ""}`,
+  duration: flight.duration,
+  stops: flight.stops,
+  totalPrice: flight.totalPrice,
+});
+
 // ─── Flight Card ──────────────────────────────────────────────────────────────
 const FLIGHTS_PAGE_SIZE = 8;
 
-export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = false, onChooseReturn, staggerIndex = 0 }: { flight: Flight; searchParams: any; servedFromCache: boolean; roundTrip?: boolean; onChooseReturn?: (flight: Flight) => void; staggerIndex?: number }) {
+export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = false, onChooseReturn, staggerIndex = 0, highlight, quoted = false, quoteFull = false, onToggleQuote }: { flight: Flight; searchParams: any; servedFromCache: boolean; roundTrip?: boolean; onChooseReturn?: (flight: Flight) => void; staggerIndex?: number; highlight?: FareView; quoted?: boolean; quoteFull?: boolean; onToggleQuote?: (flight: Flight) => void }) {
   const [expanded, setExpanded] = useState(true);
   const { isAuthenticated } = useCandidateAuth();
   const { addItem } = useMultiServiceCart();
@@ -365,6 +381,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
   }
 
   // Une escale dessinée par correspondance (quatre au plus, pour garder la ligne lisible).
+  const averagePrice = averagePerTraveler(flight.totalPrice, searchParams.adults + searchParams.children);
   const drawnStops = Math.max(0, Math.min(flight.stops || 0, 4));
 
   return (
@@ -373,6 +390,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: MOTION_DURATION.enter, delay: Math.min(staggerIndex, 4) * 0.05, ease: EASE_OUT }}
+      data-testid="flight-card"
       className="bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-gray-200 hover:border-[#0a2b5c]/40 transition-colors overflow-hidden relative motion-reduce:animate-none"
     >
       {/* Provenance : dans le fil normal de la carte (jamais en survol du tarif, comme quand elles flottaient par-dessus). */}
@@ -426,8 +444,10 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
               puis les actions secondaires groupées pour ne pas noyer le prix sous une pile de boutons. */}
           <div className="fare-stub flex flex-col items-stretch gap-3 md:min-w-[200px] md:items-end">
             <div className="text-center md:text-right">
+              {highlight && <div className="mb-2"><span className="fare-chip" data-testid="flight-card-highlight">{FARE_VIEW_LABELS[highlight]}</span></div>}
               <div className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none text-[#0a2b5c]" data-testid="flight-card-price">{formatXAF(flight.totalPrice)}</div>
               <div className="mt-1 text-xs text-slate-600" data-testid="flight-card-price-scope">{roundTrip ? "total aller-retour" : "total"} pour {searchParams.adults + searchParams.children} passager{searchParams.adults + searchParams.children > 1 ? "s" : ""}{roundTrip ? ", selon le retour choisi" : ""}</div>
+              {averagePrice !== null && <div className="mt-0.5 text-xs text-slate-600" data-testid="flight-card-price-average">soit {formatXAF(averagePrice)} en moyenne par passager</div>}
             </div>
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
@@ -445,11 +465,19 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
               <p className="text-[10px] leading-4 text-slate-500 md:text-right" data-testid="flight-reserve-microcopy">
                 Tarif relevé → revalidation agence → paiement en attente → billet
               </p>
-              <a href={buildWhatsAppMsg()} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="border-emerald-700/50 text-emerald-800 hover:bg-emerald-50 font-semibold text-xs px-4 py-1.5 rounded-xl w-full">
-                  <MessageCircle className="w-3.5 h-3.5 mr-1" /> Conseiller
-                </Button>
-              </a>
+              <div className={onToggleQuote ? "grid grid-cols-2 gap-2" : ""}>
+                {onToggleQuote && (
+                  <button type="button" aria-pressed={quoted} disabled={quoteFull && !quoted} onClick={() => onToggleQuote(flight)} data-testid="flight-card-quote" className="desk-choice flex min-h-11 w-full items-center justify-center gap-1.5 px-2 text-xs font-bold leading-4 disabled:opacity-50">
+                    {quoted ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    {quoted ? "Dans votre devis" : quoteFull ? `${MAX_QUOTED_FLIGHTS} vols déjà choisis` : "Ajouter au devis"}
+                  </button>
+                )}
+                <a href={buildWhatsAppMsg()} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" className="border-emerald-700/50 text-emerald-800 hover:bg-emerald-50 font-semibold text-xs px-2 py-1.5 rounded-xl h-full w-full">
+                    <MessageCircle className="w-3.5 h-3.5 mr-1" /> Conseiller
+                  </Button>
+                </a>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 <Button type="button" onClick={handleAddToCart} variant="outline" aria-label="Ajouter au panier" title="Ajouter au panier" className="border-blue-200 text-blue-700 hover:bg-blue-50 font-semibold text-xs px-2 py-1.5 rounded-xl w-full">
                   <ShoppingBag className="w-3.5 h-3.5" />
@@ -556,7 +584,9 @@ export default function Flights() {
     infants: 0,
     cabinClass: initialParams.get("cabinClass") || "ECONOMY",
   });
-  const [searchEnabled, setSearchEnabled] = useState(initialParams.has("origin") && initialParams.has("destination"));
+  const [searchRequested, setSearchEnabled] = useState(initialParams.has("origin") && initialParams.has("destination"));
+  // Le fournisseur ne cote pas un voyage à plusieurs étapes (il répondait par un simple aller) : ce choix mène au devis.
+  const searchEnabled = searchRequested && tripType !== "MULTI";
   const [isSearchSubmitting, setIsSearchSubmitting] = useState(false);
   const searchStartedAtRef = useRef<number | null>(null);
 
@@ -581,7 +611,6 @@ export default function Flights() {
       children: passengers.children,
       infants: passengers.infants,
       cabinClass: passengers.cabinClass as any,
-      alliance: selectedAlliance !== "ALL" ? selectedAlliance : undefined,
     },
     { enabled: searchEnabled && !sameDeparture(origin, destination) }
   );
@@ -702,9 +731,10 @@ export default function Flights() {
   // section soit montée (notamment après un chargement lazy). Rejouer le scroll
   // après le premier rendu garantit un parcours stable sans modifier l’URL.
   useEffect(() => {
-    if (window.location.hash !== "#3m-booking") return;
+    const target = window.location.hash.slice(1);
+    if (target !== "3m-booking" && target !== "devis") return;
     const scrollToBooking = () => {
-      document.getElementById("3m-booking")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+      document.getElementById(target)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     };
     const frame = window.requestAnimationFrame(scrollToBooking);
     const retry = window.setTimeout(scrollToBooking, 180);
@@ -719,6 +749,15 @@ export default function Flights() {
   // Avis déjà approuvés : le bloc n'apparaît que s'il en existe.
   const reviewsQuery = trpc.customerReview.listApproved.useQuery(undefined, { staleTime: 10 * 60_000, retry: false, refetchOnWindowFocus: false });
   const [quotePrefill, setQuotePrefill] = useState<QuotePrefill | null>(null);
+  const [quoteInView, setQuoteInView] = useState(false);
+  useEffect(() => {
+    // Le formulaire est recréé à chaque nouvelle demande : on observe alors sa nouvelle section.
+    const section = document.getElementById("devis");
+    if (!section || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setQuoteInView(entry.isIntersecting), { rootMargin: "0px 0px -25% 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [quotePrefill?.nonce]);
   const quotePrefillNonce = useRef(1);
 
   const saveSearchMutation = trpc.flights.saveSearchHistory.useMutation();
@@ -848,6 +887,8 @@ export default function Flights() {
       const code = airlineCodeOf(f);
       return selectedAirlines.length === 0 || (code !== "" && selectedAirlines.includes(code));
     })
+    // Filtre appliqué ici, sans relancer (ni repayer) une recherche chez le fournisseur.
+    .filter((f) => selectedAlliance === "ALL" || (f.airline?.alliance || "Autre") === selectedAlliance)
     .filter((f) => Number.isFinite(f.totalPrice) && f.totalPrice >= priceRange[0] && f.totalPrice <= priceRange[1])
     .sort((a, b) => {
       if (sortBy === "price") return a.totalPrice - b.totalPrice;
@@ -855,7 +896,7 @@ export default function Flights() {
       return a.stops - b.stops;
     });
 
-  const filterSignature = `${sortBy}|${maxStops}|${selectedAirlines.join(",")}|${priceRange[0]}-${priceRange[1]}|${outbound.length}`;
+  const filterSignature = `${sortBy}|${maxStops}|${selectedAirlines.join(",")}|${selectedAlliance}|${priceRange[0]}-${priceRange[1]}|${outbound.length}`;
   useEffect(() => {
     setVisibleFlights(FLIGHTS_PAGE_SIZE);
   }, [filterSignature]);
@@ -880,6 +921,34 @@ export default function Flights() {
   }, [outbound.length, minPrice, maxPrice, pricedOutbound.length]);
 
   useEffect(() => setRouteNotice(null), [origin, destination]);
+
+  const highlights = fareHighlights(outbound);
+  const activeView: FareView | null = maxStops === 0 && sortBy === "price" ? "direct" : maxStops !== null ? null : sortBy === "price" ? "cheapest" : sortBy === "duration" ? "fastest" : null;
+  const resetFilters = () => {
+    setMaxStops(null);
+    setSelectedAirlines([]);
+    setSelectedAlliance("ALL");
+    setPriceRange([minPrice, maxPrice]);
+  };
+  const showFareView = (view: FareView) => {
+    trackEvent("flight_fare_view", { view });
+    resetFilters();
+    if (view === "direct") setMaxStops(0);
+    setSortBy(view === "fastest" ? "duration" : "price");
+  };
+
+  // Vols retenus pour le devis : seuls les identifiants sont gardés, les prix viennent toujours du dernier relevé affiché.
+  const [quotedIds, setQuotedIds] = useState<string[]>([]);
+  const quotedFlights = quotedIds.flatMap((id) => outbound.find((flight) => flight.id === id) ?? []);
+  const searchSignature = [tripType, origin, destination, departureDate, returnDate, passengers.adults, passengers.children, passengers.infants, passengers.cabinClass].join("|");
+  useEffect(() => setQuotedIds([]), [searchSignature]);
+  const toggleQuoted = (flight: Flight) => setQuotedIds((current) => (current.includes(flight.id) ? current.filter((id) => id !== flight.id) : current.length < MAX_QUOTED_FLIGHTS ? [...current, flight.id] : current));
+
+  // Devis pour la recherche en cours, avec les vols retenus : le formulaire s'ouvre déjà rempli.
+  function askQuote(context: string) {
+    trackEvent("flight_quote_opened", { context, options: quotedFlights.length });
+    setQuotePrefill(prefillFromSearch({ tripType, origin, destination, departureDate, returnDate, passengers, retrievedAt: data?.retrievedAt }, tripType === "MULTI" ? [] : quotedFlights.map(toQuotedFlight), quotePrefillNonce.current++));
+  }
 
   const swapAirports = () => {
     const tmp = origin;
@@ -1023,6 +1092,15 @@ export default function Flights() {
             aria-busy={isSearchBusy}
             data-testid="flight-search-panel"
           >
+            {tripType === "MULTI" ? (
+              <div className="py-2 text-center" data-testid="flight-multi-quote">
+                <p className="text-lg font-black text-[#0a2b5c] dark:text-white">Un voyage à plusieurs étapes se prépare avec un conseiller</p>
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-700 dark:text-slate-300">Indiquez vos villes et vos dates, jusqu’à cinq étapes. Un conseiller compare les compagnies et vous répond avec un devis unique.</p>
+                <Button type="button" onClick={() => askQuote("multi")} className="mt-5 w-full rounded-xl bg-orange-700 px-8 text-base font-bold text-white hover:bg-orange-800 sm:w-auto">
+                  <FileText className="h-5 w-5" aria-hidden="true" /> Composer mon itinéraire
+                </Button>
+              </div>
+            ) : (<>
             {/* Départ / arrivée : sur leur propre ligne, chacun avec toute la largeur disponible. */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
@@ -1114,6 +1192,7 @@ export default function Flights() {
                 )}
               </AnimatePresence>
             </div>
+            </>)}
           </motion.div>
           </div>
         </div>
@@ -1207,7 +1286,7 @@ export default function Flights() {
                   <h3 className="font-black text-[#0a2b5c] flex items-center gap-2">
                     <SlidersHorizontal className="w-4 h-4" /> Filtres
                   </h3>
-                  <button onClick={() => { setMaxStops(null); setSelectedAirlines([]); setPriceRange([minPrice, maxPrice]); }}
+                  <button type="button" onClick={resetFilters}
                     className="text-xs text-[#0a2b5c] font-semibold hover:underline">Réinitialiser</button>
                 </div>
 
@@ -1231,7 +1310,7 @@ export default function Flights() {
                 {/* Stops */}
                 <div className="mb-5">
                   <div className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Escales</div>
-                  {[{ label: "Tous", value: null }, { label: "Direct uniquement", value: 0 }, { label: "1 escale max", value: 1 }, { label: "2+ escales", value: 2 }].map((opt) => (
+                  {[{ label: "Tous", value: null }, { label: "Direct uniquement", value: 0 }, { label: "1 escale max", value: 1 }, { label: "2 escales max", value: 2 }].map((opt) => (
                     <label key={String(opt.value)} className="flex items-center gap-2 py-1.5 cursor-pointer">
                       <input type="radio" name="stops" checked={maxStops === opt.value}
                         onChange={() => setMaxStops(opt.value)}
@@ -1263,7 +1342,7 @@ export default function Flights() {
                 <div>
                   <div className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3">Budget max</div>
                   <Slider
-                    min={minPrice} max={maxPrice} step={10000}
+                    min={minPrice} max={minPrice + Math.ceil((maxPrice - minPrice) / 10000) * 10000} step={10000}
                     value={[priceRange[1]]}
                     onValueChange={([v]) => setPriceRange([minPrice, v])}
                     className="mb-2"
@@ -1275,6 +1354,8 @@ export default function Flights() {
 
             {/* Results list */}
             <div className="flex-1">
+              <FareHighlights flights={outbound} active={activeView} onView={showFareView} />
+
               {/* Sort & count bar */}
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <div className="text-sm font-semibold text-gray-600">
@@ -1289,7 +1370,10 @@ export default function Flights() {
                   >
                     <Share2 className="h-4 w-4" aria-hidden="true" /> Partager
                   </button>
-                  <button onClick={() => setShowFilters(!showFilters)}
+                  <button type="button" onClick={() => askQuote("results")} data-testid="flight-results-quote" className="touch-target hidden min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-[#0a2b5c] transition-colors hover:bg-[#f7f1e3] md:inline-flex">
+                    <FileText className="h-4 w-4" aria-hidden="true" /> Demander un devis
+                  </button>
+                  <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
                     className="lg:hidden flex items-center gap-1 text-sm font-semibold text-[#0a2b5c] border border-[#0a2b5c] px-3 py-1.5 rounded-lg min-h-10">
                     <Filter className="w-4 h-4" /> Filtres
                   </button>
@@ -1308,7 +1392,7 @@ export default function Flights() {
               {/* Flight cards */}
               <div className="space-y-4">
                 {shownFlights.map((flight, index) => (
-                  <FlightCard key={flight.id} flight={flight} searchParams={passengers} servedFromCache={servedFromCache} roundTrip={tripType === "ROUND_TRIP"} staggerIndex={index} onChooseReturn={(flight) => { trackEvent("booking_request_started", { flightId: flight.id }); setPendingOutbound(flight); }} />
+                  <FlightCard key={flight.id} flight={flight} searchParams={passengers} servedFromCache={servedFromCache} roundTrip={tripType === "ROUND_TRIP"} staggerIndex={index} highlight={highlights.find((item) => item.flight.id === flight.id)?.view} quoted={quotedIds.includes(flight.id)} quoteFull={quotedFlights.length >= MAX_QUOTED_FLIGHTS} onToggleQuote={toggleQuoted} onChooseReturn={(flight) => { trackEvent("booking_request_started", { flightId: flight.id }); setPendingOutbound(flight); }} />
                 ))}
                 {hiddenFlightsCount > 0 && (
                   <div className="text-center">
@@ -1329,7 +1413,7 @@ export default function Flights() {
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                       <button
                         type="button"
-                        onClick={() => { setMaxStops(null); setSelectedAirlines([]); setPriceRange([minPrice, maxPrice]); }}
+                        onClick={resetFilters}
                         className="touch-target min-h-10 rounded-xl bg-[#0a2b5c] px-4 text-sm font-black text-white"
                       >
                         Réinitialiser les filtres
@@ -1348,6 +1432,8 @@ export default function Flights() {
                   </div>
                 )}
               </div>
+
+              <QuoteTray count={quotedFlights.length} onQuote={() => askQuote("tray")} onClear={() => setQuotedIds([])} />
 
               <div className="field-note mt-8 p-4 flex items-start gap-3" data-testid="fare-provenance">
                 <Check className="w-5 h-5 text-[#8a5a12] flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -1374,6 +1460,7 @@ export default function Flights() {
                 pickRoute(route);
               }}
               onRetry={handleSearch}
+              onQuote={() => askQuote("empty")}
               onWhatsAppClick={() => trackEvent("whatsapp_clicked", { context: "search_error" })}
               whatsappTestId="search-whatsapp-search_error"
             />
@@ -1391,6 +1478,7 @@ export default function Flights() {
                 pickRoute(route);
               }}
               onRetry={handleSearch}
+              onQuote={() => askQuote("empty")}
               onWhatsAppClick={() => trackEvent("whatsapp_clicked", { context: "no_results" })}
               whatsappTestId="search-whatsapp-no_results"
             />
@@ -1398,9 +1486,10 @@ export default function Flights() {
         )}
       </div>
 
-      {searchEnabled && !isFetching && outbound.length > 0 && (
+      {/* La barre s'efface quand le devis est à l'écran : elle recouvrirait les champs à remplir. */}
+      {!quoteInView && searchEnabled && !isFetching && outbound.length > 0 && (
         <div
-          className="safe-bottom-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-blue-100 bg-white/95 px-3 pt-2 shadow-[0_-8px_30px_-12px_rgba(15,47,111,0.28)] backdrop-blur md:hidden"
+          className="safe-bottom-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-blue-100 bg-white px-3 pt-2 shadow-[0_-8px_30px_-12px_rgba(15,47,111,0.28)] md:hidden"
           data-testid="flights-sticky-cta"
           role="region"
           aria-label="Actions rapides vols"
@@ -1414,6 +1503,14 @@ export default function Flights() {
               className="touch-target inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-center text-sm font-bold text-[#0a2b5c] transition active:scale-[0.98]"
             >
               <Search className="h-4 w-4" aria-hidden="true" /> Modifier
+            </button>
+            <button
+              type="button"
+              onClick={() => askQuote("sticky")}
+              data-testid="flights-sticky-quote"
+              className="touch-target inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0a2b5c] px-3 text-center text-sm font-bold text-white transition active:scale-[0.98]"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" /> Devis{quotedFlights.length > 0 && <span data-testid="flights-sticky-quote-count">({quotedFlights.length})</span>}
             </button>
             <a
               href={digitalWhatsAppUrl(searchWhatsAppMessage)}
@@ -1449,7 +1546,7 @@ export default function Flights() {
 function AIPlannerForm() {
   const [origin, setOrigin] = useState("Douala (DLA)");
   const [destination, setDestination] = useState("Paris (CDG)");
-  const [dates, setDates] = useState("Septembre 2026");
+  const [dates, setDates] = useState("");
   const [budget, setBudget] = useState("Standard");
   const [preferences, setPreferences] = useState("Vol direct si possible, bagages inclus");
   const [result, setResult] = useState<string | null>(null);
@@ -1553,6 +1650,7 @@ function ReturnFlightModal({
   onSelect: (flight: Flight) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const lowestReturn = Math.min(...options.map((option) => option.totalPrice));
   // Le focus entre dans la fenêtre à l'ouverture et revient au bouton « Réserver » à la fermeture.
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -1577,7 +1675,7 @@ function ReturnFlightModal({
         </div>
 
         {isLoading ? (
-          <div className="mt-5 rounded-xl border border-slate-200 bg-white p-8 text-center text-sm font-semibold text-slate-500">Recherche des vols retour en cours…</div>
+          <div className="mt-5 rounded-xl border border-slate-200 bg-[#fffdf8] p-8 text-center text-sm font-semibold text-slate-600" role="status">Recherche des vols retour en cours…<div className="route-loader route-loader--on-light mx-auto mt-4 max-w-[12rem]" aria-hidden="true" /></div>
         ) : isError ? (
           <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-6 text-center">
             <p className="text-sm font-semibold text-rose-800">La recherche du vol retour est temporairement indisponible.</p>
@@ -1607,6 +1705,7 @@ function ReturnFlightModal({
                     <span className="text-xs text-slate-500">{option.duration}</span>
                   </div>
                   <p className="mt-2 text-sm font-black text-blue-800">Total aller-retour : {formatXAF(option.totalPrice)}</p>
+                  {options.length > 1 && <p className="text-xs text-slate-600" data-testid="return-flight-gap">{option.totalPrice === lowestReturn ? "Le total le plus bas de cette liste" : `+ ${formatXAF(option.totalPrice - lowestReturn)} par rapport au total le plus bas`}</p>}
                   <Button type="button" onClick={() => onSelect(option)} data-testid="reserve-with-return-flight" className="mt-3 w-full rounded-xl bg-[#0a2b5c] font-bold text-white">
                     <Plane className="mr-1 h-4 w-4" /> Réserver avec ce vol retour
                   </Button>

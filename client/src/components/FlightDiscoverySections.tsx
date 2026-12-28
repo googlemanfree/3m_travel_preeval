@@ -87,7 +87,7 @@ export function FlightBestOffers({ offers, retrievedAt, onPick, onAdvisor }: { o
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
-          <div key={offer.routeId} className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+          <div key={offer.routeId} className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors hover:border-blue-300">
           <button
             type="button"
             onClick={() => onPick(offer)}
@@ -112,8 +112,8 @@ export function FlightBestOffers({ offers, retrievedAt, onPick, onAdvisor }: { o
             <span className="mt-3 flex items-end justify-between gap-3">
               <span>
                 <span className="block text-xs text-slate-500">à partir de</span>
-                <span className="block text-2xl font-black text-blue-800" data-testid="offer-price">{formatOfferPrice(offer.priceXaf)}</span>
-                {retrievedLabel && <span className="block text-[11px] text-slate-400" data-testid="offer-retrieved">Relevé le {retrievedLabel}</span>}
+                <span className="block font-[family-name:var(--font-display)] text-2xl font-semibold text-blue-800" data-testid="offer-price">{formatOfferPrice(offer.priceXaf)}</span>
+                {retrievedLabel && <span className="block text-[11px] text-slate-600" data-testid="offer-retrieved">Relevé le {retrievedLabel}</span>}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-800 transition group-hover:bg-blue-700 group-hover:text-white"><Search className="h-3.5 w-3.5" aria-hidden="true" /> Voir ce vol</span>
             </span>
@@ -187,7 +187,7 @@ function RouteButton({ route, onPick }: { route: FlightRoute; onPick: PickRoute 
       onClick={() => onPick(route)}
       data-testid={`flight-route-${route.id}`}
       aria-label={`Rechercher un vol ${route.from.city} vers ${route.to.city}`}
-      className="group flex w-full flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:flex-row sm:items-center sm:justify-between"
+      className="group flex w-full flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:flex-row sm:items-center sm:justify-between"
     >
       {/* min-w-0 seul permettrait au flex de tout écraser sur mobile (« Yaoundé » réduit à « Ya… ») : les villes gardent une ligne entière au-dessus du bouton en dessous de sm. */}
       <span className="min-w-0 sm:flex-1">
@@ -268,7 +268,7 @@ export function FlightSearchSkeleton({ routeLabel }: { routeLabel?: string }) {
       <div className="mb-5 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-800">
-            <Plane className="h-5 w-5 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+            <Plane className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-black uppercase tracking-widest text-blue-700">Recherche en cours</p>
@@ -283,7 +283,7 @@ export function FlightSearchSkeleton({ routeLabel }: { routeLabel?: string }) {
               role="progressbar"
               aria-label="Progression de la recherche"
             >
-              <div className="flight-skeleton-progress h-full rounded-full bg-gradient-to-r from-blue-500 via-blue-700 to-[#0B2A52]" />
+              <div className="flight-skeleton-progress h-full rounded-full bg-[#0a2b5c]" />
             </div>
           </div>
         </div>
@@ -308,6 +308,7 @@ export function FlightSearchEmptyState({
   whatsappUrl,
   onPickRoute,
   onRetry,
+  onQuote,
   onWhatsAppClick,
   whatsappTestId = "search-whatsapp-no_results",
 }: {
@@ -316,6 +317,7 @@ export function FlightSearchEmptyState({
   whatsappUrl: string;
   onPickRoute: PickRoute;
   onRetry?: () => void;
+  onQuote?: () => void;
   onWhatsAppClick?: () => void;
   whatsappTestId?: string;
 }) {
@@ -340,7 +342,7 @@ export function FlightSearchEmptyState({
 
   return (
     <section
-      className="mx-auto my-8 max-w-2xl rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-6 text-center shadow-sm sm:p-8"
+      className="mx-auto my-8 max-w-2xl rounded-2xl border border-slate-200 bg-[#fffdf8] p-6 text-center sm:p-8"
       data-testid="flight-search-empty-state"
       aria-labelledby="flight-empty-title"
     >
@@ -386,11 +388,12 @@ export function FlightSearchEmptyState({
           <button
             type="button"
             onClick={onRetry}
-            className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1E3A8A] px-5 text-sm font-black text-white transition hover:bg-[#163066] active:scale-[0.98]"
+            className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0a2b5c] px-5 text-sm font-black text-white transition hover:bg-[#061a36] active:scale-[0.98]"
           >
             Relancer la recherche
           </button>
         )}
+        {onQuote && <button type="button" onClick={onQuote} data-testid="flight-empty-quote" className="desk-action">Demander un devis</button>}
         <a
           href={whatsappUrl}
           target="_blank"
@@ -582,7 +585,7 @@ export function FlightAfricaCarriersBand() {
               whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.4 }}
               transition={{ duration: 0.35, delay: reduceMotion ? 0 : Math.min(index, 9) * 0.04, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-gradient-to-br from-white to-slate-50 px-3 py-3 shadow-sm"
+              className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-[#fffdf8] px-3 py-3 shadow-sm"
               data-testid={`flight-carrier-${carrier.code}`}
             >
               <CarrierLogo name={carrier.name} code={carrier.code} />
@@ -608,7 +611,7 @@ export function FlightMobilityProofBridge() {
   return (
     <section
       aria-labelledby="flight-mobility-bridge-title"
-      className="bg-gradient-to-b from-slate-50 to-white py-12"
+      className="bg-slate-50 py-12"
       data-testid="flight-mobility-proof-bridge"
     >
       <div className="mx-auto max-w-6xl px-4">
@@ -649,7 +652,7 @@ export function FlightMobilityProofBridge() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
             href="/#proof-gallery-title"
-            className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1E3A8A] px-5 text-sm font-black text-white transition hover:bg-[#163066]"
+            className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0a2b5c] px-5 text-sm font-black text-white transition hover:bg-[#061a36]"
           >
             Voir toutes les preuves
           </a>

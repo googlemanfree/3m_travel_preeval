@@ -1,0 +1,188 @@
+/* ==========================================================================
+   Série 40 : devis de vol et repères de prix
+   --------------------------------------------------------------------------
+   1. Comptoir de devis (.quote-desk) : trois rubriques et leurs champs.
+   2. Bordereau (.quote-slip) : talon bleu nuit avec le trajet, corps papier avec ce que le conseiller recevra.
+   3. Demande transmise (.quote-sent) : tampon et escales suivantes.
+   4. Repères de prix (.fare-mark) et vols choisis (.quote-tray), au-dessus et sous la liste des résultats.
+
+   Aucune image, aucune police, aucun flou. Deux mouvements courts, joués une fois : le trajet se trace, le tampon se pose.
+   ========================================================================== */
+
+/* ---------- 1. Comptoir --------------------------------------------------- */
+.quote-desk {
+  border: 1px solid rgba(16, 35, 63, 0.14);
+  border-radius: 1rem;
+  background: #fffdf8;
+  padding: 1.25rem;
+}
+.quote-desk__head { margin-bottom: 1.5rem; }
+.quote-desk__body { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.quote-part { min-width: 0; margin-bottom: 1.75rem; }
+.quote-part__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0a2b5c;
+}
+.quote-part__no {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #b8892c;
+  border-radius: 9999px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-variant-numeric: lining-nums;
+}
+.quote-leg { margin-top: 1rem; border-top: 2px dashed rgba(16, 35, 63, 0.18); padding-top: 0.75rem; }
+
+.quote-label { display: block; margin-bottom: 0.3rem; font-size: 0.875rem; font-weight: 600; color: #10233f; }
+/* Le champ ville garde son propre intitulé : même taille et même casse que ses voisins. */
+.quote-desk [role="combobox"] { padding-left: 0.8rem; border-width: 1px; border-color: rgba(16, 35, 63, 0.28); border-radius: 0.6rem; min-height: 2.9rem; }
+.quote-desk .relative > label { margin-bottom: 0.3rem; font-size: 0.875rem; letter-spacing: 0; text-transform: none; color: #10233f; }
+.quote-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.9rem;
+  border: 1px solid rgba(16, 35, 63, 0.28);
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0.6rem 0.8rem;
+  /* 16 px : en dessous, l'iPhone agrandit la page quand on touche le champ. */
+  font-size: 1rem;
+  color: #10233f;
+  transition: border-color 160ms ease;
+}
+.quote-input:focus { border-color: #0a2b5c; outline: 2px solid rgba(184, 137, 44, 0.55); outline-offset: 1px; }
+
+.quote-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 1px solid rgba(16, 35, 63, 0.18);
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0.35rem 0.35rem 0.35rem 0.8rem;
+}
+.quote-stepper button { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: 0.5rem; color: #0a2b5c; }
+.quote-stepper button:hover:not(:disabled) { background: #f7f1e3; }
+.quote-stepper button:disabled { opacity: 0.35; }
+.quote-stepper button:focus-visible { outline: 2px solid #0a2b5c; }
+.quote-stepper input { width: 2rem; border: 0; background: transparent; text-align: center; font-size: 1rem; font-weight: 700; color: #0a2b5c; appearance: textfield; -moz-appearance: textfield; }
+.quote-stepper input::-webkit-inner-spin-button,
+.quote-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+.quote-desk .desk-choice { text-align: center; }
+
+/* ---------- 2. Bordereau -------------------------------------------------- */
+.quote-slip { overflow: hidden; align-self: start; width: 100%; border: 1px solid rgba(16, 35, 63, 0.16); border-radius: 0.9rem; background: #faf6ec; }
+.quote-slip__stub { background: #071a36; padding: 1.1rem 1.25rem; color: #fff; }
+.quote-slip__route { display: flex; align-items: center; gap: 0.75rem; }
+.quote-slip__code { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; line-height: 1.1; color: #fff; }
+.quote-slip__line { position: relative; height: 2px; flex: 1 1 0; background: repeating-linear-gradient(90deg, rgba(226, 194, 122, 0.5) 0 6px, transparent 6px 11px); }
+.quote-slip__line[data-complete="true"]::after { content: ""; position: absolute; inset: 0; background: #e2c27a; transform-origin: left center; }
+.quote-slip__body { border-top: 2px dashed rgba(16, 35, 63, 0.2); padding: 1rem 1.25rem 1.25rem; }
+.quote-slip__facts > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; font-size: 0.875rem; }
+.quote-slip__facts dt { color: #475569; }
+.quote-slip__facts dd { text-align: right; font-weight: 700; color: #10233f; }
+.quote-slip__empty { margin-top: 0.75rem; border-left: 3px solid #b8892c; padding-left: 0.75rem; font-size: 0.8rem; line-height: 1.5; color: #334155; }
+.quote-option { display: flex; align-items: flex-start; gap: 0.5rem; border-top: 1px solid rgba(16, 35, 63, 0.14); padding: 0.7rem 0; }
+
+/* Téléphone : un bordereau vide n'apporte rien ; déjà rempli, il passe en tête pour montrer ce qui a été repris. */
+.quote-slip[data-prefilled="true"] { order: -1; }
+@media (max-width: 1023px) {
+  .quote-slip[data-prefilled="false"] { display: none; }
+}
+
+@media (min-width: 768px) {
+  .quote-desk { padding: 2rem; }
+}
+@media (min-width: 1024px) {
+  .quote-stepper button { width: 2.1rem; }
+  .quote-desk__body { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2.5rem; }
+  .quote-slip,
+  .quote-slip[data-prefilled="true"] { position: sticky; top: 6rem; order: 0; }
+}
+
+/* ---------- 3. Demande transmise ------------------------------------------ */
+.quote-sent { border: 1px solid rgba(20, 83, 45, 0.3); border-radius: 0.9rem; background: #faf6ec; padding: 1.25rem; outline: none; }
+.quote-sent__ref { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: 0.04em; white-space: nowrap; color: #0a2b5c; font-variant-numeric: lining-nums; }
+.quote-sent__steps { display: grid; gap: 0.6rem; margin: 1.25rem 0; }
+.quote-sent__steps > li { position: relative; padding-left: 1.6rem; font-size: 0.9rem; font-weight: 600; color: #334155; }
+.quote-sent__steps > li::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 0.8rem; height: 0.8rem; border: 2px solid #b8892c; border-radius: 9999px; }
+.quote-sent__steps > li[data-state="done"] { color: #14532d; }
+.quote-sent__steps > li[data-state="done"]::before { border-color: #14532d; background: #14532d; }
+@media (min-width: 768px) {
+  .quote-sent { padding: 1.75rem; }
+  .quote-sent__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- 4. Repères de prix et vols choisis ----------------------------- */
+.fare-marks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9.5rem, 1fr); gap: 0.6rem; margin-bottom: 1rem; overflow-x: auto; padding: 2px; }
+.fare-mark { display: flex; flex-direction: column; padding: 0.7rem 0.9rem; }
+.fare-mark__label { font-size: 0.75rem; font-weight: 700; color: #475569; }
+.fare-mark__price { margin-top: 0.15rem; white-space: nowrap; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; color: #0a2b5c; font-variant-numeric: lining-nums; }
+.fare-mark__detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: #475569; }
+
+.fare-chip { display: inline-block; border-left: 3px solid #b8892c; padding-left: 0.5rem; font-size: 0.75rem; font-weight: 700; color: #0a2b5c; }
+
+.quote-tray { display: none; }
+@media (min-width: 768px) {
+  .quote-tray {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
+    border-radius: 0.8rem;
+    border-left: 4px solid #b8892c;
+    background: #071a36;
+    /* À droite, la place des deux pastilles WhatsApp et assistant, qui flottent au même niveau. */
+    padding: 0.75rem 8rem 0.75rem 1rem;
+    color: #fff;
+  }
+}
+/* Téléphone : « haut de page » et l'assistant passent au-dessus de la barre d'actions au lieu de masquer ses boutons. */
+@media (max-width: 767px) {
+  body:has([data-testid="flights-sticky-cta"]) .safe-bottom-floating,
+  body:has([data-testid="flights-sticky-cta"]) [data-testid="footer-back-to-top"] { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+.quote-tray__go { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; border-radius: 0.6rem; background: #fffdf8; padding: 0 1rem; font-size: 0.875rem; font-weight: 800; color: #0a2b5c; }
+.quote-tray__go:hover { background: #f7f1e3; }
+.quote-tray__clear { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; color: #dbe4f0; }
+.quote-tray button:focus-visible { outline: 2px solid #efd38a; outline-offset: 2px; }
+
+/* ---------- Mouvement ------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .quote-slip__line[data-complete="true"]::after { animation: quote-line-trace 480ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards; }
+  .quote-sent__stamp { animation: quote-stamp-set 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 120ms backwards; }
+}
+@keyframes quote-line-trace { from { transform: scaleX(0); } }
+@keyframes quote-stamp-set { from { opacity: 0; transform: translateY(-8px) rotate(-5deg); } }
+html.motion-disabled .quote-sent__stamp { animation: none; }
+html.motion-disabled .quote-slip__line[data-complete="true"]::after { animation: none; }
+
+/* ---------- Mode sombre ---------------------------------------------------- */
+.dark .quote-desk { background: #0d1b2e; border-color: rgba(148, 163, 184, 0.25); }
+.dark :is(.quote-desk h2, .quote-part__title, .quote-label, .quote-desk .relative > label, .quote-slip__facts dd, .quote-sent__ref, .fare-mark__price, .fare-chip) { color: #f1f5f9; }
+.dark :is(.quote-slip, .quote-sent) { background: #12243b; border-color: rgba(148, 163, 184, 0.25); }
+.dark :is(.quote-desk p, .quote-desk .text-slate-600, .quote-desk .text-slate-900, .quote-slip__facts dt, .quote-slip__empty, .quote-sent__steps > li, .fare-mark__label, .fare-mark__detail) { color: #cbd5e1; }
+.dark .quote-slip__stub p:first-child { color: #efd38a; }
+.dark :is(.quote-input, .quote-stepper, .quote-desk [role="combobox"]) { background: #0f2238; border-color: rgba(148, 163, 184, 0.4); color: #f1f5f9; }
+.dark .quote-stepper input { background: transparent; }
+.dark :is(.quote-stepper input, .quote-stepper button) { color: #f1f5f9; }
+.dark .quote-stepper button:hover:not(:disabled) { background: #1a3352; }
+.dark .quote-sent__steps > li[data-state="done"] { color: #86efac; }
+.dark .quote-sent__steps > li[data-state="done"]::before { background: #86efac; border-color: #86efac; }
