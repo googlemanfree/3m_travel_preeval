@@ -28,6 +28,7 @@ vi.mock("./routers/candidate", async () => {
 
 import { flightBookingRequestHistory, flightBookingRequests } from "../drizzle/schema";
 import { airportForDestination, flightsLinkForDestination } from "../shared/destinationAirports";
+import { WORLD_COUNTRY_ROWS } from "../shared/worldCountries";
 import { buildDeskAlertText, extractDeskAlertData } from "../shared/flightDeskAlert";
 import { DESK_THRESHOLDS, HISTORY, computeFunnel, currentOptionDeadline, findStaleRequests, planNeedsInfoReminder, type DeskRequest, type HistoryRow } from "../shared/flightFollowUps";
 import { flightNextStep } from "../shared/flightRequestStatus";
@@ -370,14 +371,14 @@ describe("après le visa : aéroport de destination", () => {
     expect(flightsLinkForDestination("Atlantide")).toBe("/flights");
   });
 
-  it("chaque aéroport proposé existe dans la liste d'aéroports de la recherche de vols", async () => {
-    const source = read("server/routers/flights.ts");
-    const codes = Array.from(read("shared/destinationAirports.ts").matchAll(/iata: "([A-Z]{3})"/g)).map((match) => match[1]);
-    expect(codes.length).toBeGreaterThan(15);
-    const known = new Set(Array.from(source.matchAll(/^\s{2}([A-Z]{3}): \{ iata:/gm)).map((match) => match[1]));
-    const missing = codes.filter((code) => !known.has(code));
-    // PEK, SIN, BKK figurent aussi dans la liste ; toute absence signalerait un code que la recherche ne saurait pas nommer.
-    expect(missing).toEqual([]);
+  it("chaque pays du monde a un aéroport d'arrivée proposé, sauf ceux sans vol régulier", () => {
+    const missing = WORLD_COUNTRY_ROWS.map(([, name]) => name).filter((name) => !airportForDestination(name));
+    expect(missing).toEqual(["Andorre", "Liechtenstein", "Monaco", "Palestine", "Saint-Marin", "Ukraine", "Vatican"]);
+    // Le nom le plus long gagne : jamais Conakry pour Malabo, ni Lagos pour Niamey.
+    expect(airportForDestination("Guinée équatoriale")).toMatchObject({ iata: "SSG" });
+    expect(airportForDestination("Niger")).toMatchObject({ iata: "NIM" });
+    expect(airportForDestination("Congo-Kinshasa")).toMatchObject({ iata: "FIH" });
+    expect(airportForDestination("République dominicaine")).toMatchObject({ iata: "SDQ" });
   });
 });
 

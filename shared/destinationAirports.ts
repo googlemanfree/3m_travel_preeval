@@ -1,40 +1,20 @@
 /**
  * Aéroport international principal par pays de destination, pour préremplir une recherche de vol. Ce n'est qu'un point de départ
  * (le client peut changer d'aéroport sur la page des vols) ; un pays absent de la liste ne préremplit rien.
+ * L'aéroport principal d'un pays est le premier de sa ligne dans shared/airportData.
  */
+import { MAIN_AIRPORT_BY_COUNTRY, airportOfPlace, normalizeAirportText } from "./airports";
 
-const AIRPORT_BY_COUNTRY: Record<string, { iata: string; city: string }> = {
-  canada: { iata: "YUL", city: "Montréal" },
-  france: { iata: "CDG", city: "Paris" },
-  belgique: { iata: "BRU", city: "Bruxelles" },
-  allemagne: { iata: "FRA", city: "Francfort" },
-  "royaume-uni": { iata: "LHR", city: "Londres" },
-  espagne: { iata: "MAD", city: "Madrid" },
-  italie: { iata: "FCO", city: "Rome" },
-  "pays-bas": { iata: "AMS", city: "Amsterdam" },
-  "etats-unis": { iata: "JFK", city: "New York" },
-  suisse: { iata: "GVA", city: "Genève" },
-  autriche: { iata: "VIE", city: "Vienne" },
-  portugal: { iata: "LIS", city: "Lisbonne" },
-  turquie: { iata: "IST", city: "Istanbul" },
-  maroc: { iata: "CMN", city: "Casablanca" },
-  tunisie: { iata: "TUN", city: "Tunis" },
-  egypte: { iata: "CAI", city: "Le Caire" },
-  "emirats arabes unis": { iata: "DXB", city: "Dubaï" },
-  chine: { iata: "PEK", city: "Pékin" },
-  singapour: { iata: "SIN", city: "Singapour" },
-  thailande: { iata: "BKK", city: "Bangkok" },
-};
-
-const normalize = (value: string): string => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’']/g, " ").replace(/\s+/g, " ").trim();
+// Les noms les plus longs d'abord : « Guinée équatoriale » ne doit pas donner Conakry.
+const COUNTRIES = Array.from(MAIN_AIRPORT_BY_COUNTRY.keys()).sort((left, right) => right.length - left.length);
 
 export function airportForDestination(destination: string | null | undefined): { iata: string; city: string } | null {
-  if (!destination) return null;
-  const key = normalize(destination);
-  if (AIRPORT_BY_COUNTRY[key]) return AIRPORT_BY_COUNTRY[key];
-  // « Canada (Québec) », « Paris, France » : le premier pays connu cité dans le texte.
-  const hit = Object.keys(AIRPORT_BY_COUNTRY).find((country) => new RegExp(`(^|[^a-z])${country.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")}([^a-z]|$)`).test(key));
-  return hit ? AIRPORT_BY_COUNTRY[hit] : null;
+  const text = normalizeAirportText(destination ?? "");
+  if (!text) return null;
+  // « Canada (Québec) », « Paris, France » : le pays connu cité dans le texte.
+  const country = COUNTRIES.find((name) => ` ${text} `.includes(` ${name} `));
+  const airport = country ? MAIN_AIRPORT_BY_COUNTRY.get(country) : airportOfPlace(text);
+  return airport ? { iata: airport.iata, city: airport.city } : null;
 }
 
 /** Lien vers la page des vols, départ de Yaoundé, avec l'arrivée préremplie quand le pays est connu. */

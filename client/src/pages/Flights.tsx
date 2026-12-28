@@ -2,6 +2,8 @@ import { BaggageRows, FlightItinerary } from "@/components/FlightItinerary";
 import type { FlightBaggage } from "@shared/flightItinerary";
 import "@/styles/carnetSerie36.css";
 import { scrollBehavior } from "@/lib/motion";
+import { AirportInput } from "@/components/AirportInput";
+import { airportCodeFromParam, airportLabel, sameDeparture } from "@shared/airports";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { EASE_OUT, MOTION_DURATION } from "@/lib/motionTokens";
@@ -34,11 +36,8 @@ function trackEvent(eventName: string, params?: Record<string, unknown>) {
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
   if (typeof gtag === "function") gtag("event", eventName, params);
 }
-import { ALL_FLIGHT_ROUTES, FLIGHT_STOP_OPTIONS, LAST_FLIGHT_SEARCH_KEY, MAX_RECENT_FLIGHT_SEARCHES, RECENT_FLIGHT_SEARCHES_KEY, parseLastFlightSearch, parseRecentFlightSearches, type FlightRoute, type LastFlightSearch, type RecentFlightSearch } from "@/data/flightDiscovery";
+import { FLIGHT_STOP_OPTIONS, LAST_FLIGHT_SEARCH_KEY, MAX_RECENT_FLIGHT_SEARCHES, RECENT_FLIGHT_SEARCHES_KEY, parseLastFlightSearch, parseRecentFlightSearches, type FlightRoute, type LastFlightSearch, type RecentFlightSearch } from "@/data/flightDiscovery";
 
-/** « Yaoundé (NSI) » pour les aéroports des parcours fréquents ; le code seul pour les autres. */
-const AIRPORT_CITY: Record<string, string> = Object.fromEntries(ALL_FLIGHT_ROUTES.flatMap((route) => [[route.from.iata, route.from.city], [route.to.iata, route.to.city]]));
-const airportLabel = (iata: string) => (AIRPORT_CITY[iata] ? `${AIRPORT_CITY[iata]} (${iata})` : iata);
 const recentSearchKey = (search: LastFlightSearch) => `${search.tripType}:${search.origin}:${search.destination}:${search.departureDate}:${search.returnDate}:${search.adults}:${search.children}:${search.infants}:${search.cabinClass}`;
 
 function mergeRecentSearches(current: RecentFlightSearch[], search: LastFlightSearch): RecentFlightSearch[] {
@@ -130,7 +129,6 @@ function EmailSummaryButton({ flight, compact = false }: { flight: Flight; compa
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-export type Airport = { iata: string; name: string; city: string; country: string };
 export type FlightSegment = {
   airline: { code: string; name: string; logo: string; color: string; alliance?: string };
   flightNumber: string;
@@ -208,89 +206,6 @@ export function addDaysToIsoDate(value: string, days: number) {
   const parsed = new Date(`${value}T00:00:00Z`);
   parsed.setUTCDate(parsed.getUTCDate() + days);
   return parsed.toISOString().slice(0, 10);
-}
-
-// ─── Airport Autocomplete Input ───────────────────────────────────────────────
-export function AirportInput({
-  label, value, onChange, placeholder, icon,
-}: {
-  label: string;
-  value: string;
-  onChange: (iata: string, label: string) => void;
-  placeholder: string;
-  icon?: React.ReactNode;
-}) {
-  const [query, setQuery] = useState(value);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  // Garde le champ synchronise si la valeur est modifiee depuis l'exterieur
-  // (ex: un raccourci de destination), sans ecraser la saisie en cours de l'utilisateur.
-  useEffect(() => {
-    setQuery(value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  const { data: results } = trpc.flights.searchAirports.useQuery(
-    { query },
-    { enabled: query.length >= 2 }
-  );
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  return (
-    <div ref={ref} className="relative">
-      <label className="block text-xs font-semibold text-[#0a2b5c] mb-1 uppercase tracking-wide">{label}</label>
-      <div className="relative">
-        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0a2b5c]">{icon}</span>}
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          aria-label={label}
-          placeholder={placeholder}
-          maxLength={200}
-          className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#0a2b5c] focus:outline-none text-base sm:text-sm font-medium bg-white transition-colors"
-        />
-      </div>
-      <AnimatePresence>
-        {open && results && results.length > 0 && (
-          <motion.ul
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15 }}
-            className="absolute z-50 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden"
-          >
-            {results.map((airport: Airport) => (
-              <li
-                key={airport.iata}
-                onMouseDown={() => {
-                  setQuery(`${airport.iata} — ${airport.city}`);
-                  onChange(airport.iata, `${airport.iata} — ${airport.city}`);
-                  setOpen(false);
-                }}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors"
-              >
-                <span className="text-xs font-bold text-[#0a2b5c] bg-blue-100 px-2 py-0.5 rounded">{airport.iata}</span>
-                <div>
-                  <div className="text-sm font-semibold text-gray-800">{airport.city}</div>
-                  <div className="text-xs text-gray-500">{airport.name} · {airport.country}</div>
-                </div>
-              </li>
-            ))}
-          </motion.ul>
-        )}
-      </AnimatePresence>
-    </div>
-  );
 }
 
 // ─── Passenger Selector ───────────────────────────────────────────────────────
@@ -621,8 +536,11 @@ export default function Flights() {
   const [tripType, setTripType] = useState<"ONE_WAY" | "ROUND_TRIP" | "MULTI">(
     (initialParams.get("tripType") as "ONE_WAY" | "ROUND_TRIP") || "ROUND_TRIP"
   );
-  const [origin, setOrigin] = useState(initialParams.get("origin") || "NSI");
-  const [destination, setDestination] = useState(initialParams.get("destination") || "CDG");
+  const [origin, setOrigin] = useState(() => airportCodeFromParam(initialParams.get("origin"), "NSI"));
+  const [destination, setDestination] = useState(() => airportCodeFromParam(initialParams.get("destination"), "CDG"));
+  // Saisies laissées incomplètes dans les champs départ / arrivée : la recherche attend un choix.
+  const [pendingFields, setPendingFields] = useState({ origin: false, destination: false });
+  const [routeNotice, setRouteNotice] = useState<string | null>(null);
   const initialDepartureDate = isValidIsoDate(initialParams.get("date")) && initialParams.get("date")! >= today()
     ? initialParams.get("date")!
     : minDate(7);
@@ -665,7 +583,7 @@ export default function Flights() {
       cabinClass: passengers.cabinClass as any,
       alliance: selectedAlliance !== "ALL" ? selectedAlliance : undefined,
     },
-    { enabled: searchEnabled }
+    { enabled: searchEnabled && !sameDeparture(origin, destination) }
   );
 
   // Aller-retour : le vol aller est choisi d'abord, puis on interroge les vraies options de retour (2e requête avec le
@@ -897,6 +815,11 @@ export default function Flights() {
   }
 
   function handleSearch() {
+    if (pendingFields.origin || pendingFields.destination) return;
+    if (sameDeparture(origin, destination)) {
+      setRouteNotice("Choisissez deux villes différentes pour le départ et l’arrivée.");
+      return;
+    }
     if (!isValidIsoDate(departureDate) || departureDate < today()) {
       setDepartureDate(minDate(7));
       return;
@@ -956,6 +879,8 @@ export default function Flights() {
     }
   }, [outbound.length, minPrice, maxPrice, pricedOutbound.length]);
 
+  useEffect(() => setRouteNotice(null), [origin, destination]);
+
   const swapAirports = () => {
     const tmp = origin;
     setOrigin(destination);
@@ -1007,8 +932,9 @@ export default function Flights() {
       {/* Header */}
 
       {/* Hero atmosphère mobilité — image réelle, marque d’abord, puis recherche */}
-      <section className="relative overflow-hidden" data-testid="flight-hero" aria-labelledby="flights-hero-title">
-        <div className="absolute inset-0" aria-hidden="true">
+      <section className="relative z-10" data-testid="flight-hero" aria-labelledby="flights-hero-title">
+        {/* Seule l'image est rognée : les listes (villes, passagers) peuvent dépasser le bas du bandeau. */}
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <img
             src="/manus-storage/3m-home-mobility-hero_f9957244.webp"
             alt=""
@@ -1100,8 +1026,8 @@ export default function Flights() {
             {/* Départ / arrivée : sur leur propre ligne, chacun avec toute la largeur disponible. */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
-                <AirportInput label="Départ" value={airportLabel(origin)} onChange={(iata) => setOrigin(iata)}
-                  placeholder="Ville ou code IATA" icon={<MapPin className="w-4 h-4" />} />
+                <AirportInput label="Départ" value={airportLabel(origin)} onChange={setOrigin} onPendingChange={(pending) => setPendingFields((fields) => ({ ...fields, origin: pending }))}
+                  placeholder="Ville, pays ou code IATA" icon={<MapPin className="w-4 h-4" />} />
               </div>
 
               {/* Swap button : centré sur la jointure des deux champs, sans couvrir leurs icônes. */}
@@ -1110,10 +1036,12 @@ export default function Flights() {
                   className="absolute -left-[22px] top-7 z-10 w-7 h-7 rounded-full bg-[#0a2b5c] text-white flex items-center justify-center shadow-md hover:bg-[#061a36] transition-colors hidden md:flex">
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                 </button>
-                <AirportInput label="Arrivée" value={airportLabel(destination)} onChange={(iata) => setDestination(iata)}
-                  placeholder="Ville ou code IATA" icon={<Plane className="w-4 h-4" />} />
+                <AirportInput label="Arrivée" value={airportLabel(destination)} onChange={setDestination} onPendingChange={(pending) => setPendingFields((fields) => ({ ...fields, destination: pending }))}
+                  placeholder="Ville, pays ou code IATA" icon={<Plane className="w-4 h-4" />} />
               </div>
             </div>
+
+            {routeNotice && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{routeNotice}</p>}
 
             {/* Dates et voyageurs : une ligne à part, pour que chaque date reste lisible en entier (elle se coupait quand elle
                 partageait sa colonne avec l'arrivée et les voyageurs). */}

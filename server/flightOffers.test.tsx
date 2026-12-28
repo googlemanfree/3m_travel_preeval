@@ -446,7 +446,7 @@ describe("formulaire de recherche sur téléphone", () => {
     expect(page).toContain('<div className="grid grid-cols-1 md:grid-cols-2 gap-4">');
     expect(page).toContain('`mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 ${tripType === "ROUND_TRIP" ? "lg:grid-cols-3" : "lg:grid-cols-2"}`');
     expect(page).not.toContain("focus:outline-none text-sm font-medium bg-white transition-colors");
-    expect(page.split("text-base sm:text-sm font-medium bg-white transition-colors").length - 1).toBe(3);
+    expect((page + fs.readFileSync(path.resolve(process.cwd(), "client/src/components/AirportInput.tsx"), "utf8")).split("text-base sm:text-sm font-medium bg-white transition-colors").length - 1).toBe(3);
   });
 
   it("le bouton d'inversion des aéroports reste dans l'espace entre les deux champs, sans couvrir leur icône", () => {
