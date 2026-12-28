@@ -1,4 +1,5 @@
 ﻿import { readBaggage, readSegmentExtras } from "../../shared/flightItinerary";
+import { findAirport, providerAirportCodes, sameDeparture, searchAirports } from "../../shared/airports";
 import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { getDb } from "../db";
@@ -64,43 +65,6 @@ function getCachedSearch(key: string): any | null {
 function setCachedSearch(key: string, data: any) {
   flightSearchCache.set(key, data);
 }
-
-// ─── IATA Airport Database ────────────────────────────────────────────────────
-export const AIRPORTS: Record<string, { name: string; city: string; country: string; iata: string }> = {
-  NSI: { iata: "NSI", name: "Yaoundé Nsimalen", city: "Yaoundé", country: "Cameroun" },
-  DLA: { iata: "DLA", name: "Douala International", city: "Douala", country: "Cameroun" },
-  CDG: { iata: "CDG", name: "Charles de Gaulle", city: "Paris", country: "France" },
-  ORY: { iata: "ORY", name: "Paris Orly", city: "Paris", country: "France" },
-  LHR: { iata: "LHR", name: "Heathrow", city: "Londres", country: "Royaume-Uni" },
-  FRA: { iata: "FRA", name: "Frankfurt am Main", city: "Francfort", country: "Allemagne" },
-  BRU: { iata: "BRU", name: "Brussels Airport", city: "Bruxelles", country: "Belgique" },
-  MAD: { iata: "MAD", name: "Adolfo Suárez Barajas", city: "Madrid", country: "Espagne" },
-  FCO: { iata: "FCO", name: "Leonardo da Vinci", city: "Rome", country: "Italie" },
-  AMS: { iata: "AMS", name: "Amsterdam Schiphol", city: "Amsterdam", country: "Pays-Bas" },
-  YUL: { iata: "YUL", name: "Montréal-Trudeau", city: "Montréal", country: "Canada" },
-  YYZ: { iata: "YYZ", name: "Toronto Pearson", city: "Toronto", country: "Canada" },
-  JFK: { iata: "JFK", name: "John F. Kennedy", city: "New York", country: "États-Unis" },
-  LAX: { iata: "LAX", name: "Los Angeles International", city: "Los Angeles", country: "États-Unis" },
-  DXB: { iata: "DXB", name: "Dubai International", city: "Dubaï", country: "Émirats Arabes" },
-  ADD: { iata: "ADD", name: "Addis Abeba Bole", city: "Addis Abeba", country: "Éthiopie" },
-  NBO: { iata: "NBO", name: "Jomo Kenyatta", city: "Nairobi", country: "Kenya" },
-  ABJ: { iata: "ABJ", name: "Félix Houphouët-Boigny", city: "Abidjan", country: "Côte d'Ivoire" },
-  LOS: { iata: "LOS", name: "Murtala Muhammed", city: "Lagos", country: "Nigeria" },
-  ACC: { iata: "ACC", name: "Kotoka International", city: "Accra", country: "Ghana" },
-  CMN: { iata: "CMN", name: "Mohammed V", city: "Casablanca", country: "Maroc" },
-  TUN: { iata: "TUN", name: "Tunis-Carthage", city: "Tunis", country: "Tunisie" },
-  CAI: { iata: "CAI", name: "Le Caire International", city: "Le Caire", country: "Égypte" },
-  IST: { iata: "IST", name: "Istanbul Aéroport", city: "Istanbul", country: "Turquie" },
-  PEK: { iata: "PEK", name: "Beijing Capital", city: "Pékin", country: "Chine" },
-  SIN: { iata: "SIN", name: "Singapore Changi", city: "Singapour", country: "Singapour" },
-  BKK: { iata: "BKK", name: "Suvarnabhumi", city: "Bangkok", country: "Thaïlande" },
-  GVA: { iata: "GVA", name: "Genève-Cointrin", city: "Genève", country: "Suisse" },
-  ZRH: { iata: "ZRH", name: "Zurich Airport", city: "Zurich", country: "Suisse" },
-  VIE: { iata: "VIE", name: "Vienna International", city: "Vienne", country: "Autriche" },
-  MUC: { iata: "MUC", name: "Munich Airport", city: "Munich", country: "Allemagne" },
-  BCN: { iata: "BCN", name: "El Prat", city: "Barcelone", country: "Espagne" },
-  LIS: { iata: "LIS", name: "Humberto Delgado", city: "Lisbonne", country: "Portugal" },
-};
 
 // ─── Airlines & Alliances ─────────────────────────────────────────────────────
 const AIRLINES: Record<string, { name: string; code: string; logo: string; color: string; alliance: "SkyTeam" | "Star Alliance" | "Oneworld" | "Autre" }> = {
@@ -237,6 +201,9 @@ function mapLegToSegment(leg: any) {
   };
 }
 
+/** Ville de l'aéroport réellement desservi, sinon celle du code cherché, sinon ce code. */
+const cityOf = (served: unknown, searched: string): string => findAirport(typeof served === "string" ? served : null)?.city ?? findAirport(searched)?.city ?? searched;
+
 /** Convertit un item best_flights/other_flights de SearchAPI.io (Google Flights) en Flight interne.
  * Reutilise pour le vol aller (premiere requete) et le vol retour (seconde requete avec departure_token). */
 function mapSearchApiFlightItem(item: any, index: number, params: SearchApiLegParams) {
@@ -273,10 +240,10 @@ function mapSearchApiFlightItem(item: any, index: number, params: SearchApiLegPa
     flightNumber: firstLeg.flight_number,
     origin: firstLeg.departure_airport?.id ?? params.origin,
     originName: firstLeg.departure_airport?.name ?? params.origin,
-    originCity: AIRPORTS[params.origin]?.city ?? params.origin,
+    originCity: cityOf(firstLeg.departure_airport?.id, params.origin),
     destination: lastLeg.arrival_airport?.id ?? params.destination,
     destinationName: lastLeg.arrival_airport?.name ?? params.destination,
-    destinationCity: AIRPORTS[params.destination]?.city ?? params.destination,
+    destinationCity: cityOf(lastLeg.arrival_airport?.id, params.destination),
     departureDate: firstLeg.departure_airport?.date ?? params.departureDate,
     departureTime: firstLeg.departure_airport?.time ?? "--:--",
     arrivalTime: lastLeg.arrival_airport?.time ?? "--:--",
@@ -318,8 +285,8 @@ async function fetchCheapestLive(apiKey: string, route: OfferRoute, dates: Offer
   const params = new URLSearchParams({
     engine: "google_flights",
     api_key: apiKey,
-    departure_id: route.from.iata,
-    arrival_id: route.to.iata,
+    departure_id: providerAirportCodes(route.from.iata),
+    arrival_id: providerAirportCodes(route.to.iata),
     outbound_date: dates.departureDate,
     flight_type: route.tripType === "ROUND_TRIP" ? "round_trip" : "one_way",
     travel_class: "economy",
@@ -364,8 +331,8 @@ export async function recheckLiveFare(flightData: Record<string, any>, options: 
   const params = new URLSearchParams({
     engine: "google_flights",
     api_key: apiKey,
-    departure_id: origin === "YAO" ? "NSI" : origin,
-    arrival_id: destination === "YAO" ? "NSI" : destination,
+    departure_id: providerAirportCodes(origin),
+    arrival_id: providerAirportCodes(destination),
     outbound_date: departureDate,
     flight_type: returnDate ? "round_trip" : "one_way",
     travel_class: travelClassMap[cabinClass] ?? "economy",
@@ -483,17 +450,8 @@ export const flightsRouter = router({
   }),
 
   searchAirports: publicProcedure
-    .input(z.object({ query: z.string().min(1) }))
-    .query(({ input }) => {
-      const q = input.query.toLowerCase();
-      return Object.values(AIRPORTS).filter(
-        (a) =>
-          a.iata.toLowerCase().includes(q) ||
-          a.name.toLowerCase().includes(q) ||
-          a.city.toLowerCase().includes(q) ||
-          a.country.toLowerCase().includes(q)
-      ).slice(0, 8);
-    }),
+    .input(z.object({ query: z.string().min(1).max(200) }))
+    .query(({ input }) => searchAirports(input.query)),
 
   searchFlights: publicProcedure
     .input(
@@ -511,12 +469,13 @@ export const flightsRouter = router({
       }).superRefine((input, ctx) => {
         const error = validateFlightDates(input);
         if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error, path: ["departureDate"] });
+        if (sameDeparture(input.origin, input.destination)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Choisissez deux villes différentes pour le départ et l’arrivée.", path: ["destination"] });
       })
     )
     .query(async ({ input }) => {
-      // YAO et NSI désignent le même aéroport : une seule entrée de cache doit couvrir les deux codes.
-      const normalizedOrigin = input.origin === "YAO" ? "NSI" : input.origin;
-      const normalizedDestination = input.destination === "YAO" ? "NSI" : input.destination;
+      // Codes réellement cherchés : YAO vaut NSI, un code de ville (PAR) vaut tous ses aéroports. Une seule entrée de cache par parcours.
+      const normalizedOrigin = providerAirportCodes(input.origin);
+      const normalizedDestination = providerAirportCodes(input.destination);
       // La clé couvre TOUS les paramètres qui changent le prix (enfants et bébés compris).
       const cacheKey = `${input.tripType}-${normalizedOrigin}-${normalizedDestination}-${input.departureDate}-${input.returnDate || ""}-${input.adults}-${input.children}-${input.infants}-${input.cabinClass}-${input.alliance || "ALL"}`;
       const cached = getCachedSearch(cacheKey);
@@ -654,8 +613,8 @@ export const flightsRouter = router({
       }
 
       try {
-        const searchOrigin = input.origin === "YAO" ? "NSI" : input.origin;
-        const searchDestination = input.destination === "YAO" ? "NSI" : input.destination;
+        const searchOrigin = providerAirportCodes(input.origin);
+        const searchDestination = providerAirportCodes(input.destination);
         const travelClassMap: Record<string, string> = {
           ECONOMY: "economy",
           PREMIUM_ECONOMY: "premium_economy",
