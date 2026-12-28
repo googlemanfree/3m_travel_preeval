@@ -518,14 +518,13 @@ export const PUBLIC_PAGES: Record<string, PublicMeta> = {
   "/dossier-confirmation": privateShell("Confirmation de dossier", "Confirmation de la réception de votre dossier par 3M TRAVEL AGENCY et prochaines étapes."),
   "/open-dossier": privateShell("Ouvrir un dossier", "Ouverture sécurisée d’un dossier depuis votre espace client 3M TRAVEL AGENCY."),
   "/submit-documents": privateShell("Dépôt de vos documents", "Dépôt sécurisé des pièces de votre dossier depuis votre espace client 3M TRAVEL AGENCY."),
-  "/evaluation-result": privateShell("Résultat de votre évaluation", "Liste des documents à prévoir issue de votre évaluation préalable, à confirmer avec l’agence."),
   "/evisas/request": privateShell("Demande d’e-Visa", "Formulaire sécurisé de demande d’e-Visa avec validation du dossier par l’équipe 3M TRAVEL AGENCY."),
   "/procedures/comparaison": {
-    title: `Comparateur de corridors | ${SITE}`,
-    description: "Comparez des corridors Afrique → Canada, Europe et Golfe selon votre profil. Scores indicatifs enregistrés sur votre appareil.",
-    keywords: ["comparateur de corridors", "mobilité internationale", "Canada", "Europe", "Golfe"],
-    heading: "Comparateur de corridors",
-    lead: "Choisissez un pack prêt à comparer ou vos favoris. Les scores restent indicatifs — sans promesse d’admission, d’emploi ou de visa.",
+    title: `Comparateur de destinations | ${SITE}`,
+    description: "Comparez les délais, les frais et les pièces de plusieurs destinations, côte à côte. Informations indicatives, sans promesse d’admission ou de visa.",
+    keywords: ["comparateur de destinations", "mobilité internationale", "Canada", "Europe", "Golfe"],
+    heading: "Comparateur de destinations",
+    lead: "Délais, frais et pièces de plusieurs pays, côte à côte. Informations indicatives, sans promesse d’admission, d’emploi ou de visa.",
   },
   "/assurance-inscription": privateShell("Inscription assurance voyage", "Accès alternatif au formulaire d’assurance voyage, dont la page de référence est /assurance.", "Accès alternatif à une page existante ; cette adresse n’est pas indexée."),
 };
@@ -753,7 +752,7 @@ const routeSpecificPrerender = (path: string) => {
     }
   }
   if (path === "/procedures/comparaison") {
-    return `<section aria-label="Comparateur de corridors"><h2>Comparateur de corridors</h2><p>Comparez des packs Afrique → Canada, Europe et Golfe selon votre profil. Les scores sont indicatifs et enregistrés sur votre appareil.</p><ul><li>Corridor travail · Canada &amp; Europe</li><li>Corridor études · destinations prioritaires</li><li>Corridor travail · Golfe &amp; Océanie</li></ul><p><a href="/travail">Hub Travail</a> · <a href="/etudes">Hub Études</a> · <a href="/ressources">Bibliothèque pays</a> · <a href="/?project=travail#evaluation-multi">Évaluer mon profil</a></p></section>`;
+    return `<section aria-label="Sélections prêtes à comparer"><h2>Sélections prêtes à comparer</h2><p>Le tableau reprend les informations de nos fiches : type de séjour, délai, frais, pièces et étapes. Il ne donne aucune note ni estimation de vos chances.</p><ul><li>Corridor travail · Canada &amp; Europe</li><li>Corridor études · destinations prioritaires</li><li>Corridor travail · Golfe &amp; Océanie</li></ul><p><a href="/travail">Hub Travail</a> · <a href="/etudes">Hub Études</a> · <a href="/ressources">Bibliothèque pays</a> · <a href="/?project=travail#evaluation-multi">Évaluer mon profil</a></p></section>`;
   }
   if (path === "/contact") {
     const yaounde = COMPANY_PROFILE.offices.cameroon;

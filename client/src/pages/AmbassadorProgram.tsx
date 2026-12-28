@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Check, Clipboard, Loader2, Link2, Share2, BarChart3, ShieldCheck, UsersRound } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { Check, Copy, Loader2, MessageCircle } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
 import { INTERNATIONAL_BRAND } from '@/data/internationalBrand';
 import { PremiumCoverImage } from '@/components/PremiumCoverImage';
 import { getServiceVisual } from '@/data/premiumVisuals';
 import { ChecklistSection, FaqSection, StepsSection } from '@/components/PageEnrichment';
+import '@/styles/carnetSerie37.css';
+import '@/styles/carnetSerie39.css';
+import '@/styles/carnetSerie41.css';
 import { AMBASSADOR_FAQ, AMBASSADOR_HOW_STEPS, AMBASSADOR_NEVER_SAY, AMBASSADOR_YOU_CAN_SAY } from '@/data/contentCampaignPartners';
 
 const REFERRAL_CODE_STORAGE_KEY = '3m-travel:ambassador-referral-code';
+const FIELD_CLASS = 'w-full min-h-11 rounded-lg border border-[#10233f]/25 bg-white px-3 text-base text-slate-900 outline-none focus:border-[#0a2b5c] focus:ring-2 focus:ring-[#0a2b5c]/25';
+const STATUS_LABELS: Record<string, string> = { active: 'Actif', suspended: 'Suspendu' };
+/** Message prérempli : il dit que l'expéditeur est ambassadeur, comme le demandent les règles du programme. */
+const SHARE_MESSAGE = 'Je suis ambassadeur de 3M TRAVEL AGENCY et je peux recevoir une commission. L’agence évalue votre profil et explique les démarches, sans promettre de visa :';
 
 export default function AmbassadorProgram() {
   const heroVisual = getServiceVisual('mobilite');
@@ -25,6 +30,7 @@ export default function AmbassadorProgram() {
   const [savedReferralCode, setSavedReferralCode] = useState<string | null>(null);
   const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
   const referralLink = useMemo(() => {
     if (!savedReferralCode || typeof window === 'undefined') return '';
     return `${window.location.origin}/?ref=${encodeURIComponent(savedReferralCode)}`;
@@ -66,22 +72,18 @@ export default function AmbassadorProgram() {
 
   const benefits = [
     {
-      icon: Share2,
       title: 'Lien de parrainage traçable',
       description: 'Un code personnel pour présenter 3M TRAVEL AGENCY à votre réseau, avec suivi des dossiers associés.',
     },
     {
-      icon: ShieldCheck,
       title: 'Commissions sur paiements confirmés',
       description: 'Les commissions ne sont comptabilisées qu’après validation des dossiers et des paiements effectivement confirmés.',
     },
     {
-      icon: BarChart3,
       title: 'Tableau de bord personnel',
       description: 'Consultez parrainages, dossiers payés et statut de votre profil depuis cet espace.',
     },
     {
-      icon: UsersRound,
       title: 'Corridor Yaoundé · Ottawa',
       description: 'Vous orientez des candidats vers une méthode documentée — sans promettre visa, emploi ou admission.',
     },
@@ -95,6 +97,29 @@ export default function AmbassadorProgram() {
       phone: ambassadorData.phone,
       country: ambassadorData.country,
     });
+  };
+
+  /** Code reçu à l'inscription, saisi sur un autre appareil : il est vérifié par le serveur au chargement des chiffres. */
+  const openWithCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = codeInput.trim().toUpperCase();
+    if (!code) return;
+    try {
+      window.localStorage.setItem(REFERRAL_CODE_STORAGE_KEY, code);
+    } catch {
+      // Navigation privée : le tableau de bord s'ouvre quand même pour cette visite.
+    }
+    setSavedReferralCode(code);
+  };
+
+  const forgetCode = () => {
+    try {
+      window.localStorage.removeItem(REFERRAL_CODE_STORAGE_KEY);
+    } catch {
+      // Rien n'était conservé.
+    }
+    setSavedReferralCode(null);
+    setCodeInput('');
   };
 
   const copyReferralLink = async () => {
@@ -135,111 +160,65 @@ export default function AmbassadorProgram() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="mb-8 flex flex-wrap justify-center gap-3" role="tablist" aria-label="Sections du programme ambassadeur">
+        <div className="mb-8 flex flex-wrap gap-1 border-b border-[#10233f]/15 pb-3" role="tablist" aria-label="Sections du programme ambassadeur">
           {[
             { id: 'benefits' as const, label: 'Avantages' },
             { id: 'join' as const, label: 'Rejoindre' },
             { id: 'dashboard' as const, label: 'Tableau de bord' },
           ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
-                activeTab === tab.id
-                  ? 'bg-[#0a2b5c] text-white shadow-md'
-                  : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-blue-50'
-              }`}
-            >
+            <button key={tab.id} id={`ambassador-tab-${tab.id}`} type="button" role="tab" aria-selected={activeTab === tab.id} aria-controls="ambassador-panel" onClick={() => setActiveTab(tab.id)} className="desk-tab">
               {tab.label}
             </button>
           ))}
         </div>
 
+        <div id="ambassador-panel" role="tabpanel" aria-labelledby={`ambassador-tab-${activeTab}`}>
         {activeTab === 'benefits' && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2"
-          >
-            {benefits.map((benefit) => {
-              const Icon = benefit.icon;
-              return (
-                <article key={benefit.title} className="premium-surface rounded-2xl p-6 sm:p-8">
-                  <div className="premium-gold-rule" aria-hidden="true" />
-                  <Icon className="mt-4 h-7 w-7 text-blue-800" aria-hidden="true" />
-                  <h2 className="mt-3 text-xl font-bold text-slate-950">{benefit.title}</h2>
-                  <p className="mt-2 text-sm leading-7 text-slate-600">{benefit.description}</p>
-                </article>
-              );
-            })}
-          </motion.div>
+          <>
+            <dl className="grid gap-x-10 md:grid-cols-2">
+              {benefits.map((benefit) => (
+                <div key={benefit.title} className="border-t border-dashed border-[#10233f]/25 py-5">
+                  <dt className="text-lg font-bold text-slate-950">{benefit.title}</dt>
+                  <dd className="mt-1 text-sm leading-6 text-slate-700">{benefit.description}</dd>
+                </div>
+              ))}
+            </dl>
+            <button type="button" onClick={() => setActiveTab('join')} className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-[#0a2b5c] px-6 text-sm font-bold text-white hover:bg-[#071a36]">Rejoindre le programme</button>
+          </>
         )}
 
         {activeTab === 'join' && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="premium-surface mx-auto max-w-2xl rounded-2xl p-6 sm:p-8"
-          >
-            <h2 className="text-2xl font-bold text-slate-950">Rejoignez le programme</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Inscription réservée aux personnes souhaitant présenter 3M TRAVEL AGENCY de façon responsable. Aucun résultat administratif n’est promis aux filleuls.
+          <div className="desk-sheet mx-auto max-w-2xl p-5 sm:p-8">
+            <h2 className="text-2xl font-semibold text-[#0a2b5c]">Rejoignez le programme</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-700">
+              Votre code et votre lien s’affichent dès l’inscription. Aucun paiement n’est demandé, et aucun résultat administratif ne doit être promis aux personnes que vous orientez.
             </p>
 
-            <form onSubmit={handleJoin} className="premium-form-surface mt-6 space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-800">Nom complet *</label>
-                <input
-                  type="text"
-                  required
-                  value={ambassadorData.fullName}
-                  onChange={(e) => setAmbassadorData((prev) => ({ ...prev, fullName: e.target.value }))}
-                  maxLength={255}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-800">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={ambassadorData.email}
-                  onChange={(e) => setAmbassadorData((prev) => ({ ...prev, email: e.target.value }))}
-                  maxLength={320}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-800">Téléphone *</label>
-                <input
-                  type="tel"
-                  required
-                  value={ambassadorData.phone}
-                  onChange={(e) => setAmbassadorData((prev) => ({ ...prev, phone: e.target.value }))}
-                  maxLength={50}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-800">Pays *</label>
-                <input
-                  type="text"
-                  required
-                  value={ambassadorData.country}
-                  onChange={(e) => setAmbassadorData((prev) => ({ ...prev, country: e.target.value }))}
-                  maxLength={100}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-                />
-              </div>
-
+            <form onSubmit={handleJoin} className="mt-6 grid gap-4 sm:grid-cols-2">
+              {([
+                { key: 'fullName', label: 'Nom complet', type: 'text', autoComplete: 'name', maxLength: 255 },
+                { key: 'email', label: 'E-mail', type: 'email', autoComplete: 'email', maxLength: 320 },
+                { key: 'phone', label: 'Téléphone', type: 'tel', autoComplete: 'tel', maxLength: 50 },
+                { key: 'country', label: 'Pays', type: 'text', autoComplete: 'country-name', maxLength: 100 },
+              ] as const).map((field) => (
+                <label key={field.key} className="text-sm font-semibold text-slate-800">
+                  <span className="mb-1.5 block">{field.label} *</span>
+                  <input
+                    type={field.type}
+                    autoComplete={field.autoComplete}
+                    maxLength={field.maxLength}
+                    required
+                    value={ambassadorData[field.key]}
+                    onChange={(e) => setAmbassadorData((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    className={FIELD_CLASS}
+                  />
+                </label>
+              ))}
               <button
                 type="submit"
                 disabled={registerMutation.isPending}
                 aria-busy={registerMutation.isPending}
-                className="premium-action flex w-full items-center justify-center gap-2 rounded-xl py-4 font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-6 font-bold text-white hover:bg-[#071a36] disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
               >
                 {registerMutation.isPending ? (
                   <>
@@ -250,104 +229,73 @@ export default function AmbassadorProgram() {
                 )}
               </button>
             </form>
-
-            {registrationNotice && (
-              <div role="status" className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
-                <Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{registrationNotice}</span>
-              </div>
-            )}
-
-            <div className="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-              <p className="text-sm leading-6 text-slate-700">
-                Après validation, vous recevrez un code de parrainage unique à partager avec votre réseau. Le taux applicable apparaît dans votre tableau de bord une fois les paiements confirmés.
-              </p>
-            </div>
-          </motion.div>
+          </div>
         )}
 
         {activeTab === 'dashboard' && (
-          !savedReferralCode ? (
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="premium-surface mx-auto max-w-xl rounded-2xl p-8 text-center">
-              <p className="text-slate-700">Vous n&apos;avez pas encore de code de parrainage sur cet appareil.</p>
-              <button
-                type="button"
-                onClick={() => setActiveTab('join')}
-                className="premium-action mt-4 rounded-xl px-6 py-3 font-bold text-white transition"
-              >
-                Rejoindre le programme
-              </button>
-            </motion.div>
-          ) : statsQuery.isLoading ? (
-            <div className="py-12 text-center text-slate-500">Chargement de vos statistiques…</div>
-          ) : statsQuery.isError ? (
-            <div className="py-12 text-center text-red-600">Vos statistiques n&apos;ont pas pu être chargées. Réessayez dans un instant.</div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="grid grid-cols-1 gap-6 md:grid-cols-2"
-            >
-              <Card className="premium-surface p-8">
-                <h3 className="text-lg font-bold text-slate-950">Statistiques</h3>
-                <div className="mt-4 space-y-4">
-                  <div>
-                    <p className="text-sm text-slate-600">Parrainages totaux</p>
-                    <p className="text-3xl font-black text-blue-700">{statsQuery.data?.totalReferrals ?? 0}</p>
+          <>
+            {registrationNotice && (
+              <p role="status" className="mb-5 flex items-start gap-2 border-l-[3px] border-emerald-800 pl-3 text-sm font-semibold leading-6 text-emerald-900">{registrationNotice}</p>
+            )}
+            {!savedReferralCode ? (
+              <div className="desk-sheet mx-auto max-w-xl p-5 sm:p-8">
+                <h2 className="text-2xl font-semibold text-[#0a2b5c]">Ouvrir mon tableau de bord</h2>
+                <form onSubmit={openWithCode} className="mt-4" data-testid="ambassador-code-form">
+                  <label htmlFor="ambassador-code" className="text-sm font-semibold text-slate-800">Votre code de parrainage</label>
+                  <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                    <input id="ambassador-code" value={codeInput} onChange={(e) => setCodeInput(e.target.value)} maxLength={16} autoCapitalize="characters" autoComplete="off" className={FIELD_CLASS} />
+                    <button type="submit" disabled={!codeInput.trim()} className="min-h-11 shrink-0 rounded-lg bg-[#0a2b5c] px-5 text-sm font-bold text-white hover:bg-[#071a36] disabled:opacity-60">Afficher</button>
                   </div>
-                  <div>
-                    <p className="text-sm text-slate-600">Dossiers payés parmi vos filleuls</p>
-                    <p className="text-3xl font-black text-blue-700">{statsQuery.data?.paidReferrals ?? 0}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-600">
-                      Commissions gagnées ({statsQuery.data ? statsQuery.data.commissionRateBps / 100 : '—'}%, sur paiements confirmés)
-                    </p>
-                    <p className="text-3xl font-black text-emerald-700">
-                      {statsQuery.data ? `${statsQuery.data.totalCommissionXaf.toLocaleString('fr-FR')} XAF` : '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-600">Statut du profil</p>
-                    <p className="text-lg font-black capitalize text-slate-900">{statsQuery.data?.status ?? '—'}</p>
-                  </div>
-                  <p className="text-xs leading-5 text-slate-500">
-                    Ces indicateurs sont calculés à partir des dossiers réellement associés à votre code et des paiements confirmés.
-                  </p>
+                </form>
+                <p className="mt-5 text-sm leading-6 text-slate-700">Pas encore de code ?{' '}
+                  <button type="button" onClick={() => setActiveTab('join')} className="font-semibold text-[#0a2b5c] underline underline-offset-4">Rejoindre le programme</button>
+                </p>
+              </div>
+            ) : statsQuery.isLoading ? (
+              <div className="py-12 text-center text-slate-700" role="status">
+                <div className="route-loader route-loader--on-light mx-auto mb-4 max-w-[12rem]" aria-hidden="true"></div>
+                Chargement de vos statistiques…
+              </div>
+            ) : statsQuery.isError ? (
+              <div className="field-note mx-auto max-w-xl p-5 text-sm leading-6" role="alert" data-testid="ambassador-stats-error">
+                <p className="font-bold">Les chiffres du code {savedReferralCode} n’ont pas pu être chargés.</p>
+                <p className="mt-1">{statsQuery.error?.message}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void statsQuery.refetch()} className="desk-line-action">Réessayer</button>
+                  <button type="button" onClick={forgetCode} className="desk-line-action">Saisir un autre code</button>
                 </div>
-              </Card>
+              </div>
+            ) : (
+              <>
+                <dl className="tally tally--three tally--money" data-testid="ambassador-tally">
+                  <div><dt>Parrainages</dt><dd className="tally__value">{statsQuery.data?.totalReferrals ?? 0}</dd><dd className="tally__hint">Dossiers rattachés à votre code</dd></div>
+                  <div><dt>Dossiers payés</dt><dd className="tally__value">{statsQuery.data?.paidReferrals ?? 0}</dd><dd className="tally__hint">Paiements confirmés</dd></div>
+                  <div className="col-span-2 lg:col-span-1"><dt>Commissions gagnées</dt><dd className="tally__value">{statsQuery.data ? `${statsQuery.data.totalCommissionXaf.toLocaleString('fr-FR')} XAF` : '—'}</dd><dd className="tally__hint">Taux de votre compte : {statsQuery.data ? `${statsQuery.data.commissionRateBps / 100} %` : '—'}</dd></div>
+                </dl>
+                <p className="mt-3 text-sm text-slate-700">
+                  Statut du compte : <strong>{STATUS_LABELS[statsQuery.data?.status ?? ''] ?? '—'}</strong>
+                </p>
 
-              <Card className="premium-surface p-8">
-                <h3 className="text-lg font-bold text-slate-950">Votre code</h3>
-                <div className="mt-4 rounded-2xl border-2 border-blue-200 bg-blue-50 p-4 text-center">
-                  <p className="mb-2 text-sm text-slate-600">Partagez ce code</p>
-                  <p className="font-mono text-2xl font-black text-blue-700">{savedReferralCode}</p>
-                </div>
-                <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                  <p className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Lien complet à partager</p>
-                  <p className="break-all text-xs font-semibold text-slate-700">{referralLink}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={copyReferralLink}
-                  disabled={!referralLink}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-100 py-2 font-bold text-blue-700 transition hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="Copier le lien complet de parrainage"
-                >
-                  {copiedLink ? (
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <>
-                      <Link2 className="h-4 w-4" aria-hidden="true" />
-                      <Clipboard className="h-4 w-4" aria-hidden="true" />
-                    </>
-                  )}
-                  {copiedLink ? 'Lien copié' : 'Copier le lien complet'}
-                </button>
-              </Card>
-            </motion.div>
-          )
+                <section className="desk-sheet mt-6 p-5 sm:p-6" aria-labelledby="ambassador-code-title">
+                  <h2 id="ambassador-code-title" className="text-xl font-semibold text-[#0a2b5c]">Votre code</h2>
+                  <p className="mt-2 text-3xl font-semibold tracking-[0.12em] text-[#0a2b5c] [font-family:var(--font-display)] [font-variant-numeric:lining-nums]">{savedReferralCode}</p>
+                  <p className="mt-2 break-all text-sm text-slate-700">{referralLink}</p>
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <button type="button" onClick={copyReferralLink} disabled={!referralLink} className="desk-line-action justify-center" aria-label="Copier le lien complet de parrainage">
+                      {copiedLink ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                      {copiedLink ? 'Lien copié' : 'Copier le lien complet'}
+                    </button>
+                    <a href={`https://wa.me/?text=${encodeURIComponent(`${SHARE_MESSAGE} ${referralLink}`)}`} target="_blank" rel="noopener noreferrer" className="desk-line-action justify-center" data-testid="ambassador-whatsapp-share">
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />Partager sur WhatsApp
+                    </a>
+                  </div>
+                  <button type="button" onClick={forgetCode} className="mt-3 min-h-11 text-sm font-semibold text-[#0a2b5c] underline underline-offset-4">Utiliser un autre code</button>
+                </section>
+              </>
+            )}
+          </>
         )}
+        </div>
 
         <p className="mx-auto mt-10 max-w-2xl text-center text-xs leading-5 text-slate-500">{INTERNATIONAL_BRAND.disclaimer.fr}</p>
       </div>

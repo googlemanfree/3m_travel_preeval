@@ -32,6 +32,7 @@ export const LEGACY_PUBLIC_REDIRECTS = {
   ...PROCEDURE_PAGE_REDIRECTS,
   "/simple-signup": "/register",
   "/cv-generator": "/services",
+  "/evaluation-result": "/outils/liste-de-pieces",
   "/payment/success": "/payment-success",
   "/schedule-agency": "/contact",
   "/candidate/login": "/login",
