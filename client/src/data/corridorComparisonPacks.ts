@@ -37,7 +37,7 @@ export const CORRIDOR_COMPARISON_PACKS: CorridorPack[] = [
     id: "travail-golfe-oceanie",
     flag: "🌍",
     title: "Corridor travail · Golfe & Océanie",
-    subtitle: "Qatar, Australie, Royaume-Uni — emploi sponsorisé / skilled.",
+    subtitle: "Qatar, Australie, Royaume-Uni — emploi qualifié avec un employeur parrain.",
     project: "travail",
     hubHref: "/travail",
     procedureIds: ["qatar-travail", "australie-travail", "royaume-uni-travail"],

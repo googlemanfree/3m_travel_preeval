@@ -45,7 +45,8 @@ describe("comparateur de corridors", () => {
     const result = composePublicPrerender(template, "/procedures/comparaison");
     expect(result.status).toBe(200);
     expect(result.noindex).toBeFalsy();
-    expect(result.html).toContain("Comparateur de corridors");
+    expect(result.html).toContain("Comparateur de destinations");
+    expect(result.html).not.toMatch(/scores? (sont|restent) indicatifs/i);
     expect(result.html).toContain("/travail");
     expect(result.html).toContain("Corridor travail");
   });

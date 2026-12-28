@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Série 41 : comparateur de destinations, code de vérification, espaces partenaires
+   --------------------------------------------------------------------------
+   1. Tableau de comparaison (.compare-sheet) : critères en lignes, pays en colonnes ; deux colonnes au choix sur téléphone.
+   2. Sélections prêtes (.compare-pack) : fiche papier avec code de projet.
+   3. Action secondaire (.desk-line-action) : bouton au trait bleu nuit.
+   4. Code reçu par e-mail (.code-slots) : un seul champ, six cases dessinées sous les chiffres.
+   5. Relevé à trois colonnes (.tally--three) et relevé lisible en fiches sur téléphone (.ledger).
+
+   Importé par les pages concernées. Aucune image, aucune police, aucun mouvement ajouté.
+   ========================================================================== */
+
+/* Fond papier d'une page, avec sa variante sombre ; les encoches des cartes prennent la couleur du fond. */
+.paper-ground { --boarding-pass-notch: #faf8f3; background-color: #faf8f3; }
+.dark .paper-ground { --boarding-pass-notch: #071426; background-color: #071426; }
+
+/* ---------- 1. Tableau de comparaison ------------------------------------- */
+.compare-sheet {
+  overflow-x: auto;
+  border: 1px solid rgba(16, 35, 63, 0.16);
+  border-radius: 0.75rem;
+  background: #fffdf8;
+}
+.compare-sheet:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+.compare-sheet table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.compare-sheet :is(th, td) {
+  padding: 0.85rem 1rem;
+  text-align: left;
+  vertical-align: top;
+}
+.compare-sheet td { min-width: 13.5rem; color: #1e293b; overflow-wrap: anywhere; }
+.compare-sheet tbody :is(th, td) { border-top: 1px dashed rgba(16, 35, 63, 0.2); }
+.compare-sheet :is(td, thead th:not(.compare-sheet__corner)) { border-left: 1px dashed rgba(16, 35, 63, 0.2); }
+.compare-sheet tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 10.5rem;
+  min-width: 10.5rem;
+  background: #f7f1e3;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+.compare-sheet__corner { position: sticky; left: 0; z-index: 1; background: #f7f1e3; }
+.compare-sheet__country {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #0a2b5c;
+}
+.compare-sheet__remove {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin: -0.6rem -0.7rem 0 0;
+  border-radius: 0.5rem;
+  color: #475569;
+}
+.compare-sheet__remove:hover { background: #f7f1e3; color: #9a3412; }
+.compare-sheet__remove:focus-visible { outline: 2px solid #0a2b5c; outline-offset: -2px; }
+
+/* Conseils : trait plein = élément à prouver, trait doré = point à vérifier. */
+.compare-notes { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.compare-notes > li { border-left: 3px solid #0a2b5c; padding-left: 0.6rem; }
+.compare-notes > li[data-tone="check"] { border-left-color: #b8892c; }
+
+/* Téléphone : le critère passe au-dessus de ses deux valeurs, sans défilement horizontal. */
+@media (max-width: 767px) {
+  .compare-sheet table,
+  .compare-sheet thead,
+  .compare-sheet tbody { display: block; }
+  .compare-sheet tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare-sheet__corner,
+  .compare-sheet [data-pair="off"] { display: none; }
+  .compare-sheet [data-pair="a"] { order: 1; border-left: 0; }
+  .compare-sheet [data-pair="b"] { order: 2; }
+  .compare-sheet td { min-width: 0; border-top: 0 !important; padding: 0.65rem 0.75rem 0.9rem; font-size: 0.85rem; }
+  .compare-sheet thead th { padding: 0.85rem 0.75rem; }
+  .compare-sheet tbody th {
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+    padding: 0.4rem 0.75rem;
+  }
+  .compare-sheet__country { font-size: 1.1rem; }
+}
+
+/* ---------- 2. Sélections prêtes ------------------------------------------ */
+.compare-pack {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(16, 35, 63, 0.16);
+  border-radius: 0.75rem;
+  background: #fffdf8;
+  padding: 1.25rem;
+}
+.compare-pack__code {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #8a5a12;
+}
+
+/* ---------- 3. Action secondaire ------------------------------------------ */
+.desk-line-action {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(10, 43, 92, 0.45);
+  border-radius: 0.5rem;
+  background: #ffffff;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0a2b5c;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.desk-line-action:hover { border-color: #0a2b5c; background: #f7f1e3; }
+.desk-line-action:focus-visible { outline: 2px solid #0a2b5c; outline-offset: 2px; }
+.desk-line-action:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* ---------- 4. Code reçu par e-mail --------------------------------------- */
+/* Un seul vrai champ (collage et remplissage automatique du code gardés) ; les cases ne sont que son fond. */
+.code-slots {
+  --slot: 2.6rem;
+  --gap: 0.45rem;
+  display: block;
+  width: calc(6 * var(--slot) + 5 * var(--gap));
+  max-width: none;
+  height: 3.4rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.4rem;
+  background: repeating-linear-gradient(90deg, #efe7d6 0 var(--slot), transparent var(--slot) calc(var(--slot) + var(--gap)));
+  box-shadow: inset 0 -2px 0 #0a2b5c;
+  padding: 0 0 0 calc((var(--slot) - 1ch) / 2);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: calc(var(--slot) + var(--gap) - 1ch);
+  color: #0a2b5c;
+}
+.code-slots:focus { outline: 2px solid #0a2b5c; outline-offset: 5px; }
+.code-slots[aria-invalid="true"] { box-shadow: inset 0 -2px 0 #be123c; }
+.code-slots:disabled { opacity: 0.55; }
+
+/* ---------- 5. Relevés ----------------------------------------------------- */
+@media (min-width: 1024px) {
+  .tally--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tally--three > div:nth-child(n + 4) { border-top: 1px dashed rgba(16, 35, 63, 0.22); }
+  .tally--three > div:nth-child(3n + 1) { border-left: 0; }
+  .tally--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .tally--five > div:last-child { grid-column: 1 / -1; border-left: 0; }
+}
+.tally--money .tally__value { font-size: 1.45rem; }
+
+.ledger { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+.ledger th { padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.75rem; font-weight: 700; color: #526077; }
+.ledger td { border-top: 1px dashed rgba(16, 35, 63, 0.2); padding: 0.65rem 0.75rem 0.65rem 0; vertical-align: top; color: #1e293b; }
+/* Téléphone : chaque ligne devient une fiche « intitulé, valeur » ; l'intitulé vient de data-label. */
+@media (max-width: 767px) {
+  .ledger,
+  .ledger tbody { display: block; }
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ledger tr { display: block; border-top: 1px dashed rgba(16, 35, 63, 0.3); padding: 0.75rem 0; }
+  .ledger td { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0.75rem; border: 0; padding: 0.2rem 0; overflow-wrap: anywhere; }
+  .ledger td::before { content: attr(data-label); font-size: 0.8rem; font-weight: 600; color: #526077; }
+}
+
+/* ---------- Mode sombre ---------------------------------------------------- */
+.dark :is(.compare-sheet, .compare-pack) { border-color: rgba(148, 163, 184, 0.28); background: #0d1b2e; }
+.dark .compare-sheet :is(th, td) { border-color: rgba(148, 163, 184, 0.28); }
+.dark .compare-sheet td { color: #e2e8f0; }
+.dark .compare-sheet tbody th,
+.dark .compare-sheet__corner { background: #16304f; color: #e2e8f0; }
+.dark .compare-sheet__country { color: #f1f5f9; }
+.dark .compare-sheet__remove { color: #cbd5e1; }
+.dark .compare-sheet__remove:hover { background: #16304f; color: #fdba74; }
+.dark .compare-notes > li { border-left-color: #93c5fd; }
+.dark .compare-notes > li[data-tone="check"] { border-left-color: #d5a84b; }
+.dark .compare-pack__code { color: #efd38a; }
+.dark .desk-line-action { border-color: rgba(191, 219, 254, 0.5); background: transparent; color: #bfdbfe; }
+.dark .desk-line-action:hover { background: #16304f; }
+.dark .code-slots {
+  background: repeating-linear-gradient(90deg, #16304f 0 var(--slot), transparent var(--slot) calc(var(--slot) + var(--gap)));
+  box-shadow: inset 0 -2px 0 #bfdbfe;
+  color: #f1f5f9;
+}
+.dark .ledger td { border-color: rgba(148, 163, 184, 0.28); color: #e2e8f0; }
+.dark .ledger tr { border-color: rgba(148, 163, 184, 0.28); }
+.dark .ledger th,
+.dark .ledger td::before { color: #cbd5e1; }

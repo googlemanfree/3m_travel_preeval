@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
-import { motion } from "framer-motion";
-import { CheckCircle, ArrowRight, Loader, Mail, User, MapPin, Briefcase, Globe } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,6 +11,11 @@ import { CountrySelect } from "@/components/CountryPicker";
 import { PortraitCapture, type PortraitCaptureResult } from "@/components/PortraitCapture";
 import { getCandidateToken } from "@/hooks/useCandidateAuth";
 import { resolveCandidateReturnPath } from "@/lib/candidateRedirect";
+import { StepEscales } from "@/components/StepEscales";
+import { stepSlide } from "@/lib/motionTokens";
+import "@/styles/carnetSerie25.css";
+import "@/styles/carnetSerie36.css";
+import "@/styles/carnetSerie41.css";
 
 
 const VISA_TYPES = [
@@ -21,11 +25,16 @@ const VISA_TYPES = [
   { value: "visiteur", label: "Visa de visiteur" },
   { value: "autre", label: "Autre" },
 ];
+const STEP_LABELS = ["Pays", "Visa", "Métier", "Portrait"] as const;
+const nextButton = "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-4 text-base font-bold text-white hover:bg-[#071a36] disabled:cursor-not-allowed disabled:opacity-60";
+const backButton = "desk-line-action min-h-12 justify-center";
 
 export default function CompleteProfile() {
   const [, navigate] = useLocation();
   const search = useSearch();
   const [step, setStep] = useState(1);
+  /** 1 = avance, -1 = retour : l'étape arrive du bon côté. */
+  const [direction, setDirection] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -83,10 +92,16 @@ export default function CompleteProfile() {
     // L’étape 4 contient le portrait obligatoire : elle doit être affichée
     // avant de tenter l’enregistrement final du profil.
     if (step < 4) {
+      setDirection(1);
       setStep(step + 1);
     } else {
       handleComplete();
     }
+  };
+
+  const goBack = () => {
+    setDirection(-1);
+    setStep((current) => Math.max(1, current - 1));
   };
 
   const updateAvatarMutation = trpc.candidate.updateAvatar.useMutation();
@@ -170,203 +185,78 @@ export default function CompleteProfile() {
     updateProfileMutation.mutate({
       preferredDestinations: [formData.destination],
       visaType: formData.visaType,
-      educationLevel: formData.occupation,
+      employmentStatus: formData.occupation,
       ...(portraitVerificationToken && finalAvatarUrl ? { avatarUrl: finalAvatarUrl } : {}),
     });
   };
 
+  const submitStep = (event: React.FormEvent) => {
+    event.preventDefault();
+    handleContinue();
+  };
+  const canContinue = step === 1 ? Boolean(formData.destination) : step === 2 ? Boolean(formData.visaType) : step === 3 ? Boolean(formData.occupation.trim()) : Boolean(avatarFile || formData.avatarUrl);
+
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 bg-3m-chart">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full"
-      >
+    <main className="flex min-h-[80vh] items-center justify-center bg-3m-chart px-4 py-10">
+      <div className="boarding-pass max-w-md">
+        <div className="boarding-pass__stub">
+          <p className="boarding-pass__code"><span>Étape</span> {step} <span>sur 4</span></p>
+          <h1 className="boarding-pass__title">Finalisez votre espace</h1>
+        </div>
+        <form onSubmit={submitStep} className="overflow-hidden px-5 py-6 sm:px-8" noValidate>
         {isSignedIn && (
-          <div role="status" data-testid="complete-profile-signed-in" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div role="status" data-testid="complete-profile-signed-in" className="mb-6 border-l-[3px] border-emerald-800 pl-3 text-sm leading-6 text-slate-800">
             <p className="font-bold">Vous êtes connecté{email ? ` avec ${email}` : ""}.</p>
             <p className="mt-1">Il reste une dernière étape pour activer votre espace : un portrait vérifié est obligatoire. Ce n’est pas une nouvelle inscription.</p>
           </div>
         )}
-        {/* Indicateur de progression (4 étapes incluant l'avatar) */}
-        <div className="flex gap-2 mb-8">
-          {[1, 2, 3, 4].map((s) => (
-            <div
-              key={s}
-              className={`h-2 flex-1 rounded-full transition-all ${
-                s <= step ? "bg-blue-600" : "bg-gray-200"
-              }`}
-            />
-          ))}
-        </div>
+        <StepEscales steps={STEP_LABELS} current={step} label="Étapes du profil" className="mb-8" testId="complete-profile-steps" />
 
-        {/* Étape 1: Destination */}
-        {step === 1 && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="mb-6">
-              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4">
-                <Globe className="w-6 h-6 text-blue-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Destination</h2>
-              <p className="text-gray-600 text-sm">Quel est votre pays de destination ?</p>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="destination" className="text-gray-700 font-semibold mb-2 block">
-                  Sélectionnez une destination
-                </Label>
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.div key={step} custom={direction} variants={stepSlide} initial="enter" animate="center" exit="exit">
+            {step === 1 && (
+              <>
+                <h2 className="text-2xl font-semibold text-[#0a2b5c]">Où souhaitez-vous aller ?</h2>
+                <Label htmlFor="destination" className="mb-2 mt-5 block font-semibold text-slate-800">Pays de destination</Label>
                 <CountrySelect id="destination" ariaLabel="Pays de destination" placeholder="Choisir une destination…" value={formData.destination} onChange={(country) => handleSelectChange("destination", country)} />
-              </div>
-            </div>
+              </>
+            )}
 
-            <Button
-              onClick={handleContinue}
-              disabled={!formData.destination}
-              className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Continuer
-              <ArrowRight className="w-5 h-5" />
-            </Button>
-          </motion.div>
-        )}
-
-        {/* Étape 2: Type de visa */}
-        {step === 2 && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="mb-6">
-              <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mb-4">
-                <Briefcase className="w-6 h-6 text-green-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Type de visa</h2>
-              <p className="text-gray-600 text-sm">Quel type de visa recherchez-vous ?</p>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="visaType" className="text-gray-700 font-semibold mb-2 block">
-                  Type de visa
-                </Label>
+            {step === 2 && (
+              <>
+                <h2 className="text-2xl font-semibold text-[#0a2b5c]">Pour quel projet ?</h2>
+                <Label htmlFor="visaType" className="mb-2 mt-5 block font-semibold text-slate-800">Type de visa</Label>
                 <Select value={formData.visaType} onValueChange={(value) => handleSelectChange("visaType", value)}>
-                  <SelectTrigger id="visaType" className="w-full">
-                    <SelectValue placeholder="Choisir un type de visa..." />
+                  <SelectTrigger id="visaType" className="min-h-11 w-full">
+                    <SelectValue placeholder="Choisir un type de visa…" />
                   </SelectTrigger>
                   <SelectContent>
                     {VISA_TYPES.map((visa) => (
-                      <SelectItem key={visa.value} value={visa.value}>
-                        {visa.label}
-                      </SelectItem>
+                      <SelectItem key={visa.value} value={visa.value}>{visa.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </>
+            )}
 
-            <div className="flex gap-3 mt-6">
-              <Button
-                onClick={() => setStep(1)}
-                variant="outline"
-                className="flex-1 py-3 rounded-lg font-semibold"
-              >
-                Retour
-              </Button>
-              <Button
-                onClick={handleContinue}
-                disabled={!formData.visaType}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Continuer
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </div>
-          </motion.div>
-        )}
+            {step === 3 && (
+              <>
+                <h2 className="text-2xl font-semibold text-[#0a2b5c]">Que faites-vous aujourd’hui ?</h2>
+                <Label htmlFor="occupation" className="mb-2 mt-5 block font-semibold text-slate-800">Profession actuelle</Label>
+                <Input id="occupation" name="occupation" type="text" autoComplete="organization-title" maxLength={100} placeholder="Ex: Ingénieur, Infirmier, etc." value={formData.occupation} onChange={handleInputChange} className="min-h-11 w-full text-base" />
+              </>
+            )}
 
-        {/* Étape 3: Profession */}
-        {step === 3 && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="mb-6">
-              <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mb-4">
-                <User className="w-6 h-6 text-purple-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Profession</h2>
-              <p className="text-gray-600 text-sm">Quelle est votre profession actuelle ?</p>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="occupation" className="text-gray-700 font-semibold mb-2 block">
-                  Profession
-                </Label>
-                <Input
-                  id="occupation"
-                  name="occupation"
-                  type="text"
-                  placeholder="Ex: Ingénieur, Infirmier, etc."
-                  value={formData.occupation}
-                  onChange={handleInputChange}
-                  maxLength={100}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-3 mt-6">
-              <Button
-                onClick={() => setStep(2)}
-                variant="outline"
-                className="flex-1 py-3 rounded-lg font-semibold"
-              >
-                Retour
-              </Button>
-              <Button
-                onClick={handleContinue}
-                disabled={!formData.occupation}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Continuer
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Étape 4: Photo de profil obligatoire */}
-        {step === 4 && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="mb-6 text-center">
-              <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-blue-500 overflow-hidden shadow-inner">
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt="Aperçu avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-10 h-10 text-blue-600" />
-                )}
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Photo de profil obligatoire</h2>
-              <p className="text-gray-600 text-sm">Ajoutez votre photo pour personnaliser votre espace 3M TRAVEL AGENCY.</p>
-            </div>
-
+            {/* Étape 4: Photo de profil obligatoire */}
+            {step === 4 && (
+              <>
+                <div className="mb-5 flex items-center gap-4">
+                  {avatarPreview ? <img src={avatarPreview} alt="Aperçu de votre portrait" className="h-20 w-20 shrink-0 rounded-lg border border-[#10233f]/20 object-cover" /> : null}
+                  <div>
+                    <h2 className="text-2xl font-semibold text-[#0a2b5c]">Votre portrait</h2>
+                    <p className="mt-1 text-sm leading-6 text-slate-700">Il est obligatoire et permet à votre conseiller de vous identifier.</p>
+                  </div>
+                </div>
             <div className="space-y-4" data-testid="complete-profile-portrait-action">
               {!avatarFile && !formData.avatarUrl && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
@@ -390,44 +280,20 @@ export default function CompleteProfile() {
                 </div>
               )}
             </div>
-
-            <div className="flex gap-3 mt-6">
-              <Button
-                onClick={() => setStep(3)}
-                variant="outline"
-                className="flex-1 py-3 rounded-lg font-semibold"
-              >
-                Retour
-              </Button>
-              <Button
-                onClick={handleComplete}
-                disabled={(!avatarFile && !formData.avatarUrl) || isLoading}
-                className="flex-1 bg-[#0a2b5c] hover:bg-[#061a36] text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader className="w-5 h-5 animate-spin" />
-                    <span>Enregistrement...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Valider et terminer</span>
-                    <CheckCircle className="w-5 h-5" />
-                  </>
-                )}
-              </Button>
-            </div>
+              </>
+            )}
           </motion.div>
-        )}
+        </AnimatePresence>
 
-        {/* Résumé */}
-        <div className="mt-8 pt-6 border-t border-gray-200">
-          <p className="text-xs text-gray-500 text-center">
-            Vous pourrez modifier ces informations dans votre profil après la connexion.
-          </p>
+        <div className="mt-7 flex gap-3">
+          {step > 1 ? <button type="button" onClick={goBack} disabled={isLoading} className={backButton}>Retour</button> : null}
+          <button type="submit" disabled={!canContinue || isLoading} aria-busy={isLoading} className={nextButton}>
+            {isLoading ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />Enregistrement…</> : step < 4 ? <>Continuer<ArrowRight className="h-5 w-5" aria-hidden="true" /></> : "Valider et terminer"}
+          </button>
         </div>
-      </motion.div>
-
+        <p className="mt-6 border-t border-dashed border-[#10233f]/25 pt-4 text-xs leading-5 text-slate-600">Vous pourrez modifier ces informations dans votre profil.</p>
+        </form>
+      </div>
     </main>
   );
 }

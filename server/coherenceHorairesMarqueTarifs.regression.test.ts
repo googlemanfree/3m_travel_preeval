@@ -25,10 +25,6 @@ describe("cohérence horaires, marque et page Tarifs", () => {
     const form = read("client/src/components/SimpleMultiProjectForm.tsx");
     expect(form).not.toMatch(/lun[–-]ven/i);
     expect(form).toContain("COMPANY_PROFILE.responseSla.workingDaysLabel");
-    const result = read("client/src/pages/EvaluationResult.tsx");
-    expect(result).not.toMatch(/Lun-Ven|09:00-17:00|Douala/);
-    expect(result).toContain("COMPANY_PROFILE.offices.cameroon");
-    expect(result).toContain("COMPANY_PROFILE.offices.ottawa");
   });
 
   it("e-mail de confirmation du contact : « 24 heures ouvrées » (plus « ouvrables »), jours ouvrés lus dans la config", () => {

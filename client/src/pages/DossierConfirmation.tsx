@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
-import { useLocation } from 'wouter';
-import { motion } from 'framer-motion';
-import { CheckCircle2, Copy, Download, MessageSquare, FileText, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { toast } from 'sonner';
+import React, { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { ArrowRight, Copy, MessageCircle } from "lucide-react";
+import { toast } from "sonner";
+import { PrintBrandedButton } from "@/components/PrintBrandedButton";
+import { digitalWhatsAppUrl } from "@/lib/companyContacts";
+import "@/styles/carnetSerie25.css";
+import "@/styles/carnetSerie41.css";
 
-interface DossierConfirmationProps {
+interface DossierConfirmationData {
   dossierNumber?: string;
   candidateName?: string;
   email?: string;
@@ -14,238 +15,134 @@ interface DossierConfirmationProps {
   formula?: string;
 }
 
+const STORAGE_KEY = "dossierConfirmation";
+const FORMULA_LABELS: Record<string, string> = { integral: "Intégrale", echelonne: "Échelonnée" };
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+const NEXT_STEPS = [
+  { title: "Confirmez votre e-mail", text: "Ouvrez le message reçu et suivez ses indications." },
+  { title: "Échangez avec un conseiller", text: "Il vous écrit sur WhatsApp, en général sous 24 h ouvrées." },
+  { title: "Réglez l’ouverture du dossier", text: "Uniquement par le guichet sécurisé du site ou en agence, contre reçu." },
+];
+
+/** Lit la confirmation puis la déplace dans l'onglet : actualiser la page ne la perd plus, et rien ne reste sur un appareil partagé. */
+function readConfirmation(): DossierConfirmationData | null {
+  try {
+    const fresh = localStorage.getItem(STORAGE_KEY);
+    if (fresh) {
+      sessionStorage.setItem(STORAGE_KEY, fresh);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    const parsed: unknown = JSON.parse(fresh ?? sessionStorage.getItem(STORAGE_KEY) ?? "null");
+    return parsed && typeof parsed === "object" && (parsed as DossierConfirmationData).dossierNumber ? (parsed as DossierConfirmationData) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function DossierConfirmation() {
-  const [, setLocation] = useLocation();
-  const [dossierData, setDossierData] = useState<DossierConfirmationProps | null>(null);
+  const [state, setState] = useState<{ ready: boolean; data: DossierConfirmationData | null }>({ ready: false, data: null });
+  useEffect(() => setState({ ready: true, data: readConfirmation() }), []);
+  const { ready, data } = state;
 
-  useEffect(() => {
-    // Récupérer les données du localStorage
-    const stored = localStorage.getItem('dossierConfirmation');
-    if (stored) {
-      setDossierData(JSON.parse(stored));
-      // Nettoyer après 5 secondes
-      setTimeout(() => localStorage.removeItem('dossierConfirmation'), 5000);
-    } else {
-      // Rediriger vers la page d'accueil si pas de données
-      setTimeout(() => setLocation('/'), 2000);
-    }
-  }, [setLocation]);
-
-  const copyToClipboard = () => {
-    if (dossierData?.dossierNumber) {
-      navigator.clipboard.writeText(dossierData.dossierNumber);
-      toast.success('Numéro de dossier copié!');
-    }
-  };
-
-  const downloadConfirmation = () => {
-    if (!dossierData) return;
-    const text = `
-CONFIRMATION DE DOSSIER - 3M TRAVEL AGENCY
-
-Numéro de dossier: ${dossierData.dossierNumber}
-Candidat: ${dossierData.candidateName}
-Email: ${dossierData.email}
-Destination: ${dossierData.destination}
-Formule: ${dossierData.formula}
-
-Conservez ce numéro précieusement pour suivre votre dossier.
-    `;
-    const element = document.createElement('a');
-    element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
-    element.setAttribute('download', `dossier-${dossierData.dossierNumber}.txt`);
-    element.style.display = 'none';
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-    toast.success('Confirmation téléchargée!');
-  };
-
-  if (!dossierData) {
+  if (!ready) {
     return (
-      <main className="min-h-screen bg-white">
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <div className="route-loader route-loader--on-light mx-auto mb-4 max-w-[12rem]" role="progressbar" aria-label="Chargement en cours"></div>
-            <p className="text-gray-600">Chargement...</p>
+      <main className="flex min-h-[60vh] items-center justify-center paper-ground px-4">
+        <div className="text-center">
+          <div className="route-loader route-loader--on-light mx-auto mb-4 max-w-[12rem]" role="progressbar" aria-label="Chargement en cours"></div>
+          <p className="text-slate-700">Chargement…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!data) {
+    return (
+      <main className="paper-ground px-4 py-14">
+        <div className="mx-auto max-w-lg" data-testid="dossier-confirmation-missing">
+          <h1 className="text-3xl font-semibold text-[#0a2b5c]">Aucune confirmation à afficher ici</h1>
+          <p className="mt-3 text-base leading-7 text-slate-700">Cette page s’affiche juste après l’ouverture d’un dossier, sur le même appareil. Votre dossier et votre numéro se retrouvent dans votre espace.</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link href="/mon-espace?section=dossier" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-5 text-sm font-bold text-white hover:bg-[#071a36]">Ouvrir mon espace<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            <Link href="/contact" className="desk-line-action justify-center">Nous contacter</Link>
           </div>
         </div>
       </main>
     );
   }
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.2 },
-    },
-  };
+  const number = data.dossierNumber ?? "";
+  const summary = [
+    { label: "Candidat", value: data.candidateName },
+    { label: "E-mail", value: data.email },
+    { label: "Destination", value: data.destination ? capitalize(data.destination) : undefined },
+    { label: "Formule", value: data.formula ? FORMULA_LABELS[data.formula] ?? "Selon votre protocole signé" : undefined },
+  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+  const copyNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(number);
+      toast.success("Numéro de dossier copié");
+    } catch {
+      toast.error("Copie impossible", { description: "Sélectionnez le numéro et copiez-le à la main." });
+    }
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
-
-      <motion.div
-        className="max-w-2xl mx-auto px-4 py-12"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-      >
-        {/* Header avec checkmark animé */}
-        <motion.div variants={itemVariants} className="text-center mb-8">
-          <motion.div
-            className="inline-block"
-            animate={{ scale: [0, 1.1, 1] }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          >
-            <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto" />
-          </motion.div>
-          <h1 className="text-4xl font-bold text-gray-900 mt-4">
-            Dossier créé avec succès !
-          </h1>
-          <p className="text-lg text-gray-600 mt-2">
-            Votre demande a été enregistrée. Conservez votre numéro de dossier.
-          </p>
-        </motion.div>
-
-        {/* Numéro de dossier en évidence */}
-        <motion.div variants={itemVariants}>
-          <Card className="bg-white border-2 border-green-200 p-8 mb-8 text-center">
-            <p className="text-sm text-gray-600 font-semibold mb-2">NUMÉRO DE DOSSIER</p>
-            <p className="text-5xl font-black text-green-600 tracking-wider mb-4 font-mono">
-              {dossierData.dossierNumber}
-            </p>
-            <p className="text-sm text-gray-500 mb-4">
-              Conservez ce numéro pour suivre votre dossier
-            </p>
-            <div className="flex gap-3 justify-center flex-wrap">
-              <Button
-                onClick={copyToClipboard}
-                variant="outline"
-                className="gap-2"
-              >
-                <Copy className="w-4 h-4" />
-                Copier
-              </Button>
-              <Button
-                onClick={downloadConfirmation}
-                variant="outline"
-                className="gap-2"
-              >
-                <Download className="w-4 h-4" />
-                Télécharger
-              </Button>
+    <main className="paper-ground px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-2xl">
+        <div className="boarding-pass" data-testid="dossier-confirmation-pass">
+          <div className="boarding-pass__stub">
+            <p className="boarding-pass__kicker !mt-0">Numéro de dossier</p>
+            <p className="mt-1 whitespace-nowrap text-[clamp(1.6rem,8.5vw,2.75rem)] font-semibold leading-tight tracking-wide text-white [font-family:var(--font-display)] [font-variant-numeric:lining-nums_tabular-nums]" data-testid="dossier-confirmation-number">{number}</p>
+            <h1 className="mt-4 text-lg font-semibold !text-white">Votre dossier est enregistré</h1>
+            <p className="boarding-pass__lead">Gardez ce numéro : il sert à suivre votre dossier et à nous écrire.</p>
+          </div>
+          <div className="boarding-pass__perforation" aria-hidden="true" />
+          <div className="px-5 py-6 sm:px-8">
+            <dl className="divide-y divide-dashed divide-[#10233f]/20 text-sm">
+              {summary.map((row) => (
+                <div key={row.label} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-slate-600">{row.label}</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={copyNumber} className="desk-line-action"><Copy className="h-4 w-4" aria-hidden="true" />Copier le numéro</button>
+              <PrintBrandedButton
+                label="Imprimer ou enregistrer en PDF"
+                className="desk-line-action"
+                build={() => ({
+                  title: "Confirmation d’ouverture de dossier",
+                  reference: number,
+                  sections: [
+                    { rows: [{ label: "Numéro de dossier", value: number, strong: true }, ...summary] },
+                    { title: "La suite", steps: NEXT_STEPS.map((step) => `${step.title}. ${step.text}`) },
+                  ],
+                  note: "Ce document confirme l’enregistrement du dossier. Il ne vaut ni reçu de paiement, ni décision de visa.",
+                })}
+              />
             </div>
-          </Card>
-        </motion.div>
+          </div>
+        </div>
 
-        {/* Détails du dossier */}
-        <motion.div variants={itemVariants}>
-          <Card className="bg-white p-6 mb-8">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Résumé de votre dossier</h2>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center pb-3 border-b">
-                <span className="text-gray-600">Candidat</span>
-                <span className="font-semibold text-gray-900">{dossierData.candidateName}</span>
-              </div>
-              <div className="flex justify-between items-center pb-3 border-b">
-                <span className="text-gray-600">Email</span>
-                <span className="font-semibold text-gray-900">{dossierData.email}</span>
-              </div>
-              <div className="flex justify-between items-center pb-3 border-b">
-                <span className="text-gray-600">Destination</span>
-                <span className="font-semibold text-gray-900">{dossierData.destination?.toUpperCase()}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Formule</span>
-                <span className="font-semibold text-gray-900 capitalize">{dossierData.formula}</span>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
+        <h2 className="mt-10 text-2xl font-semibold text-[#0a2b5c]">La suite</h2>
+        <ol className="itinerary mt-5">
+          {NEXT_STEPS.map((step, index) => (
+            <li key={step.title} data-state={index === 0 ? "current" : "todo"}>
+              <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+              <h3 className="font-bold text-slate-950">{step.title}</h3>
+              <p className="text-sm leading-6 text-slate-700">{step.text}</p>
+            </li>
+          ))}
+        </ol>
 
-        {/* Prochaines étapes */}
-        <motion.div variants={itemVariants}>
-          <Card className="bg-blue-50 border border-blue-200 p-6 mb-8">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Prochaines étapes</h2>
-            <div className="space-y-4">
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white font-bold">
-                    1
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">Vérification email</h3>
-                  <p className="text-sm text-gray-600">
-                    Vérifiez votre email pour confirmer votre adresse
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white font-bold">
-                    2
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">Contact WhatsApp</h3>
-                  <p className="text-sm text-gray-600">
-                    Un conseiller vous contactera sous 24 h ouvrées
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <div className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white font-bold">
-                    3
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">Paiement</h3>
-                  <p className="text-sm text-gray-600">
-                    Procédez au paiement pour finaliser votre dossier
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
-
-        {/* CTAs */}
-        <motion.div variants={itemVariants} className="flex gap-4 justify-center flex-wrap">
-          <Button
-            onClick={() => setLocation('/mon-dossier')}
-            className="bg-blue-600 hover:bg-blue-700 gap-2"
-          >
-            <FileText className="w-4 h-4" />
-            Suivre mon dossier
-          </Button>
-          <a
-            href={`https://wa.me/237694292843?text=${encodeURIComponent(`Bonjour, je confirme l'ouverture de mon dossier ${dossierData.dossierNumber}.`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Button variant="outline" className="gap-2">
-              <MessageSquare className="w-4 h-4" />
-              Contacter par WhatsApp
-            </Button>
-          </a>
-          <Button
-            onClick={() => setLocation('/')}
-            variant="ghost"
-            className="gap-2"
-          >
-            Retour à l'accueil
-            <ArrowRight className="w-4 h-4" />
-          </Button>
-        </motion.div>
-      </motion.div>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link href="/mon-espace?section=dossier" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0a2b5c] px-5 text-sm font-bold text-white hover:bg-[#071a36]">Suivre mon dossier<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <a href={digitalWhatsAppUrl(`Bonjour, je confirme l'ouverture de mon dossier ${number}.`)} target="_blank" rel="noopener noreferrer" className="desk-line-action justify-center"><MessageCircle className="h-4 w-4" aria-hidden="true" />Écrire sur WhatsApp</a>
+        </div>
+      </div>
     </main>
   );
 }

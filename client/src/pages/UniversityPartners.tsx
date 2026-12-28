@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Building2, CheckCircle2, FileCheck2, GraduationCap, Languages, ShieldCheck, UsersRound } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { ServicePageShell, ServiceSection } from "@/components/ServicePageShell";
 import { StudyOpportunities } from "@/components/StudyOpportunities";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -7,6 +7,8 @@ import { getServiceVisual } from "@/data/premiumVisuals";
 import { setPageSeo } from "@/lib/pageSeo";
 import { trackEvent } from "@/lib/analytics";
 import { trpc } from "@/lib/trpc";
+import "@/styles/carnetSerie26.css";
+import "@/styles/carnetSerie41.css";
 import { buildFreeEvaluationHref } from "@/components/PublicEvaluationCTA";
 import {
   ADMISSION_CORRIDOR_STEPS,
@@ -26,7 +28,7 @@ import {
 } from "@shared/universityPartnership";
 import { WORLD_COUNTRY_ROWS } from "@shared/worldCountries";
 
-const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-200";
+const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#0a2b5c] focus:outline-none focus:ring-2 focus:ring-[#0a2b5c]/25";
 
 /**
  * Corridor d'admission. Côté candidat : vitrine des établissements partenaires PUBLIÉS par l'administration et demande
@@ -41,16 +43,16 @@ export default function UniversityPartners() {
 
   const institutionPromises = en
     ? [
-      { icon: UsersRound, title: "Motivated candidates from Central Africa", text: "Cameroon and neighbouring countries: students and professionals who come to us for a study project, with a free assessment of their profile." },
-      { icon: FileCheck2, title: "Documents checked before you receive them", text: "Passport, diplomas, transcripts and language tests are checked for legibility, consistency and authenticity before any submission. Translations are tracked and validated by our team." },
-      { icon: ShieldCheck, title: "No mass applications", text: "Each candidate holds at most three active applications, chosen with an advisor, with written consent. You receive complete, targeted files." },
-      { icon: Languages, title: "Follow-up up to enrolment", text: "We relay your conditions, deposit and admission letter to the candidate, then prepare the study visa file with them." },
+      { title: "Motivated candidates from Central Africa", text: "Cameroon and neighbouring countries: students and professionals who come to us for a study project, with a free assessment of their profile." },
+      { title: "Documents checked before you receive them", text: "Passport, diplomas, transcripts and language tests are checked for legibility, consistency and authenticity before any submission. Translations are tracked and validated by our team." },
+      { title: "No mass applications", text: "Each candidate holds at most three active applications, chosen with an advisor, with written consent. You receive complete, targeted files." },
+      { title: "Follow-up up to enrolment", text: "We relay your conditions, deposit and admission letter to the candidate, then prepare the study visa file with them." },
     ]
     : [
-      { icon: UsersRound, title: "Des candidats motivés d'Afrique centrale", text: "Cameroun et pays voisins : étudiants et professionnels qui nous confient un projet d'études, après une évaluation gratuite de leur profil." },
-      { icon: FileCheck2, title: "Des pièces vérifiées avant de vous parvenir", text: "Passeport, diplômes, relevés et tests de langue sont contrôlés (lisibilité, cohérence, authenticité) avant tout dépôt. Les traductions sont suivies et validées par notre équipe." },
-      { icon: ShieldCheck, title: "Aucun envoi en masse", text: "Chaque candidat a trois candidatures actives au plus, choisies avec un conseiller et avec son accord écrit. Vous recevez des dossiers complets et ciblés." },
-      { icon: Languages, title: "Un suivi jusqu'à l'inscription", text: "Nous relayons vos conditions, l'acompte et la lettre d'admission au candidat, puis préparons avec lui le dossier de visa études." },
+      { title: "Des candidats motivés d'Afrique centrale", text: "Cameroun et pays voisins : étudiants et professionnels qui nous confient un projet d'études, après une évaluation gratuite de leur profil." },
+      { title: "Des pièces vérifiées avant de vous parvenir", text: "Passeport, diplômes, relevés et tests de langue sont contrôlés (lisibilité, cohérence, authenticité) avant tout dépôt. Les traductions sont suivies et validées par notre équipe." },
+      { title: "Aucun envoi en masse", text: "Chaque candidat a trois candidatures actives au plus, choisies avec un conseiller et avec son accord écrit. Vous recevez des dossiers complets et ciblés." },
+      { title: "Un suivi jusqu'à l'inscription", text: "Nous relayons vos conditions, l'acompte et la lettre d'admission au candidat, puis préparons avec lui le dossier de visa études." },
     ];
 
   const verificationSteps = en
@@ -83,45 +85,47 @@ export default function UniversityPartners() {
       </div>
 
       <ServiceSection tone="slate" title={t("Comment se passe votre demande", "How your request works")}>
-        <ol className="grid gap-4 md:grid-cols-4" data-testid="admission-corridor-steps">
+        <ol className="itinerary max-w-3xl" data-testid="admission-corridor-steps">
           {ADMISSION_CORRIDOR_STEPS.map((step, index) => (
-            <li key={step.fr} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-700 text-sm font-black text-white" aria-hidden="true">{index + 1}</span>
-              <p className="mt-3 text-sm leading-6 text-slate-800">{en ? step.en : step.fr}</p>
+            <li key={step.fr}>
+              <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+              <p className="pt-1 text-base leading-7 text-slate-800">{en ? step.en : step.fr}</p>
             </li>
           ))}
         </ol>
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 className="flex items-center gap-2 text-lg font-black text-slate-950"><FileCheck2 className="h-5 w-5 text-indigo-700" aria-hidden="true" />{t("Pièces généralement demandées", "Documents usually required")}</h3>
-            <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              {ADMISSION_TYPICAL_DOCUMENTS.map((item) => <li key={item.fr} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />{en ? item.en : item.fr}</li>)}
+            <h3 className="text-lg font-bold text-slate-950">{t("Pièces généralement demandées", "Documents usually required")}</h3>
+            <ul className="carnet-checklist mt-3 text-sm text-slate-800">
+              {ADMISSION_TYPICAL_DOCUMENTS.map((item) => <li key={item.fr}>{en ? item.en : item.fr}</li>)}
             </ul>
             <p className="mt-3 text-xs text-slate-500">{t("La liste exacte dépend de l'établissement et du programme : votre conseiller la confirme pour chaque demande.", "The exact list depends on the institution and programme: your advisor confirms it for each request.")}</p>
           </div>
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
-            <h3 className="flex items-center gap-2 text-lg font-black text-slate-950"><GraduationCap className="h-5 w-5 text-indigo-700" aria-hidden="true" />{t("Vous ne trouvez pas votre établissement ?", "Can't find your institution?")}</h3>
+          <div className="field-note p-5">
+            <h3 className="text-lg font-bold text-slate-950">{t("Vous ne trouvez pas votre établissement ?", "Can't find your institution?")}</h3>
             <p className="mt-2 text-sm leading-6 text-slate-700">{t("Faites évaluer gratuitement votre projet d'études : un conseiller vous oriente vers des établissements et des rentrées adaptés à votre profil et à votre budget.", "Get a free assessment of your study project: an advisor suggests institutions and intakes suited to your profile and budget.")}</p>
-            <a href={buildFreeEvaluationHref("etudes")} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-indigo-800 px-4 text-sm font-black text-white hover:bg-indigo-900">{t("Évaluer mon projet d'études", "Assess my study project")}</a>
+            <a href={buildFreeEvaluationHref("etudes")} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-orange-700 px-5 text-sm font-bold text-white hover:bg-orange-800">{t("Évaluer mon projet d'études", "Assess my study project")}</a>
           </div>
         </div>
       </ServiceSection>
 
       <div id="etablissements" className="scroll-mt-24">
         <ServiceSection tone="blue" title={t("Établissements d'enseignement : recrutez en Afrique centrale avec 3M", "Higher-education institutions: recruit in Central Africa with 3M")} introduction={t("Universités publiques et privées, écoles et instituts du monde entier : 3M TRAVEL AGENCY, basée à Yaoundé (Cameroun) avec un bureau à Ottawa (Canada), présente vos programmes à des candidats non européens et vous transmet des dossiers vérifiés.", "Public and private universities, schools and institutes worldwide: 3M TRAVEL AGENCY, based in Yaoundé (Cameroon) with an office in Ottawa (Canada), presents your programmes to non-EU candidates and forwards verified files to you.")}>
-          <ul className="grid gap-4 md:grid-cols-2" data-testid="university-promises">
-            {institutionPromises.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <Icon className="h-6 w-6 text-indigo-700" aria-hidden="true" />
-                <p className="mt-3 font-black text-slate-950">{title}</p>
+          <ul className="grid gap-x-10 md:grid-cols-2" data-testid="university-promises">
+            {institutionPromises.map(({ title, text }) => (
+              <li key={title} className="border-t border-dashed border-[#10233f]/25 py-5">
+                <p className="text-lg font-bold text-slate-950">{title}</p>
                 <p className="mt-1 text-sm leading-6 text-slate-700">{text}</p>
               </li>
             ))}
           </ul>
           <h3 className="mt-10 text-lg font-black text-slate-950">{t("Notre vérification avant toute mise en avant", "Our verification before any listing")}</h3>
-          <ol className="mt-3 grid gap-3 sm:grid-cols-4" data-testid="university-verification-steps">
+          <ol className="itinerary mt-4 max-w-3xl" data-testid="university-verification-steps">
             {verificationSteps.map((step, index) => (
-              <li key={step} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-800"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-700 text-xs font-black text-white" aria-hidden="true">{index + 1}</span><span>{step}</span></li>
+              <li key={step}>
+                <span className="itinerary__stop" aria-hidden="true">{index + 1}</span>
+                <p className="pt-1 text-base leading-7 text-slate-800">{step}</p>
+              </li>
             ))}
           </ol>
           <p className="mt-6 text-sm text-slate-700" data-testid="university-language-switch">{en ? <a className="font-bold text-indigo-800 underline" href={UNIVERSITY_PAGE_PATHS.fr} hrefLang="fr">Version française de cette page</a> : <a className="font-bold text-indigo-800 underline" href={UNIVERSITY_PAGE_PATHS.en} hrefLang="en">English version for institutions</a>}</p>
@@ -215,7 +219,7 @@ export function UniversityPartnershipForm() {
       <label className="flex items-start gap-2 text-sm text-slate-800 sm:col-span-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={form.privacyConsent} onChange={(event) => set("privacyConsent", event.target.checked)} />{en ? UNIVERSITY_PRIVACY_CONSENT_TEXT.en : UNIVERSITY_PRIVACY_CONSENT_TEXT.fr} *</label>
       {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 sm:col-span-2" role="alert">{error}</p> : null}
       <div className="sm:col-span-2">
-        <button type="submit" disabled={submit.isPending} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-indigo-800 px-6 text-base font-black text-white hover:bg-indigo-900 disabled:opacity-60" data-testid="university-partnership-submit"><Building2 className="h-5 w-5" aria-hidden="true" />{submit.isPending ? t("Envoi…", "Sending…") : t("Envoyer la demande", "Send the request")}</button>
+        <button type="submit" disabled={submit.isPending} className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#0a2b5c] px-6 text-base font-bold text-white hover:bg-[#071a36] disabled:opacity-60" data-testid="university-partnership-submit">{submit.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}{submit.isPending ? t("Envoi…", "Sending…") : t("Envoyer la demande", "Send the request")}</button>
         <p className="mt-2 text-xs text-slate-600">{t("Sans frais. Une demande ne vaut ni accord ni publication.", "Free of charge. A request is neither an agreement nor a listing.")}</p>
       </div>
     </form>

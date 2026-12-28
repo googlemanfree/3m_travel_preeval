@@ -97,7 +97,6 @@ const ProcedureAutricheSuisseFormation = lazyWithTimeout(() => import("./pages/P
 const DestinationFormationPage = lazyWithTimeout(() => import("./pages/DestinationFormationPage"));
 const DestinationsHub = lazyRoutePage(() => import("./pages/DestinationsHub"));
 const EvisaRequestForm = lazyWithTimeout(() => import("./pages/EvisaRequestForm"));
-const EvaluationResult = lazyWithTimeout(() => import("./pages/EvaluationResult"));
 const Ressources = lazyWithTimeout(() => import("./pages/Ressources"));
 const ResourceCountryPage = lazyWithTimeout(() => import("./pages/ResourceCountryPage"));
 const CountryGuides = lazyWithTimeout(() => import("./pages/CountryGuides"));
@@ -392,7 +391,7 @@ function Router() {
       <Route path={"/cv-generator"}>{() => <Redirect to="/services" />}</Route>
 
       {/* Résultat d'évaluation */}
-      <Route path={"/evaluation-result"} component={EvaluationResult} />
+      <Route path={"/evaluation-result"}>{() => <Redirect to="/outils/liste-de-pieces" />}</Route>
 
       {/* Comment ca marche */}
       <Route path={"/how-it-works"} component={HowItWorks} />

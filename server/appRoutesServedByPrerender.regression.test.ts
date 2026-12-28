@@ -62,7 +62,6 @@ const PRIVATE_PAGES = [
   "/dossier-confirmation",
   "/open-dossier",
   "/submit-documents",
-  "/evaluation-result",
   "/evisas/request",
   "/assurance-inscription",
 ];
