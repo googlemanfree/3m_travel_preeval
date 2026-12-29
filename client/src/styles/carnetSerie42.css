@@ -42,6 +42,8 @@
 }
 
 /* ---------- 4. Choix du vol retour ----------------------------------------- */
+/* Au-dessus de l'en-tête du site (60) et des boutons flottants. */
+.return-overlay { z-index: 95; }
 .return-sheet { display: flex; width: 100%; max-width: 44rem; max-height: 90vh; flex-direction: column; overflow: hidden; border-radius: 1rem; background: #fffdf8; outline: none; }
 .return-sheet__stub { background: #0a2b5c; padding: 1.1rem 1.25rem; color: #fff; }
 .return-sheet__stub h2 { color: #fff; }

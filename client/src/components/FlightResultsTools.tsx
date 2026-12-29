@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { DEPARTURE_SLOTS, STOP_LABELS, type DepartureSlot } from "@/data/flightFilters";

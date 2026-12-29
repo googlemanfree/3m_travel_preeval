@@ -35,6 +35,8 @@ export default function CinetPayFlightPayment() {
   const [status, setStatus] = useState<OnlinePaymentStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sdkReady, setSdkReady] = useState(false);
+  const [sdkFailed, setSdkFailed] = useState(false);
+  const [resumeMessage, setResumeMessage] = useState<string | null>(null);
   const transactionIdRef = useRef<string>("");
 
   // L'e-mail reçu dans le lien passe dans l'onglet, puis disparaît de l'adresse : la page reste utilisable après un rechargement.
@@ -45,7 +47,7 @@ export default function CinetPayFlightPayment() {
   }, [linkEmail, requestId]);
 
   useEffect(() => {
-    loadCinetPaySdk().then(() => setSdkReady(true)).catch(() => setErrorMessage("Le module de paiement n'a pas pu se charger. Rechargez la page ou utilisez un autre moyen ci-dessous."));
+    loadCinetPaySdk().then(() => setSdkReady(true)).catch(() => { setSdkFailed(true); setErrorMessage("Le module de paiement n'a pas pu se charger. Rechargez la page ou utilisez un autre moyen ci-dessous."); });
   }, []);
 
   const validParams = Number.isInteger(requestId) && requestId > 0 && email.includes("@");
@@ -86,7 +88,7 @@ export default function CinetPayFlightPayment() {
       return;
     }
     setStatus("resume");
-    setErrorMessage(result?.status === "PENDING"
+    setResumeMessage(result?.status === "PENDING"
       ? "CinetPay n’a pas encore confirmé de paiement. Si votre compte a été débité, ne payez pas à nouveau : revérifiez dans quelques minutes ou écrivez-nous."
       : "La vérification n’a pas abouti. Réessayez dans un instant, ou écrivez-nous avec votre référence.");
   };
@@ -171,7 +173,7 @@ export default function CinetPayFlightPayment() {
   if (loadError || !info) return <PaymentPageMessage title="Réservation introuvable">Vérifiez le lien reçu ou contactez notre équipe.</PaymentPageMessage>;
   if (info.status === "SUCCESS") return <PaymentPageMessage title="Paiement déjà confirmé">Votre réservation {info.requestRef} est réglée. Notre équipe prépare l'émission du billet.</PaymentPageMessage>;
 
-  if (info.closedReason && !["waiting", "verifying", "unconfirmed"].includes(status)) return <PaymentPageMessage title="Paiement en ligne non ouvert">{info.closedReason} Référence : {info.requestRef}.</PaymentPageMessage>;
+  if (info.closedReason && !["waiting", "verifying", "unconfirmed"].includes(status)) return <PaymentPageMessage title="Paiement en ligne non ouvert"><span>{info.closedReason}</span> <span>Référence :</span> {info.requestRef}. <a href={`/suivi-vol?ref=${encodeURIComponent(info.requestRef)}`} className="mt-4 flex min-h-11 items-center justify-center font-bold underline underline-offset-4">Suivre ma réservation</a></PaymentPageMessage>;
 
   const difference = info.amount && info.quotedAmount ? info.amount - info.quotedAmount : 0;
   // Un écart de moins de 5 FCFA vient de l'arrondi exigé par CinetPay : inutile d'en parler.
@@ -186,7 +188,7 @@ export default function CinetPayFlightPayment() {
           title="Paiement du vol"
           referenceLabel="Réservation"
           reference={info.requestRef}
-          amount={info.amount ? `${info.amount.toLocaleString("fr-FR")} ${info.currency}` : "À confirmer"}
+          amount={info.amount ? `${info.amount.toLocaleString("fr-FR")} FCFA` : "À confirmer"}
           lines={[
             ...(info.originCity || info.destinationCity ? [{ label: "Itinéraire", value: `${info.originCity} → ${info.destinationCity}` }] : []),
             { label: "E-mail", value: email },
@@ -194,11 +196,12 @@ export default function CinetPayFlightPayment() {
           status={status}
           errorMessage={errorMessage}
           successMessage="Paiement confirmé. Notre équipe prépare l’émission du billet."
-          payLabel={sdkReady ? "Payer avec CinetPay" : "Chargement du module de paiement…"}
+          payLabel={sdkReady ? "Payer avec CinetPay" : sdkFailed ? "Paiement en ligne indisponible" : "Chargement du module de paiement…"}
           payDisabled={!sdkReady || !info.amount}
           onPay={handlePayment}
           notice={fareNotice}
           onVerifyAgain={() => void (status === "resume" ? checkLastPayment() : verifyPayment())}
+          resumeMessage={resumeMessage}
           onLeaveWaiting={() => setStatus("resume")}
         />
 

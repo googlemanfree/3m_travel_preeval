@@ -417,3 +417,31 @@ describe("fiche de voyage PDF", () => {
     expect(source.match(/attachments: sheetAttachments\(existing, input\.pnrReference\)/g)).toHaveLength(2);
   });
 });
+
+// ─── Montant confirmé par le conseiller (série 42) ───────────────────────────────────────────────────────────────
+
+describe("montant à régler confirmé par le conseiller", () => {
+  it("après revalidation : enregistré, journalisé, et le client apprend le nouveau montant avant de payer", async () => {
+    seed();
+    expect(await api().setConfirmedFare({ sessionToken: "t", requestId: 5, amount: 325_000, note: "Bagage ajouté" })).toMatchObject({ success: true, emailed: true });
+    expect(state.updates[0].values.flightData).toMatchObject({ totalPrice: 300_000, confirmedTotalPrice: 325_000 });
+    expect(state.inserts[0].values).toMatchObject({ action: HISTORY.confirmedFare, oldValue: "300000", newValue: "325000" });
+    expect(state.emails[0].html).toMatch(/325\s000\sFCFA/);
+    expect(await api().track({ requestRef: "3M-FL-TEST", email: "client@example.com" })).toMatchObject({ amountDue: 325_000, quotedTotal: 300_000, onlinePaymentRequestId: 5 });
+  });
+  it("verrouillé dès qu'un paiement est reçu ou déclaré", async () => {
+    for (const row of [flightRow({ clientValidated: true }), flightRow({ onlinePaymentStatus: "SUCCESS" }), flightRow({ status: "issued" })]) {
+      seed(row);
+      await expect(api().setConfirmedFare({ sessionToken: "t", requestId: 5, amount: 325_000 })).rejects.toThrow();
+    }
+    expect(state.updates).toHaveLength(0);
+  });
+  it("revalider sans saisie fige le tarif relevé ; le suivi n'ouvre aucun paiement avant", async () => {
+    seed(flightRow({ status: "assigned", createdAt: hoursAgo(1) }));
+    expect(await api().track({ requestRef: "3M-FL-TEST", email: "client@example.com" })).toMatchObject({ amountDue: null, onlinePaymentRequestId: null });
+    const admin = flightBookingRouter.createCaller({ req: { headers: {} } } as any);
+    await admin.updateStatus({ sessionToken: "t", requestId: 5, status: "revalidated" });
+    expect(state.updates[0].values).toMatchObject({ status: "revalidated", flightData: { confirmedTotalPrice: 300_000 } });
+    expect(state.emails[0].html).toMatch(/300\s000\sFCFA/);
+  });
+});

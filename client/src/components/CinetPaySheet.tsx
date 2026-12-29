@@ -30,12 +30,14 @@ type Props = {
   payDisabled?: boolean;
   onPay: () => void;
   onVerifyAgain: () => void;
+  /** Résultat de la dernière vérification, affiché à la place de l'explication (ce n'est pas une erreur). */
+  resumeMessage?: string | null;
   /** Le client dit avoir fermé le guichet sans réponse : on repasse à la vérification au lieu de rester bloqué en attente. */
   onLeaveWaiting?: () => void;
 };
 
 /** Bordereau de paiement en ligne, commun au dossier et au vol : talon bleu nuit, montant, lignes, puis un seul bouton. */
-export function CinetPaySheet({ title, referenceLabel, reference, amount, lines, status, errorMessage, notice, successMessage, payLabel, payDisabled = false, onPay, onVerifyAgain, onLeaveWaiting }: Props) {
+export function CinetPaySheet({ title, referenceLabel, reference, amount, lines, status, errorMessage, notice, successMessage, payLabel, payDisabled = false, onPay, onVerifyAgain, onLeaveWaiting, resumeMessage = null }: Props) {
   const busyLabel = BUSY_LABELS[status];
   return (
     <section className="trip-sheet" data-testid="online-payment-sheet" data-status={status}>
@@ -51,7 +53,7 @@ export function CinetPaySheet({ title, referenceLabel, reference, amount, lines,
         </dl>
 
         <div className="mt-4 space-y-3 empty:hidden">
-          {errorMessage && (
+          {errorMessage && status !== "resume" && (
             <p role="alert" className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{errorMessage}
             </p>
@@ -59,7 +61,7 @@ export function CinetPaySheet({ title, referenceLabel, reference, amount, lines,
           {status === "idle" && notice && <p role="status" className="field-note rounded-lg p-4 text-sm font-medium">{notice}</p>}
           {status === "resume" && (
             <p role="status" className="field-note rounded-lg p-4 text-sm leading-6" data-testid="payment-resume">
-              <strong>Un paiement a déjà été ouvert pour cette réservation.</strong> <span>Si vous l’avez validé sur votre téléphone ou avec votre carte, vérifiez-le d’abord : une confirmation Mobile Money peut prendre quelques minutes.</span>
+              <strong>Un paiement a déjà été ouvert pour cette réservation.</strong> <span>{resumeMessage ?? "Si vous l’avez validé sur votre téléphone ou avec votre carte, vérifiez-le d’abord : une confirmation Mobile Money peut prendre quelques minutes."}</span>
             </p>
           )}
           {status === "unconfirmed" && (

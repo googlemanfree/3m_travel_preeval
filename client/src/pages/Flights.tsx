@@ -8,6 +8,7 @@ import "@/styles/carnetSerie36.css";
 import { scrollBehavior } from "@/lib/motion";
 import { AirportInput } from "@/components/AirportInput";
 import { airportCodeFromParam, airportLabel, sameDeparture } from "@shared/airports";
+import { createPortal } from "react-dom";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { EASE_OUT, MOTION_DURATION } from "@/lib/motionTokens";
@@ -510,7 +511,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
         {!expanded && (
           <p className="mt-3 text-sm leading-6 text-slate-700" data-testid="flight-card-summary">
             {flight.stopDetails?.length > 0 && <span className="block">{flight.stopDetails.map((stop) => `${stop.duration} d’attente à ${stop.airportName || stop.airport}`).join(" · ")}</span>}
-            <span className="block">{baggageLines(flight.baggage).map((line) => `${line.label} ${line.value}`).join(" · ")}</span>
+            <span className="block">{baggageLines(flight.baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")}</span>
           </p>
         )}
 
@@ -1679,8 +1680,9 @@ function ReturnFlightModal({
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="return-flight-title" onClick={onClose}>
+  // Rendue à la racine de la page : sinon l'en-tête du site recouvre le titre et le bouton Fermer.
+  return createPortal(
+    <div className="return-overlay fixed inset-0 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="return-flight-title" onClick={onClose}>
       <div ref={panelRef} tabIndex={-1} className="return-sheet" onClick={(event) => event.stopPropagation()}>
         <div className="return-sheet__stub">
           <div className="flex items-start justify-between gap-3">
@@ -1731,7 +1733,7 @@ function ReturnFlightModal({
                   </div>
                   <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
                     {option.stopDetails?.length > 0 && <span className="block">{option.stopDetails.map((stop) => `${stop.duration} d’attente à ${stop.airportName || stop.airport}`).join(" · ")}</span>}
-                    <span className="block" data-testid="return-flight-baggage">{baggageLines(option.baggage).map((line) => `${line.label} ${line.value}`).join(" · ")}</span>
+                    <span className="block" data-testid="return-flight-baggage">{baggageLines(option.baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")}</span>
                   </p>
                   <div className="return-option__foot">
                     <div>
@@ -1750,6 +1752,7 @@ function ReturnFlightModal({
         )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
