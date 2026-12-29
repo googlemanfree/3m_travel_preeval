@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CinetPaySheet } from "../client/src/components/CinetPaySheet";
+import { flightPhrase } from "../client/src/i18n/flightPhrases";
 import { ActiveFilterChips, DayStepper } from "../client/src/components/FlightResultsTools";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8");
@@ -59,5 +60,17 @@ describe("série 42 : reprise d'un paiement et résultats de vols", () => {
     expect(page).toContain('params.set("children"');
     expect(page).toContain('params.set("infants"');
     expect(page).toContain("return createPortal(");
+  });
+
+  it("en anglais, les phrases à valeurs variables sont traduites en entier ou laissées telles quelles", () => {
+    expect(flightPhrase("lun. 1 févr. 2027, vol AT 761")).toBe("Mon 1 Feb 2027, flight AT 761");
+    expect(flightPhrase("dim. 17 janv. 2027")).toBe("Sun 17 Jan 2027");
+    expect(flightPhrase("2h30 d’attente à Casablanca")).toBe("2h30 layover in Casablanca");
+    expect(flightPhrase("Bagage cabine : 1 compris · Bagage en soute : en supplément")).toBe("Cabin baggage: 1 included · Checked baggage: at extra cost");
+    expect(flightPhrase("+ 34 500 FCFA par rapport au total le plus bas")).toBe("+ 34 500 FCFA compared with the lowest total");
+    expect(flightPhrase("2 adultes, 1 enfant")).toBe("2 adults, 1 child");
+    expect(flightPhrase("2 escales max")).toBe("2 stops max");
+    expect(flightPhrase("Bagage cabine : inconnu · Bagage en soute : compris")).toBeNull();
+    expect(flightPhrase("mar. 3 brumaire 2027")).toBeNull();
   });
 });

@@ -91,13 +91,13 @@ describe("liste de vols : huit offres d'abord, puis « Voir plus de vols »", ()
     expect(flights).toContain("const FLIGHTS_PAGE_SIZE = 8;");
     expect(flights).toContain("shownFlights.map((flight, index)");
     expect(flights).toContain('data-testid="flights-show-more"');
-    expect(flights).toMatch(/Voir plus de vols \(\{hiddenFlightsCount\} autre/);
+    expect(flights).toContain("Voir plus de vols (${hiddenFlightsCount} autre");
   });
   it("revient à huit offres quand le tri, les filtres ou la recherche changent", () => {
     expect(flights).toMatch(/useEffect\(\(\) => \{\s*setVisibleFlights\(FLIGHTS_PAGE_SIZE\);\s*\}, \[filterSignature\]\);/);
     expect(flights).toContain("${sortBy}|${maxStops}|");
   });
   it("le compteur « vols trouvés » reste celui de la liste complète", () => {
-    expect(flights).toContain("{filtered.length}</span> vol");
+    expect(flights).toContain('{filtered.length}</span> <span>{filtered.length > 1 ? "vols trouvés"');
   });
 });

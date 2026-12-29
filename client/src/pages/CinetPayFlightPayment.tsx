@@ -211,6 +211,7 @@ export default function CinetPayFlightPayment() {
               reference={info.requestRef}
               kind="flight"
               amount={info.amount}
+              currency="FCFA"
               name={info.passengerName || null}
               reason={status === "failed" || status === "error" ? "failed" : "alternatives"}
             />

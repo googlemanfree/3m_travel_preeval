@@ -455,8 +455,8 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
             <div className="text-center md:text-right">
               {highlight && <div className="mb-2"><span className="fare-chip" data-testid="flight-card-highlight">{FARE_VIEW_LABELS[highlight]}</span></div>}
               <div className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none text-[#0a2b5c]" data-testid="flight-card-price">{formatXAF(flight.totalPrice)}</div>
-              <div className="mt-1 text-xs text-slate-600" data-testid="flight-card-price-scope">{roundTrip ? "total aller-retour" : "total"} pour {searchParams.adults + searchParams.children} passager{searchParams.adults + searchParams.children > 1 ? "s" : ""}{roundTrip ? ", selon le retour choisi" : ""}</div>
-              {averagePrice !== null && <div className="mt-0.5 text-xs text-slate-600" data-testid="flight-card-price-average">soit {formatXAF(averagePrice)} en moyenne par passager</div>}
+              <div className="mt-1 text-xs text-slate-600" data-testid="flight-card-price-scope">{`${roundTrip ? "total aller-retour" : "total"} pour ${searchParams.adults + searchParams.children} passager${searchParams.adults + searchParams.children > 1 ? "s" : ""}${roundTrip ? ", selon le retour choisi" : ""}`}</div>
+              {averagePrice !== null && <div className="mt-0.5 text-xs text-slate-600" data-testid="flight-card-price-average">{`soit ${formatXAF(averagePrice)} en moyenne par passager`}</div>}
             </div>
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
@@ -1362,7 +1362,7 @@ export default function Flights() {
               {/* Sort & count bar */}
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <div className="text-sm font-semibold text-gray-600">
-                  <span className="text-[#0a2b5c] font-black text-lg">{filtered.length}</span> vol{filtered.length > 1 ? "s" : ""} trouvé{filtered.length > 1 ? "s" : ""}
+                  <span className="text-[#0a2b5c] font-black text-lg">{filtered.length}</span> <span>{filtered.length > 1 ? "vols trouvés" : "vol trouvé"}</span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
@@ -1408,7 +1408,7 @@ export default function Flights() {
                       data-testid="flights-show-more"
                       className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-6 text-sm font-black text-[#0a2b5c] shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
                     >
-                      Voir plus de vols ({hiddenFlightsCount} autre{hiddenFlightsCount > 1 ? "s" : ""})
+                      {`Voir plus de vols (${hiddenFlightsCount} autre${hiddenFlightsCount > 1 ? "s" : ""})`}
                     </button>
                   </div>
                 )}
@@ -1689,7 +1689,7 @@ function ReturnFlightModal({
             <h2 id="return-flight-title" className="text-xl font-semibold">Choisissez votre vol retour</h2>
             <button type="button" onClick={onClose} aria-label="Fermer" className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"><X className="h-5 w-5" /></button>
           </div>
-          <p className="mt-1 text-sm text-slate-200"><strong className="text-[#efd38a]">Aller</strong> {outboundFlight.originCity} <span className="font-sans">→</span> {outboundFlight.destinationCity}, {formatFlightDateFr(outboundFlight.departureDate)} à {outboundFlight.departureTime}, {outboundFlight.airline.name}</p>
+          <p className="mt-1 text-sm text-slate-200"><strong className="text-[#efd38a]">Aller</strong> {outboundFlight.originCity} <span className="font-sans">→</span> {outboundFlight.destinationCity} · <span>{formatFlightDateFr(outboundFlight.departureDate)}</span> · {outboundFlight.departureTime} · {outboundFlight.airline.name}</p>
         </div>
         <div className="return-sheet__body">
 
@@ -1719,7 +1719,7 @@ function ReturnFlightModal({
                     <AirlineLogo airline={option.airline} />
                     <div>
                       <p className="font-bold text-slate-950 dark:text-slate-50">{option.airline.name}</p>
-                      <p className="text-sm text-slate-600 dark:text-slate-300">{formatFlightDateFr(option.departureDate)}, vol {option.flightNumber}</p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">{`${formatFlightDateFr(option.departureDate)}, vol ${option.flightNumber}`}</p>
                     </div>
                   </div>
                   <div className="return-option__line">
