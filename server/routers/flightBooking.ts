@@ -1,4 +1,5 @@
-﻿import { TRPCError } from "@trpc/server";
+﻿import { confirmedTotalOf, onlinePaymentClosedReason, payableTotalOf, withConfirmedTotal, withoutServerFareKeys } from "../../shared/flightAmounts";
+import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, notInArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -347,7 +348,9 @@ export const flightBookingRouter = router({
     }).superRefine((value, ctx) => {
       if (JSON.stringify(value).length > 120_000) ctx.addIssue({ code: "custom", message: "Données de réservation trop volumineuses." });
     }))
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input: rawInput }) => {
+      // Le montant confirmé n'est jamais accepté du navigateur : seul un conseiller le fixe.
+      const input = { ...rawInput, flightData: withoutServerFareKeys(rawInput.flightData) };
       const firstPassengerEmail = input.passengerData[0]?.email;
       bookingRequestGuard.assertAllowed(ctx?.req as any, typeof firstPassengerEmail === "string" ? firstPassengerEmail : "");
       const db = await getDb();
@@ -732,7 +735,10 @@ export const flightBookingRouter = router({
       const fareProblem = askingForPayment ? await fareRefusal(db, existing, new Date(), input.fareWaiverReason) : null;
       if (fareProblem) throw new TRPCError({ code: "BAD_REQUEST", message: fareProblem });
       const waiverNote = askingForPayment && input.fareWaiverReason?.trim() ? `Dérogation au contrôle du tarif : ${input.fareWaiverReason.trim()}` : null;
-      await db.update(flightBookingRequests).set({ status: input.status, agentNotes: input.details ?? existing.agentNotes }).where(eq(flightBookingRequests.id, input.requestId));
+      // Demander un règlement fige le montant : celui saisi par le conseiller, sinon le tarif relevé (relu juste au-dessus).
+      const payable = askingForPayment ? payableTotalOf(existing.flightData) : null;
+      const freezeFare = payable !== null && confirmedTotalOf(existing.flightData) === null;
+      await db.update(flightBookingRequests).set({ status: input.status, agentNotes: input.details ?? existing.agentNotes, ...(freezeFare ? { flightData: withConfirmedTotal(existing.flightData, payable, new Date()) } : {}) }).where(eq(flightBookingRequests.id, input.requestId));
       await db.insert(flightBookingRequestHistory).values({ requestId: input.requestId, action: "status_changed", changedBy: admin.email, oldValue: existing.status, newValue: input.status, details: [input.details, waiverNote].filter(Boolean).join("\n") || null });
       let notificationEmailSent = false;
       try {
@@ -740,7 +746,7 @@ export const flightBookingRouter = router({
         await sendEmail({
           to: existing.candidateEmail,
           subject: `[3M TRAVEL AGENCY] Mise à jour de votre réservation ${existing.requestRef}`,
-          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;padding:24px;color:#172554"><h2 style="margin-top:0;color:#1d4ed8">Votre réservation a été mise à jour</h2><p>Bonjour,</p><p>Le statut de votre réservation <strong>${esc(existing.requestRef)}</strong> a évolué.</p><div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:16px"><p style="margin:0 0 8px"><strong>Nouveau statut :</strong> ${esc(customerStatusLabels[input.status])}</p><p style="margin:0"><strong>Trajet :</strong> ${esc(flightSummary.origin)} → ${esc(flightSummary.destination)}<br/><strong>Départ :</strong> ${esc(flightSummary.departure)}</p></div>${input.details ? `<p style="margin-top:18px"><strong>Information de l’agence :</strong><br/>${esc(input.details).replace(/\n/g, "<br/>")}</p>` : ""}${paymentHintHtml(input.status, process.env.SITE_URL || "https://www.3mtravelagency.com", existing.requestRef)}<p style="margin-top:18px">Vous pouvez consulter le suivi de votre dossier dans votre espace client ou répondre à l’agence si une information complémentaire est nécessaire.</p><p>Cordialement,<br/><strong>3M TRAVEL AGENCY</strong></p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;padding:24px;color:#172554"><h2 style="margin-top:0;color:#1d4ed8">Votre réservation a été mise à jour</h2><p>Bonjour,</p><p>Le statut de votre réservation <strong>${esc(existing.requestRef)}</strong> a évolué.</p><div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:16px"><p style="margin:0 0 8px"><strong>Nouveau statut :</strong> ${esc(customerStatusLabels[input.status])}</p><p style="margin:0"><strong>Trajet :</strong> ${esc(flightSummary.origin)} → ${esc(flightSummary.destination)}<br/><strong>Départ :</strong> ${esc(flightSummary.departure)}</p></div>${input.details ? `<p style="margin-top:18px"><strong>Information de l’agence :</strong><br/>${esc(input.details).replace(/\n/g, "<br/>")}</p>` : ""}${paymentHintHtml(input.status, process.env.SITE_URL || "https://www.3mtravelagency.com", existing.requestRef, payable)}<p style="margin-top:18px">Vous pouvez consulter le suivi de votre dossier dans votre espace client ou répondre à l’agence si une information complémentaire est nécessaire.</p><p>Cordialement,<br/><strong>3M TRAVEL AGENCY</strong></p></div>`,
         });
         notificationEmailSent = true;
       } catch (error) {
@@ -850,6 +856,9 @@ export const flightBookingRouter = router({
       if (existing.status === "issued" || existing.status === "cancelled") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Cette réservation est terminée (billet émis ou demande annulée) : elle ne peut plus être validée." });
       }
+      // Déclarer un paiement avant la confirmation du tarif, ou après un paiement en ligne reçu, ferait encaisser à tort ou deux fois.
+      const closed = existing.clientValidated ? null : onlinePaymentClosedReason(existing);
+      if (closed) throw new TRPCError({ code: "BAD_REQUEST", message: closed });
       await db.update(flightBookingRequests).set({
         clientValidated: true,
         paymentMethod: input.paymentMethod,

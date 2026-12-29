@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { CinetPaySheet, PaymentPageMessage, type OnlinePaymentStatus } from "@/components/CinetPaySheet";
+import { recallPaymentEmail, rememberPaymentEmail } from "@/lib/flightPaymentLink";
 import PaymentFallbackPanel from "@/components/PaymentFallbackPanel";
 
 const CINETPAY_SDK_URL = "https://cdn.cinetpay.com/seamless/main.js";
@@ -29,11 +30,19 @@ function loadCinetPaySdk(): Promise<void> {
 export default function CinetPayFlightPayment() {
   const { requestId: requestIdParam } = useParams<{ requestId: string }>();
   const requestId = Number(requestIdParam);
-  const email = new URLSearchParams(useSearch()).get("email") ?? "";
+  const linkEmail = new URLSearchParams(useSearch()).get("email") ?? "";
+  const [email, setEmail] = useState(() => linkEmail || recallPaymentEmail(requestId));
   const [status, setStatus] = useState<OnlinePaymentStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sdkReady, setSdkReady] = useState(false);
   const transactionIdRef = useRef<string>("");
+
+  // L'e-mail reçu dans le lien passe dans l'onglet, puis disparaît de l'adresse : la page reste utilisable après un rechargement.
+  useEffect(() => {
+    if (!linkEmail) return;
+    setEmail(linkEmail);
+    if (rememberPaymentEmail(requestId, linkEmail)) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [linkEmail, requestId]);
 
   useEffect(() => {
     loadCinetPaySdk().then(() => setSdkReady(true)).catch(() => setErrorMessage("Le module de paiement n'a pas pu se charger. Rechargez la page ou utilisez un autre moyen ci-dessous."));
@@ -50,6 +59,37 @@ export default function CinetPayFlightPayment() {
     { transactionId: transactionIdRef.current },
     { enabled: false }
   );
+
+  const checkLast = trpc.cinetpayFlightPayment.checkLastFlightOnlinePayment.useMutation();
+
+  // Page rechargée ou rouverte pendant un paiement : on propose d'abord de vérifier, jamais de payer une seconde fois.
+  const pendingOnLoad = info?.status === "PENDING";
+  useEffect(() => {
+    if (pendingOnLoad) setStatus((current) => (current === "idle" ? "resume" : current));
+  }, [pendingOnLoad]);
+
+  const checkLastPayment = async () => {
+    setStatus("verifying");
+    setErrorMessage(null);
+    const result = await checkLast.mutateAsync({ requestId, candidateEmail: email }).catch(() => null);
+    if (result?.status === "SUCCESS") {
+      await refetch();
+      return;
+    }
+    if (result?.status === "NONE") {
+      setStatus("idle");
+      return;
+    }
+    if (result?.status === "FAILED") {
+      setStatus("failed");
+      setErrorMessage("CinetPay indique que ce paiement a été refusé : rien n’a été encaissé. Vous pouvez réessayer.");
+      return;
+    }
+    setStatus("resume");
+    setErrorMessage(result?.status === "PENDING"
+      ? "CinetPay n’a pas encore confirmé de paiement. Si votre compte a été débité, ne payez pas à nouveau : revérifiez dans quelques minutes ou écrivez-nous."
+      : "La vérification n’a pas abouti. Réessayez dans un instant, ou écrivez-nous avec votre référence.");
+  };
 
   const verifyPayment = async () => {
     setStatus("verifying");
@@ -73,9 +113,14 @@ export default function CinetPayFlightPayment() {
     // Le retour de CinetPay n'est qu'une indication côté client : la confirmation réelle revient au serveur
     // (verifyFlightOnlinePaymentStatus revérifie directement auprès de CinetPay avant de marquer quoi que ce soit).
     CinetPay.waitResponse((data: { status: string }) => {
-      if (data.status !== "ACCEPTED") {
+      if (data.status === "REFUSED") {
         setStatus("failed");
-        setErrorMessage(data.status === "REFUSED" ? "Paiement refusé. Vérifiez votre solde ou essayez un autre moyen de paiement." : "Le paiement n'a pas abouti. Vous pouvez réessayer.");
+        setErrorMessage("Paiement refusé. Vérifiez votre solde ou essayez un autre moyen de paiement.");
+        return;
+      }
+      // Ni accepté ni refusé (Mobile Money en attente de validation, par exemple) : vérifier avant de reproposer un paiement.
+      if (data.status !== "ACCEPTED") {
+        setStatus("resume");
         return;
       }
       void verifyPayment();
@@ -110,13 +155,14 @@ export default function CinetPayFlightPayment() {
     setStatus("registering");
     setErrorMessage(null);
     try {
-      const initiated = await initiateMutation.mutateAsync({ requestId, candidateEmail: email });
+      const initiated = await initiateMutation.mutateAsync({ requestId, candidateEmail: email, expectedAmount: info?.amount ?? undefined });
       transactionIdRef.current = initiated.transactionId;
       setStatus("opening");
       launchCinetPay(initiated.transactionId, initiated.amount);
     } catch (err: any) {
       setErrorMessage(err?.message || "Une erreur est survenue lors de l'initialisation du paiement.");
       setStatus("error");
+      void refetch();
     }
   };
 
@@ -124,6 +170,14 @@ export default function CinetPayFlightPayment() {
   if (isLoading) return <PaymentPageMessage loading title="Chargement de votre réservation…" />;
   if (loadError || !info) return <PaymentPageMessage title="Réservation introuvable">Vérifiez le lien reçu ou contactez notre équipe.</PaymentPageMessage>;
   if (info.status === "SUCCESS") return <PaymentPageMessage title="Paiement déjà confirmé">Votre réservation {info.requestRef} est réglée. Notre équipe prépare l'émission du billet.</PaymentPageMessage>;
+
+  if (info.closedReason && !["waiting", "verifying", "unconfirmed"].includes(status)) return <PaymentPageMessage title="Paiement en ligne non ouvert">{info.closedReason} Référence : {info.requestRef}.</PaymentPageMessage>;
+
+  const difference = info.amount && info.quotedAmount ? info.amount - info.quotedAmount : 0;
+  // Un écart de moins de 5 FCFA vient de l'arrondi exigé par CinetPay : inutile d'en parler.
+  const fareNotice = Math.abs(difference) >= 5 && info.quotedAmount
+    ? `Montant confirmé par un conseiller. Tarif relevé à votre demande : ${info.quotedAmount.toLocaleString("fr-FR")} FCFA (${difference > 0 ? "+" : "−"} ${Math.abs(difference).toLocaleString("fr-FR")} FCFA).`
+    : null;
 
   return (
     <main className="px-4 py-10 md:py-14">
@@ -143,10 +197,12 @@ export default function CinetPayFlightPayment() {
           payLabel={sdkReady ? "Payer avec CinetPay" : "Chargement du module de paiement…"}
           payDisabled={!sdkReady || !info.amount}
           onPay={handlePayment}
-          onVerifyAgain={() => void verifyPayment()}
+          notice={fareNotice}
+          onVerifyAgain={() => void (status === "resume" ? checkLastPayment() : verifyPayment())}
+          onLeaveWaiting={() => setStatus("resume")}
         />
 
-        {!["verifying", "unconfirmed", "success"].includes(status) && (
+        {!["verifying", "resume", "unconfirmed", "success"].includes(status) && (
           <div className="mt-6">
             <PaymentFallbackPanel
               reference={info.requestRef}

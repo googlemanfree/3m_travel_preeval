@@ -8,6 +8,7 @@ import { COMPANY_PROFILE } from "@/lib/companyContacts";
 import FlightNotices from "@/components/FlightNotices";
 import { BaggageRows, FlightItinerary } from "@/components/FlightItinerary";
 import { mergeBaggage } from "@shared/flightItinerary";
+import { flightPaymentHref } from "@/lib/flightPaymentLink";
 import { downloadPdf } from "@/lib/downloadPdf";
 import { trpc } from "@/lib/trpc";
 import { flightStatusTone } from "@shared/flightRequestStatus";
@@ -113,7 +114,25 @@ export default function SuiviVol() {
             )}
 
             {result.payUrl && (
-              <a href={result.payUrl} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-black text-white hover:bg-blue-800" data-testid="track-pay"><CreditCard className="h-4 w-4" aria-hidden="true" />Comment payer</a>
+              <div className="mt-5" data-testid="track-payment">
+                {result.amountDue && (
+                  <div className="border-t-2 border-dashed border-slate-300 pt-4 dark:border-slate-600">
+                    <p className="text-sm text-slate-600 dark:text-slate-300">Montant à régler, confirmé par un conseiller</p>
+                    <p className="mt-1 text-3xl font-bold tabular-nums text-[#0a2b5c] dark:text-slate-50" data-testid="track-amount">{result.amountDue.toLocaleString("fr-FR")} FCFA</p>
+                    {result.quotedTotal && Math.abs(result.amountDue - result.quotedTotal) >= 5 && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300"><span>Tarif relevé à votre demande :</span> {result.quotedTotal.toLocaleString("fr-FR")} FCFA</p>}
+                  </div>
+                )}
+                {result.onlinePaymentStatus === "SUCCESS" ? (
+                  <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-900" data-testid="track-paid">Votre paiement en ligne est reçu. L’agence prépare l’émission du billet.</p>
+                ) : (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {result.onlinePaymentRequestId && (
+                      <button type="button" onClick={() => { window.location.href = flightPaymentHref(result.onlinePaymentRequestId!, email); }} className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-orange-700 px-5 text-sm font-black text-white hover:bg-orange-800" data-testid="track-pay-online"><CreditCard className="h-4 w-4" aria-hidden="true" />{result.onlinePaymentStatus === "PENDING" ? "Reprendre ou vérifier mon paiement" : "Payer en ligne"}</button>
+                    )}
+                    <a href={result.payUrl} className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-[#0a2b5c]/30 px-4 text-sm font-bold text-[#0a2b5c] hover:bg-[#f4f0e6] dark:border-slate-500 dark:text-slate-100 dark:hover:bg-white/10" data-testid="track-pay">Comment payer autrement</a>
+                  </div>
+                )}
+              </div>
             )}
 
             {result.travelers.editable && (

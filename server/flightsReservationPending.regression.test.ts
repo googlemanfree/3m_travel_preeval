@@ -25,8 +25,9 @@ describe("réservation en ligne + paiement en attente — /flights", () => {
     expect(checkout).toContain('data-testid="flight-booking-pipeline"');
     expect(checkout).toContain("Paiement en attente");
     expect(checkout).toContain('data-testid="flight-payment-pending-hint"');
-    expect(checkout).toContain('data-testid="cinetpay-flight-link"');
-    expect(checkout).toContain("/payment/flight/");
+    // Série 42 : aucun lien de paiement avant que le conseiller ait confirmé le montant ; il s'ouvre dans le suivi.
+    expect(checkout).not.toContain("/payment/flight/");
+    expect(checkout).toContain('data-testid="track-flight-link"');
     expect(checkout).not.toContain("émission automatique");
   });
 

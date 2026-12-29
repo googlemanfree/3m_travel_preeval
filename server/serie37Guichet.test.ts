@@ -31,7 +31,7 @@ describe("Effets série 37 : le guichet au style carnet", () => {
       expect(source, name).toContain("<CinetPaySheet");
       expect(source.match(/["']success["'] : ["']unconfirmed["']/g), name).toHaveLength(1);
       expect(source, name).not.toMatch(/setStatus\(["']success["']\)/);
-      expect(source, name).toMatch(/!\[["']verifying["'], ["']unconfirmed["'], ["']success["']\]\.includes\(status\)/);
+      expect(source, name).toMatch(/!\[["']verifying["'], (?:["']resume["'], )?["']unconfirmed["'], ["']success["']\]\.includes\(status\)/);
     }
   });
 

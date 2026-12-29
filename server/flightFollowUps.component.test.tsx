@@ -30,6 +30,7 @@ vi.mock("@/lib/trpc", () => ({
       requestChange: state.mutation("requestChange"),
       adminSaveTravelers: state.mutation("adminSaveTravelers"),
       setOptionDeadline: state.mutation("setOptionDeadline"),
+      setConfirmedFare: state.mutation("setConfirmedFare"),
       recheckFare: { useMutation: () => ({ mutate: (input: any) => state.calls.push({ name: "recheckFare", input }), isPending: false, data: state.recheckData }) },
       resolveChange: state.mutation("resolveChange"),
       deskOverview: { useQuery: () => state.desk },

@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("./db", () => ({
   getDb: async () => ({
-    select: () => ({ from: (table: any) => { const chain: any = { where: () => chain, limit: () => chain, then: (resolveRows: (rows: any[]) => unknown) => resolveRows(state.rows.get(table) ?? []) }; return chain; } }),
+    select: () => ({ from: (table: any) => { const chain: any = { where: () => chain, orderBy: () => chain, limit: () => chain, then: (resolveRows: (rows: any[]) => unknown) => resolveRows(state.rows.get(table) ?? []) }; return chain; } }),
     update: (table: any) => ({ set: (values: any) => ({ where: async () => { state.updates.push({ table, values }); state.rows.set(table, (state.rows.get(table) ?? []).map((row) => ({ ...row, ...values }))); } }) }),
     insert: (table: any) => ({ values: async (values: any) => { state.inserts.push({ table, values: { id: state.nextId++, createdAt: new Date(), ...values } }); } }),
   }),
@@ -26,7 +26,7 @@ import { amountFromFlightData, cinetpayFlightPaymentRouter, confirmFlightOnlineP
 
 const caller = () => cinetpayFlightPaymentRouter.createCaller({} as never);
 const flightRow = (overrides: Record<string, unknown> = {}) => ({
-  id: 5, requestRef: "3M-FL-TEST", candidateEmail: "client@example.com", status: "assigned",
+  id: 5, requestRef: "3M-FL-TEST", candidateEmail: "client@example.com", status: "revalidated",
   flightData: { originCity: "Yaoundé", destinationCity: "Paris", totalPrice: 300_000 },
   passengerData: [{ fullName: "Aïcha Nkolo" }],
   onlinePaymentStatus: null, onlinePaymentTransactionId: null, onlinePaymentAmount: null, onlinePaymentCurrency: null, onlinePaymentMethod: null, onlinePaymentDate: null,

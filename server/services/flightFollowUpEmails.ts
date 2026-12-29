@@ -21,6 +21,15 @@ export function buildQuoteReminderEmail(input: { requestRef: string; route: stri
   return { subject: `[3M TRAVEL AGENCY] Rappel — règlement de votre réservation ${ref}`, html };
 }
 
+/** Le montant à régler a changé après une première annonce : l'ancien et le nouveau, sans promesse. */
+export function buildConfirmedFareEmail(input: { requestRef: string; amount: number; previous: number | null; note: string; siteUrl: string; whatsappDisplay: string }): { subject: string; html: string } {
+  const ref = oneLine(input.requestRef, 60);
+  const fcfa = (value: number) => `${new Intl.NumberFormat("fr-FR").format(value)} FCFA`;
+  const follow = `${input.siteUrl.replace(/\/+$/, "")}/suivi-vol?ref=${encodeURIComponent(ref)}`;
+  const html = frame("Montant de votre réservation mis à jour", `<p>Bonjour,</p><p>Un conseiller a mis à jour le montant à régler pour votre réservation <strong>${escapeHtml(ref)}</strong> : <strong>${escapeHtml(fcfa(input.amount))}</strong> au total${input.previous && input.previous !== input.amount ? `, au lieu de ${escapeHtml(fcfa(input.previous))}` : ""}.</p>${input.note ? `<p>${escapeHtml(oneLine(input.note, 300))}</p>` : ""}<p>Si ce montant ne vous convient pas, ne payez pas : répondez à ce message ou écrivez-nous sur WhatsApp au ${escapeHtml(input.whatsappDisplay)}.</p><p style="margin:16px 0">${button(follow, "Voir ma réservation")}</p>`);
+  return { subject: `[3M TRAVEL AGENCY] Montant mis à jour pour votre réservation ${ref}`, html };
+}
+
 const list = (items: string[]): string => `<ul style="padding-left:18px;font-size:14px;line-height:1.6">${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
 
 /**
