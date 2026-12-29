@@ -2,9 +2,10 @@ import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { flightBookingRequestHistory, flightBookingRequests, type FlightBookingRequest } from "../../drizzle/schema";
+import { confirmedTotalOf, onlinePaymentClosedReason, payableTotalOf, quotedTotalOf, refuseConfirmedTotal, withConfirmedTotal } from "../../shared/flightAmounts";
 import { compareFares, describeFareComparison } from "../../shared/flightFareCheck";
 import { CHANGE_KINDS, DESK_THRESHOLDS, HISTORY, STALE_LABELS, collectChangeRequests, computeDeskStats, computeFunnel, currentOptionDeadline, findStaleRequests, type ChangeKind, type DeskRequest, type HistoryRow } from "../../shared/flightFollowUps";
-import { flightNextStep, flightStatusLabel, flightTimeline } from "../../shared/flightRequestStatus";
+import { flightNextStep, flightPaymentExpected, flightStatusLabel, flightTimeline } from "../../shared/flightRequestStatus";
 import { describeFlightLeg } from "../../shared/flightLegDisplay";
 import { publicLeg } from "../../shared/flightItinerary";
 import { FLIGHT_LEGS, FLIGHT_UPDATE_KINDS, FLIGHT_UPDATE_LABELS, collectFlightUpdates, departuresToCheck, flightUpdateLine, isTripPaid, refuseFlightUpdate, type FlightUpdateInput } from "../../shared/flightUpdates";
@@ -19,7 +20,7 @@ import { candidateProcedure } from "./candidate";
 import { recheckLiveFare } from "./flights";
 import { resolveDeskRecipients } from "../services/flightDeskAlert";
 import { payLink } from "../services/flightWorkflow";
-import { buildChangeHandledEmail, buildChangeRequestAckEmail, buildChangeRequestDeskAlert, buildFlightUpdateEmail } from "../services/flightFollowUpEmails";
+import { buildChangeHandledEmail, buildChangeRequestAckEmail, buildChangeRequestDeskAlert, buildConfirmedFareEmail, buildFlightUpdateEmail } from "../services/flightFollowUpEmails";
 import { createTravelSheetPdf } from "../services/flightTravelSheet";
 import { sendFlightWhatsApp } from "../services/flightWhatsApp";
 
@@ -194,6 +195,11 @@ export const flightFollowUpRouter = router({
       lastTravelDate: lastTravelDateOf(request.flightData),
       nextStep: flightNextStep({ status: request.status, clientValidated: request.clientValidated, travelersComplete: readiness.complete }),
       payUrl: payable ? payLink(siteUrl(), request.requestRef) : null,
+      /** Montant à régler et accès au paiement en ligne : seulement une fois le tarif confirmé par un conseiller. */
+      amountDue: payable && request.onlinePaymentStatus !== "SUCCESS" ? payableTotalOf(request.flightData) : null,
+      quotedTotal: quotedTotalOf(request.flightData),
+      onlinePaymentRequestId: onlinePaymentClosedReason(request) === null && payableTotalOf(request.flightData) !== null ? request.id : null,
+      onlinePaymentStatus: request.onlinePaymentStatus ?? null,
       travelers: { expected: readiness.expected, provided: readiness.provided, complete: readiness.complete, editable: request.status !== "issued" && request.status !== "cancelled" },
       ticketSent: request.status === "issued" && Boolean(request.issuedPdfUrl),
       timeline: flightTimeline({ status: request.status, clientValidated: request.clientValidated }),
@@ -303,6 +309,36 @@ export const flightFollowUpRouter = router({
       const description = describeFareComparison(comparison);
       await db.insert(flightBookingRequestHistory).values({ requestId: request.id, action: HISTORY.fareChecked, changedBy: admin.email, oldValue: String(Math.round(oldTotal)), newValue: comparison.kind, details: `${description}${live.status === "unavailable" ? ` (${live.reason})` : ""}`.slice(0, 2000) });
       return { comparison, description, retrievedAt: live.status === "checked" ? live.retrievedAt : null };
+    }),
+
+  /** Montant total que le client doit régler, saisi par le conseiller après contrôle auprès de la compagnie. */
+  setConfirmedFare: publicProcedure
+    .input(z.object({ sessionToken: z.string().min(1), requestId: z.number().int().positive(), amount: z.number().int().positive().max(100_000_000), note: z.string().trim().max(300).optional() }))
+    .mutation(async ({ input }) => {
+      const admin = await requireValidAdminSession(input.sessionToken);
+      const db = await requireDb();
+      const [request] = await db.select().from(flightBookingRequests).where(eq(flightBookingRequests.id, input.requestId)).limit(1);
+      if (!request) throw new TRPCError({ code: "NOT_FOUND", message: "Demande de vol introuvable." });
+      if (request.status === "issued" || request.status === "cancelled") throw new TRPCError({ code: "BAD_REQUEST", message: "Le billet est déjà émis ou la demande annulée : le montant ne se modifie plus." });
+      if (request.onlinePaymentStatus === "SUCCESS" || request.clientValidated) throw new TRPCError({ code: "BAD_REQUEST", message: "Un paiement est déjà reçu ou déclaré pour cette réservation : réglez l’écart directement avec le client." });
+      const refused = refuseConfirmedTotal(input.amount, quotedTotalOf(request.flightData));
+      if (refused) throw new TRPCError({ code: "BAD_REQUEST", message: refused });
+      const previous = confirmedTotalOf(request.flightData);
+      if (previous === input.amount) return { success: true, amount: input.amount, emailed: false };
+      await db.update(flightBookingRequests).set({ flightData: withConfirmedTotal(request.flightData, input.amount, new Date()) }).where(eq(flightBookingRequests.id, request.id));
+      await db.insert(flightBookingRequestHistory).values({ requestId: request.id, action: HISTORY.confirmedFare, changedBy: admin.email, oldValue: String(previous ?? quotedTotalOf(request.flightData) ?? ""), newValue: String(input.amount), details: `Montant à régler confirmé : ${input.amount} FCFA.${input.note ? ` ${input.note}` : ""}` });
+      // Le client a déjà reçu un montant : il doit apprendre le changement avant de payer. Sinon, l'e-mail de revalidation l'annoncera.
+      let emailed = false;
+      if (flightPaymentExpected(request.status)) {
+        try {
+          const email = buildConfirmedFareEmail({ requestRef: request.requestRef, amount: input.amount, previous: previous ?? payableTotalOf(request.flightData), note: input.note ?? "", siteUrl: siteUrl(), whatsappDisplay: WHATSAPP_DISPLAY });
+          await sendEmail({ to: request.candidateEmail, subject: email.subject, html: email.html });
+          emailed = true;
+        } catch (error) {
+          console.error("[FlightFollowUp] confirmed fare notification failed", error);
+        }
+      }
+      return { success: true, amount: input.amount, emailed };
     }),
 
   /** Saisie des données voyageurs par le comptoir (client venu en agence ou par téléphone) : mêmes contrôles que côté client. */

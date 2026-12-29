@@ -28,6 +28,7 @@ vi.mock("@/lib/trpc", () => ({
       recheckFare: state.mutation("recheckFare"),
       adminSaveTravelers: state.mutation("adminSaveTravelers"),
       setOptionDeadline: state.mutation("setOptionDeadline"),
+      setConfirmedFare: state.mutation("setConfirmedFare"),
       resolveChange: state.mutation("resolveChange"),
       submitTravelers: state.mutation("submitTravelers"),
       requestChange: state.mutation("requestChange"),

@@ -1,3 +1,4 @@
+import { checkTraveler, lastTravelDateOf, type TravelerIssue } from "@shared/flightTravelerCheck";
 import { useState } from "react";
 import { useEffect } from "react";
 import { useRoute } from "wouter";
@@ -62,6 +63,30 @@ function passengerSummary(params: { adults: number; children: number; infants: n
   return parts.join(", ");
 }
 
+const DRAFT_KEY = "3m-flight-booking-draft";
+/** Champs conservés dans l'onglet : jamais le numéro de passeport, ses dates ni la date de naissance. */
+const DRAFT_FIELDS = ["fullName", "email", "phone", "nationality", "seatPreference", "mealPreference"] as const;
+
+function readBookingDraft(): Partial<Record<(typeof DRAFT_FIELDS)[number], string>> {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(DRAFT_FIELDS.filter((field) => typeof parsed[field] === "string" && parsed[field]).map((field) => [field, String(parsed[field]).slice(0, 320)]));
+  } catch {
+    return {};
+  }
+}
+function saveBookingDraft(form: Record<string, string>) {
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(Object.fromEntries(DRAFT_FIELDS.map((field) => [field, form[field] ?? ""])))); } catch { /* stockage refusé : le formulaire marche sans brouillon */ }
+}
+function clearBookingDraft() {
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* rien à effacer */ }
+}
+
+function FieldIssue({ id, issue }: { id: string; issue?: TravelerIssue }) {
+  if (!issue) return null;
+  return <p id={id} role={issue.severity === "error" ? "alert" : "status"} className={`text-sm leading-5 ${issue.severity === "error" ? "text-red-700 dark:text-red-300" : "text-[#8a5a12] dark:text-[#efd38a]"}`} data-testid={id}>{issue.message}</p>;
+}
+
 export default function FlightBookingCheckout() {
   const [, params] = useRoute<{ flightId: string }>("/flight-booking/:flightId");
   const { toast } = useToast();
@@ -85,7 +110,6 @@ export default function FlightBookingCheckout() {
   const [submitted, setSubmitted] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [dossierRef, setDossierRef] = useState("");
-  const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
   const [friendEmail, setFriendEmail] = useState("");
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   const [isTicketExporting, setIsTicketExporting] = useState(false);
@@ -94,7 +118,6 @@ export default function FlightBookingCheckout() {
   const createRequestMutation = trpc.flightBooking.createRequest.useMutation({
     onSuccess: (result) => {
       setDossierRef(result.requestRef);
-      setSubmittedRequestId(result.requestId);
       setBookingSubmitError(null);
       setShowConfirmModal(false);
       setSubmitted(true);
@@ -120,7 +143,7 @@ export default function FlightBookingCheckout() {
   });
   const currentStep = submitted ? 4 : showConfirmModal ? 3 : 2;
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     fullName: "",
     email: "",
     phone: "",
@@ -131,7 +154,28 @@ export default function FlightBookingCheckout() {
     seatPreference: "Hublot",
     mealPreference: "Standard",
     frequentFlyer: "",
-  });
+    ...readBookingDraft(),
+  }));
+  const [checkedFields, setCheckedFields] = useState<ReadonlySet<string>>(new Set());
+
+  // Une page rechargée ou un retour en arrière ne fait plus tout ressaisir. Le passeport et la naissance ne sont jamais conservés.
+  useEffect(() => {
+    if (submitted) clearBookingDraft();
+    else saveBookingDraft(formData);
+  }, [formData, submitted]);
+
+  const travelerIssues = checkTraveler(formData, { lastTravelDate: selectedFlight ? lastTravelDateOf({ ...selectedFlight, returnFlight }) : null, today: new Date() })
+    // Dates facultatives à ce stade : on contrôle ce qui est saisi, on ne réclame pas ce qui manque.
+    .filter((issue) => String(formData[issue.field as keyof typeof formData] ?? "").trim() !== "");
+  const issueFor = (field: string) => (checkedFields.has(field) ? travelerIssues.find((issue) => issue.field === field) : undefined);
+  const markChecked = (event: React.FocusEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
+    if (value) setCheckedFields((current) => new Set(current).add(name));
+  };
+  const fieldProps = (field: string) => {
+    const issue = issueFor(field);
+    return { onBlur: markChecked, "aria-invalid": issue?.severity === "error" || undefined, "aria-describedby": issue ? `${field}-issue` : undefined };
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -145,6 +189,14 @@ export default function FlightBookingCheckout() {
     }
     if (!formData.fullName || !formData.email || !formData.passportNumber) {
       toast({ title: "Informations incomplètes", description: "Veuillez renseigner votre nom, e-mail et numéro de passeport.", variant: "destructive" });
+      return;
+    }
+    setCheckedFields(new Set(["fullName", "passportNumber", "passportExpiry", "dateOfBirth"]));
+    // Un passeport à renouveler n'empêche pas la demande (il peut être remplacé avant l'émission) ; une saisie illisible, si.
+    const blocking = travelerIssues.find((issue) => issue.severity === "error" && issue.field !== "passportExpiry");
+    if (blocking) {
+      document.getElementById(blocking.field)?.focus();
+      toast({ title: "À corriger", description: blocking.message, variant: "destructive" });
       return;
     }
     setShowConfirmModal(true);
@@ -360,7 +412,8 @@ export default function FlightBookingCheckout() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="fullName" className="text-xs font-bold uppercase tracking-wider text-slate-600">Nom complet (selon passeport) *</Label>
-                    <Input id="fullName" name="fullName" autoComplete="name" value={formData.fullName} onChange={handleChange} placeholder="Ex : DONFACK AUREOL" required maxLength={255} className="h-12 rounded-xl" />
+                    <Input id="fullName" name="fullName" autoComplete="name" value={formData.fullName} onChange={handleChange} {...fieldProps("fullName")} placeholder="Ex : DONFACK AUREOL" required maxLength={255} className="h-12 rounded-xl" />
+                    <FieldIssue id="fullName-issue" issue={issueFor("fullName")} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-slate-600">Adresse E-mail *</Label>
@@ -382,15 +435,18 @@ export default function FlightBookingCheckout() {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-2">
                     <Label htmlFor="passportNumber" className="text-xs font-bold uppercase tracking-wider text-slate-600">N° de Passeport *</Label>
-                    <Input id="passportNumber" name="passportNumber" value={formData.passportNumber} onChange={handleChange} placeholder="CC123456" required maxLength={64} className="h-12 rounded-xl font-mono uppercase" />
+                    <Input id="passportNumber" name="passportNumber" value={formData.passportNumber} onChange={handleChange} {...fieldProps("passportNumber")} placeholder="CC123456" required maxLength={64} className="h-12 rounded-xl font-mono uppercase" />
+                    <FieldIssue id="passportNumber-issue" issue={issueFor("passportNumber")} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="passportExpiry" className="text-xs font-bold uppercase tracking-wider text-slate-600">Expiration Passeport</Label>
-                    <Input id="passportExpiry" name="passportExpiry" type="date" value={formData.passportExpiry} onChange={handleChange} className="h-12 rounded-xl" />
+                    <Input id="passportExpiry" name="passportExpiry" type="date" value={formData.passportExpiry} onChange={handleChange} {...fieldProps("passportExpiry")} className="h-12 rounded-xl" />
+                    <FieldIssue id="passportExpiry-issue" issue={issueFor("passportExpiry")} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="dateOfBirth" className="text-xs font-bold uppercase tracking-wider text-slate-600">Date de Naissance</Label>
-                    <Input id="dateOfBirth" name="dateOfBirth" type="date" value={formData.dateOfBirth} onChange={handleChange} className="h-12 rounded-xl" />
+                    <Input id="dateOfBirth" name="dateOfBirth" type="date" value={formData.dateOfBirth} onChange={handleChange} {...fieldProps("dateOfBirth")} className="h-12 rounded-xl" />
+                    <FieldIssue id="dateOfBirth-issue" issue={issueFor("dateOfBirth")} />
                   </div>
                 </div>
 
@@ -440,6 +496,7 @@ export default function FlightBookingCheckout() {
                   </p>
                 </div>
 
+                {selection?.selectedAt && <p className="text-xs leading-5 text-slate-600" data-testid="fare-seen-at"><span>Vol choisi à</span> {new Date(selection.selectedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}<span>. Les tarifs changent vite : envoyez votre demande sans trop attendre.</span></p>}
                 <p className="text-xs leading-5 text-slate-600">Le tarif affiché doit être revalidé par l’agence avant l’émission du billet électronique.</p>
                 </div>
               </aside>
@@ -461,7 +518,7 @@ export default function FlightBookingCheckout() {
 
               <div className="field-note mb-4 rounded-lg p-4 text-left text-sm" data-testid="flight-payment-pending-hint">
                 <p className="flex items-center gap-1.5 font-black"><Clock3 className="h-4 w-4" aria-hidden="true" /> Paiement : pas encore exigible</p>
-                <p className="mt-1 leading-5">Le statut passera à « En attente de paiement » lorsque le tarif sera revalidé. Vous pourrez alors payer en ligne ou déclarer un règlement hors ligne.</p>
+                <p className="mt-1 leading-5">Le statut passera à « En attente de paiement » lorsqu’un conseiller aura confirmé le montant exact. Le paiement en ligne s’ouvrira alors dans le suivi de votre réservation ; Mobile Money, virement et agence restent possibles.</p>
               </div>
 
               <div className="mb-6 grid gap-2">
@@ -471,15 +528,6 @@ export default function FlightBookingCheckout() {
                 <a href={`/paiement?ref=${encodeURIComponent(dossierRef)}&type=vol`} data-testid="how-to-pay" className="desk-action">
                   <CreditCard className="h-4 w-4" aria-hidden="true" /> Comment payer ? Mobile Money, virement ou agence
                 </a>
-                {submittedRequestId && formData.email && (
-                  <a
-                    href={`/payment/flight/${submittedRequestId}?email=${encodeURIComponent(formData.email)}`}
-                    data-testid="cinetpay-flight-link"
-                    className="desk-action"
-                  >
-                    Accès paiement en ligne (après revalidation)
-                  </a>
-                )}
                 <a href="/flights" data-testid="back-to-flights" className="desk-action">
                   Retour aux vols — retrouver votre dossier
                 </a>
@@ -594,6 +642,7 @@ export default function FlightBookingCheckout() {
                 <div className="pay-line"><dt>E-mail</dt><dd>{formData.email}</dd></div>
                 <div className="pay-line"><dt>Téléphone</dt><dd>{formData.phone}</dd></div>
                 <div className="pay-line"><dt>Passeport</dt><dd className="uppercase">{formData.passportNumber}</dd></div>
+                {travelerIssues.filter((issue) => issue.field === "passportExpiry").map((issue) => <p key={issue.message} className="my-2 text-sm font-medium text-[#8a5a12] dark:text-[#efd38a]" data-testid="confirm-passport-warning">{issue.message}</p>)}
                 <div className="pay-line"><dt>Nationalité</dt><dd>{formData.nationality}</dd></div>
                 <div className="pay-line"><dt>Tarif relevé, à confirmer</dt><dd className="text-lg">{selectedFlight ? formatXaf(quotedTotalPrice ?? selectedFlight.totalPrice) : "À confirmer"}</dd></div>
               </dl>

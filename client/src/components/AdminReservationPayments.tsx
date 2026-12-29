@@ -1,3 +1,4 @@
+import { confirmedTotalOf, payableTotalOf } from "@shared/flightAmounts";
 import { useState } from "react";
 import { CreditCard, Search, Download, CheckCircle2, Clock, Send, Mail } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -158,7 +159,8 @@ export function AdminReservationPayments() {
             <tbody className="divide-y divide-slate-100 text-sm">
               {filtered.map(p => {
                 const flight = p.flightData as any;
-                const amount = flight?.totalPrice ? `${flight.totalPrice.toLocaleString()} XAF` : "Sur devis";
+                const due = payableTotalOf(flight);
+                const amount = due ? `${due.toLocaleString("fr-FR")} FCFA${confirmedTotalOf(flight) === null ? " (relevé, à confirmer)" : ""}` : "Sur devis";
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/50 transition">
                     <td className="p-4">

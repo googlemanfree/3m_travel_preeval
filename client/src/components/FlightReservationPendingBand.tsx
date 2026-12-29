@@ -1,3 +1,4 @@
+import { confirmedTotalOf, onlinePaymentClosedReason } from "@shared/flightAmounts";
 import { useMemo, useState } from "react";
 import { CreditCard, Plane, Clock3, ArrowRight } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -83,6 +84,7 @@ export default function FlightReservationPendingBand() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-slate-900">{routeOf(flight)}</p>
                     <p className="mt-0.5 font-mono text-xs text-slate-500">{request.requestRef}</p>
+                    {payable && confirmedTotalOf(request.flightData) !== null && <p className="mt-0.5 text-sm font-bold tabular-nums text-[#0a2b5c]">{confirmedTotalOf(request.flightData)!.toLocaleString("fr-FR")} FCFA <span className="font-normal text-slate-600">à régler</span></p>}
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${flightStatusTone(request.status)}`}>
                     {flightStatusLabel(request.status)}
@@ -98,17 +100,17 @@ export default function FlightReservationPendingBand() {
                 {(onlinePending || onlineSuccess) && (
                   <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-amber-800" data-testid="flight-online-payment-badge">
                     <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {onlineSuccess ? "Paiement en ligne reçu — émission en préparation" : "Paiement en ligne en cours (PENDING)"}
+                    {onlineSuccess ? "Paiement en ligne reçu — émission en préparation" : "Paiement en ligne ouvert : vérifiez-le avant de payer à nouveau"}
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {payable && candidate?.email && (
+                  {payable && onlinePaymentClosedReason(request) === null && candidate?.email && (
                     <a
                       href={`/payment/flight/${request.id}?email=${encodeURIComponent(candidate.email)}`}
                       className="touch-target inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-700 px-3 text-xs font-black text-white hover:bg-blue-800"
                       data-testid="flight-pending-pay-online"
                     >
-                      <CreditCard className="h-4 w-4" aria-hidden="true" /> Payer en ligne
+                      <CreditCard className="h-4 w-4" aria-hidden="true" /> {onlinePending ? "Vérifier ou reprendre" : "Payer en ligne"}
                     </a>
                   )}
                   {payable && (

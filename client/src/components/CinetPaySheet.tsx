@@ -5,7 +5,8 @@ import "@/styles/carnetSerie27.css";
 import "@/styles/carnetSerie36.css";
 
 /** « unconfirmed » : CinetPay a accepté le paiement, notre serveur ne l'a pas encore confirmé. On propose de revérifier, jamais de repayer. */
-export type OnlinePaymentStatus = "idle" | "registering" | "opening" | "waiting" | "verifying" | "unconfirmed" | "success" | "failed" | "error";
+/* « resume » : un paiement a été ouvert (page rechargée, guichet fermé) sans réponse connue. On vérifie avant de proposer de repayer. */
+export type OnlinePaymentStatus = "idle" | "registering" | "opening" | "waiting" | "verifying" | "resume" | "unconfirmed" | "success" | "failed" | "error";
 
 const BUSY_LABELS: Partial<Record<OnlinePaymentStatus, string>> = {
   registering: "Préparation du paiement…",
@@ -29,10 +30,14 @@ type Props = {
   payDisabled?: boolean;
   onPay: () => void;
   onVerifyAgain: () => void;
+  /** Résultat de la dernière vérification, affiché à la place de l'explication (ce n'est pas une erreur). */
+  resumeMessage?: string | null;
+  /** Le client dit avoir fermé le guichet sans réponse : on repasse à la vérification au lieu de rester bloqué en attente. */
+  onLeaveWaiting?: () => void;
 };
 
 /** Bordereau de paiement en ligne, commun au dossier et au vol : talon bleu nuit, montant, lignes, puis un seul bouton. */
-export function CinetPaySheet({ title, referenceLabel, reference, amount, lines, status, errorMessage, notice, successMessage, payLabel, payDisabled = false, onPay, onVerifyAgain }: Props) {
+export function CinetPaySheet({ title, referenceLabel, reference, amount, lines, status, errorMessage, notice, successMessage, payLabel, payDisabled = false, onPay, onVerifyAgain, onLeaveWaiting, resumeMessage = null }: Props) {
   const busyLabel = BUSY_LABELS[status];
   return (
     <section className="trip-sheet" data-testid="online-payment-sheet" data-status={status}>
@@ -48,12 +53,17 @@ export function CinetPaySheet({ title, referenceLabel, reference, amount, lines,
         </dl>
 
         <div className="mt-4 space-y-3 empty:hidden">
-          {errorMessage && (
+          {errorMessage && status !== "resume" && (
             <p role="alert" className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{errorMessage}
             </p>
           )}
           {status === "idle" && notice && <p role="status" className="field-note rounded-lg p-4 text-sm font-medium">{notice}</p>}
+          {status === "resume" && (
+            <p role="status" className="field-note rounded-lg p-4 text-sm leading-6" data-testid="payment-resume">
+              <strong>Un paiement a déjà été ouvert pour cette réservation.</strong> <span>{resumeMessage ?? "Si vous l’avez validé sur votre téléphone ou avec votre carte, vérifiez-le d’abord : une confirmation Mobile Money peut prendre quelques minutes."}</span>
+            </p>
+          )}
           {status === "unconfirmed" && (
             <p role="status" className="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" data-testid="payment-unconfirmed">
               <Clock3 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -67,14 +77,20 @@ export function CinetPaySheet({ title, referenceLabel, reference, amount, lines,
           )}
         </div>
 
-        {status === "unconfirmed" ? (
+        {status === "resume" ? (
+          <div className="mt-6 grid gap-2">
+            <Button onClick={onVerifyAgain} className="h-12 w-full bg-[#0a2b5c] font-bold text-white hover:bg-[#071a36]" data-testid="payment-check">Vérifier mon paiement</Button>
+            <Button onClick={onPay} disabled={payDisabled} variant="outline" className="h-12 w-full border-slate-300 font-bold" data-testid="payment-restart">Je n’ai rien payé, recommencer</Button>
+          </div>
+        ) : status === "unconfirmed" ? (
           <Button onClick={onVerifyAgain} className="mt-6 h-12 w-full bg-[#0a2b5c] font-bold text-white hover:bg-[#071a36]">Vérifier à nouveau</Button>
         ) : status !== "success" && (
           <Button onClick={onPay} disabled={payDisabled || Boolean(busyLabel)} aria-busy={Boolean(busyLabel)} className="mt-6 h-12 w-full bg-[#0a2b5c] font-bold text-white hover:bg-[#071a36]">
             {busyLabel ? <><Loader className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />{busyLabel}</> : status === "failed" || status === "error" ? "Réessayer le paiement" : payLabel}
           </Button>
         )}
-        {status !== "success" && status !== "unconfirmed" && <p className="mt-3 text-center text-xs text-slate-600 dark:text-slate-300">Le paiement s’ouvre dans le guichet sécurisé de CinetPay.</p>}
+        {status === "waiting" && onLeaveWaiting && <button type="button" onClick={onLeaveWaiting} className="mx-auto mt-3 flex min-h-11 items-center text-sm font-semibold text-[#0a2b5c] underline underline-offset-4 dark:text-slate-100" data-testid="payment-left">J’ai fermé le guichet</button>}
+        {status !== "success" && status !== "unconfirmed" && status !== "resume" && <p className="mt-3 text-center text-xs text-slate-600 dark:text-slate-300">Le paiement s’ouvre dans le guichet sécurisé de CinetPay.</p>}
       </div>
     </section>
   );

@@ -1,16 +1,20 @@
+import { ActiveFilterChips, DayStepper, FlightFiltersPanel, type FilterChip } from "@/components/FlightResultsTools";
+import { DEPARTURE_SLOTS, MAX_TRAVELERS, STOP_LABELS, airlineOptions, clampPassengers, durationBounds, matchesTimeFilters, passengerParam, type DepartureSlot } from "@/data/flightFilters";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { baggageLines } from "@shared/flightItinerary";
 import { BaggageRows, FlightItinerary } from "@/components/FlightItinerary";
 import type { FlightBaggage } from "@shared/flightItinerary";
 import "@/styles/carnetSerie36.css";
 import { scrollBehavior } from "@/lib/motion";
 import { AirportInput } from "@/components/AirportInput";
 import { airportCodeFromParam, airportLabel, sameDeparture } from "@shared/airports";
+import { createPortal } from "react-dom";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { EASE_OUT, MOTION_DURATION } from "@/lib/motionTokens";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
 import {
   Plane, ArrowLeftRight, Calendar, Users, ChevronDown, Search,
   Filter, X, ArrowRight, Clock, MapPin, Star, MessageCircle,
@@ -240,11 +244,11 @@ export function PassengerSelector({
         <div className="text-xs text-gray-500">{sub}</div>
       </div>
       <div className="flex items-center gap-3">
-        <button onClick={onDec} disabled={value <= min}
-          className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#0a2b5c] hover:text-[#0a2b5c] disabled:opacity-30 transition-colors font-bold">−</button>
-        <span className="w-6 text-center font-bold text-[#0a2b5c]">{value}</span>
-        <button onClick={onInc} disabled={value >= max}
-          className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#0a2b5c] hover:text-[#0a2b5c] disabled:opacity-30 transition-colors font-bold">+</button>
+        <button type="button" aria-label={`Retirer : ${label}`} onClick={onDec} disabled={value <= min}
+          className="w-11 h-11 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#0a2b5c] hover:text-[#0a2b5c] disabled:opacity-30 transition-colors font-bold">−</button>
+        <span className="w-6 text-center font-bold text-[#0a2b5c]" aria-live="polite">{value}</span>
+        <button type="button" aria-label={`Ajouter : ${label}`} onClick={onInc} disabled={value >= max}
+          className="w-11 h-11 rounded-full border-2 border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#0a2b5c] hover:text-[#0a2b5c] disabled:opacity-30 transition-colors font-bold">+</button>
       </div>
     </div>
   );
@@ -253,6 +257,8 @@ export function PassengerSelector({
     <div ref={ref} className="relative">
       <label className="block text-xs font-semibold text-[#0a2b5c] mb-1 uppercase tracking-wide">Passagers & Classe</label>
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between px-4 py-3 border-2 border-gray-200 rounded-xl hover:border-[#0a2b5c] bg-white transition-colors text-sm font-medium"
       >
@@ -275,20 +281,21 @@ export function PassengerSelector({
             transition={{ duration: 0.18 }}
             className="absolute z-50 top-full mt-2 w-full bg-white border border-gray-200 rounded-2xl shadow-2xl p-4"
           >
-            <Counter label="Adultes" sub="12 ans et plus" value={adults} min={1} max={9}
+            <Counter label="Adultes" sub="12 ans et plus" value={adults} min={1} max={Math.max(1, MAX_TRAVELERS - children - infants)}
               onInc={() => onChange({ adults: adults + 1, children, infants, cabinClass })}
-              onDec={() => onChange({ adults: adults - 1, children, infants, cabinClass })} />
-            <Counter label="Enfants" sub="2 à 11 ans" value={children} min={0} max={8}
+              onDec={() => onChange(clampPassengers({ adults: adults - 1, children, infants, cabinClass }))} />
+            <Counter label="Enfants" sub="2 à 11 ans" value={children} min={0} max={Math.max(0, MAX_TRAVELERS - adults - infants)}
               onInc={() => onChange({ adults, children: children + 1, infants, cabinClass })}
               onDec={() => onChange({ adults, children: children - 1, infants, cabinClass })} />
-            <Counter label="Bébés" sub="Moins de 2 ans" value={infants} min={0} max={4}
+            <Counter label="Bébés" sub="Moins de 2 ans" value={infants} min={0} max={Math.max(0, Math.min(4, adults, MAX_TRAVELERS - adults - children))}
               onInc={() => onChange({ adults, children, infants: infants + 1, cabinClass })}
               onDec={() => onChange({ adults, children, infants: infants - 1, cabinClass })} />
+            <p className="mt-2 text-xs leading-5 text-slate-600">Neuf voyageurs au plus par demande, et un bébé par adulte. Pour un groupe, demandez un devis.</p>
             <div className="mt-3">
               <div className="text-xs font-semibold text-[#0a2b5c] mb-2 uppercase tracking-wide">Classe de voyage</div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(CABIN_LABELS).map(([val, lbl]) => (
-                  <button key={val} onClick={() => onChange({ adults, children, infants, cabinClass: val })}
+                  <button key={val} type="button" aria-pressed={cabinClass === val} onClick={() => onChange({ adults, children, infants, cabinClass: val })}
                     className={`py-2 px-3 rounded-lg text-xs font-semibold border-2 transition-colors ${cabinClass === val ? "border-[#0a2b5c] bg-blue-50 text-[#0a2b5c]" : "border-gray-200 text-gray-600 hover:border-blue-300"}`}>
                     {lbl}
                   </button>
@@ -319,8 +326,10 @@ const toQuotedFlight = (flight: Flight): QuotedFlight => ({
 // ─── Flight Card ──────────────────────────────────────────────────────────────
 const FLIGHTS_PAGE_SIZE = 8;
 
-export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = false, onChooseReturn, staggerIndex = 0, highlight, quoted = false, quoteFull = false, onToggleQuote }: { flight: Flight; searchParams: any; servedFromCache: boolean; roundTrip?: boolean; onChooseReturn?: (flight: Flight) => void; staggerIndex?: number; highlight?: FareView; quoted?: boolean; quoteFull?: boolean; onToggleQuote?: (flight: Flight) => void }) {
+export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = false, onChooseReturn, staggerIndex = 0, highlight, quoted = false, quoteFull = false, onToggleQuote, compact = false }: { flight: Flight; searchParams: any; servedFromCache: boolean; roundTrip?: boolean; onChooseReturn?: (flight: Flight) => void; staggerIndex?: number; highlight?: FareView; quoted?: boolean; quoteFull?: boolean; onToggleQuote?: (flight: Flight) => void; compact?: boolean }) {
   const [expanded, setExpanded] = useState(true);
+  // Vue compacte choisie pour toute la liste ; chaque carte reste dépliable une par une.
+  useEffect(() => setExpanded(!compact), [compact]);
   const { isAuthenticated } = useCandidateAuth();
   const { addItem } = useMultiServiceCart();
   const { toast } = useToast();
@@ -446,8 +455,8 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
             <div className="text-center md:text-right">
               {highlight && <div className="mb-2"><span className="fare-chip" data-testid="flight-card-highlight">{FARE_VIEW_LABELS[highlight]}</span></div>}
               <div className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none text-[#0a2b5c]" data-testid="flight-card-price">{formatXAF(flight.totalPrice)}</div>
-              <div className="mt-1 text-xs text-slate-600" data-testid="flight-card-price-scope">{roundTrip ? "total aller-retour" : "total"} pour {searchParams.adults + searchParams.children} passager{searchParams.adults + searchParams.children > 1 ? "s" : ""}{roundTrip ? ", selon le retour choisi" : ""}</div>
-              {averagePrice !== null && <div className="mt-0.5 text-xs text-slate-600" data-testid="flight-card-price-average">soit {formatXAF(averagePrice)} en moyenne par passager</div>}
+              <div className="mt-1 text-xs text-slate-600" data-testid="flight-card-price-scope">{`${roundTrip ? "total aller-retour" : "total"} pour ${searchParams.adults + searchParams.children} passager${searchParams.adults + searchParams.children > 1 ? "s" : ""}${roundTrip ? ", selon le retour choisi" : ""}`}</div>
+              {averagePrice !== null && <div className="mt-0.5 text-xs text-slate-600" data-testid="flight-card-price-average">{`soit ${formatXAF(averagePrice)} en moyenne par passager`}</div>}
             </div>
             <div className="flex flex-col gap-2 md:w-full">
               {roundTrip && onChooseReturn ? (
@@ -488,6 +497,7 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
                   variant="outline"
                   onClick={handleSaveFavorite}
                   disabled={saveFavoriteMutation.isPending}
+                  aria-label="Enregistrer ce vol"
                   title={saveFavoriteMutation.isPending ? "Enregistrement..." : "Sauvegarder"}
                   className="border-blue-200 text-blue-700 hover:bg-blue-50 font-semibold text-xs px-2 py-1.5 rounded-xl w-full"
                 >
@@ -498,10 +508,19 @@ export function FlightCard({ flight, searchParams, servedFromCache, roundTrip = 
           </div>
         </div>
 
+        {!expanded && (
+          <p className="mt-3 text-sm leading-6 text-slate-700" data-testid="flight-card-summary">
+            {flight.stopDetails?.length > 0 && <span className="block">{flight.stopDetails.map((stop) => `${stop.duration} d’attente à ${stop.airportName || stop.airport}`).join(" · ")}</span>}
+            <span className="block">{baggageLines(flight.baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")}</span>
+          </p>
+        )}
+
         {/* Details toggle */}
         <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="mt-3 flex items-center gap-1 text-xs text-[#0a2b5c] font-semibold hover:underline"
+          className="mt-1 flex min-h-11 items-center gap-1 text-sm text-[#0a2b5c] font-semibold hover:underline"
         >
           {expanded ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           {expanded ? "Masquer les détails" : "Voir les détails"}
@@ -578,12 +597,12 @@ export default function Flights() {
     : addDaysToIsoDate(initialDepartureDate, 7);
   const [departureDate, setDepartureDate] = useState(initialDepartureDate);
   const [returnDate, setReturnDate] = useState(initialReturnDate);
-  const [passengers, setPassengers] = useState({
-    adults: Number(initialParams.get("adults")) || 1,
-    children: 0,
-    infants: 0,
-    cabinClass: initialParams.get("cabinClass") || "ECONOMY",
-  });
+  const [passengers, setPassengers] = useState(() => clampPassengers({
+    adults: passengerParam(initialParams.get("adults"), 1, MAX_TRAVELERS),
+    children: passengerParam(initialParams.get("children"), 0, MAX_TRAVELERS - 1),
+    infants: passengerParam(initialParams.get("infants"), 0, 4),
+    cabinClass: CABIN_LABELS[initialParams.get("cabinClass") ?? ""] ? initialParams.get("cabinClass")! : "ECONOMY",
+  }));
   const [searchRequested, setSearchEnabled] = useState(initialParams.has("origin") && initialParams.has("destination"));
   // Le fournisseur ne cote pas un voyage à plusieurs étapes (il répondait par un simple aller) : ce choix mène au devis.
   const searchEnabled = searchRequested && tripType !== "MULTI";
@@ -595,8 +614,11 @@ export default function Flights() {
   const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
   const [selectedAlliance, setSelectedAlliance] = useState<string>("ALL");
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000000]);
+  const [slots, setSlots] = useState<DepartureSlot[]>([]);
+  const [maxHours, setMaxHours] = useState<number | null>(null);
   const [showFilters, setShowFilters] = useState(false);
-  const [sortBy, setSortBy] = useState<"price" | "duration" | "stops">("price");
+  const [compactList, setCompactList] = useState(false);
+  const [sortBy, setSortBy] = useState<"price" | "duration" | "stops" | "departure">("price");
   // Huit offres d'abord (la liste complète fait plus de 24 000 px sur téléphone) ; « Voir plus de vols » en ajoute.
   const [visibleFlights, setVisibleFlights] = useState(FLIGHTS_PAGE_SIZE);
 
@@ -797,12 +819,15 @@ export default function Flights() {
       adults: String(passengers.adults),
       cabinClass: passengers.cabinClass,
     });
+    // Sans eux, un lien partagé ou une page rechargée affichait le prix d'un voyage sans les enfants.
+    if (passengers.children > 0) params.set("children", String(passengers.children));
+    if (passengers.infants > 0) params.set("infants", String(passengers.infants));
     if (tripType === "ROUND_TRIP") params.set("returnDate", returnDate);
     const next = `?${params.toString()}`;
     if (window.location.search !== next) {
       window.history.replaceState(null, "", `${window.location.pathname}${next}`);
     }
-  }, [searchEnabled, origin, destination, departureDate, returnDate, tripType, passengers.adults, passengers.cabinClass]);
+  }, [searchEnabled, origin, destination, departureDate, returnDate, tripType, passengers.adults, passengers.children, passengers.infants, passengers.cabinClass]);
 
   function handleDepartureDateChange(value: string) {
     const nextDeparture = isValidIsoDate(value) && value >= today() ? value : minDate(7);
@@ -889,27 +914,24 @@ export default function Flights() {
     })
     // Filtre appliqué ici, sans relancer (ni repayer) une recherche chez le fournisseur.
     .filter((f) => selectedAlliance === "ALL" || (f.airline?.alliance || "Autre") === selectedAlliance)
+    .filter((f) => matchesTimeFilters(f, { slots, maxHours }))
     .filter((f) => Number.isFinite(f.totalPrice) && f.totalPrice >= priceRange[0] && f.totalPrice <= priceRange[1])
     .sort((a, b) => {
       if (sortBy === "price") return a.totalPrice - b.totalPrice;
       if (sortBy === "duration") return a.durationMinutes - b.durationMinutes;
-      return a.stops - b.stops;
+      if (sortBy === "departure") return a.departureTime.localeCompare(b.departureTime) || a.totalPrice - b.totalPrice;
+      return a.stops - b.stops || a.totalPrice - b.totalPrice;
     });
 
-  const filterSignature = `${sortBy}|${maxStops}|${selectedAirlines.join(",")}|${selectedAlliance}|${priceRange[0]}-${priceRange[1]}|${outbound.length}`;
+  const filterSignature = `${sortBy}|${maxStops}|${selectedAirlines.join(",")}|${selectedAlliance}|${priceRange[0]}-${priceRange[1]}|${slots.join(",")}|${maxHours}|${outbound.length}`;
   useEffect(() => {
     setVisibleFlights(FLIGHTS_PAGE_SIZE);
   }, [filterSignature]);
   const shownFlights = filtered.slice(0, visibleFlights);
   const hiddenFlightsCount = Math.max(0, filtered.length - shownFlights.length);
 
-  const allAirlines = Array.from(
-    new Map(
-      outbound
-        .filter((flight) => flight.airline?.code)
-        .map((flight) => [flight.airline.code, flight.airline] as const),
-    ).values(),
-  );
+  const allAirlines = airlineOptions(outbound);
+  const hourBounds = durationBounds(outbound);
   const pricedOutbound = outbound.map((f) => f.totalPrice).filter((price) => Number.isFinite(price) && price >= 0);
   const minPrice = pricedOutbound.length > 0 ? Math.min(...pricedOutbound) : 0;
   const maxPrice = pricedOutbound.length > 0 ? Math.max(...pricedOutbound) : 10_000_000;
@@ -929,6 +951,35 @@ export default function Flights() {
     setSelectedAirlines([]);
     setSelectedAlliance("ALL");
     setPriceRange([minPrice, maxPrice]);
+    setSlots([]);
+    setMaxHours(null);
+  };
+  const filterChips: FilterChip[] = [
+    ...(maxStops !== null ? [{ id: "stops", label: STOP_LABELS[maxStops], onRemove: () => setMaxStops(null) }] : []),
+    ...slots.map((id) => ({ id: `slot-${id}`, label: DEPARTURE_SLOTS.find((slot) => slot.id === id)!.label, onRemove: () => setSlots((current) => current.filter((item) => item !== id)) })),
+    ...(maxHours !== null ? [{ id: "hours", label: `${maxHours} h au plus`, onRemove: () => setMaxHours(null) }] : []),
+    ...selectedAirlines.map((code) => ({ id: `airline-${code}`, label: allAirlines.find((airline) => airline.code === code)?.name ?? code, onRemove: () => setSelectedAirlines((current) => current.filter((item) => item !== code)) })),
+    ...(selectedAlliance !== "ALL" ? [{ id: "alliance", label: selectedAlliance === "Autre" ? "Autres compagnies" : selectedAlliance, onRemove: () => setSelectedAlliance("ALL") }] : []),
+    ...(outbound.length > 0 && priceRange[1] < maxPrice ? [{ id: "price", label: `≤ ${formatXAF(priceRange[1])}`, onRemove: () => setPriceRange([minPrice, maxPrice]) }] : []),
+  ];
+  const filterPanel = (scope: string) => (
+    <FlightFiltersPanel
+      scope={scope}
+      alliance={selectedAlliance} onAlliance={setSelectedAlliance}
+      maxStops={maxStops} onMaxStops={setMaxStops}
+      slots={slots} onSlots={setSlots}
+      hours={hourBounds} maxHours={maxHours} onMaxHours={setMaxHours}
+      airlines={allAirlines} selectedAirlines={selectedAirlines} onAirlines={setSelectedAirlines}
+      price={{ min: minPrice, max: maxPrice, value: priceRange[1] }} onPrice={(value) => setPriceRange([minPrice, value])}
+    />
+  );
+  const previousDay = addDaysToIsoDate(departureDate, -1);
+  // Le retour suit seulement s'il tomberait avant le nouveau départ ; sinon la date choisie par le client est gardée.
+  const pickDay = (date: string) => {
+    trackEvent("flight_day_changed", { origin, destination });
+    searchStartedAtRef.current = Date.now();
+    setIsSearchSubmitting(true);
+    handleDepartureDateChange(date);
   };
   const showFareView = (view: FareView) => {
     trackEvent("flight_fare_view", { view });
@@ -1277,89 +1328,41 @@ export default function Flights() {
           <FlightSearchSkeleton routeLabel={`${airportLabel(origin)} → ${airportLabel(destination)}`} />
         )}
 
+        {searchEnabled && !isFetching && !sameDeparture(origin, destination) && (
+          <DayStepper date={departureDate} previous={previousDay >= today() ? previousDay : null} next={addDaysToIsoDate(departureDate, 1)} onPick={pickDay} />
+        )}
+
         {searchEnabled && !isFetching && !error && outbound.length > 0 && (
           <div className="flex flex-col lg:flex-row gap-6">
-            {/* Sidebar Filters */}
-            <div className={`lg:w-72 flex-shrink-0 ${showFilters ? "block" : "hidden lg:block"}`}>
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sticky top-24">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-black text-[#0a2b5c] flex items-center gap-2">
-                    <SlidersHorizontal className="w-4 h-4" /> Filtres
-                  </h3>
-                  <button type="button" onClick={resetFilters}
-                    className="text-xs text-[#0a2b5c] font-semibold hover:underline">Réinitialiser</button>
+            {/* Filtres : colonne sur ordinateur, feuille plein écran sur téléphone */}
+            <aside className="hidden w-72 flex-shrink-0 lg:block" aria-label="Filtres">
+              <div className="filters-column">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="flex items-center gap-2 text-lg font-semibold text-[#0a2b5c] dark:text-slate-50"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Filtres</h3>
+                  <button type="button" onClick={resetFilters} className="min-h-11 text-sm font-semibold text-[#0a2b5c] hover:underline dark:text-slate-100">Réinitialiser</button>
                 </div>
-
-                {/* Alliance */}
-                <div className="mb-5">
-                  <div className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Alliance aérienne</div>
-                  <select
-                    aria-label="Alliance aérienne"
-                    value={selectedAlliance}
-                    onChange={(e) => setSelectedAlliance(e.target.value)}
-                    className="w-full bg-slate-50 border border-gray-200 rounded-xl p-2.5 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0a2b5c]/20"
-                  >
-                    <option value="ALL">Toutes les alliances</option>
-                    <option value="SkyTeam">SkyTeam (Air France, Kenya...)</option>
-                    <option value="Star Alliance">Star Alliance (Ethiopian, Lufthansa...)</option>
-                    <option value="Oneworld">Oneworld (Qatar, RAM...)</option>
-                    <option value="Autre">Autres compagnies</option>
-                  </select>
-                </div>
-
-                {/* Stops */}
-                <div className="mb-5">
-                  <div className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Escales</div>
-                  {[{ label: "Tous", value: null }, { label: "Direct uniquement", value: 0 }, { label: "1 escale max", value: 1 }, { label: "2 escales max", value: 2 }].map((opt) => (
-                    <label key={String(opt.value)} className="flex items-center gap-2 py-1.5 cursor-pointer">
-                      <input type="radio" name="stops" checked={maxStops === opt.value}
-                        onChange={() => setMaxStops(opt.value)}
-                        className="accent-[#0a2b5c]" />
-                      <span className="text-sm text-gray-700">{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-
-                {/* Airlines */}
-                <div className="mb-5">
-                  <div className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Compagnies</div>
-                  {allAirlines.map((airline) => (
-                    <label key={airline.code} className="flex items-center gap-2 py-1.5 cursor-pointer">
-                      <input type="checkbox" checked={selectedAirlines.includes(airline.code)}
-                        onChange={(e) => {
-                          if (e.target.checked) setSelectedAirlines([...selectedAirlines, airline.code]);
-                          else setSelectedAirlines(selectedAirlines.filter((c) => c !== airline.code));
-                        }}
-                        className="accent-[#0a2b5c]" />
-                      <img src={airline.logo} alt={airline.name} className="w-5 h-5 object-contain"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                      <span className="text-sm text-gray-700">{airline.name}</span>
-                    </label>
-                  ))}
-                </div>
-
-                {/* Price range */}
-                <div>
-                  <div className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3">Budget max</div>
-                  <Slider
-                    min={minPrice} max={minPrice + Math.ceil((maxPrice - minPrice) / 10000) * 10000} step={10000}
-                    value={[priceRange[1]]}
-                    onValueChange={([v]) => setPriceRange([minPrice, v])}
-                    className="mb-2"
-                  />
-                  <div className="text-sm font-bold text-[#0a2b5c]">≤ {formatXAF(priceRange[1])}</div>
-                </div>
+                {filterPanel("column")}
               </div>
-            </div>
+            </aside>
+            <Sheet open={showFilters} onOpenChange={setShowFilters}>
+              <SheetContent side="bottom" className="max-h-[90dvh] gap-0 rounded-t-2xl bg-[#fffdf8] dark:bg-[#0d1b2e]" data-testid="filters-sheet">
+                <SheetHeader><SheetTitle className="text-xl text-[#0a2b5c] dark:text-slate-50">Filtres</SheetTitle><SheetDescription className="sr-only">Affiner les vols trouvés, sans nouvelle recherche.</SheetDescription></SheetHeader>
+                <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{filterPanel("sheet")}</div>
+                <SheetFooter className="grid grid-cols-[auto_1fr] gap-2 border-t border-[#10233f]/15">
+                  <Button type="button" variant="outline" onClick={resetFilters} className="h-12">Réinitialiser</Button>
+                  <Button type="button" onClick={() => setShowFilters(false)} className="h-12 bg-[#0a2b5c] font-bold text-white hover:bg-[#061a36]" data-testid="filters-apply">{filtered.length === 0 ? "Aucun vol : modifier" : `Voir ${filtered.length} vol${filtered.length > 1 ? "s" : ""}`}</Button>
+                </SheetFooter>
+              </SheetContent>
+            </Sheet>
 
             {/* Results list */}
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <FareHighlights flights={outbound} active={activeView} onView={showFareView} />
 
               {/* Sort & count bar */}
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <div className="text-sm font-semibold text-gray-600">
-                  <span className="text-[#0a2b5c] font-black text-lg">{filtered.length}</span> vol{filtered.length > 1 ? "s" : ""} trouvé{filtered.length > 1 ? "s" : ""}
+                  <span className="text-[#0a2b5c] font-black text-lg">{filtered.length}</span> <span>{filtered.length > 1 ? "vols trouvés" : "vol trouvé"}</span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
@@ -1374,14 +1377,14 @@ export default function Flights() {
                     <FileText className="h-4 w-4" aria-hidden="true" /> Demander un devis
                   </button>
                   <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
-                    className="lg:hidden flex items-center gap-1 text-sm font-semibold text-[#0a2b5c] border border-[#0a2b5c] px-3 py-1.5 rounded-lg min-h-10">
-                    <Filter className="w-4 h-4" /> Filtres
+                    className="lg:hidden flex items-center gap-1 text-sm font-semibold text-[#0a2b5c] border border-[#0a2b5c] px-3 py-1.5 rounded-lg min-h-11">
+                    <Filter className="w-4 h-4" aria-hidden="true" /> Filtres{filterChips.length > 0 && <span>({filterChips.length})</span>}
                   </button>
-                  <div className="flex items-center gap-1 text-xs">
-                    <span className="text-gray-500">Trier par :</span>
-                    {[{ v: "price", l: "Prix" }, { v: "duration", l: "Durée" }, { v: "stops", l: "Escales" }].map((s) => (
-                      <button key={s.v} onClick={() => setSortBy(s.v as any)}
-                        className={`min-h-9 px-3 py-1 rounded-lg font-semibold transition-colors ${sortBy === s.v ? "bg-[#0a2b5c] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
+                  <div className="flex flex-wrap items-center gap-1 text-sm">
+                    <span className="mr-1 text-gray-600">Trier par :</span>
+                    {[{ v: "price", l: "Prix" }, { v: "duration", l: "Durée" }, { v: "stops", l: "Escales" }, { v: "departure", l: "Départ" }].map((s) => (
+                      <button key={s.v} type="button" aria-pressed={sortBy === s.v} onClick={() => setSortBy(s.v as any)}
+                        className={`min-h-11 px-3 py-1 rounded-lg font-semibold transition-colors ${sortBy === s.v ? "bg-[#0a2b5c] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
                         {s.l}
                       </button>
                     ))}
@@ -1389,10 +1392,13 @@ export default function Flights() {
                 </div>
               </div>
 
+              <ActiveFilterChips chips={filterChips} onReset={resetFilters} />
+              <button type="button" aria-pressed={compactList} onClick={() => setCompactList((current) => !current)} data-testid="flight-list-density" className="mb-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-[#0a2b5c] underline underline-offset-4 dark:text-slate-100">{compactList ? "Afficher tous les détails" : "Vue compacte, sans les détails"}</button>
+
               {/* Flight cards */}
               <div className="space-y-4">
                 {shownFlights.map((flight, index) => (
-                  <FlightCard key={flight.id} flight={flight} searchParams={passengers} servedFromCache={servedFromCache} roundTrip={tripType === "ROUND_TRIP"} staggerIndex={index} highlight={highlights.find((item) => item.flight.id === flight.id)?.view} quoted={quotedIds.includes(flight.id)} quoteFull={quotedFlights.length >= MAX_QUOTED_FLIGHTS} onToggleQuote={toggleQuoted} onChooseReturn={(flight) => { trackEvent("booking_request_started", { flightId: flight.id }); setPendingOutbound(flight); }} />
+                  <FlightCard key={flight.id} flight={flight} searchParams={passengers} servedFromCache={servedFromCache} roundTrip={tripType === "ROUND_TRIP"} staggerIndex={index} highlight={highlights.find((item) => item.flight.id === flight.id)?.view} quoted={quotedIds.includes(flight.id)} quoteFull={quotedFlights.length >= MAX_QUOTED_FLIGHTS} onToggleQuote={toggleQuoted} compact={compactList} onChooseReturn={(flight) => { trackEvent("booking_request_started", { flightId: flight.id }); setPendingOutbound(flight); }} />
                 ))}
                 {hiddenFlightsCount > 0 && (
                   <div className="text-center">
@@ -1402,7 +1408,7 @@ export default function Flights() {
                       data-testid="flights-show-more"
                       className="touch-target inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-6 text-sm font-black text-[#0a2b5c] shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
                     >
-                      Voir plus de vols ({hiddenFlightsCount} autre{hiddenFlightsCount > 1 ? "s" : ""})
+                      {`Voir plus de vols (${hiddenFlightsCount} autre${hiddenFlightsCount > 1 ? "s" : ""})`}
                     </button>
                   </div>
                 )}
@@ -1650,6 +1656,8 @@ function ReturnFlightModal({
   onSelect: (flight: Flight) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [sort, setSort] = useState<"price" | "duration" | "departure">("price");
+  const sorted = [...options].sort((a, b) => (sort === "price" ? a.totalPrice - b.totalPrice : sort === "duration" ? a.durationMinutes - b.durationMinutes : a.departureTime.localeCompare(b.departureTime)) || a.totalPrice - b.totalPrice);
   const lowestReturn = Math.min(...options.map((option) => option.totalPrice));
   // Le focus entre dans la fenêtre à l'ouverture et revient au bouton « Réserver » à la fermeture.
   useEffect(() => {
@@ -1658,21 +1666,32 @@ function ReturnFlightModal({
     return () => opener?.focus();
   }, []);
   useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key !== "Tab" || !panelRef.current) return;
+      // La tabulation reste dans la fenêtre : derrière, la page n'est plus utilisable.
+      const stops = Array.from(panelRef.current.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], summary"));
+      const [first, last] = [stops[0], stops[stops.length - 1]];
+      if (!first) return;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === panelRef.current)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="return-flight-title" onClick={onClose}>
-      <div ref={panelRef} tabIndex={-1} className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 outline-none" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-start justify-between">
-          <h2 id="return-flight-title" className="text-lg font-black text-slate-950">Choisissez votre vol retour</h2>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+  // Rendue à la racine de la page : sinon l'en-tête du site recouvre le titre et le bouton Fermer.
+  return createPortal(
+    <div className="return-overlay fixed inset-0 flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="return-flight-title" onClick={onClose}>
+      <div ref={panelRef} tabIndex={-1} className="return-sheet" onClick={(event) => event.stopPropagation()}>
+        <div className="return-sheet__stub">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="return-flight-title" className="text-xl font-semibold">Choisissez votre vol retour</h2>
+            <button type="button" onClick={onClose} aria-label="Fermer" className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"><X className="h-5 w-5" /></button>
+          </div>
+          <p className="mt-1 text-sm text-slate-200"><strong className="text-[#efd38a]">Aller</strong> {outboundFlight.originCity} <span className="font-sans">→</span> {outboundFlight.destinationCity} · <span>{formatFlightDateFr(outboundFlight.departureDate)}</span> · {outboundFlight.departureTime} · {outboundFlight.airline.name}</p>
         </div>
-        <div className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
-          <p className="font-black">Vol aller sélectionné</p>
-          <p className="mt-0.5">{outboundFlight.originCity} → {outboundFlight.destinationCity} · {formatFlightDateFr(outboundFlight.departureDate)} à {outboundFlight.departureTime} · {outboundFlight.airline.name}</p>
-        </div>
+        <div className="return-sheet__body">
 
         {isLoading ? (
           <div className="mt-5 rounded-xl border border-slate-200 bg-[#fffdf8] p-8 text-center text-sm font-semibold text-slate-600" role="status">Recherche des vols retour en cours…<div className="route-loader route-loader--on-light mx-auto mt-4 max-w-[12rem]" aria-hidden="true" /></div>
@@ -1686,36 +1705,54 @@ function ReturnFlightModal({
         ) : (
           <>
             {notice && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{notice}</p>}
-            <div className="mt-3 grid gap-3">
-              {options.map((option) => (
-                <div key={option.id} className="rounded-xl border border-slate-200 p-4 hover:border-blue-400 hover:bg-blue-50/40" data-testid="return-flight-option">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <AirlineLogo airline={option.airline} />
-                      <div>
-                        <p className="font-black text-slate-950">{option.airline.name}</p>
-                        <p className="text-xs text-slate-500">Vol {option.flightNumber}</p>
-                      </div>
+            {options.length > 1 && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Trier les vols retour">
+                {([["price", "Prix"], ["duration", "Durée"], ["departure", "Départ"]] as const).map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={sort === value} onClick={() => setSort(value)} className="desk-choice min-h-11 px-4 font-semibold" data-testid={`return-sort-${value}`}>{label}</button>
+                ))}
+              </div>
+            )}
+            <div>
+              {sorted.map((option) => (
+                <article key={option.id} className="return-option" data-testid="return-flight-option">
+                  <div className="flex items-center gap-3">
+                    <AirlineLogo airline={option.airline} />
+                    <div>
+                      <p className="font-bold text-slate-950 dark:text-slate-50">{option.airline.name}</p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">{`${formatFlightDateFr(option.departureDate)}, vol ${option.flightNumber}`}</p>
                     </div>
-                    <span className="text-xs font-bold text-slate-500">{option.stops === 0 ? "Direct" : `${option.stops} escale${option.stops > 1 ? "s" : ""}`}</span>
                   </div>
-                  <p className="mt-2 text-xs font-semibold text-blue-900">{formatFlightDateFr(option.departureDate)} · {option.origin} → {option.destination}</p>
-                  <div className="mt-1 flex items-center justify-between text-sm">
-                    <span className="font-black text-slate-950">{option.departureTime} → {option.arrivalTime}{arrivalDayLabel(option) && <span className="ml-1 text-xs font-bold text-orange-700">({arrivalDayLabel(option)})</span>}</span>
-                    <span className="text-xs text-slate-500">{option.duration}</span>
+                  <div className="return-option__line">
+                    <p className="text-center"><strong className="block text-xl tabular-nums text-[#0a2b5c] dark:text-slate-50">{option.departureTime}</strong><span className="text-sm">{option.origin}</span></p>
+                    <div className="text-center text-sm text-slate-600 dark:text-slate-300">
+                      <p>{option.duration}</p>
+                      <div className="leg-route my-1" aria-hidden="true">{Array.from({ length: Math.max(0, Math.min(option.stops || 0, 4)) }, (_, index) => <span key={index} className="leg-route__stop" />)}</div>
+                      <p>{option.stops === 0 ? "Direct" : `${option.stops} escale${option.stops > 1 ? "s" : ""}`}</p>
+                    </div>
+                    <p className="text-center"><strong className="block text-xl tabular-nums text-[#0a2b5c] dark:text-slate-50">{option.arrivalTime}{arrivalDayLabel(option) && <sup className="ml-0.5 text-xs text-orange-700 dark:text-orange-300">{arrivalDayLabel(option)}</sup>}</strong><span className="text-sm">{option.destination}</span></p>
                   </div>
-                  <p className="mt-2 text-sm font-black text-blue-800">Total aller-retour : {formatXAF(option.totalPrice)}</p>
-                  {options.length > 1 && <p className="text-xs text-slate-600" data-testid="return-flight-gap">{option.totalPrice === lowestReturn ? "Le total le plus bas de cette liste" : `+ ${formatXAF(option.totalPrice - lowestReturn)} par rapport au total le plus bas`}</p>}
-                  <Button type="button" onClick={() => onSelect(option)} data-testid="reserve-with-return-flight" className="mt-3 w-full rounded-xl bg-[#0a2b5c] font-bold text-white">
-                    <Plane className="mr-1 h-4 w-4" /> Réserver avec ce vol retour
-                  </Button>
-                </div>
+                  <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                    {option.stopDetails?.length > 0 && <span className="block">{option.stopDetails.map((stop) => `${stop.duration} d’attente à ${stop.airportName || stop.airport}`).join(" · ")}</span>}
+                    <span className="block" data-testid="return-flight-baggage">{baggageLines(option.baggage).map((line) => `${line.label} : ${line.value}`).join(" · ")}</span>
+                  </p>
+                  <div className="return-option__foot">
+                    <div>
+                      <p className="text-lg font-bold tabular-nums text-[#0a2b5c] dark:text-slate-50">Total aller-retour : {formatXAF(option.totalPrice)}</p>
+                      {options.length > 1 && <p className="text-sm text-slate-600 dark:text-slate-300" data-testid="return-flight-gap">{option.totalPrice === lowestReturn ? "Le total le plus bas de cette liste" : `+ ${formatXAF(option.totalPrice - lowestReturn)} par rapport au total le plus bas`}</p>}
+                    </div>
+                    <Button type="button" onClick={() => onSelect(option)} data-testid="reserve-with-return-flight" className="h-12 rounded-lg bg-orange-700 px-5 font-bold text-white hover:bg-orange-800">
+                      <Plane className="mr-1 h-4 w-4" aria-hidden="true" /> Réserver avec ce vol retour
+                    </Button>
+                  </div>
+                </article>
               ))}
             </div>
             <p className="mt-3 text-xs text-slate-500">Le total indiqué pour chaque option est le tarif relevé de l'aller-retour complet avec ce vol retour ; il est confirmé par un conseiller avant toute réservation.</p>
           </>
         )}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

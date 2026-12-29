@@ -1,3 +1,4 @@
+import { confirmedTotalOf, onlinePaymentClosedReason } from "@shared/flightAmounts";
 import { CreditCard, Plane, Clock3 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
@@ -37,11 +38,12 @@ export default function MyFlightRequestsCard({ enabled = true }: { enabled?: boo
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-slate-900">{routeOf(flight)}</p>
                 <p className="truncate text-xs text-slate-500"><span className="font-mono">{request.requestRef}</span>{flight.departureDate ? ` · départ ${flight.departureDate}` : ""}</p>
+                {flightPaymentExpected(request.status) && confirmedTotalOf(request.flightData) !== null && <p className="mt-0.5 text-sm font-bold tabular-nums text-[#0a2b5c]" data-testid="my-flight-amount">{confirmedTotalOf(request.flightData)!.toLocaleString("fr-FR")} FCFA <span className="font-normal text-slate-600">à régler</span></p>}
               </div>
               <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${flightStatusTone(request.status)}`}>{flightStatusLabel(request.status)}</span>
               {request.onlinePaymentStatus === "PENDING" && (
                 <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900" data-testid="my-flight-online-pending">
-                  <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> Paiement en ligne en cours
+                  <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> Paiement en ligne à vérifier
                 </span>
               )}
               {request.onlinePaymentStatus === "SUCCESS" && (
@@ -49,9 +51,9 @@ export default function MyFlightRequestsCard({ enabled = true }: { enabled?: boo
                   Paiement en ligne reçu
                 </span>
               )}
-              {flightPaymentExpected(request.status) && candidate?.email && (
+              {flightPaymentExpected(request.status) && onlinePaymentClosedReason(request) === null && candidate?.email && (
                 <a href={`/payment/flight/${request.id}?email=${encodeURIComponent(candidate.email)}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-xs font-black text-white hover:bg-blue-800" data-testid="pay-flight-online-link">
-                  <CreditCard className="h-4 w-4" aria-hidden="true" />Payer en ligne
+                  <CreditCard className="h-4 w-4" aria-hidden="true" />{request.onlinePaymentStatus === "PENDING" ? "Vérifier ou reprendre" : "Payer en ligne"}
                 </a>
               )}
               {flightPaymentExpected(request.status) && (

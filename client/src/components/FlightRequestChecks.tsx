@@ -3,6 +3,7 @@ import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
 import FlightTravelersForm from "@/components/FlightTravelersForm";
 import { useToast } from "@/components/ui/use-toast";
 import { trpc } from "@/lib/trpc";
+import { confirmedTotalOf, quotedTotalOf } from "@shared/flightAmounts";
 import { FARE_CHECK_MAX_AGE_HOURS, fareAgeHours } from "@shared/flightFareCheck";
 import { DESK_THRESHOLDS, HISTORY, currentOptionDeadline } from "@shared/flightFollowUps";
 import { assessTravelers, extractTravelers, lastTravelDateOf } from "@shared/flightTravelerCheck";
@@ -42,6 +43,16 @@ export default function FlightRequestChecks({ request, history, sessionToken }: 
     onSuccess: (result) => { refresh(); toast({ title: "Tarif revérifié", description: result.description }); },
     onError: (error) => toast({ title: "Contrôle impossible", description: error.message, variant: "destructive" }),
   });
+  const quoted = quotedTotalOf(request.flightData);
+  const confirmed = confirmedTotalOf(request.flightData);
+  const [amountInput, setAmountInput] = useState("");
+  const [amountNote, setAmountNote] = useState("");
+  const amountLocked = closed || request.clientValidated || request.onlinePaymentStatus === "SUCCESS";
+  const amountValue = Number(amountInput.replace(/[\s\u00a0\u202f]/g, ""));
+  const confirmFare = trpc.flightFollowUp.setConfirmedFare.useMutation({
+    onSuccess: (result) => { setAmountInput(""); setAmountNote(""); refresh(); toast({ title: "Montant confirmé", description: result.emailed ? "Le client est prévenu du nouveau montant par e-mail." : "Ce montant sera annoncé au client et demandé au paiement." }); },
+    onError: (error) => toast({ title: "Montant refusé", description: error.message, variant: "destructive" }),
+  });
   const save = trpc.flightFollowUp.adminSaveTravelers.useMutation({
     onSuccess: () => { setShowForm(false); refresh(); toast({ title: "Passeports enregistrés", description: "Les données voyageurs sont dans le dossier." }); },
     onError: (error) => toast({ title: "Enregistrement refusé", description: error.message, variant: "destructive" }),
@@ -58,6 +69,17 @@ export default function FlightRequestChecks({ request, history, sessionToken }: 
           {!closed && <button type="button" disabled={recheck.isPending} onClick={() => recheck.mutate({ sessionToken, requestId: request.id })} className="min-h-10 rounded-lg bg-blue-700 px-3 text-xs font-black text-white hover:bg-blue-800 disabled:opacity-60" data-testid="recheck-fare">{recheck.isPending ? "Contrôle en cours…" : "Revérifier le tarif"}</button>}
         </div>
         {recheck.data && <p className={`mt-2 rounded-lg border p-2 text-xs font-bold ${KIND_TONE[recheck.data.comparison.kind] ?? ""}`} data-testid="fare-result">{recheck.data.description}</p>}
+        <div className="mt-3 border-t border-dashed border-slate-300 pt-3" data-testid="confirmed-fare">
+          <p className="text-xs text-slate-700">Relevé à la demande : <strong>{quoted ? `${quoted.toLocaleString("fr-FR")} FCFA` : "absent"}</strong>. Montant à régler : <strong>{confirmed ? `${confirmed.toLocaleString("fr-FR")} FCFA, confirmé` : "pas encore confirmé"}</strong>.</p>
+          {!amountLocked && (
+            <form className="mt-2 grid gap-2 sm:grid-cols-[10rem_1fr_auto]" onSubmit={(event) => { event.preventDefault(); if (amountValue > 0) confirmFare.mutate({ sessionToken, requestId: request.id, amount: amountValue, note: amountNote.trim() || undefined }); }}>
+              <label className="grid gap-1 text-xs font-bold text-slate-800">Montant total (FCFA)<input inputMode="numeric" value={amountInput} onChange={(event) => setAmountInput(event.target.value)} placeholder={String(confirmed ?? quoted ?? "")} className="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal" data-testid="confirmed-fare-input" /></label>
+              <label className="grid gap-1 text-xs font-bold text-slate-800">Mot pour le client (facultatif)<input value={amountNote} onChange={(event) => setAmountNote(event.target.value)} maxLength={300} placeholder="Ex. bagage en soute ajouté" className="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal" /></label>
+              <button type="submit" disabled={!(amountValue > 0) || confirmFare.isPending} className="min-h-10 self-end rounded-lg bg-slate-900 px-3 text-xs font-black text-white disabled:opacity-50" data-testid="confirmed-fare-save">Confirmer</button>
+            </form>
+          )}
+          <p className="mt-2 text-[11px] text-slate-500">{amountLocked ? "Montant verrouillé : paiement reçu ou déclaré, ou demande terminée." : "Sans saisie, le tarif relevé devient le montant à régler quand vous passez la demande en « revalidée »."}</p>
+        </div>
         <p className="mt-2 text-[11px] text-slate-500">Contrôle indicatif : relevé chez le fournisseur avec les voyageurs facturés comme adultes. Le conseiller confirme le tarif définitif.</p>
       </div>
 

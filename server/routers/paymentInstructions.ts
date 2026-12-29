@@ -1,3 +1,4 @@
+import { payableTotalOf } from "../../shared/flightAmounts";
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -142,7 +143,7 @@ export const paymentInstructionsRouter = router({
         const flight = (booking.flightData ?? {}) as Record<string, unknown>;
         const passenger = (Array.isArray(booking.passengerData) ? booking.passengerData[0] : {}) as Record<string, unknown>;
         fullName = typeof passenger?.fullName === "string" ? passenger.fullName : ctx.candidate.email;
-        amount = typeof flight.quotedTotalPrice === "number" ? flight.quotedTotalPrice : typeof flight.totalPrice === "number" ? flight.totalPrice : null;
+        amount = payableTotalOf(flight);
         currency = typeof flight.currency === "string" ? flight.currency : "XAF";
         await db.update(flightBookingRequests).set({ paymentMethod: code }).where(eq(flightBookingRequests.id, booking.id));
         await db.insert(flightBookingRequestHistory).values({

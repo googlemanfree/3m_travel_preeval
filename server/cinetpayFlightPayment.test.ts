@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("./db", () => ({
   getDb: async () => ({
-    select: () => ({ from: (table: any) => { const chain: any = { where: () => chain, limit: () => chain, then: (resolveRows: (rows: any[]) => unknown) => resolveRows(state.rows.get(table) ?? []) }; return chain; } }),
+    select: () => ({ from: (table: any) => { const chain: any = { where: () => chain, orderBy: () => chain, limit: () => chain, then: (resolveRows: (rows: any[]) => unknown) => resolveRows(state.rows.get(table) ?? []) }; return chain; } }),
     update: (table: any) => ({ set: (values: any) => ({ where: async () => { state.updates.push({ table, values }); state.rows.set(table, (state.rows.get(table) ?? []).map((row) => ({ ...row, ...values }))); } }) }),
     insert: (table: any) => ({ values: async (values: any) => { state.inserts.push({ table, values: { id: state.nextId++, createdAt: new Date(), ...values } }); } }),
   }),
@@ -26,7 +26,7 @@ import { amountFromFlightData, cinetpayFlightPaymentRouter, confirmFlightOnlineP
 
 const caller = () => cinetpayFlightPaymentRouter.createCaller({} as never);
 const flightRow = (overrides: Record<string, unknown> = {}) => ({
-  id: 5, requestRef: "3M-FL-TEST", candidateEmail: "client@example.com", status: "assigned",
+  id: 5, requestRef: "3M-FL-TEST", candidateEmail: "client@example.com", status: "revalidated",
   flightData: { originCity: "Yaoundé", destinationCity: "Paris", totalPrice: 300_000 },
   passengerData: [{ fullName: "Aïcha Nkolo" }],
   onlinePaymentStatus: null, onlinePaymentTransactionId: null, onlinePaymentAmount: null, onlinePaymentCurrency: null, onlinePaymentMethod: null, onlinePaymentDate: null,
@@ -161,5 +161,67 @@ describe("confirmFlightOnlinePaymentByTransactionId : revérifie toujours auprè
       await confirmFlightOnlinePaymentByTransactionId("tx-1");
       expect(state.updates[0].values.status).toBe(status);
     }
+  });
+});
+
+describe("série 42 : paiement ouvert au bon moment, jamais encaissé deux fois en silence", () => {
+  const configure = () => { process.env.CINETPAY_SITE_ID = "site"; process.env.CINETPAY_API_KEY = "key"; };
+
+  it("avant la confirmation du tarif par un conseiller, ou après une déclaration de paiement : refusé", async () => {
+    for (const row of [flightRow({ status: "pending_review" }), flightRow({ status: "assigned" }), flightRow({ clientValidated: true })]) {
+      state.rows = new Map(); seed(row);
+      await expect(caller().initiateFlightOnlinePayment({ requestId: 5, candidateEmail: "client@example.com" })).rejects.toThrow(/conseiller|seconde fois/);
+    }
+    expect(state.updates).toHaveLength(0);
+  });
+
+  it("débite le montant confirmé par le conseiller, et refuse si le client en voyait un autre", async () => {
+    seed(flightRow({ flightData: { totalPrice: 300_000, confirmedTotalPrice: 325_000 } }));
+    await expect(caller().initiateFlightOnlinePayment({ requestId: 5, candidateEmail: "client@example.com", expectedAmount: 300_000 })).rejects.toThrow(/mis à jour/);
+    const result = await caller().initiateFlightOnlinePayment({ requestId: 5, candidateEmail: "client@example.com", expectedAmount: 325_000 });
+    expect(result.amount).toBe(325_000);
+    expect(state.inserts[0].values).toMatchObject({ action: "online_payment_initiated", newValue: result.transactionId, oldValue: "325000" });
+  });
+
+  it("nouvelle tentative : la précédente est revérifiée d'abord ; si elle est payée, aucun second paiement ne s'ouvre", async () => {
+    configure();
+    seed(flightRow({ onlinePaymentStatus: "PENDING", onlinePaymentTransactionId: "tx-1", onlinePaymentAmount: 300_000 }));
+    stubFetch(true, { code: "00", data: { status: "ACCEPTED", amount: 300_000 } });
+    await expect(caller().initiateFlightOnlinePayment({ requestId: 5, candidateEmail: "client@example.com" })).rejects.toThrow(/déjà réglée/);
+    expect(state.updates).toHaveLength(1);
+    expect(state.updates[0].values.onlinePaymentStatus).toBe("SUCCESS");
+  });
+
+  it("un refus explicite clôt la tentative en cours ; une réponse d'attente la laisse en cours", async () => {
+    configure();
+    seed(flightRow({ onlinePaymentStatus: "PENDING", onlinePaymentTransactionId: "tx-1", onlinePaymentAmount: 300_000 }));
+    stubFetch(true, { code: "662", data: { status: "WAITING_FOR_CUSTOMER" } });
+    expect(await caller().checkLastFlightOnlinePayment({ requestId: 5, candidateEmail: "client@example.com" })).toEqual({ status: "PENDING" });
+    expect(state.updates).toHaveLength(0);
+    stubFetch(true, { code: "627", data: { status: "REFUSED" } });
+    expect(await caller().checkLastFlightOnlinePayment({ requestId: 5, candidateEmail: "client@example.com" })).toEqual({ status: "FAILED" });
+    await expect(caller().checkLastFlightOnlinePayment({ requestId: 5, candidateEmail: "autre@example.com" })).rejects.toThrow(/non autorisé/);
+  });
+
+  it("confirmation tardive d'une ancienne tentative : retrouvée dans le journal ; en double, signalée pour remboursement", async () => {
+    configure();
+    // Première lecture (par transaction en cours) vide, puis la réservation est relue par son identifiant.
+    const attempt = { id: 1, requestId: 5, action: "online_payment_initiated", oldValue: "300000", newValue: "tx-vieux" };
+    const serve = (row: any, reported: any[] = []) => {
+      const requests = [[], [row]]; const histories = [[attempt], reported];
+      const original = state.rows.get.bind(state.rows);
+      state.rows.get = ((table: any) => table === flightBookingRequests ? requests.shift() ?? [row] : table === flightBookingRequestHistory ? histories.shift() ?? [] : original(table)) as any;
+    };
+    stubFetch(true, { code: "00", data: { status: "ACCEPTED", amount: 300_000 } });
+    serve(flightRow({ onlinePaymentStatus: "PENDING", onlinePaymentTransactionId: "tx-neuf", onlinePaymentAmount: 300_000 }));
+    expect(await confirmFlightOnlinePaymentByTransactionId("tx-vieux")).toEqual({ outcome: "success" });
+    expect(state.updates[0].values).toMatchObject({ onlinePaymentStatus: "SUCCESS", onlinePaymentTransactionId: "tx-vieux", onlinePaymentAmount: 300_000 });
+
+    state.rows = new Map(); state.updates = []; state.inserts = []; state.notified = [];
+    serve(flightRow({ onlinePaymentStatus: "SUCCESS", onlinePaymentTransactionId: "tx-neuf", onlinePaymentAmount: 300_000 }));
+    expect(await confirmFlightOnlinePaymentByTransactionId("tx-vieux")).toEqual({ outcome: "success" });
+    expect(state.updates).toHaveLength(0);
+    expect(state.inserts[0].values).toMatchObject({ action: "online_payment_duplicate", newValue: "tx-vieux" });
+    expect(state.notified).toEqual([expect.objectContaining({ title: "Double paiement à rembourser" })]);
   });
 });

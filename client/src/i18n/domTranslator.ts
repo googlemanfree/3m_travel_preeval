@@ -10,6 +10,8 @@
  *  - garde le texte d'origine de chaque nœud : repasser en français restitue le français ;
  *  - ne touche ni aux zones marquées `data-no-translate`, ni aux champs de saisie, scripts, styles, code.
  */
+import { flightPhrase } from "./flightPhrases";
+
 export type Dictionary = ReadonlyMap<string, string>;
 
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "CODE", "PRE", "SVG", "IFRAME"]);
@@ -155,6 +157,8 @@ export function translateString(text: string, dictionary: Dictionary): string | 
   if (!key) return null;
   const direct = dictionary.get(key);
   if (direct !== undefined) return direct === key ? null : translateDates(direct);
+  const flight = flightPhrase(key);
+  if (flight !== null) return flight;
   const dates: string[] = []; const quotes: string[] = []; const countries: string[] = [];
   const template = key
     .replace(DATE_FR, (match) => { dates.push(translateDates(match)); return "{date}"; })
